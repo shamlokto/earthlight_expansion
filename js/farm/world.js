@@ -14,7 +14,7 @@ import { ColonySky, buildSurroundings, colonyProp, buildingExtras, COLONY_KINDS,
 const GROUND_TEX = { v: 'dust_lane', f: 'soil_dry', p: 'path_dirt', c: 'cobble', s: 'sand', k: 'wood_floor', a: 'ash_ground', o: 'stone_floor', h: 'hay', b: 'wood_floor', d: 'deck_floor', m: 'asphalt', n: 'moss' };
 const SEASON_KEY = ['spring', 'summer', 'autumn', 'winter'];
 const CROP_COLOR = { turnip: '#f1ece0', potato: '#c9a56a', cucumber: '#3f8a3a', strawberry: '#d5283c', tomato: '#d8362a', corn: '#f0c93c', onion: '#d8b25e', pumpkin: '#e8812a', carrot: '#ee7a22', eggplant: '#5b2c7a', sweetpotato: '#b0546a', spinach: '#2f7a35', moonflower: '#cfe6ff' };
-const CROP_H = { corn: 1.7, tomato: 1.1, cucumber: 1.0, eggplant: 0.9, moonflower: 0.9, pumpkin: 0.7 };
+const CROP_H = { corn: 1.7, tomato: 1.1, cucumber: 1.0, eggplant: 0.9, moonflower: 0.9, pumpkin: 0.7, sunflower: 1.6, snap_pea: 1.1, frost_leek: 0.9, tulip: 0.7, cosmos: 0.8, bell_pepper: 0.8, kale: 0.7, melon: 0.55, cabbage: 0.55, beet: 0.5, cranberry: 0.5, snowbell: 0.45 };   // ripe heights (2026-12-03: the twelve lane crops got models)
 
 // kind → { model, sprite, h (height in tiles), face (turn to the camera), cross (two crossed planes) }
 const TREE_MODEL = ['tree_blossom', 'tree', 'tree_autumn', 'tree_winter'];

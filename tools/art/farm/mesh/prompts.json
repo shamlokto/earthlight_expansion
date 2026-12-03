@@ -805,5 +805,149 @@
   "x": "compact stocky humanoid work mecha robot, original design, toy-like but cool, standing straight and still like a figurine in a symmetrical neutral A-pose with both feet flat on the floor and both arms hanging down at its sides, glossy navy blue armour with rose-pink trim lines, a small rounded head with one glowing cyan visor, its right forearm is a big chunky three-pronged salvage claw gripper instead of a hand, its left arm has a normal mechanical hand, a wire cargo basket mounted on its back visible behind the shoulders, broad shoulders, big sturdy legs and feet, full body, front view",
   "kind": "creature",
   "opts": "hv768"
+ },
+ "crop_cabbage": {
+  "tris": 5000,
+  "kind": "plant",
+  "x": "ripe cabbage plant: one big round pale-green cabbage head wrapped in wide crinkly outer leaves, growing out of a small round mound of dark brown soil",
+  "opts": "t512"
+ },
+ "crop_snap_pea": {
+  "tris": 5000,
+  "kind": "plant",
+  "x": "ripe snap pea plant: a short leafy green vine climbing a small bamboo cane, with several plump bright green pea pods hanging, growing out of a small round mound of dark brown soil",
+  "opts": "t512"
+ },
+ "crop_tulip": {
+  "tris": 5000,
+  "kind": "plant",
+  "x": "blooming tulip plant: three tall red and pink tulip flowers on straight green stems with long smooth leaves, growing out of a small round mound of dark brown soil",
+  "opts": "t512"
+ },
+ "crop_bell_pepper": {
+  "tris": 5000,
+  "kind": "plant",
+  "x": "ripe bell pepper plant: a short bushy green plant with four big glossy red and yellow bell peppers, growing out of a small round mound of dark brown soil",
+  "opts": "t512"
+ },
+ "crop_melon": {
+  "tris": 5000,
+  "kind": "plant",
+  "x": "ripe melon plant: one big round netted pale-green melon lying beside a short curly vine with three wide leaves, growing out of a small round mound of dark brown soil",
+  "opts": "t512"
+ },
+ "crop_sunflower": {
+  "tris": 5000,
+  "kind": "plant",
+  "x": "blooming sunflower plant: one tall sunflower with a big bright yellow flower head and a brown centre, on a thick green stem with large leaves, growing out of a small round mound of dark brown soil",
+  "opts": "t512"
+ },
+ "crop_beet": {
+  "tris": 5000,
+  "kind": "plant",
+  "x": "ripe beet plant: a round deep-red beetroot half showing above the ground under a bunch of dark green leaves with red stems, growing out of a small round mound of dark brown soil",
+  "opts": "t512"
+ },
+ "crop_cranberry": {
+  "tris": 5000,
+  "kind": "plant",
+  "x": "ripe cranberry bush: a low round bushy green shrub covered in small shiny bright red berries, growing out of a small round mound of dark brown soil",
+  "opts": "t512"
+ },
+ "crop_cosmos": {
+  "tris": 5000,
+  "kind": "plant",
+  "x": "blooming cosmos plant: a bushy clump of feathery green leaves with five pink and white daisy-like flowers on thin stems, growing out of a small round mound of dark brown soil",
+  "opts": "t512"
+ },
+ "crop_kale": {
+  "tris": 5000,
+  "kind": "plant",
+  "x": "ripe kale plant: a bushy clump of tall curly dark green and purple-tinged kale leaves, growing out of a small round mound of dark brown soil",
+  "opts": "t512"
+ },
+ "crop_frost_leek": {
+  "tris": 5000,
+  "kind": "plant",
+  "x": "ripe leek plant: three tall leeks with long white stems and fanned blue-green leaves dusted with a little frost, growing out of a small round mound of dark brown soil",
+  "opts": "t512"
+ },
+ "crop_snowbell": {
+  "tris": 5000,
+  "kind": "plant",
+  "x": "blooming snowbell plant: a little clump of dainty white bell-shaped drooping flowers on arching green stems with narrow leaves, growing out of a small round mound of dark brown soil",
+  "opts": "t512"
+ },
+ "pia": {
+  "tris": 24000,
+  "kind": "char",
+  "x": "a young woman tailor and dressmaker: fair skin, long dark plum-red hair in a single side braid tied neatly behind her back, a teal blouse with a tape measure draped around her neck, a dark grey skirt to the knee over dark tights, flat shoes",
+  "opts": "hv768"
+ },
+ "lark": {
+  "tris": 24000,
+  "kind": "char",
+  "x": "a cheerful young woman baker: fair skin, golden blonde hair in a high ponytail with a red headband, a cream blouse with a white baker apron ending at the hips, brown trousers, brown shoes",
+  "opts": "hv768"
+ },
+ "noor": {
+  "tris": 24000,
+  "kind": "char",
+  "x": "a young woman seed botanist and florist: brown skin, lavender hair in two neat buns on top of her head, a sage-green shirt and dark green trousers, a canvas apron with a little trowel in its pocket, brown boots",
+  "opts": "hv768"
+ },
+ "tika": {
+  "tris": 24000,
+  "kind": "char",
+  "x": "a young woman mechanic apprentice: light skin, short messy bright red-orange hair, goggles pushed up on her forehead, teal work overalls with the sleeves rolled up, a tool belt, sturdy boots",
+  "opts": "hv768"
+ },
+ "vesna": {
+  "tris": 24000,
+  "kind": "char",
+  "x": "a young woman radio singer: pale skin, pink hair in two twin tails, a black jacket over a dark top with a little star badge, a purple skirt, black boots",
+  "opts": "hv768"
+ },
+ "hana": {
+  "tris": 24000,
+  "kind": "char",
+  "x": "a young woman engineer apprentice: light skin, dark navy hair in two buns, a rust-red work jacket with the sleeves rolled up, dark blue work trousers, sturdy boots",
+  "opts": "hv768"
+ },
+ "calloway": {
+  "tris": 24000,
+  "kind": "char",
+  "x": "a kind middle-aged woman pastor: light skin, silver-grey hair in a neat bun, a dark charcoal long-sleeved dress with a small white collar ending at the knee, dark shoes",
+  "opts": "hv768"
+ },
+ "fenn": {
+  "tris": 24000,
+  "kind": "char",
+  "x": "a friendly middle-aged constable: tan skin, short black hair under a navy blue peaked cap, a navy blue uniform jacket with silver buttons and a badge, dark trousers, black boots",
+  "opts": "hv768"
+ },
+ "venn": {
+  "tris": 24000,
+  "kind": "char",
+  "x": "a quiet middle-aged engineer: tan skin, short greying brown hair, a moss-green work jacket over a grey shirt, dark grey trousers, sturdy boots",
+  "opts": "hv768"
+ },
+ "thorne": {
+  "tris": 24000,
+  "kind": "char",
+  "x": "a tough kind older woman: tan skin, white hair in a bun, a dusty rose cardigan over a plain grey dress ending at the knee, sensible shoes",
+  "opts": "hv768"
+ },
+ "moth": {
+  "tris": 24000,
+  "kind": "char",
+  "x": "a curious eight-year-old girl: fair skin, short dark plum hair, a mustard yellow raincoat, blue trousers, small boots, a tiny lantern clipped to her belt",
+  "opts": "hv768"
+ },
+ "wick": {
+  "tris": 24000,
+  "kind": "char",
+  "x": "a weathered older man who keeps underground water pumps: tan skin, short grey hair under a flat cap, a dark teal work jacket, dark grey trousers, rubber boots",
+  "opts": "hv768"
  }
 }
