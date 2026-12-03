@@ -4603,5 +4603,137 @@
    0.2999
   ],
   "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+ },
+ "calloway": {
+  "file": "calloway.glb",
+  "tris": 24000,
+  "size": [
+   0.4258,
+   1.0,
+   0.3675
+  ],
+  "note": "Calloway, chibi figurine, A-pose (Qwen concept, Hunyuan3D)",
+  "unit": "height"
+ },
+ "fenn": {
+  "file": "fenn.glb",
+  "tris": 24000,
+  "size": [
+   0.5891,
+   1.0,
+   0.6376
+  ],
+  "note": "Fenn, chibi figurine, A-pose (Qwen concept, Hunyuan3D)",
+  "unit": "height"
+ },
+ "hana": {
+  "file": "hana.glb",
+  "tris": 24000,
+  "size": [
+   0.6036,
+   1.0,
+   0.4438
+  ],
+  "note": "Hana, chibi figurine, A-pose (Qwen concept, Hunyuan3D)",
+  "unit": "height"
+ },
+ "lark": {
+  "file": "lark.glb",
+  "tris": 24000,
+  "size": [
+   0.5213,
+   1.0,
+   0.3764
+  ],
+  "note": "Lark, chibi figurine, A-pose (Qwen concept, Hunyuan3D)",
+  "unit": "height"
+ },
+ "moth": {
+  "file": "moth.glb",
+  "tris": 24000,
+  "size": [
+   0.5241,
+   1.0,
+   0.5153
+  ],
+  "note": "Moth, chibi figurine, A-pose (Qwen concept, Hunyuan3D)",
+  "unit": "height"
+ },
+ "noor": {
+  "file": "noor.glb",
+  "tris": 24000,
+  "size": [
+   0.541,
+   1.0,
+   0.4495
+  ],
+  "note": "Noor, chibi figurine, A-pose (Qwen concept, Hunyuan3D)",
+  "unit": "height"
+ },
+ "pia": {
+  "file": "pia.glb",
+  "tris": 24000,
+  "size": [
+   0.5393,
+   1.0,
+   0.4154
+  ],
+  "note": "Pia, chibi figurine, A-pose (Qwen concept, Hunyuan3D)",
+  "unit": "height"
+ },
+ "thorne": {
+  "file": "thorne.glb",
+  "tris": 24000,
+  "size": [
+   0.4671,
+   1.0,
+   0.3635
+  ],
+  "note": "Thorne, chibi figurine, A-pose (Qwen concept, Hunyuan3D)",
+  "unit": "height"
+ },
+ "tika": {
+  "file": "tika.glb",
+  "tris": 24000,
+  "size": [
+   0.5287,
+   1.0,
+   0.4806
+  ],
+  "note": "Tika, chibi figurine, A-pose (Qwen concept, Hunyuan3D)",
+  "unit": "height"
+ },
+ "venn": {
+  "file": "venn.glb",
+  "tris": 24000,
+  "size": [
+   0.5114,
+   1.0,
+   0.4682
+  ],
+  "note": "Venn, chibi figurine, A-pose (Qwen concept, Hunyuan3D)",
+  "unit": "height"
+ },
+ "vesna": {
+  "file": "vesna.glb",
+  "tris": 24000,
+  "size": [
+   0.7296,
+   1.0,
+   0.5353
+  ],
+  "note": "Vesna, chibi figurine, A-pose (Qwen concept, Hunyuan3D)",
+  "unit": "height"
+ },
+ "wick": {
+  "file": "wick.glb",
+  "tris": 24000,
+  "size": [
+   0.5132,
+   1.0,
+   0.5637
+  ],
+  "note": "Wick, chibi figurine, A-pose (Qwen concept, Hunyuan3D)",
+  "unit": "height"
  }
 }
