@@ -4483,5 +4483,125 @@
    0.6585
   ],
   "note": "Old World boss (HunyuanDiT concept, Hunyuan3D-2, floor sheet removed, 2026-11-23)"
+ },
+ "crop_beet": {
+  "file": "crop_beet.glb",
+  "tris": 4999,
+  "size": [
+   0.7192,
+   1.0,
+   0.7375
+  ],
+  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+ },
+ "crop_bell_pepper": {
+  "file": "crop_bell_pepper.glb",
+  "tris": 5000,
+  "size": [
+   0.7391,
+   1.0,
+   0.665
+  ],
+  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+ },
+ "crop_cabbage": {
+  "file": "crop_cabbage.glb",
+  "tris": 5000,
+  "size": [
+   1.0,
+   0.9451,
+   0.7205
+  ],
+  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+ },
+ "crop_cosmos": {
+  "file": "crop_cosmos.glb",
+  "tris": 7273,
+  "size": [
+   0.5776,
+   1.0,
+   0.5079
+  ],
+  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+ },
+ "crop_cranberry": {
+  "file": "crop_cranberry.glb",
+  "tris": 5286,
+  "size": [
+   1.0,
+   0.9529,
+   0.9973
+  ],
+  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+ },
+ "crop_frost_leek": {
+  "file": "crop_frost_leek.glb",
+  "tris": 4201,
+  "size": [
+   0.8862,
+   1.0,
+   0.5279
+  ],
+  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+ },
+ "crop_kale": {
+  "file": "crop_kale.glb",
+  "tris": 7460,
+  "size": [
+   0.9578,
+   1.0,
+   0.8971
+  ],
+  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+ },
+ "crop_melon": {
+  "file": "crop_melon.glb",
+  "tris": 5000,
+  "size": [
+   0.9539,
+   1.0,
+   0.9754
+  ],
+  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+ },
+ "crop_snap_pea": {
+  "file": "crop_snap_pea.glb",
+  "tris": 5000,
+  "size": [
+   1.0,
+   0.9848,
+   0.6669
+  ],
+  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+ },
+ "crop_snowbell": {
+  "file": "crop_snowbell.glb",
+  "tris": 5000,
+  "size": [
+   0.864,
+   1.0,
+   0.5954
+  ],
+  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+ },
+ "crop_sunflower": {
+  "file": "crop_sunflower.glb",
+  "tris": 5000,
+  "size": [
+   0.7136,
+   1.0,
+   0.6902
+  ],
+  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+ },
+ "crop_tulip": {
+  "file": "crop_tulip.glb",
+  "tris": 5000,
+  "size": [
+   0.4399,
+   1.0,
+   0.2999
+  ],
+  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
  }
 }
