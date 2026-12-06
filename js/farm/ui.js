@@ -208,20 +208,25 @@ export function report(state, rep, extra = {}) {
   });
 }
 // The menu: rucksack, people, records, help.
-export function menu(state, hooks, tab = 'bag') {
-  const tabs = [['bag', 'Rucksack'], ['people', 'People'], ['records', 'Records'], ['help', 'How to play'], ['sys', 'Game']];
-  let pick = -1;
-  const draw = () => {
-    const p = state.player; let h = `<nav class="fm-tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</nav>`;
-    if (tab === 'bag') {
+// ---------------------------------------------------------------- the journal's own tabs from the old menu
+// (2026-12-06: "consolidate the menu items ... some of them look redundant"): the menu and the farm journal were two
+// windows with nine tabs between them and the same lists twice; they are one window now (journal), and menu() opens it.
+function bagTab(state, pick) {
+  const p = state.player; let h = '';
       h += '<div class="fm-grid">' + p.inv.map((s, i) => `<button class="fm-slot big${i === pick ? ' sel' : ''}" data-slot="${i}">${s ? icon(s.id) + (s.n > 1 ? `<i>${s.n}</i>` : '') : ''}</button>`).join('') + '</div>';
       const s = pick >= 0 ? p.inv[pick] : null, it = s && ITEMS[s.id];
       h += `<div class="fm-info">${it ? `<b>${esc(it.name)}${it.kind === 'tool' && p.toolLevel[s.id] ? ' · ' + TOOL_LEVELS[p.toolLevel[s.id]] : ''}</b><span>${esc(it.desc || '')}${it.sell ? ` · sells for ${it.sell} cr` : ''}${it.stamina ? ` · restores ${it.stamina} stamina` : ''}</span>${it.stamina ? '<button data-act="eat">Eat</button>' : ''}` : '<span>Click a slot, then another to swap them.</span>'}</div>`;
       if (sim.countItem(state, 'basket')) { const b = state.player.basket || []; h += `<h3>Basket (${sim.basketTotal(state)}/${sim.BASKET_CAP})</h3>${b.length ? `<div class="fm-grid">${b.map((x, i) => `<button class="fm-slot big" data-bk="${i}" title="Take ${esc(ITEMS[x.id].name)} out">${icon(x.id)}${x.n > 1 ? `<i>${x.n}</i>` : ''}</button>`).join('')}</div><p class="fm-dim">Click a stack to take it out of the basket. Hold the basket and press E at the bin to ship the lot.</p>` : '<p class="fm-dim">Empty. Hold the basket while you harvest or forage and the pickings go in here.</p>'}`; }
       h += `<p class="fm-dim">In store: ${state.stock.lumber} lumber · ${state.stock.fodder} fodder · ${state.stock.feed} hen feed · Watering can ${p.water}/${sim.CAN_CAPACITY[p.toolLevel.can || 1]}</p>`;
-    } else if (tab === 'people') {
+  return h;
+}
+function peopleTab(state) {
+  let h = '';
       h += Object.values(NPCS).filter((n) => n.id !== 'sato').map((n) => { const hv = sim.hearts(state, n.id), met = state.npc[n.id] && state.npc[n.id].met; return `<div class="fm-row person">${face(n.id)}<div><b>${met ? esc(n.name) : '???'}</b><span>${met ? esc(n.title) : 'Not met yet'}${state.flags.partner === n.id ? ' · <em style="color:#b9402e">your partner</em>' : state.flags.sweet === n.id ? ' · <em style="color:#b9402e">sweetheart</em>' : ''}${met && n.birthday ? ` · birthday ${SEASONS[n.birthday.season]} ${n.birthday.day}` : ''}</span></div><span class="fm-hearts">${'♥'.repeat(hv)}<s>${'♥'.repeat(10 - hv)}</s></span></div>`; }).join('');
-    } else if (tab === 'records') {
+  return h;
+}
+function goalsTab(state) {
+  let h = '';
       const g = sim.goalState(state), L = state.ledger, st = state.stats || {};
       { const cn = sim.chapterNow(state);   // the chapters (2026-12-06): done ones folded to a line, the current one in full
         h += `<h3>Chapters</h3>` + sim.CHAPTERS.map((c, ci) => { const gs = sim.GOALS.map((q, i) => ({ q, d: g[i].done })).filter((x) => (x.q.ch || 0) === ci), n = gs.filter((x) => x.d).length;
@@ -231,29 +236,17 @@ export function menu(state, hooks, tab = 'bag') {
       { const ci = sim.comfortInfo(state), own = sim.HOME_DECOR.filter(([f]) => state.flags[f]);   // home comfort and what each piece does
         h += `<h3>Home comfort: ${esc(ci.name)} (${ci.points})</h3><p>You wake ${ci.rested ? `+${ci.rested} rested (spent before stamina)` : 'with no rest to spare'}.${ci.tier >= 2 ? ' Friends drop by on Sundays.' : ' From Homely on, friends drop by on Sundays.'}${ci.next ? ` ${ci.next.need} more for ${esc(ci.next.name)}: furniture from the village makers, the kitchen, the hot tub, a pet.` : ''}</p>`;
         if (own.length) h += own.map(([f, , label]) => `<div class="fm-row"><div><b>${esc(label)}</b><span>${esc(sim.DECOR_USE[f] || '')}</span></div></div>`).join(''); }
-      h += `<h3>The farm</h3><p>Earned from shipping: ${(L.earned || 0).toLocaleString()} cr · Animals: ${state.animals.length} · Old World trips: ${(state.city && state.city.trips) || 0}${state.city && state.city.trips ? ` (farthest: ${['the suburbs', 'downtown', 'the core'][state.city.best || 0]})` : ''}</p>`;
-      h += `<h3>Memory Room</h3><p>${sim.museumCount(state)} of 10 kinds of old-world finds given to the village.</p>`;
-      const fl = Object.entries(state.fishLog || {}); h += `<h3>Fish caught</h3><p>${fl.length ? fl.map(([id, n]) => `${icon(id)} ${esc(ITEMS[id].name)} × ${n}`).join(' &nbsp; ') : 'None yet.'}</p>`;
-      const sh = Object.entries(L.shipped || {}); h += `<h3>Shipped so far</h3><p>${sh.length ? sh.map(([id, n]) => `${icon(id)} ${esc(ITEMS[id] ? ITEMS[id].name : id)} × ${n}`).join(' &nbsp; ') : 'Nothing yet.'}</p>`;
-    } else if (tab === 'help') {
-      h += HELP.map((x) => `<h3>${esc(x.title)}</h3><p>${esc(x.body).replace(/\n/g, '<br>')}</p>`).join('');
-    } else {
-      h += `<div class="fm-sys"><button data-act="save">Save the game</button><button data-act="export">Export save to a file</button><button data-act="music">Music on / off</button>${hooks.musicVolume ? `<label class="fm-vol">Music volume <input type="range" id="fmVol" min="0" max="100" step="5" value="${Math.round(hooks.musicVolume() * 100)}"></label>` : ''}<button data-act="title">Back to the title</button></div><p class="fm-dim">The game also saves by itself every morning.</p>`;
-    }
-    const body = openWin('Sato’s Harvest', h, () => hooks.close && hooks.close(), 'menu');
-    const vol = body.querySelector('#fmVol'); if (vol && hooks.setMusicVolume) vol.oninput = () => hooks.setMusicVolume(vol.value / 100);
-    body.onclick = (e) => {
-      const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; pick = -1; return draw(); }
-      const bk = e.target.closest('[data-bk]'); if (bk) { const r = sim.basketTake(state, +bk.dataset.bk); toast(r.msg); hooks.change && hooks.change(); return draw(); }
-      const s = e.target.closest('[data-slot]');
-      if (s) { const i = +s.dataset.slot; if (pick >= 0 && pick !== i) { const inv = state.player.inv; [inv[pick], inv[i]] = [inv[i], inv[pick]]; pick = -1; hooks.change(); } else pick = pick === i ? -1 : i; return draw(); }
-      const a = e.target.closest('[data-act]'); if (!a) return;
-      if (a.dataset.act === 'eat') { const r = sim.eat(state, pick); if (r.celebrate) celebrate(r.msg); else toast(r.msg || (r.ok ? 'That was good.' : '')); hooks.change(); if (!state.player.inv[pick]) pick = -1; draw(); }
-      else hooks[a.dataset.act] && hooks[a.dataset.act]();
-    };
-  };
-  draw();
+      h += `<h3>The farm so far</h3><p>Earned from shipping: ${(L.earned || 0).toLocaleString()} cr · Animals: ${state.animals.length} · Old World trips: ${(state.city && state.city.trips) || 0}${state.city && state.city.trips ? ` (farthest: ${['the suburbs', 'downtown', 'the core'][state.city.best || 0]})` : ''}</p>`;
+  return h;
 }
+function gameTab(state, hooks) {
+  let h = '';
+      if (hooks.save) h += `<div class="fm-sys"><button data-act="save">Save the game</button><button data-act="export">Export save to a file</button><button data-act="music">Music on / off</button>${hooks.musicVolume ? `<label class="fm-vol">Music volume <input type="range" id="fmVol" min="0" max="100" step="5" value="${Math.round(hooks.musicVolume() * 100)}"></label>` : ''}<button data-act="title">Back to the title</button></div><p class="fm-dim">The game also saves by itself every morning.</p>`;
+  h += '<h2 class="fm-helphead">How to play</h2>' + HELP.map((x) => `<h3>${esc(x.title)}</h3><p>${esc(x.body).replace(/\n/g, '<br>')}</p>`).join('');
+  return h;
+}
+const MENU_TAB = { bag: 'bag', people: 'people', records: 'goals', help: 'game', sys: 'game' };
+export function menu(state, hooks, tab = 'bag') { return journal(state, { ...hooks, tab: MENU_TAB[tab] || tab }); }
 export function museum(state, relics) {
   openWin('The Memory Room', `<p class="fm-lead">Things from the Old World, kept so that Eden's children know what was lost, and what was good.</p><div class="fm-grid wide">` +
     relics.map((r) => { const have = state.museum && state.museum[r.id]; return `<div class="fm-relic${have ? '' : ' no'}">${have ? icon(r.id) : '<span class="fm-ico fm-fake" style="background:#333">?</span>'}<b>${have ? esc(ITEMS[r.id].name) : '— empty case —'}</b>${have && r.text ? `<span>${esc(r.text)}</span>` : ''}</div>`; }).join('') + '</div>', null, 'menu');
@@ -457,19 +450,29 @@ export function projectWindow(state, onChange) {
   };
   draw();
 }
+let lastTab = 'today';   // Esc and ☰ open the journal where it was left
 export function journal(state, opts = {}) {
-  let tab = opts.tab || 'today', sel = null;
-  const tabs = [['today', 'Today'], ['robots', 'Robots'], ['items', 'Items'], ['collections', 'Collections'], ['logs', 'Logs'], ['memories', 'Memories']];
+  let tab = opts.helpOnly ? 'game' : opts.tab || lastTab, sel = null, pick = -1; if (!opts.helpOnly) lastTab = tab;
+  if (tab === 'logs') tab = 'collections';   // the Lower deck's logs are a section of Collections now
+  const allTabs = [['today', 'Today'], ['goals', 'Goals'], ['bag', 'Rucksack'], ['people', 'People'], ['collections', 'Collections'], ['items', 'Items'], ['memories', 'Memories'], ['robots', 'Robots'], ['game', 'Game & help']];
   let msg = '';
   journalIsOpen = true;
   const draw = () => {
     stopViewer();
-    const h = `<nav class="fm-tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}<span class="fm-paused">⏸ Paused · P or Esc to go back</span></nav>` +
-      (tab === 'today' ? todayTab(state, opts) : tab === 'robots' ? robotsTab(state, msg) : tab === 'items' ? itemsTab(state, sel) : tab === 'logs' ? logsTab(state) : tab === 'memories' ? memoriesTab(state) : collectionsTab(state));
+    const tabs = opts.helpOnly ? allTabs.filter(([k]) => k === 'game') : allTabs.filter(([k]) => k !== 'robots' || (state.robots || []).length || state.miner || tab === 'robots');   // the title screen's How to play: just that   // Robots once there are any
+    const h = `<nav class="fm-tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}<span class="fm-paused">⏸ Paused · Esc to go back</span></nav>` +
+      (tab === 'today' ? todayTab(state, opts) : tab === 'goals' ? goalsTab(state) : tab === 'bag' ? bagTab(state, pick) : tab === 'people' ? peopleTab(state) : tab === 'game' ? gameTab(state, opts) : tab === 'robots' ? robotsTab(state, msg) : tab === 'items' ? itemsTab(state, sel) : tab === 'memories' ? memoriesTab(state) : collectionsTab(state) + (state.flags.ld_visited || Object.keys((state.lower || {}).logs || {}).length ? logsTab(state) : ''));
     msg = '';
-    const body = openWin('Farm journal', h, () => { journalIsOpen = false; stopViewer(); }, 'journal');
+    const body = openWin('Journal', h, () => { journalIsOpen = false; stopViewer(); opts.close && opts.close(); }, 'journal');
+    const vol = body.querySelector('#fmVol'); if (vol && opts.setMusicVolume) vol.oninput = () => opts.setMusicVolume(vol.value / 100);
     body.onclick = (e) => {
-      const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; return draw(); }
+      const t = e.target.closest('[data-tab]'); if (t) { tab = lastTab = t.dataset.tab; pick = -1; return draw(); }
+      if (tab === 'bag') {   // the rucksack: swap slots, eat, take from the basket
+        const bk = e.target.closest('[data-bk]'); if (bk) { const r = sim.basketTake(state, +bk.dataset.bk); toast(r.msg); opts.change && opts.change(); return draw(); }
+        const sl = e.target.closest('[data-slot]'); if (sl) { const i = +sl.dataset.slot; if (pick >= 0 && pick !== i) { const inv = state.player.inv; [inv[pick], inv[i]] = [inv[i], inv[pick]]; pick = -1; opts.change && opts.change(); } else pick = pick === i ? -1 : i; return draw(); }
+        const ea = e.target.closest('[data-act="eat"]'); if (ea) { const r = sim.eat(state, pick); if (r.celebrate) celebrate(r.msg); else toast(r.msg || (r.ok ? 'That was good.' : '')); opts.change && opts.change(); if (!state.player.inv[pick]) pick = -1; return draw(); }
+      }
+      if (tab === 'game') { const a = e.target.closest('[data-act]'); if (a && opts[a.dataset.act]) return opts[a.dataset.act](); }
       const x = e.target.closest('[data-ex]'); if (x) { sel = x.dataset.ex; return draw(); }
       const mm = e.target.closest('[data-mem]'); if (mm && opts.replay) return opts.replay(mm.dataset.mem);
       const after = (r) => { msg = r.msg || ''; opts.change && opts.change(); draw(); };
