@@ -108,7 +108,7 @@ function farm() {
   // outside the farmhouse (2026-11-22, sim.HOME_DECOR): Noor's front garden either side of the door path, Tika's porch lanterns and a bench
   const yard = (kind, x, y, flag, o = {}) => m.prop(kind, x, y, { solid: false, decorSolid: true, when: flag, ...o });
   yard('flower_bed', 4, 7, 'decor_garden', { w: 2 }); yard('flower_bed', 7, 7, 'decor_garden', { w: 2 });
-  yard('lantern', 3, 7, 'decor_porch'); yard('lantern', 9, 7, 'decor_porch'); yard('bench', 1, 9, 'decor_porch', { w: 2 });
+  yard('lantern', 3, 7, 'decor_porch'); yard('lantern', 9, 7, 'decor_porch'); yard('bench', 1, 9, 'decor_porch', { w: 2, act: 'porch' });
   m.building('coop', 14, 3, 4, 3, { height: 2.2, to: { map: 'coop' }, label: 'Hen coop' });
   m.building('barn', 21, 2, 7, 5, { height: 4.2, to: { map: 'barn' }, label: 'Barn' });
   m.building('silo', 29, 4, 2, 2, { height: 5, label: 'Silo' });
@@ -536,11 +536,11 @@ function interiors() {
   // home decor from the village (2026-11-22, sim.HOME_DECOR: flag decor_<id>); the double bed replaces the cot
   m.props.find((p) => p.kind === 'bed').unless = 'decor_bed'; m.prop('double_bed', 1, 0, { d: 2, act: 'bed', solid: false, when: 'decor_bed' });
   m.prop('fireplace', 2.3, 0, { solid: false, decorSolid: true, when: 'decor_fireplace' }); m.prop('piano', 11, 0, { solid: false, decorSolid: true, when: 'decor_piano', act: 'piano' });
-  m.prop('dresser', 0, 5, { solid: false, decorSolid: true, when: 'decor_dresser', rot: Math.PI / 2 });   // by the plant, not beside the bed: at 0,2 it shut the back door in (2026-12-06) m.prop('wall_shelf_jars', 0, 3, { solid: false, when: 'decor_jars', rot: Math.PI / 2 });
+  m.prop('dresser', 0, 5, { solid: false, decorSolid: true, when: 'decor_dresser', rot: Math.PI / 2, act: 'dresser' });   // by the plant, not beside the bed: at 0,2 it shut the back door in (2026-12-06) m.prop('wall_shelf_jars', 0, 3, { solid: false, when: 'decor_jars', rot: Math.PI / 2 });
   m.prop('big_plant', 0, 6, { solid: false, decorSolid: true, when: 'decor_plant' }); m.prop('aquarium', 11, 3, { solid: false, decorSolid: true, when: 'decor_aquarium', act: 'aquarium', rot: -Math.PI / 2 });
   m.prop('fish_trophy', 11, 4, { solid: false, when: 'decor_trophy', rot: -Math.PI / 2 }); m.prop('telescope', 11, 6, { solid: false, decorSolid: true, when: 'decor_telescope', act: 'telescope', rot: -Math.PI / 2 });
-  m.prop('rocking_chair', 5, 3, { solid: false, when: 'decor_rocker', rot: Math.PI }); m.prop('armchair_big', 2, 3, { solid: false, when: 'decor_armchair', rot: Math.PI / 2 });
-  m.prop('flower_vase', 10, 4, { solid: false, when: 'decor_vase' });
+  m.prop('rocking_chair', 5, 3, { solid: false, when: 'decor_rocker', rot: Math.PI, act: 'rocker' }); m.prop('armchair_big', 2, 3, { solid: false, when: 'decor_armchair', rot: Math.PI / 2, act: 'armchair' });
+  m.prop('flower_vase', 10, 4, { solid: false, when: 'decor_vase', act: 'vase' });
   // the back bedroom (2026-11-22): a door in the back-left corner, shut until Ruess builds the extension (flag house_back)
   m.prop('home_door', 0, 0, { solid: false, label: 'Back bedroom', tint: 0x9a6a44 }); m.doors.push({ x: 0, y: 0, to: { map: 'house_back' }, kind: 'house_back', lock: 'house_back' });
   m.prop('wall_frames', 1, 0, { w: 1, tint: '#7a4f2a', solid: false, pics: 'sato' }); m.prop('wall_frames', 8, 0, { w: 2, tint: '#7a4f2a', solid: false, pics: 'sato' });   // Sato's own pictures: Earth, her Pallas, the farm (2026-11-22)
