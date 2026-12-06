@@ -20,7 +20,7 @@ your own `Earth Light (Japan)` ROM and, optionally, Nezz's English patch; nothin
   Sato hands in her bars and buys a neglected field in Eden's river chamber. A 3D farming and life game
   (three.js): seasons, crops, animals, fishing, the village of Willowfall and its people, and trips down
   to the ruins of the Old World in her custom Pallas. It needs no ROM. Design and module contract:
-  `docs/FARM.md`; tests: `node tests/farm-sim.mjs`, `node tests/farm-story.mjs`; art pipeline: `tools/art/farm/`.
+  `docs/FARM.md`; tests: `node tests/farm-sim.mjs`, `node tests/farm-story.mjs`.
 * Missions are built from text layouts: `node tools/build-missions.mjs --rom ROM` (`tools/missions/`).
 
 # Earth Light remake lab
