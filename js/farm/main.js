@@ -145,7 +145,7 @@ function mailFlagCheck() { const up = !!(map && map.id === 'farm' && sim.mailWai
 // refreshHud also refills the beta game's credits (they never run out)
 let goalsQueued = false;   // refreshHud pays goals finished anywhere (a shop, a project), a moment later
 // refreshHud also shows the Move button only where something has been set down (2026-12-06)
-function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (!jet || !sim.pallasLevel(S, 'hammer'))); } } { const b = $('tMove'); if (b) b.hidden = !map || map.indoor || map.ruins || !placedHere().length; } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; ui.hud(S, { place: !map ? '' : bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name, ...(cm ? { trip: story.RUINS.goal(cm), held: jet ? `Jet · Space Earthlight bombs ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon]} (V) · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan` } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${ITEMS[q.item].name}  (you have ${sim.countItem(S, q.item)})` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
+function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (!jet || !sim.pallasLevel(S, 'hammer'))); } } { const b = $('tMove'); if (b) b.hidden = !map || map.indoor || map.ruins || !placedHere().length; } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; ui.hud(S, { place: !map ? '' : bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name, ...(cm ? { trip: story.RUINS.goal(cm), held: jet ? `Jet · Space Earthlight bombs ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon]} (V) · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan` } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${ITEMS[q.item].name}  (you have ${sim.countItem(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
 function refreshChanged(fieldId, changed) { const fd = S.fields[fieldId]; for (const c of changed || []) W.refreshTile(fieldId, c.y * fd.w + c.x); }
 
 // ---------------------------------------------------------------- people
@@ -183,6 +183,21 @@ function moveNpcs(dt) {
     n.spot = L.spot; n.walking = L.moving;
   }
 }
+// Where someone is right now, for a favour (2026-12-06: "I have no idea where he is"): the room or place by name, and a point
+// outdoors for the map screen (a shop's or home's door). Walking between places, or at home behind a closed door, says so.
+function personWhere(id) {
+  if (!S || !NPCS[id]) return null;
+  if (npcs.has(id)) { const a = npcs.get(id).actor; return { text: 'is here', map: map.id, x: a.x, y: a.y, here: true }; }
+  const L = plan && paths.locate(plan, id, nowT());
+  let at = L && L.map ? L : null;
+  if (!at) { const w = story.whereIs(id, ctx()), f = w && findSpot(w.spot); if (f && !(plan && plan[id])) at = { map: f.map, x: f.x, y: f.y, vis: true }; }
+  if (!at) return { text: 'is on the move between places' };
+  const M = allMaps()[at.map]; if (!M) return null;
+  const name = (M.name || at.map).split(' · ')[0];
+  let o = { map: at.map, x: at.x, y: at.y }; for (let k = 0; k < 3 && allMaps()[o.map] && allMaps()[o.map].indoor; k++) { const q = outsideOf(o.map); o = { map: q.map, x: q.x, y: q.y - 0.6 }; }
+  return { text: at.vis === false ? `is at home (${name})` : M.indoor ? `is in ${name}` : `is around ${name}`, ...o };
+}
+const questPin = () => { const q = S && S.flags.quest; if (!q || !NPCS[q.npc]) return null; const w = personWhere(q.npc); return w && w.map ? { id: q.npc, map: w.map, x: w.x, y: w.y, name: NPCS[q.npc].short || NPCS[q.npc].name } : null; };
 const whereNow = () => (plan && S ? PEOPLE.map((id) => ({ id, ...(paths.locate(plan, id, nowT()) || {}) })).filter((p) => p.map && p.vis) : []);
 function nearestNpc(maxD) { let best = null, bd = maxD; for (const [id, n] of npcs) { const d = Math.hypot(n.actor.x - me.x, n.actor.y - me.y); if (d < bd) { bd = d; best = id; } } return best; }
 // Open only on the hour and only with the keeper standing there (they may arrive a few minutes early to set out the stock).
@@ -1664,7 +1679,7 @@ async function boot() {
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); console.warn('[webgl] context lost'); try { ui.toast('The 3D view was interrupted. Restoring…', 3000); } catch {} });
     cv.addEventListener('webglcontextrestored', () => { console.warn('[webgl] context restored'); if (S && map) { const at = { map: map.id === 'ruins' ? 'ruins' : map.id, x: me.x, y: me.y, dir: me.dir }; go(at, { quick: true }); } }); }
   W.isFelled = (key) => !!S && sim.treeFelled(S, key); W.wildFruitShown = (m, p) => !!S && sim.wildReady(S, m.id + ':' + p.index, p.fruit, !!m.wildShared); W.bushShown = (m, p) => !!S && sim.bushReady(S, m.id + ':' + p.index); bindInput();
-  initMap({ get: () => ({ S, map, me, npcs, W, people: whereNow }), ctx: () => (S ? ctx() : null), openWin: ui.openWindow, closeWin: ui.closeWin, canOpen: () => mode === 'play' && !busy && !ui.talking() && !ui.windowOpen(), toast: ui.toast });
+  initMap({ get: () => ({ S, map, me, npcs, W, people: whereNow, quest: questPin }), ctx: () => (S ? ctx() : null), openWin: ui.openWindow, closeWin: ui.closeWin, canOpen: () => mode === 'play' && !busy && !ui.talking() && !ui.windowOpen(), toast: ui.toast });
   const tv = art.url('video/title'), tp = art.url('scenes/title');
   $('titleArt').innerHTML = (tp ? `<img src="${tp}" alt="">` : '') + (tv ? `<video src="${tv}" autoplay loop muted playsinline></video>` : '');
   const old = loadSaved();
