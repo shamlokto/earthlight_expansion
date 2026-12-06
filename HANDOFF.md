@@ -87,8 +87,8 @@ It needs no ROM. Design and module contract: `docs/FARM.md`; genre research: `do
   and are **rigged automatically** in `actors.js` (`rigFigurine`), so they must stand in an A-pose.
   2D art (`art/farm/`): standing pictures and portraits for dialogue, scenes, textures, icons, films.
   Every slot has a built stand-in, so missing art never breaks the game.
-* Art pipeline: `tools/art/farm/` (Qwen-Image, Qwen-Image-Edit, WAN 2.2 through ComfyUI on a rented
-  Runpod GPU; `mesh/` for image-to-3D; `viewer.html` shows models). The pod is deleted after each run.
+* Art: the old generation scripts were removed on 2026-12-06; new art comes from mainstream tools only.
+  `tools/art/farm/viewer.html` and `mesh/` hold small local helpers (model viewer, `bare.py`).
 * Instead of a mine: **the Descent**, a lift to the ruins of the Old World; Sato searches rubble in her
   custom Pallas with a Hydra autoturret; finds go to the Memory Room. Farming and fishing are the heart.
 * Later the same day: the setting moved to **Eden's Upper deck after Hesk**; three more villagers,
