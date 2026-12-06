@@ -1672,5 +1672,21 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   check(b.flags.cellar && b.flags.hot_tub && b.flags.kitchen_oven && b.flags.greenhouse && b.miner && countItem(b, 'rod'), 'and the farm built up');
   const B = loadState(saveState(b)); check(B && B.flags.beta, 'the beta game saves as a beta game');
 }
+// moving placed things (2026-12-06): whole, contents and all, onto a free tile of the same map
+{
+  const m = sim.newGame({ seed: 77 }); sim.ensure(m);
+  m.chests.push({ map: 'farm', x: 10, y: 10, items: [{ id: 'turnip', n: 5 }, ...new Array(sim.CHEST_SIZE - 1).fill(null)] });
+  m.panels.push({ map: 'farm', x: 12, y: 10, slots: ['battery', null] });
+  m.yard.push({ map: 'farm', x: 14, y: 10, kind: 'yard_planter' });
+  check(sim.placedAt(m, 'farm', 10, 10).name === 'field chest' && sim.placedAt(m, 'farm', 12, 10).name === 'solar charger' && sim.placedAt(m, 'farm', 14, 10).list === 'yard', 'placedAt finds what stands on a tile');
+  check(!sim.placedAt(m, 'farm', 11, 11), 'and nothing on an empty tile');
+  let r = sim.movePlaced(m, 'farm', 10, 10, 12, 10); check(!r.ok && m.chests[0].x === 10, 'a chest cannot move onto the charger');
+  r = sim.movePlaced(m, 'farm', 10, 10, 10, 10); check(!r.ok, 'nor onto its own tile');
+  r = sim.movePlaced(m, 'farm', 10, 10, 20, 15); check(r.ok && m.chests[0].x === 20 && m.chests[0].y === 15 && m.chests[0].items[0].n === 5, 'a full chest moves with its turnips');
+  r = sim.movePlaced(m, 'farm', 12, 10, 12, 12); check(r.ok && m.panels[0].y === 12 && m.panels[0].slots[0] === 'battery', 'a charger moves with its battery');
+  r = sim.movePlaced(m, 'farm', 14, 10, -1, 3); check(!r.ok && m.yard[0].x === 14, 'nothing moves off the map');
+  r = sim.movePlaced(m, 'farm', 30, 30, 31, 31); check(!r.ok, 'nothing to move on an empty tile');
+  const M = sim.loadState(sim.saveState(m)); check(M.chests[0].x === 20 && M.panels[0].y === 12, 'moved things stay moved after a save');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

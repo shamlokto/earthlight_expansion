@@ -1610,11 +1610,11 @@ export function placeItem(state, map, x, y) {
   if (!PLACE_MAPS[s.id].includes(map)) return fail(s.id === 'solar_panel' ? 'The charger goes on your farm.' : YARD[s.id] ? 'That is for your own farm.' : 'Field chests go on the farm or the hill.');
   if (occupied(state, map, x, y)) return fail('Something is already standing there.');
   if (MACHINES[s.id]) return placeMachine(state, s.id, map, x, y);
-  if (YARD[s.id]) { const id = s.id; takeFromSlot(state, state.player.sel, 1); state.yard.push({ map, x, y, kind: id }); return { ok: true, msg: `${ITEMS[id].name} set down. The axe takes it back up.`, kind: 'yard', index: state.yard.length - 1 }; }
+  if (YARD[s.id]) { const id = s.id; takeFromSlot(state, state.player.sel, 1); state.yard.push({ map, x, y, kind: id }); return { ok: true, msg: `${ITEMS[id].name} set down. X moves it; the axe takes it back up.`, kind: 'yard', index: state.yard.length - 1 }; }
   const id = s.id; takeFromSlot(state, state.player.sel, 1);
-  if (id === 'field_chest') { state.chests.push({ map, x, y, items: new Array(CHEST_SIZE).fill(null) }); return { ok: true, msg: 'You set the field chest down. E opens it; an axe picks it up when it is empty.', kind: 'chest', index: state.chests.length - 1 }; }
+  if (id === 'field_chest') { state.chests.push({ map, x, y, items: new Array(CHEST_SIZE).fill(null) }); return { ok: true, msg: 'You set the field chest down. E opens it; X moves it, full or not; an axe picks it up when it is empty.', kind: 'chest', index: state.chests.length - 1 }; }
   state.panels.push({ map, x, y, slots: [null, null] });
-  return { ok: true, msg: 'The solar charger unfolds and tilts to the sun-line. Put empty batteries in with E.', kind: 'charger', index: state.panels.length - 1 };
+  return { ok: true, msg: 'The solar charger unfolds and tilts to the sun-line. Put empty batteries in with E; X moves it.', kind: 'charger', index: state.panels.length - 1 };
 }
 // The axe on an empty chest or charger picks it back up.
 export function pickUpPlaced(state, map, x, y) {
@@ -1634,6 +1634,25 @@ export function pickUpPlaced(state, map, x, y) {
   if (c >= 0) state.chests.splice(c, 1); else state.panels.splice(p, 1);
   addItem(state, id, 1);
   return { ok: true, msg: `You picked up the ${lower(id)}.`, kind: c >= 0 ? 'chest' : 'charger' };
+}
+// Moving a placed thing (2026-12-06: "once placed cannot move"): chests, chargers, machines, yard pieces and fruit
+// trees move whole, contents, batteries, a cheese half made or a tree's age and all, to a free tile on the same map.
+// The UI checks the ground (main.groundWhy) as it does for setting down.
+const PLACED_LISTS = [['yard', 'yard'], ['chests', 'chest'], ['panels', 'charger'], ['machines', 'machine'], ['fruitTrees', 'ftree']];
+export function placedAt(state, map, x, y) {
+  ensure(state);
+  for (const [list, key] of PLACED_LISTS) { const i = at(state[list] || [], map, x, y); if (i < 0) continue; const o = state[list][i];
+    const name = list === 'chests' ? 'field chest' : list === 'panels' ? 'solar charger' : list === 'fruitTrees' ? `${o.kind} tree` : lower(o.kind);
+    return { list, key: key + i, i, name, tree: list === 'fruitTrees' }; }
+  return null;
+}
+export function movePlaced(state, map, x, y, nx, ny) {
+  const p = placedAt(state, map, x, y); if (!p) return fail('There is nothing there to move.');
+  if (!int(nx) || !int(ny) || nx < 0 || ny < 0 || nx > 99 || ny > 99) return fail('There is no room there.');
+  if (nx === x && ny === y) return fail('It is already there.');
+  if (occupied(state, map, nx, ny)) return fail('Something is already standing there.');
+  const o = state[p.list][p.i]; o.x = nx; o.y = ny;
+  return { ok: true, msg: `You moved the ${p.name}.` };
 }
 // E at a charger: take charged batteries out, or put empty ones in.
 export function useCharger(state, index) {
