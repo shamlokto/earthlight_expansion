@@ -1820,6 +1820,13 @@ export function setRobotSpot(state, i, place) {
   r.spot = place; if (r.job !== 'fish') { r.job = 'fish'; if (r.mood === 'bored') r.mood = 'happy'; }
   return { ok: true, msg: `${r.name} beeps: fishing at ${FISH_SPOT_NAMES[place].toLowerCase()} from tomorrow morning.` };
 }
+// Whether Sato has a rod for the crew to match: in the rucksack, a box or chest, away at the smith, or ever used.
+export function satoHasRod(state) {
+  if (countItem(state, 'rod') || (state.stats && state.stats.fishCaught > 0) || state.player.toolLevel.rod > 1) return true;
+  if (state.pending && state.pending.upgrade && state.pending.upgrade.tool === 'rod') return true;
+  const has = (list) => (list || []).some((b) => b && b.id === 'rod');
+  return has(boxes(state).storage) || (state.chests || []).some((c) => has(c.items));
+}
 export const tankCount = (state) => (state.tank || []).reduce((a, t) => a + t.n, 0);
 // One fish for a robot at a water: Sato's rod, no legendaries, no old pump parts, the morning's conditions.
 function robotCatch(state, place) {
@@ -1940,6 +1947,7 @@ function robotsWork(state, notes) {
     out.push(rec); if (r.job === 'batteries') continue;
     rec.charge = r.charge;
     if (r.job === 'rest' || !own(ROBOT_JOBS, r.job)) { r.mood = 'bored'; r.done = 0; continue; }
+    if (r.job === 'fish' && !satoHasRod(state)) { r.mood = 'idle'; r.done = 0; notes.push(`${r.name} has no fishing rod to match yours. Seln sells one.`); continue; }
     if (r.charge <= 0) { r.mood = 'flat'; r.done = 0; rec.short = true; notes.push(`${r.name} has a flat battery and did no work. Give it a charged battery.`); continue; }
     let full = r.job === 'animals' ? state.animals.length + (state.eggs > 0 ? 1 : 0) + (state.duckNest && (state.duckNest.eggs > 0 || state.duckNest.feathers > 0) ? 1 : 0) : robotReach(r);
     const cap = r.charge >= cost ? full : Math.floor(full * r.charge / cost);

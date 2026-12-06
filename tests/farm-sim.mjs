@@ -1717,7 +1717,7 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
 }
 // ---------------------------------------------------------------- 2026-12-06: fishing robots
 {
-  const F = rich(808); buy(F, 'workshop', 'robot'); buy(F, 'workshop', 'robot'); F.robots[1].job = 'rest';
+  const F = rich(808); addItem(F, 'rod', 1); buy(F, 'workshop', 'robot'); buy(F, 'workshop', 'robot'); F.robots[1].job = 'rest';
   check(sim.setRobotJob(F, 0, 'fish').ok && F.robots[0].spot === 'farm' && sim.robotReach(F.robots[0]) === 3 && sim.robotCost(F.robots[0]) === 25, 'the fishing job: the farm pond, three fish a morning at skill 1');
   check(JSON.stringify(sim.robotFishSpots(F)) === JSON.stringify(['farm', 'village', 'hill', 'canal']), 'only the waters Sato can reach');
   check(!act(sim.setRobotSpot(F, 0, 'sump')).ok && /cannot get to/.test(sim.setRobotSpot(F, 0, 'sump').msg) && !act(sim.setRobotSpot(F, 0, 'moon')).ok, 'the Sump is closed until the pumps run; nonsense is refused');
@@ -1740,7 +1740,14 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   let r = sim.tankTake(T); check(r.ok && T.tank.length === 0 && sim.countItem(T, 'fish_s') === 2 && sim.countItem(T, 'fish_m') === 1, 'net the catch into the rucksack');
   check(!act(sim.tankTake(T)).ok && !act(sim.tankShip(T)).ok, 'an empty tank');
   T.tank = [{ id: 'fish_l', n: 4 }]; T.bin = []; r = sim.tankShip(T); check(r.ok && T.tank.length === 0 && T.bin[0].id === 'fish_l' && T.bin[0].n === 4, 'or carry them to the bin');
-  const U = rich(810); buy(U, 'workshop', 'robot'); U.robots[0].job = 'fish'; U.robots[0].spot = 'sump'; rep = sleep(U); check(U.robots[0].spot === 'farm' && U.bin.length > 0, 'a water out of reach falls back to the farm pond');
+  // no rod yet: the robots have nothing to fish with (their rod is Sato's)
+  const N = rich(811); buy(N, 'workshop', 'robot'); N.player.inv = N.player.inv.map((x) => (x && x.id === 'rod' ? null : x));
+  check(!sim.satoHasRod(N), 'a new farm: no rod');
+  N.robots[0].job = 'fish'; N.bin = []; let nrep = sleep(N);
+  check(N.bin.length === 0 && N.robots[0].charge === 100 && nrep.notes.some((n) => /no fishing rod/.test(n)), 'without a rod a fishing robot catches nothing and uses no charge');
+  N.storage[0] = { id: 'rod', n: 1 }; check(sim.satoHasRod(N), 'a rod in the storage box counts');
+  N.storage[0] = null; N.pending.upgrade = { tool: 'rod', level: 2, day: 99 }; check(sim.satoHasRod(N), 'a rod away at the smith counts');
+  const U = rich(810); addItem(U, 'rod', 1); buy(U, 'workshop', 'robot'); U.robots[0].job = 'fish'; U.robots[0].spot = 'sump'; rep = sleep(U); check(U.robots[0].spot === 'farm' && U.bin.length > 0, 'a water out of reach falls back to the farm pond');
 }
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);
