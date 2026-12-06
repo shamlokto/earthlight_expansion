@@ -283,15 +283,26 @@ export function kitchenWindow(state, onChange) {
   const draw = (msg = '') => {
     const book = sim.recipeBook(state), ready = book.filter((r) => r.can).length;
     const groups = [...new Set(book.map((r) => r.group))];
-    const row = (r) => `<div class="fm-row${r.can ? ' can' : ' no'}"><div><b>${icon(r.id)} ${esc(r.name)}${r.can ? ' <span class="fm-ok">can make now</span>' : ''}${r.cooked ? ` <small class="fm-dim">cooked ${r.cooked}×</small>` : ''}</b><span>${r.uses ? 'Uses ' + esc(r.uses.join(', ')) : 'Needs ' + esc(r.needs.join(' + '))} · +${ITEMS[r.id].stamina} stamina · sells ${ITEMS[r.id].sell} cr</span></div><button data-r="${r.id}" ${r.can ? '' : 'disabled'}>Cook</button></div>`;
+    const row = (r) => `<div class="fm-row${r.can ? ' can' : ' no'}"><div><b>${icon(r.id)} ${esc(r.name)}${r.can ? ' <span class="fm-ok">can make now</span>' : ''}${r.cooked ? ` <small class="fm-dim">cooked ${r.cooked}×</small>` : ''}</b><span>${r.uses ? 'Uses ' + esc(r.uses.join(', ')) : 'Needs ' + esc(r.needs.join(' + '))} · +${ITEMS[r.id].stamina} stamina · sells ${ITEMS[r.id].sell} cr${r.can ? ` · enough for <b>${max[r.id]}</b>` : ''}</span></div>${r.can ? cookCtl(r.id, max[r.id]) : `<button data-r="${r.id}" disabled>Cook</button>`}</div>`;
+    const max = {}; for (const r of book) if (r.can) max[r.id] = sim.cookMax(state, r.id);
     const body = openWin('Kitchen', `<p class="fm-lead">The stove is a salvaged ship's galley ring. It still smells faintly of coolant and toast.</p>
-      <p class="fm-kready">${ready ? `<b>${ready}</b> dish${ready > 1 ? 'es' : ''} you can make right now.` : 'Nothing you can make right now: the recipes below say what each needs.'}</p>` +
+      <p class="fm-kready">${msg ? `<b>${esc(msg)}</b> ` : ''}${ready ? `<b>${ready}</b> dish${ready > 1 ? 'es' : ''} you can make right now.` : 'Nothing you can make right now: the recipes below say what each needs.'}</p>` +
       groups.map((g) => { const rs = book.filter((r) => r.group === g).sort((a, b) => b.can - a.can); return `<h3>${esc(g)} <small class="fm-dim">${rs.filter((r) => r.can).length}/${rs.length} ready</small></h3>${rs.map(row).join('')}`; }).join('') +
-      `<p class="fm-dim">Ingredients come from your rucksack first, then the fridge. ${esc(msg)}</p>`, null, 'menu kitchen');
-    body.onclick = (e) => { const b = e.target.closest('[data-r]'); if (!b) return; const r = sim.cook(state, b.dataset.r); onChange && onChange(r); draw(r.msg || ''); };
+      `<p class="fm-dim">Ingredients come from your rucksack first, then the fridge. Set how many with − and + (or type it), or cook All the pantry makes.</p>`, null, 'menu kitchen');
+    const nOf = (id) => body.querySelector(`input[data-n="${id}"]`);
+    body.onclick = (e) => {
+      const st = e.target.closest('[data-step]');
+      if (st) { const [id, d] = st.dataset.step.split(':'), inp = nOf(id); if (inp) inp.value = Math.max(1, Math.min(+inp.max, (+inp.value || 1) + +d)); return; }
+      const all = e.target.closest('[data-all]'), b = all || e.target.closest('[data-r]'); if (!b) return;
+      const id = all ? all.dataset.all : b.dataset.r, inp = nOf(id), n = all ? max[id] : Math.max(1, Math.min(inp ? +inp.max : 1, Math.floor(+(inp && inp.value) || 1)));
+      const r = sim.cook(state, id, n), y = body.scrollTop; onChange && onChange(r); draw(r.msg || ''); $('winBody').scrollTop = y;
+    };
+    body.onkeydown = (e) => { if (e.key === 'Enter' && e.target.dataset.n) { e.preventDefault(); body.querySelector(`[data-r="${e.target.dataset.n}"]`).click(); } };
   };
   draw();
 }
+// How many to cook: − [n] + Cook, and All (everything the pantry makes).
+const cookCtl = (id, max) => `<span class="fm-cookn"><button data-step="${id}:-1" aria-label="One fewer">−</button><input type="number" data-n="${id}" min="1" max="${max}" value="1" aria-label="How many"><button data-step="${id}:1" aria-label="One more">+</button><button data-r="${id}">Cook</button>${max > 1 ? `<button data-all="${id}">All ${max}</button>` : ''}</span>`;
 
 // ---------------------------------------------------------------- the Farm journal (P): a pause screen
 // Tabs: Today (a farm status report), Items (everything Sato owns, with a turning 3D examine view),
