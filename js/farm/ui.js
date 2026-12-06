@@ -381,7 +381,12 @@ function crewLine(state) {
   const c = sim.crewBatteries(state);
   return `Crew batteries: average <b>${c.average}%</b>${c.low ? ` · <span class="fm-no">${c.low} low</span>` : ''}${c.flat ? ` · <span class="fm-no">${c.flat} flat</span>` : ''} · ${c.charged} charged batter${c.charged === 1 ? 'y' : 'ies'} (${c.reachable} where a keeper can reach them), ${c.empty} flat, ${c.charging} charging · ${c.keepers ? `${c.keepers} battery keeper${c.keepers > 1 ? 's' : ''} looking after up to ${c.cover} a morning` : 'no battery keeper'}.`;
 }
-const JOB_NOTE = { water: 'waters dry plants', harvest: 'puts ripe crops in the bin', animals: 'feeds the animals, eggs to the bin', batteries: 'swaps charged batteries into the crew', rest: 'rests' };
+const JOB_NOTE = { water: 'waters dry plants', harvest: 'puts ripe crops in the bin', animals: 'feeds the animals, eggs to the bin', batteries: 'swaps charged batteries into the crew', fish: 'fishes with a rod as good as yours', rest: 'rests' };
+// Where a fishing robot goes: every water Sato can reach (sim.robotFishSpots); the catch goes to the fish tank, else the bin.
+function fishSpots(state, r, i) {
+  const ok = sim.robotFishSpots(state), at = ok.includes(r.spot) ? r.spot : 'farm';
+  return `<span class="fm-jobs fm-spots">Fishing at: ${ok.map((p) => `<button data-spot="${i}:${p}" class="${at === p ? 'on' : ''}">${esc(sim.FISH_SPOT_NAMES[p])}</button>`).join('')}</span>`;
+}
 function robotsTab(state, msg) {
   const R = state.robots || [], full = sim.countItem(state, 'battery_full');
   let h = `<h3>Field-units (${R.length}/${sim.MAX_ROBOTS})</h3>`;
@@ -389,11 +394,12 @@ function robotsTab(state, msg) {
   h += `<p>${crewLine(state)}</p>`;
   if (!R.some((r) => r.job === 'batteries')) h += `<p class="fm-dim">Tip: give one unit the <b>Batteries</b> job. Each morning it swaps charged batteries from your farm's solar chargers (and the storage box) into any unit at or under ${sim.KEEP_BELOW}%, up to 2 + its skill level of them, puts the flat ones on the chargers to fill again, and looks after its own battery too.</p>`;
   if (msg) h += `<p class="fm-kready">${esc(msg)}</p>`;
-  h += R.map((r, i) => `<div class="fm-row fm-bot"><div><b>🤖 ${esc(r.name)} <small>skill ${sim.robotLevel(r)}</small></b><span>${esc(JOB_NOTE[r.job] || '')}${r.job === 'batteries' ? ` · up to ${sim.robotReach(r)} a morning` : r.job === 'water' || r.job === 'harvest' ? ` · ${sim.robotReach(r)} tiles` : ''} · “${esc(sim.robotMood(state, i))}”</span>
-    <span class="fm-jobs">${Object.entries(ROBOT_JOBS).map(([j, n]) => `<button data-job="${i}:${j}" class="${r.job === j ? 'on' : ''}">${n}</button>`).join('')}</span></div>
+  h += R.map((r, i) => `<div class="fm-row fm-bot"><div><b>🤖 ${esc(r.name)} <small>skill ${sim.robotLevel(r)}</small></b><span>${esc(JOB_NOTE[r.job] || '')}${r.job === 'batteries' ? ` · up to ${sim.robotReach(r)} a morning` : r.job === 'water' || r.job === 'harvest' ? ` · ${sim.robotReach(r)} tiles` : r.job === 'fish' ? ` · up to ${sim.robotReach(r)} fish a morning` : ''} · “${esc(sim.robotMood(state, i))}”</span>
+    <span class="fm-jobs">${Object.entries(ROBOT_JOBS).map(([j, n]) => `<button data-job="${i}:${j}" class="${r.job === j ? 'on' : ''}">${n}</button>`).join('')}</span>${r.job === 'fish' ? fishSpots(state, r, i) : ''}</div>
     <div class="fm-botside"><span class="fm-batt"><i style="width:${Math.max(0, r.charge)}%" class="${r.charge < 30 ? 'low' : ''}"></i><u>${r.charge}%</u></span><span><button data-give="${i}" ${full && r.charge < 100 ? '' : 'disabled'}>Give battery</button><button data-rename="${i}">Rename</button></span></div></div>`).join('');
   const u = state.miner;
   if (u) h += `<h3>Mining unit</h3><div class="fm-row fm-bot"><div><b>⛏ ${esc(u.name)}</b><span>Goes out to the belt on your pack: F sets it down, F again recalls it. ${sim.MINER_RUN}% charge a rock; a flat unit takes a charged battery from your rucksack. A battery keeper tops it up at home.</span></div><div class="fm-botside"><span class="fm-batt"><i style="width:${u.charge}%" class="${u.charge < 30 ? 'low' : ''}"></i><u>${u.charge}%</u></span><span><button data-givem="1" ${full && u.charge < 100 ? '' : 'disabled'}>Give battery</button></span></div></div>`;
+  if (R.some((r) => r.job === 'fish')) h += `<p class="fm-dim">${state.flags.decor_aquarium ? `Fishing robots put their catch in the fish tank in the farmhouse (${sim.tankCount(state)}/${sim.TANK_MAX}; E on the tank to take them out or ship them); when it is full, the rest go in the shipping bin.` : 'Fishing robots put their catch in the shipping bin. With a fish tank in the farmhouse (Seln\'s shop) they keep it there for you instead.'} Only waters you can reach yourself are on the list.</p>`;
   h += `<p class="fm-dim">Charged batteries in your rucksack: ${full}. Job changes start tomorrow morning; you can still walk up to a unit on the farm and talk to it.</p>`;
   return h;
 }
@@ -477,6 +483,7 @@ export function journal(state, opts = {}) {
       const mm = e.target.closest('[data-mem]'); if (mm && opts.replay) return opts.replay(mm.dataset.mem);
       const after = (r) => { msg = r.msg || ''; opts.change && opts.change(); draw(); };
       const j = e.target.closest('[data-job]'); if (j) { const [i, job] = j.dataset.job.split(':'); return after(sim.setRobotJob(state, +i, job)); }
+      const sp = e.target.closest('[data-spot]'); if (sp) { const [i, at] = sp.dataset.spot.split(':'); return after(sim.setRobotSpot(state, +i, at)); }
       const g = e.target.closest('[data-give]'); if (g) return after(sim.chargeRobot(state, +g.dataset.give));
       if (e.target.closest('[data-givem]')) return after(sim.chargeMiner(state));
       const rn = e.target.closest('[data-rename]'); if (rn) { const r = state.robots[+rn.dataset.rename], n = r && prompt(`A new name for ${r.name}:`, r.name); if (n != null && r) return after(sim.renameRobot(state, +rn.dataset.rename, n)); }

@@ -390,7 +390,7 @@ ITEMS.blossom_tea.detail = 'Any flower you have grown or picked (tulip, sunflowe
 
 // The Field-units (leased farm robots): their names and what they say (by mood).
 export const ROBOT_NAMES = ['Mochi', 'Sprocket', 'Tamago', 'Pebble', 'Kettle', 'Daikon', 'Bolt', 'Yuzu'];
-export const ROBOT_JOBS = { water: 'Water', harvest: 'Harvest', animals: 'Animals', batteries: 'Batteries', rest: 'Rest' };
+export const ROBOT_JOBS = { water: 'Water', harvest: 'Harvest', animals: 'Animals', batteries: 'Batteries', fish: 'Fish', rest: 'Rest' };
 export const ROBOT_MOODS = {
   happy: ['Beep! Today was a good day.', 'All tasks done. The soil smells nice.', 'Whirr. I like this farm.'],
   proud: ['New skill level! I counted every leaf.', 'I am getting very good at this. Beep beep.'],
