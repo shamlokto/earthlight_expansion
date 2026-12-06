@@ -138,6 +138,8 @@ function drawScreen(t) {
   for (const e of m.exits) { const to = allMaps()[e.to.map], x = ((e.x0 + e.x1) / 2 + 0.5) * s, y = ((e.y0 + e.y1) / 2 + 0.5) * s; const nm = '➜ ' + (to ? to.name.split(' · ')[0] : e.to.map); label(nm, Math.min(cw - 50, Math.max(50, x)), Math.min(ch - 10, Math.max(10, y + (e.y0 === 0 ? s * 0.9 : e.y0 >= m.h - 1 ? -s * 0.9 : 0))), `700 ${Math.max(10, s * 0.85)}px "Chakra Petch", sans-serif`, '#7a5410'); }
   open.dots = [];
   for (const v of villagers(open.tab)) { const x = v.x * s, y = v.y * s; g.fillStyle = colourOf(v.id); g.strokeStyle = '#2b2118'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, Math.max(4, s * 0.38), 0, 7); g.fill(); g.stroke(); open.dots.push({ x, y, text: nameOf(v.id) }); }
+  { const q = hooks.get().quest && hooks.get().quest();   // the favour's asker, pinned in gold (a shop or home: its door)
+    if (q && q.map === open.tab) { const x = q.x * s, y = q.y * s, p = (t / 1100) % 1; g.fillStyle = `rgba(242,201,76,${0.5 * (1 - p)})`; g.beginPath(); g.arc(x, y, s * (0.6 + p * 1.8), 0, 7); g.fill(); g.fillStyle = '#f2c94c'; g.strokeStyle = '#2b2118'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, Math.max(5, s * 0.5), 0, 7); g.fill(); g.stroke(); label(`★ ${q.name} (favour)`, x, y - s * 1.3, `700 ${Math.max(10, s * 0.85)}px "Chakra Petch", sans-serif`, '#8a6210'); } }
   const me = whereAmI();
   if (me && me.map === open.tab) {
     const x = me.x * s, y = me.y * s, p = (t / 900) % 1;
@@ -153,9 +155,10 @@ export function isOpen() { return !!open; }
 export function openMap(tab) {
   if (!hooks) return;
   const me = whereAmI(); tab = tab || (me ? me.map : 'village');
+  const qp = hooks.get().quest && hooks.get().quest();
   const head = art.url('scenes/townmap');
-  const html = `${head ? `<img class="fm-maphead" src="${head}" alt="">` : ''}<nav class="fm-tabs fm-maptabs">${OUTDOOR.map(([id, n]) => `<button data-map="${id}" class="${id === tab ? 'on' : ''}">${esc(n)}${me && me.map === id ? ' <em>You are here</em>' : ''}</button>`).join('')}</nav>
-    <canvas class="fm-mapcv" id="mapCv"></canvas><p class="fm-dim fm-maplegend"><i style="background:#e8483a"></i>Sato <i style="background:#c9a06a;border-radius:3px"></i>Buildings <i style="background:#ffd36a"></i>Lamps · hover a dot to see who it is · M or Esc to close</p>`;
+  const html = `${head ? `<img class="fm-maphead" src="${head}" alt="">` : ''}<nav class="fm-tabs fm-maptabs">${OUTDOOR.map(([id, n]) => `<button data-map="${id}" class="${id === tab ? 'on' : ''}">${esc(n)}${me && me.map === id ? ' <em>You are here</em>' : ''}${qp && qp.map === id ? ` <em style="background:#f2c94c;color:#2b2118">★ ${esc(qp.name)}</em>` : ''}</button>`).join('')}</nav>
+    <canvas class="fm-mapcv" id="mapCv"></canvas><p class="fm-dim fm-maplegend"><i style="background:#e8483a"></i>Sato ${qp ? `<i style="background:#f2c94c"></i>${esc(qp.name)}, who asked a favour ` : ''}<i style="background:#c9a06a;border-radius:3px"></i>Buildings <i style="background:#ffd36a"></i>Lamps · hover a dot to see who it is · M or Esc to close</p>`;
   const body = hooks.openWin('Map of the Lantern Ring', html, () => { if (open) cancelAnimationFrame(open.raf); open = null; }, 'map');
   open = { tab, cv: $('mapCv'), dots: [], hover: null, raf: 0 };
   body.onclick = (e) => { const b = e.target.closest('[data-map]'); if (!b || !open) return; open.tab = b.dataset.map; for (const x of body.querySelectorAll('[data-map]')) x.classList.toggle('on', x === b); open.cv.width = 0; };
