@@ -18,6 +18,15 @@ function reach(m, sx, sy) {                       // flood fill over walkable ti
 const near = (seen, x, y, r = 1) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (seen.has((Math.floor(x) + i) + ',' + (Math.floor(y) + j))) return true; return false; };
 
 for (const s of story.SPOTS || []) check(!!findSpot(s), `spot ${s} is on a map`);
+// with every piece of bought furniture in place (decorSolid props count as solid once bought), doors and working props
+// can still be walked to (2026-12-06: the dresser sealed the farmhouse back door into its corner)
+for (const m of Object.values(maps)) {
+  const deco = m.props.filter((p) => p.decorSolid); if (!deco.length || !m.exitTile) continue;
+  const full = { solid: (x, y) => m.solid(x, y) || deco.some((p) => x >= Math.floor(p.x) && x < Math.floor(p.x) + p.w && y >= Math.floor(p.y) && y < Math.floor(p.y) + p.d) };
+  const seen = reach(full, m.exitTile[0] + 0.5, m.exitTile[1] - 0.6);
+  for (const d of m.doors) check(seen.has(d.x + ',' + d.y), `${m.id} fully furnished: door to ${d.to.map} can be reached`);
+  for (const p of m.props) if (p.act) check(near(seen, p.x + (p.w - 1) / 2, p.y + (p.d - 1) / 2, Math.max(p.w, p.d)), `${m.id} fully furnished: ${p.kind} (${p.act}) can be reached`);
+}
 for (const m of Object.values(maps)) {
   const start = m.start || (m.exitTile ? [m.exitTile[0] + 0.5, m.exitTile[1] - 0.6] : null);
   check(!!start, `${m.id} has a way in`); if (!start) continue;

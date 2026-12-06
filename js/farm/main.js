@@ -75,6 +75,7 @@ function plantAhead(kinds) {
 function target() { const [dx, dy] = DIRV[me.dir]; return [Math.floor(me.x + dx * 0.85), Math.floor(me.y + dy * 0.85)]; }
 
 async function go(to, opts = {}) {
+  carry = null;   // anything being moved goes back where it was (drawPlaced redraws it there)
   try { await goInner(to, opts); }
   catch (e) { recover(e, 'go ' + (to && to.map)); }
 }
@@ -142,7 +143,8 @@ window.addEventListener('unhandledrejection', (ev) => recover(ev.reason, 'promis
 let mailFlag = false;   // the mailbox's red flag is up while letters wait (2026-11-22)
 function mailFlagCheck() { const up = !!(map && map.id === 'farm' && sim.mailWaiting(S)); if (up === mailFlag && (!up || W.tileObjs.get('mailflag'))) return; mailFlag = up; if (up) W.place('mailflag', 'mail_flag', 13.5, 7.5); else W.unplace('mailflag'); }
 // refreshHud also refills the beta game's credits (they never run out)
-function refreshHud() { if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (!jet || !sim.pallasLevel(S, 'hammer'))); } } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; ui.hud(S, { place: !map ? '' : bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name, ...(cm ? { trip: story.RUINS.goal(cm), held: jet ? `Jet · Space Earthlight bombs ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon]} (V) · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan` } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${ITEMS[q.item].name}  (you have ${sim.countItem(S, q.item)})` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
+// refreshHud also shows the Move button only where something has been set down (2026-12-06)
+function refreshHud() { if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (!jet || !sim.pallasLevel(S, 'hammer'))); } } { const b = $('tMove'); if (b) b.hidden = !map || map.indoor || map.ruins || !placedHere().length; } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; ui.hud(S, { place: !map ? '' : bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name, ...(cm ? { trip: story.RUINS.goal(cm), held: jet ? `Jet · Space Earthlight bombs ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon]} (V) · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan` } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${ITEMS[q.item].name}  (you have ${sim.countItem(S, q.item)})` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
 function refreshChanged(fieldId, changed) { const fd = S.fields[fieldId]; for (const c of changed || []) W.refreshTile(fieldId, c.y * fd.w + c.x); }
 
 // ---------------------------------------------------------------- people
@@ -403,7 +405,7 @@ function catTick(dt) {
 function catProbe() {
   if (!cat) return null; const cx = cat.x - me.x, cy = cat.y - me.y, cd = Math.hypot(cx, cy), [fx, fy] = DIRV[me.dir];
   if (cd > 1.3 || (cx * fx + cy * fy) / (cd || 1) < 0.35) return null;
-  { const [tx, ty] = target(), tp = propAt(tx, ty); if (tp && tp.act && !(Math.floor(cat.x) === tx && Math.floor(cat.y) === ty)) return null; }   // a bed, the TV, the kitchen win over her   // only when Sato faces her, so she never steals E from the kitchen
+  { const [tx, ty] = target(), tp = propAt(tx, ty); if (tp && tp.act && (tp.act === 'bed' || !(Math.floor(cat.x) === tx && Math.floor(cat.y) === ty))) return null; }   // a bed, the TV, the kitchen win over her   // only when Sato faces her, so she never steals E from the kitchen
   const p = sim.petOf(S), held = sim.selected(S), nm = p.name || 'the kitten';
   if (held && ITEMS[held.id].kind === 'fish' && p.fedDay !== sim.absDay(S)) return { label: `Give ${nm} the ${ITEMS[held.id].name.toLowerCase()}`, run: () => { const r = sim.feedCat(S, held.id); ui.toast(r.msg, 3600); if (r.ok) { sfx('good'); cat.purr = 2.5; floatText(cat.x, cat.y, '♥'); } refreshHud(); } };
   return { label: cat.plan.sleep ? `Stroke ${nm} (asleep)` : `Pet ${nm}`, run: async () => {
@@ -457,6 +459,28 @@ function setDown(it, tx, ty) {
   const r = sap ? sim.plantTree(S, map.id, tx, ty) : sim.placeItem(S, map.id, tx, ty);
   ui.toast(r.msg); if (r.ok) { sfx('drop'); W.puff(tx + 0.5, ty + 0.5, sap ? 0x8a6a45 : 0xc9c2b0, 8, 0.2); drawPlaced(); }
   refreshHud();
+}
+// Moving placed things (2026-12-06): X (or Move) on a chest, charger, machine, yard piece or fruit tree lifts it; it
+// floats over the tile Sato faces; X again sets it down there, contents and all (sim.movePlaced). Esc or leaving puts it back.
+let carry = null;
+function moveKey() {
+  if (busy || mode !== 'play' || ui.talking() || ui.windowOpen() || !map || map.indoor || map.ruins) return;
+  const [tx, ty] = target();
+  if (!carry) {
+    const p = sim.placedAt(S, map.id, tx, ty); if (!p) return ui.toast('Face something you set down (a chest, charger, machine, fence, planter or tree) and press X to move it.');
+    carry = { x: tx, y: ty, key: p.key, name: p.name, tree: p.tree }; sfx('drop');
+    return ui.toast(`You lift the ${p.name}. Face a free spot and press X (Move) to set it down. Esc puts it back.`, 4200);
+  }
+  if (tx === carry.x && ty === carry.y) return dropCarry('You put it back where it was.');
+  const why = groundWhy(tx, ty, carry.tree ? ['g'] : ['g', 'p', 's', 'd', 'o']); if (why) return ui.toast(why);
+  const r = sim.movePlaced(S, map.id, carry.x, carry.y, tx, ty); carry = null; ui.toast(r.msg);
+  if (r.ok) { sfx('drop'); W.puff(tx + 0.5, ty + 0.5, 0xc9c2b0, 8, 0.2); save(); }
+  drawPlaced();
+}
+function dropCarry(msg) { if (!carry) return false; carry = null; drawPlaced(); if (msg) ui.toast(msg); return true; }
+function carryTick() {
+  if (!carry || !W) return; const o = W.tileObjs.get(carry.key); if (!o) { carry = null; return; }
+  const [tx, ty] = target(); o.position.x += (tx + 0.5 - o.position.x) * 0.3; o.position.z += (ty + 0.5 - o.position.z) * 0.3; o.position.y = 0.3 + Math.sin(performance.now() / 200) * 0.04;
 }
 async function soakOnsen() {
   if (!sim.onsenOpen(S)) return ui.toast('The onsen takes its last bathers at eleven.');
@@ -1544,7 +1568,7 @@ function frame(now) {
     while (clock >= MIN_SECONDS) { clock -= MIN_SECONDS; const r = sim.tick(S, 1); if (S.cal.minute % 10 === 0) { refreshHud(); if (!homeBedtime()) placeNpcs(); W.setTime(S.cal.minute, S.weather, map); setMood({ night: S.cal.minute > 1170 }); checkEvents(); } if (r.collapsed) { night(true); break; } }
     if (map.ruins) ruinsTick(dt);
     if (fishing) fishTick(dt);
-    botsTick(dt); catTick(dt); moveNpcs(dt);
+    botsTick(dt); catTick(dt); carryTick(); moveNpcs(dt);
     for (const g of forageBob) { const b = g.userData.bob; if (!g.parent) continue; b.t += dt; b.bb.position.y = 0.12 + Math.abs(Math.sin(b.t * 2.2)) * 0.12; const h = g.children[0] && g.children[0].userData.halo; if (h) h.material.opacity = 0.45 + Math.sin(b.t * 3) * 0.25; }
     for (const b of beasts) { b.wait -= dt; if (b.wait <= 0) { const pen = b.pen || map.pen; b.tx = pen[0] + 0.6 + Math.random() * (pen[2] - pen[0]); b.ty = pen[1] + 0.6 + Math.random() * (pen[3] - pen[1]); b.wait = 3 + Math.random() * 6; } const dx = b.tx - b.o.position.x, dy = b.ty - b.o.position.z, d = Math.hypot(dx, dy); if (d > 0.1) { b.o.position.x += dx / d * dt * 0.6; b.o.position.z += dy / d * dt * 0.6; if (!W.facers.includes(b.o.children[0])) b.o.rotation.y = Math.atan2(dx, dy); } }
     // prompt and cursor
@@ -1580,7 +1604,8 @@ function exportSave() { save(); const a = document.createElement('a'); a.href = 
 function bindInput() {
   addEventListener('keydown', (e) => {
     if (mode === 'title') return;
-    if (e.code === 'Escape') { if (ui.windowOpen()) ui.closeWin(); else openMenu('bag'); return e.preventDefault(); }
+    if (e.code === 'Escape') { if (ui.windowOpen()) ui.closeWin(); else if (!dropCarry('You put it back where it was.')) openMenu('bag'); return e.preventDefault(); }
+    if (e.code === 'KeyX' && !(map && map.city)) { moveKey(); return e.preventDefault(); }
     if (e.code === 'Tab') { e.preventDefault(); if (ui.windowOpen()) ui.closeWin(); else openMenu('bag'); return; }
     if (e.code === 'F1') { e.preventDefault(); return openMenu('help'); }
     if (e.repeat) return;
@@ -1615,6 +1640,7 @@ function bindInput() {
     st.addEventListener('pointerdown', (e) => { st.setPointerCapture(e.pointerId); mv(e); }); st.addEventListener('pointermove', (e) => { if (e.buttons || e.pressure) mv(e); });
     const up = () => { stick.x = stick.y = 0; knob.style.transform = ''; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
     for (const [id, fn] of [['tWpn', () => cycleWeapon()], ['tJet', () => toggleJet()], ['tDrg', () => placeDragon()], ['tHam', () => dropHammer()]]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); if (map && map.city && S.mine && mode === 'play' && !ui.talking() && !ui.windowOpen()) fn(); });   // the Old World's extra buttons
+    $('tMove').addEventListener('pointerdown', (e) => { e.preventDefault(); moveKey(); });
     $('tUse').addEventListener('pointerdown', (e) => { e.preventDefault(); pressUse(); }); $('tAct').addEventListener('pointerdown', (e) => { e.preventDefault(); if (map && map.ruins && mode === 'play' && !ui.talking() && !probe()) { if (map.belt) minerToggle(); else placeHydra(); } else pressE(); });
   }
 }
