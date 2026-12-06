@@ -10,7 +10,7 @@ import json, os, struct, sys, shutil
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..'))
 DEST = os.path.join(ROOT, 'art', 'farm', 'models')
 MAN = os.path.join(DEST, 'manifest.json')
-PROMPTS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prompts.json')))
+HEIGHT = set(filter(None, os.environ.get('HEIGHT', '').split(',')))   # names normalised to height 1 (characters)
 
 
 def inspect(path):
@@ -50,7 +50,7 @@ def main():
         tris, size, nbytes = inspect(src)
         shutil.copyfile(src, os.path.join(DEST, name + '.glb'))
         man[name] = {'file': name + '.glb', 'tris': tris, 'size': size, 'note': note}
-        if 'h' in PROMPTS.get(name, {}).get('opts', '').replace('t512', ''): man[name]['unit'] = 'height'   # height = 1, not longest side
+        if name in HEIGHT: man[name]['unit'] = 'height'   # height = 1, not longest side
         print('%-12s %6d tris  %7.0f KB  size %s' % (name, tris, nbytes / 1024, size))
     json.dump(man, open(MAN, 'w'), indent=1)
     tot = sum(os.path.getsize(os.path.join(DEST, v['file'])) for v in man.values() if os.path.exists(os.path.join(DEST, v['file'])))

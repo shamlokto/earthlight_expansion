@@ -4,7 +4,7 @@
   python3 post.py check                 # duration / loudness / peak / silence of every raw file
   python3 post.py make name=raw.flac …  # trim, fade, normalise to -18 LUFS, encode, write manifest entries
 
-Raw files come from gen.py ($FARM_MUSIC_WORK/raw, default /tmp/farm-music/raw).
+Raw files are read from $FARM_MUSIC_WORK/raw (default /tmp/farm-music/raw).
 Loop handling: leading and trailing silence are cut, then the track ends at the last strong onset-free
 point before the tail; 0.3 s fade in and 1.5 s fade out so the wrap-around is soft.
 """
