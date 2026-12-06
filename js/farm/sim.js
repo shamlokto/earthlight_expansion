@@ -665,7 +665,24 @@ export function recipeBook(state) {
   const groupOf = (id) => (RECIPE_GROUPS.find(([, ids]) => ids.includes(id)) || ['Other'])[0];
   return RECIPES.map((r) => { const p = state.flags.kitchen && (!r.oven || state.flags.kitchen_oven) ? planRecipe(state, r) : null; return { id: r.id, name: r.name, desc: ITEMS[r.id].desc, group: groupOf(r.id), can: !!p, uses: p ? p.map((x) => ITEMS[x].name) : null, cooked: (state.cooked && state.cooked[r.id]) || 0, needs: (r.oven && !state.flags.kitchen_oven ? ['the stone oven (Ruess)'] : []).concat(r.needs.map((slot) => (slot.label ? slot.label : slot.length === 1 ? ITEMS[slot[0]].name : slot === VEG ? 'any vegetable' : slot === ANY_FISH ? 'any fish' : slot === FISH_IDS ? 'any everyday fish' : slot === MILK ? 'any milk' : slot === FRUITS ? 'any fruit' : slot.map((x) => ITEMS[x].name).join(' or ')))) }; });
 }
-export function cook(state, recipeId) {
+// Cook n of a dish (default 1, at most COOK_MAX): one at a time until done, out of ingredients, or the rucksack is full.
+export const COOK_MAX = 99;
+export function cook(state, recipeId, n = 1) {
+  if (!int(n) || n < 1) return fail('Cook how many?');
+  const first = cookOne(state, recipeId); if (!first.ok) return first;
+  let made = 1, why = '';
+  while (made < Math.min(n, COOK_MAX)) { const r = cookOne(state, recipeId); if (!r.ok) { why = r.msg === FULL ? 'full' : 'out'; break; } made++; }
+  const name = ITEMS[recipeId].name.toLowerCase();
+  const msg = made === 1 && n === 1 ? `You made ${name}.` : `You made ${made} × ${name}.${why === 'full' ? ' Then your rucksack was full.' : why === 'out' ? ' Then you ran out of ingredients.' : ''}`;
+  return { ok: true, made, msg, gained: [{ id: recipeId, n: made }] };
+}
+// How many of a dish the rucksack and fridge make right now (up to COOK_MAX), worked out on a copy of the farm.
+export function cookMax(state, recipeId) {
+  if (!state.flags.kitchen || !RECIPES.some((x) => x.id === recipeId)) return 0;
+  const t = structuredClone(state), r = cook(t, recipeId, COOK_MAX);
+  return r.ok ? r.made : 0;
+}
+function cookOne(state, recipeId) {
   if (!state.flags.kitchen) return fail('The kitchen needs a refit first. Ruess can do it.');
   const r = RECIPES.find((x) => x.id === recipeId); if (!r) return fail('There is no such recipe.');
   if (r.oven && !state.flags.kitchen_oven) return fail(`${r.name} wants the stone oven. Ruess can build one.`);

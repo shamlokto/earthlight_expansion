@@ -1749,5 +1749,22 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   N.storage[0] = null; N.pending.upgrade = { tool: 'rod', level: 2, day: 99 }; check(sim.satoHasRod(N), 'a rod away at the smith counts');
   const U = rich(810); addItem(U, 'rod', 1); buy(U, 'workshop', 'robot'); U.robots[0].job = 'fish'; U.robots[0].spot = 'sump'; rep = sleep(U); check(U.robots[0].spot === 'farm' && U.bin.length > 0, 'a water out of reach falls back to the farm pond');
 }
+// ---------------------------------------------------------------- 2026-12-06: cook many at once
+{
+  const C = rich(820); C.flags.kitchen = true; addItem(C, 'berry', 30);
+  check(sim.cookMax(C, 'berry_jam') === 10 && countItem(C, 'berry') === 30, 'cookMax: thirty berries make ten jars, and nothing is used to find out');
+  let r = sim.cook(C, 'berry_jam', 4);
+  check(r.ok && r.made === 4 && countItem(C, 'berry_jam') === 4 && countItem(C, 'berry') === 18 && r.gained[0].n === 4 && /4 × berry jam/.test(r.msg) && C.cooked.berry_jam === 4, `cook four at once (${r.msg})`);
+  r = sim.cook(C, 'berry_jam', 50);
+  check(r.ok && r.made === 6 && countItem(C, 'berry_jam') === 10 && countItem(C, 'berry') === 0 && /ran out/.test(r.msg), `asking for more than the pantry holds makes what it can (${r.msg})`);
+  check(!act(sim.cook(C, 'berry_jam', 3)).ok && sim.cookMax(C, 'berry_jam') === 0, 'none left: refused');
+  check(!act(sim.cook(C, 'berry_jam', 0)).ok && !act(sim.cook(C, 'berry_jam', 'lots')).ok, 'a nonsense count is refused');
+  const D = rich(821); D.flags.kitchen = true; addItem(D, 'berry', 9); const before = countItem(D, 'berry');
+  r = sim.cook(D, 'berry_jam'); check(r.ok && r.made === 1 && countItem(D, 'berry') === before - 3, 'one is still the default');
+  // a full rucksack stops the batch partway, keeping what was made
+  const E = newGame({ seed: 822 }); E.flags.kitchen = true; E.player.inv = E.player.inv.map(() => ({ id: 'scrap', n: 99 })); E.player.inv[0] = { id: 'berry_jam', n: 97 };
+  E.fridge = new Array(10).fill(null); E.fridge[0] = { id: 'berry', n: 12 };
+  r = sim.cook(E, 'berry_jam', 4); check(r.ok && r.made === 2 && countItem(E, 'berry_jam') === 99 && E.fridge[0].n === 6 && /full/i.test(r.msg), `a full rucksack: it stops, keeping what was made (${r.made}, ${r.msg})`);
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

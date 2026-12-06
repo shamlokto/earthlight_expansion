@@ -1633,6 +1633,7 @@ function exportSave() { save(); const a = document.createElement('a'); a.href = 
 function bindInput() {
   addEventListener('keydown', (e) => {
     if (mode === 'title') return;
+    if (e.target && e.target.tagName === 'INPUT' && e.code !== 'Escape') return;   // typing a number (the kitchen's how-many box)
     if (e.code === 'Escape') { if (ui.windowOpen()) ui.closeWin(); else if (!dropCarry('You put it back where it was.')) openJournal(); return e.preventDefault(); }
     if (e.code === 'KeyX' && !(map && map.city)) { moveKey(); return e.preventDefault(); }
     if (e.code === 'Tab') { e.preventDefault(); if (ui.windowOpen()) ui.closeWin(); else openMenu('bag'); return; }
