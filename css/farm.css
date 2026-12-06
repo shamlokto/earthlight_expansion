@@ -12,6 +12,7 @@ button { font: inherit; color: inherit; cursor: pointer; } :focus-visible { outl
 .fm-clock > div:nth-child(-n+2) { display: flex; justify-content: space-between; gap: 14px; }
 .fm-clock b { font: 600 14px var(--f-display); } #hTime { font: 600 18px var(--f-display); } #hMoney { font: 600 16px var(--f-display); color: #7a5410; }
 .fm-stam { height: 9px; background: #d8ccb0; border-radius: 6px; margin-top: 6px; overflow: hidden; } .fm-stam i { display: block; height: 100%; background: var(--green); border-radius: 6px; transition: width .3s; } .fm-stam i.mid { background: var(--gold); } .fm-stam i.low { background: var(--red); }
+.fm-stam.rested { box-shadow: 0 0 0 2px #f2c94c, 0 0 8px #f2c94c; }   /* rested from a comfortable home (2026-12-06) */
 .fm-place { font-size: 12px; color: var(--dim); margin-top: 4px; }
 .fm-goal { position: absolute; right: 156px; top: 12px; max-width: 290px; } .fm-goal b { display: block; font: 600 13px var(--f-display); color: #7a5410; } .fm-goal span { font-size: 12.5px; }
 .fm-menubtn { position: absolute; right: 12px; top: 12px; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--edge); background: var(--paper); font-size: 18px; }

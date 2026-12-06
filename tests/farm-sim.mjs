@@ -796,9 +796,9 @@ function script(s, days = 12) {
 
 {
   const s = newGame({ seed: 100 }), ids = sim.GOALS.map((g) => g.id);
-  check(sim.GOALS.length === 9 && sim.GOALS.every((g) => g.id && g.title && g.hint && g.reward > 0) && ids.indexOf('fish') === ids.indexOf('ship') + 1, 'nine goals; fishing after shipping');
+  check(sim.GOALS.filter((g) => !g.ch).length === 9 && sim.GOALS.every((g) => g.id && g.title && g.hint && g.reward > 0) && ids.indexOf('fish') === ids.indexOf('ship') + 1, 'nine first-step goals; fishing after shipping');
   const done = () => sim.goalState(s).filter((g) => g.done).map((g) => g.id).join();
-  check(sim.goalState(s).length === 9 && sim.goalState(s).every((g, i) => g.id === ids[i] && !g.done && !g.claimed) && sim.claimGoals(s).length === 0, 'nothing done at the start');
+  check(sim.goalState(s).length === sim.GOALS.length && sim.goalState(s).every((g, i) => g.id === ids[i] && !g.done && !g.claimed) && sim.claimGoals(s).length === 0, 'nothing done at the start');
   wipe(s); setObj(s, 1, 1, 'weed');
   select(s, 'sickle'); useTool(s, 'farm', 1, 1, 0); check(done() === 'clear', 'cleared');
   let c = sim.claimGoals(s);
@@ -814,7 +814,7 @@ function script(s, days = 12) {
   const money = s.player.money; c = sim.claimGoals(s);
   check(c.length === 7 && s.player.money === money + c.reduce((a, g) => a + g.reward, 0), 'seven rewards at once');
   addItem(s, 'pumpkin', 4); ship(s, slotOf(s, 'pumpkin')); check(!sim.goalState(s)[8].done, 'not earned until paid');
-  sleep(s); check(sim.goalState(s)[8].done && sim.claimGoals(s)[0].id === 'earn' && sim.goalState(s).every((g) => g.done && g.claimed), 'earned 1000: all done');
+  sleep(s); check(sim.goalState(s)[8].done && sim.claimGoals(s)[0].id === 'earn' && sim.goalState(s).filter((g, i) => !sim.GOALS[i].ch).every((g) => g.done && g.claimed) && sim.chapterNow(s).ch === 1, 'earned 1000: first steps all done, chapter 1 next');
   const st = s.stats;
   check(st.tilesCleared === 1 && st.tilled === 1 && st.sown === 1 && st.watered === 1 && st.harvested === 1 && st.shippedItems === 5 && st.fishCaught === 1 && st.days === 1, 'the counters');
 }
@@ -1687,6 +1687,33 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   r = sim.movePlaced(m, 'farm', 14, 10, -1, 3); check(!r.ok && m.yard[0].x === 14, 'nothing moves off the map');
   r = sim.movePlaced(m, 'farm', 30, 30, 31, 31); check(!r.ok, 'nothing to move on an empty tile');
   const M = sim.loadState(sim.saveState(m)); check(M.chests[0].x === 20 && M.panels[0].y === 12, 'moved things stay moved after a save');
+}
+// chapters, home comfort and what the furniture does (2026-12-06)
+{
+  const s = sim.newGame({ seed: 5 });
+  check(sim.CHAPTERS.length === 7 && sim.GOALS.every((g) => (g.ch || 0) < sim.CHAPTERS.length) && sim.CHAPTERS.slice(1).every((c, i) => sim.GOALS.some((g) => g.ch === i + 1) && c.bonus > 0), 'seven chapters, each with goals and a bonus');
+  check(sim.chapterNow(s).ch === 0 && sim.chapterNow(s).goals.length === 9, 'a new game starts on First steps');
+  for (const g of sim.GOALS.filter((q) => !q.ch)) s.goals[g.id] = true;
+  Object.assign(s.stats, { tilesCleared: 1, tilled: 1, sown: 1, watered: 1, harvested: 30, shippedItems: 1, fishCaught: 1 }); s.ledger.earned = 5000;
+  for (const id of Object.keys(s.npc).slice(0, 3)) s.npc[id].met = true; s.npc.pia.love = 25; s.player.toolLevel.hoe = 2;
+  check(sim.chapterNow(s).ch === 1 && sim.chapterNow(s).done === 4, 'chapter 1: four of five done (no animal yet)');
+  s.animals.push({ kind: 'chicken', name: 'Pip', love: 0 }); const m0 = s.player.money, got = sim.claimGoals(s);
+  check(got.some((g) => g.chapter === 1) && s.flags.chapter_1 && sim.chapterNow(s).ch === 2, 'the fifth finishes chapter 1 and pays its bonus');
+  check(s.player.money - m0 === got.reduce((a, g) => a + g.reward, 0) && !sim.claimGoals(s).some((g) => g.chapter), 'paid once');
+  // comfort
+  const h = sim.newGame({ seed: 6 });
+  check(sim.comfort(h) === 0 && sim.comfortTier(h) === 0 && sim.restedFor(h) === 0, 'a bare farmhouse');
+  h.flags.decor_rocker = h.flags.decor_vase = h.flags.decor_plant = true; check(sim.comfortTier(h) === 1 && sim.restedFor(h) === 10, 'three pieces: Cosy, wake 10 rested');
+  h.flags.decor_bed = true; check(sim.restedFor(h) === 20, 'the double bed: 10 more');
+  h.player.rested = 12; h.player.stamina = 50; const st = h.player.stamina; sim.useDecor(h, 'nothing'); h.fields.farm.tiles.forEach((t) => { t.obj = null; });
+  const r0 = sim.useTool(h, 'farm', 1, 1); check(r0.ok && h.player.rested < 12 && h.player.stamina === st, 'tools spend rested before stamina');
+  h.player.stamina = h.player.maxStamina; check(!sim.useDecor(h, 'rocker').ok, 'not tired: the rocking chair waits'); h.player.stamina = 40;
+  let r = sim.useDecor(h, 'rocker'); check(r.ok && h.player.stamina === 55 && !sim.useDecor(h, 'rocker').ok, 'the rocking chair: +15, once a day');
+  r = sim.useDecor(h, 'vase'); check(r.ok && sim.countItem(h, 'tulip') === 1 && !sim.useDecor(h, 'vase').ok, 'a tulip from the vase in spring, then a wait');
+  check(!sim.useDecor(h, 'armchair').ok, 'no armchair, no nap');
+  h.flags.decor_armchair = true; h.player.stamina = 40; const t0 = h.cal.minute; r = sim.useDecor(h, 'armchair'); check(r.ok && h.cal.minute === t0 + 60, 'the nap takes an hour');
+  h.cal.minute = 600; check(!sim.useDecor(h, 'porch').ok, 'no bench without the porch');
+  h.flags.decor_dresser = true; sim.useDecor(h, 'dresser'); const L = h.npc.lark.love; sim.talk(h, 'lark'); check(h.npc.lark.love - L === 4, 'dressed up: the first chat counts double');
 }
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

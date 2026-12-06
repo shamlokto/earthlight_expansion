@@ -109,7 +109,48 @@ export const GOALS = [
   { id: 'meet', title: 'Meet three villagers', hint: 'Walk to Willowfall and say hello.', reward: 100 },
   { id: 'harvest', title: 'Harvest a crop', hint: 'Water a crop every day until it is ripe, then pick it.', reward: 100 },
   { id: 'earn', title: 'Earn 1000 cr', hint: 'Ship crops, fish, eggs and finds.', reward: 300 },
+  // the chapters after First steps (2026-12-06: "no clear objectives and game progression"): each pays its goals and a
+  // bonus when the whole chapter is done; the HUD shows the next goal of the first chapter not finished
+  { id: 'c1_harvest', ch: 1, title: 'Bring in 30 crops', hint: 'Keep the field sown and watered. Turnips are quick; the store has more seeds each season.', reward: 200 },
+  { id: 'c1_earn', ch: 1, title: 'Earn 5,000 cr', hint: 'Everything in the shipping bin is paid for overnight.', reward: 300 },
+  { id: 'c1_tool', ch: 1, title: 'Upgrade a tool', hint: 'Prof. Ruess upgrades tools at the workshop, for credits and ore.', reward: 300 },
+  { id: 'c1_animal', ch: 1, title: 'Buy your first animal', hint: 'Corran sells chickens and cows at the ranch.', reward: 300 },
+  { id: 'c1_friend', ch: 1, title: 'Make a friend', hint: 'Talk to a villager every day and bring gifts they like, until you have two hearts.', reward: 300 },
+  { id: 'c2_greenhouse', ch: 2, title: 'Repair the greenhouse', hint: 'Prof. Ruess can mend it (the workshop). It grows anything, any season.', reward: 500 },
+  { id: 'c2_east', ch: 2, title: 'Open the East Terrace', hint: 'A second field, built at the workshop.', reward: 500 },
+  { id: 'c2_animals', ch: 2, title: 'Keep six animals', hint: 'Chickens, cows, goats, sheep or ducks, all count.', reward: 500 },
+  { id: 'c2_cosy', ch: 2, title: 'Make the farmhouse cosy', hint: 'Furniture from the village makers (Tika, Pia, Noor, Lark, Vesna) raises home comfort. Comfort means a rested start each morning.', reward: 500 },
+  { id: 'c2_fish', ch: 2, title: 'Catch ten kinds of fish', hint: 'Different waters and seasons have different fish.', reward: 500 },
+  { id: 'c3_meet', ch: 3, title: 'Meet twenty people', hint: 'Willowfall, the Main deck, the Lower deck: say hello to everyone.', reward: 600 },
+  { id: 'c3_friends', ch: 3, title: 'Three good friends', hint: 'Four hearts with three people.', reward: 800 },
+  { id: 'c3_cook', ch: 3, title: 'Cook five different dishes', hint: 'The farmhouse kitchen; recipes come from friends and the oven.', reward: 600 },
+  { id: 'c3_museum', ch: 3, title: 'Give five finds to the Memory Room', hint: 'Old-world finds from the hill, the Lower deck and Earth.', reward: 600 },
+  { id: 'c3_ship', ch: 3, title: 'Ship 25 kinds of things', hint: 'Crops, fish, forage, animal goods, finds.', reward: 600 },
+  { id: 'c4_lower', ch: 4, title: 'Go down to the Lower deck', hint: 'The lift from the Main deck goes down as well as up.', reward: 500 },
+  { id: 'c4_lights', ch: 4, title: 'Light the landing', hint: 'Fund the first project at Tobias Venn\'s terminal by the lift.', reward: 800 },
+  { id: 'c4_pumps', ch: 4, title: 'Restart the Pump Halls', hint: 'The next project at Venn\'s terminal.', reward: 1000 },
+  { id: 'c4_reactor', ch: 4, title: 'Make the old reactor safe', hint: 'Deep in the Lower deck, past the vents.', reward: 1500 },
+  { id: 'c4_rehouse', ch: 4, title: 'Rehouse the enclave', hint: 'The last project: the families move up to Eden Central.', reward: 2000 },
+  { id: 'c5_refit', ch: 5, title: 'Fit three Pallas refits', hint: 'Nell Vashti\'s refit gantry in the hangar.', reward: 1000 },
+  { id: 'c5_belt', ch: 5, title: 'Fly out to the belt', hint: 'The Pallas mines ore among the rocks.', reward: 1000 },
+  { id: 'c5_earth', ch: 5, title: 'Land on Earth', hint: 'The shuttle from the hangar goes down to the Old World.', reward: 1500 },
+  { id: 'c5_monsters', ch: 5, title: 'Defeat 50 creatures', hint: 'On Earth, in the Pallas.', reward: 2000 },
+  { id: 'c5_earn', ch: 5, title: 'Earn 100,000 cr', hint: 'All you ship, all your life on Eden.', reward: 3000 },
+  { id: 'c6_homely', ch: 6, title: 'Make the farmhouse lovely', hint: 'Home comfort "Lovely": more furniture, the kitchen, the hot tub, a pet.', reward: 2000 },
+  { id: 'c6_back', ch: 6, title: 'Build the back bedroom', hint: 'Prof. Ruess builds it out the back (the workshop).', reward: 2000 },
+  { id: 'c6_vintage', ch: 6, title: 'Age a vintage in the cellar', hint: 'Leave a cheese, honey or juice in a cask for 21 days.', reward: 2000 },
+  { id: 'c6_partner', ch: 6, title: 'Share your home', hint: 'Fall in love, and give the pendant.', reward: 5000 },
 ];
+export const CHAPTERS = [
+  { title: 'First steps', bonus: 0 },
+  { title: 'Settle in', bonus: 1000, blurb: 'The field is yours. Make it pay, and make a start on Willowfall.' },
+  { title: 'Rebuild the farm', bonus: 2500, blurb: 'Grow the farm beyond the old field, and make the farmhouse a home.' },
+  { title: 'One of Willowfall', bonus: 4000, blurb: 'Know everyone, and be known.' },
+  { title: 'Below the deck', bonus: 6000, blurb: 'Open the Lower deck and bring its people into the light.' },
+  { title: 'The Pallas flies again', bonus: 10000, blurb: 'Refit the Pallas, and go home to Earth, if only for a day.' },
+  { title: 'A home on Eden', bonus: 15000, blurb: 'Everything a life needs.' },
+];
+export const goalChapter = (g) => g.ch || 0;
 
 const STACK = 99;
 const DIRS = [[0, 1], [0, -1], [-1, 0], [1, 0]];
@@ -303,6 +344,7 @@ export const onsenBuff = (state) => !!state.flags && state.flags.onsenDay === ab
 export const toolCost = (state, n) => { if (state.flags && state.flags.works_grips && n >= 4) n--; return onsenBuff(state) ? Math.max(1, n - 1) : n; };   // the Works' balanced grips take one off the heavy swings
 // Stamina never goes below 0; at 0 Sato faints (the UI then puts her to bed).
 function spend(state, n, res) {
+  const r = Math.min(n, state.player.rested > 0 ? state.player.rested : 0); if (r) { state.player.rested -= r; n -= r; }   // a rested morning goes first (home comfort)
   state.player.stamina = Math.max(0, state.player.stamina - n);
   if (state.player.stamina <= 0) res.fainted = true;
   return res;
@@ -552,10 +594,11 @@ export function eat(state, slot) {
   if (!first && p.stamina >= p.maxStamina) return fail('You are not hungry.');
   let up = 0;
   if (first) { state.flags['ate_' + s.id] = true; up = Math.min(def.firstMaxUp, MAX_STAMINA_CAP - p.maxStamina); p.maxStamina += up; }
-  p.stamina = Math.min(p.maxStamina, p.stamina + def.stamina);
+  const st = state.flags.decor_jars ? Math.round(def.stamina * 1.25) : def.stamina;   // Lark's jars: everything goes a quarter further
+  p.stamina = Math.min(p.maxStamina, p.stamina + st);
   takeFromSlot(state, slot, 1);
   if (up) return { ok: true, celebrate: true, maxUp: up, msg: `You had ${def.name.toLowerCase()}. A first taste like that stays with you: max stamina +${up} (now ${p.maxStamina}).` };
-  return { ok: true, msg: `You had ${def.name.toLowerCase()}. +${def.stamina} stamina.` };
+  return { ok: true, msg: `You had ${def.name.toLowerCase()}. +${st} stamina.` };
 }
 
 // ---------------------------------------------------------------- storage box, fridge and kitchen
@@ -814,7 +857,7 @@ export function talk(state, npcId) {
   const n = npcOf(state, npcId);
   if (!n) return fail('There is nobody there.', { first: false });
   const first = !n.talked;
-  if (first) n.love = clamp(n.love + 2, 0, 100);
+  if (first) n.love = clamp(n.love + (dressedToday(state) ? 4 : 2), 0, 100);   // dressed up at the dresser: the first chat counts double
   n.talked = true; n.met = true;
   return { ok: true, first };
 }
@@ -2068,7 +2111,7 @@ export function sleep(state, { collapsed = false } = {}) {
   // 1. Maris's collection is paid.
   let earned = 0;
   for (const { id, n } of state.bin) {
-    const value = (ITEMS[id].sell || 0) * n;
+    const value = Math.round((ITEMS[id].sell || 0) * n * (state.flags.decor_trophy && ITEMS[id].kind === 'fish' ? 1.1 : 1));   // the trophy fish: fish sell for 10% more
     shipped.push({ id, n, value }); earned += value;
     state.ledger.shipped[id] = (state.ledger.shipped[id] || 0) + n;
   }
@@ -2141,6 +2184,7 @@ export function sleep(state, { collapsed = false } = {}) {
   for (const n of Object.values(state.npc)) { n.talked = false; n.gifted = false; }
   state.mine = null;
   p.stamina = collapsed ? Math.floor(p.maxStamina / 2) : p.maxStamina;
+  homeOvernight(state, collapsed, notes);
   if (collapsed) notes.push('You wake up sore. Half your strength is back.');
   petOvernight(state, notes, collapsed);
   mailOvernight(state, notes);
@@ -2207,7 +2251,7 @@ function placeMachine(state, id, map, x, y) {
 }
 // Farm flowers within reach of a hive (field tiles: data.js FIELD_ORIGINS).
 export function hiveFlowers(state, m) {
-  let n = 0;
+  let n = state.flags && state.flags.decor_garden && m.map === 'farm' ? HIVE_FLOWERS : 0;   // Noor's front garden counts as flowers close by
   for (const [fid, [ox, oy]] of Object.entries(FIELD_ORIGINS)) {
     const f = state.fields[fid]; if (!f || m.map !== 'farm') continue;
     for (let i = 0; i < f.tiles.length; i++) { const t = f.tiles[i], c = t.crop; if (!c || c.dead || !own(CROPS, c.id) || !(CROPS[c.id].flower || c.id === 'moonflower')) continue; if (Math.max(Math.abs(ox + (i % f.w) - m.x), Math.abs(oy + Math.floor(i / f.w) - m.y)) <= HIVE_REACH) n++; }
@@ -2371,7 +2415,26 @@ const GOAL_DONE = {
   ship: (s) => s.stats.shippedItems >= 1, fish: (s) => s.stats.fishCaught >= 1,
   meet: (s) => Object.values(s.npc).filter((n) => n.met).length >= 3,
   harvest: (s) => s.stats.harvested >= 1, earn: (s) => s.ledger.earned >= 1000,
+  c1_harvest: (s) => s.stats.harvested >= 30, c1_earn: (s) => s.ledger.earned >= 5000,
+  c1_tool: (s) => Object.values(s.player.toolLevel || {}).some((l) => l >= 2), c1_animal: (s) => s.animals.length >= 1,
+  c1_friend: (s) => Object.values(s.npc).some((n) => n.love >= 20),
+  c2_greenhouse: (s) => !!s.flags.greenhouse, c2_east: (s) => !!s.flags.eastfield, c2_animals: (s) => s.animals.length >= 6,
+  c2_cosy: (s) => comfortTier(s) >= 1, c2_fish: (s) => Object.keys(s.fishLog || {}).length >= 10,
+  c3_meet: (s) => Object.values(s.npc).filter((n) => n.met).length >= 20, c3_friends: (s) => Object.values(s.npc).filter((n) => n.love >= 40).length >= 3,
+  c3_cook: (s) => Object.keys(s.cooked || {}).length >= 5, c3_museum: (s) => museumCount(s) >= 5, c3_ship: (s) => Object.keys(s.ledger.shipped).length >= 25,
+  c4_lower: (s) => !!s.flags.ld_visited, c4_lights: (s) => !!s.flags.ld_lights, c4_pumps: (s) => !!s.flags.ld_pumps, c4_reactor: (s) => !!s.flags.ld_reactor, c4_rehouse: (s) => !!s.flags.ld_rehoused,
+  c5_refit: (s) => Object.keys(PALLAS_MODS).reduce((a, k) => a + pallasLevel(s, k), 0) >= 3, c5_belt: (s) => !!s.flags.flewBelt, c5_earth: (s) => !!s.flags.descended,
+  c5_monsters: (s) => (s.stats.monsters || 0) >= 50, c5_earn: (s) => s.ledger.earned >= 100000,
+  c6_homely: (s) => comfortTier(s) >= 3, c6_back: (s) => !!s.flags.house_back, c6_vintage: (s) => !!s.flags.cellar_vintage, c6_partner: (s) => !!s.flags.partner,
 };
+// Is anything ready to be paid (a goal done and not claimed, or a finished chapter)?
+export const goalsReady = (state) => GOALS.some((g) => !state.goals[g.id] && GOAL_DONE[g.id](state)) || CHAPTERS.some((c, i) => i > 0 && !state.flags['chapter_' + i] && GOALS.filter((q) => goalChapter(q) === i).every((q) => GOAL_DONE[q.id](state)));
+// The chapter Sato is on: the first with a goal not yet done (CHAPTERS.length when all are done), and its goals.
+export function chapterNow(state) {
+  const g = goalState(state);
+  for (let c = 0; c < CHAPTERS.length; c++) { const mine = GOALS.map((q, i) => ({ ...q, ...g[i] })).filter((q) => goalChapter(q) === c); if (mine.some((q) => !q.done)) return { ch: c, ...CHAPTERS[c], goals: mine, done: mine.filter((q) => q.done).length }; }
+  return { ch: CHAPTERS.length, title: 'Every chapter done', goals: [], done: 0 };
+}
 export const goalState = (state) => GOALS.map((g) => ({ id: g.id, done: GOAL_DONE[g.id](state), claimed: !!state.goals[g.id] }));
 // Pays the reward of every goal that is done and not yet claimed.
 export function claimGoals(state) {
@@ -2381,6 +2444,11 @@ export function claimGoals(state) {
     state.goals[g.id] = true;
     state.player.money += g.reward;
     out.push({ id: g.id, title: g.title, reward: g.reward });
+  }
+  for (let c = 1; c < CHAPTERS.length; c++) {   // a finished chapter pays its bonus once (flags.chapter_<n>)
+    if (state.flags['chapter_' + c] || !GOALS.filter((q) => goalChapter(q) === c).every((q) => GOAL_DONE[q.id](state))) continue;
+    state.flags['chapter_' + c] = true; state.player.money += CHAPTERS[c].bonus;
+    out.push({ id: 'chapter_' + c, title: `Chapter ${c} complete: ${CHAPTERS[c].title}`, reward: CHAPTERS[c].bonus, chapter: c });
   }
   return out;
 }
@@ -2739,10 +2807,76 @@ function decorStock(state, shopId, out) {
       apply: () => { state.flags[flag] = next; return `${who} ${key === 'paint' ? 'rolls on the first coat' : 'sands and oils the boards'}. "${key === 'paint' ? 'It is a different room. Same roof.' : 'Mind the wet patch by the door.'}"`; } }); };
   for (const [flag, shop, label, desc, price, lumber, done, x = {}] of HOME_DECOR) {
     if (shop !== shopId || state.flags[flag] || (x.needLegend && !legendCaught(state).length)) continue;   // the trophy waits for a legendary catch
-    out.push({ key: flag, label: `${label} (for the farmhouse)`, desc, price, ...(lumber ? { lumber, needs: `${lumber} lumber` } : {}), once: true,
+    out.push({ key: flag, label: `${label} (for the farmhouse)`, desc: desc + (DECOR_USE[flag] && !/telescope|piano|aquarium/.test(flag) ? ` ${DECOR_USE[flag]}` : '') + ' Adds home comfort.', price, ...(lumber ? { lumber, needs: `${lumber} lumber` } : {}), once: true,
       apply: () => { state.flags[flag] = true; return done; } });
   }
   finish('paint', HOUSE_PAINT, 'house_paint', 'tailor', 600, 'Pia'); finish('floor', HOUSE_FLOOR, 'house_floor', 'garage', 900, 'Tika');
+}
+// ------------------------------------------------------------------ home comfort (2026-12-06: "the new add-ons ... have no functional roles")
+// Furniture, rooms and comforts add up to a comfort score; its tier sets how rested Sato wakes (state.player.rested, spent
+// before stamina), and from Homely on a friend drops by on Sundays. Each piece also does one thing of its own (useDecor
+// and the hooks in sleep, eat, shipping and the beehives).
+export const COMFORT_TIERS = [[0, 'Bare'], [6, 'Cosy'], [14, 'Homely'], [24, 'Lovely'], [34, 'Dream home']];
+export const COMFORT_RESTED = [0, 10, 20, 30, 40];
+const COMFORT_EXTRA = { decor_lantern: 1, decor_clock: 1, decor_model: 1, decor_shelf: 1, kitchen: 2, kitchen_oven: 2, hot_tub: 3, house_back: 3, cellar: 2, pet_cat: 2 };
+export function comfort(state) {
+  const f = state.flags || {}; let n = 0;
+  for (const [flag] of HOME_DECOR) if (f[flag]) n += 2;
+  for (const [flag, v] of Object.entries(COMFORT_EXTRA)) if (f[flag]) n += v;
+  if (f.house_paint && f.house_paint !== 'cream') n++; if (f.house_floor && f.house_floor !== 'honey') n++;
+  return n;
+}
+export function comfortTier(state) { const c = comfort(state); let t = 0; COMFORT_TIERS.forEach(([min], i) => { if (c >= min) t = i; }); return t; }
+// How rested Sato wakes: the comfort tier, the double bed, and in winter the fireplace.
+export function restedFor(state) { const f = state.flags || {}; return COMFORT_RESTED[comfortTier(state)] + (f.decor_bed ? 10 : 0) + (f.decor_fireplace && state.cal.season === 3 ? 20 : 0); }
+export function comfortInfo(state) {
+  const c = comfort(state), t = comfortTier(state), next = COMFORT_TIERS[t + 1];
+  return { points: c, tier: t, name: COMFORT_TIERS[t][1], next: next ? { name: next[1], need: next[0] - c } : null, rested: restedFor(state) };
+}
+// What each piece does, for the shop and the journal.
+export const DECOR_USE = {
+  decor_rocker: 'E: rock a while, +15 stamina once a day.', decor_armchair: 'E: a nap, +30 stamina once a day (an hour passes).',
+  decor_dresser: 'E: dress up; today the first chat with each person counts double.', decor_plant: 'Drops a seed packet for the season every Monday.',
+  decor_vase: 'E: take a fresh flower every three days (a lovely gift).', decor_bed: 'Wake 10 more rested.',
+  decor_jars: 'Everything you eat restores a quarter more stamina.', decor_trophy: 'Fish sell for 10% more.',
+  decor_fireplace: 'Winter mornings: wake 20 more rested.', decor_garden: 'Your beehives always have flowers nearby: honey every two days.',
+  decor_porch: 'E at the bench after five: watch the sun-line go down, +10 stamina (and your partner joins you).',
+  decor_telescope: 'E by night: a look at Earth, +10 stamina.', decor_piano: 'E: play a tune.', decor_aquarium: 'E: look at your fish.',
+};
+const decorDay = (state, k) => { const f = state.flags; if (!f.decorDay || typeof f.decorDay !== 'object') f.decorDay = {}; return f.decorDay; };
+export function useDecor(state, kind) {
+  const f = state.flags, p = state.player, day = absDay(state), dd = decorDay(state), gain = (n) => { const b = p.stamina; p.stamina = Math.min(p.maxStamina, p.stamina + n); return p.stamina - b; };
+  const once = (k, msg, rest) => { if (dd[k] === day) return fail(msg); if (rest && p.stamina >= p.maxStamina) return fail('You are not tired yet. Save it for later.'); dd[k] = day; return null; };
+  if (kind === 'rocker') { if (!f.decor_rocker) return fail('There is no rocking chair.'); const no = once('rocker', 'You have had your rock today. The chair creaks at you anyway.', true); if (no) return no; return { ok: true, msg: `You rock a while and watch the light move on the floor. (+${gain(15)} stamina)` }; }
+  if (kind === 'armchair') { if (!f.decor_armchair) return fail('There is no armchair.'); if (state.cal.minute >= DAY_END - 90) return fail('Too late for a nap; it would turn into the night.'); const no = once('armchair', 'You have had your nap today.', true); if (no) return no; state.cal.minute += 60; return { ok: true, nap: true, msg: `You sink into the armchair under Pia's blanket and wake an hour later. (+${gain(30)} stamina)` }; }
+  if (kind === 'dresser') { if (!f.decor_dresser) return fail('There is no dresser.'); const no = once('dresser', 'You are already dressed up for today.'); if (no) return no; return { ok: true, msg: 'You put on the good shirt and fix your hair in the round mirror. Today the first chat with each person counts double.' }; }
+  if (kind === 'vase') {
+    if (!f.decor_vase) return fail('There is no vase.'); if (dd.vase != null && day - dd.vase < 3) return fail(`Noor will have new flowers in ${3 - (day - dd.vase)} day${3 - (day - dd.vase) > 1 ? 's' : ''}.`);
+    const id = ['tulip', 'sunflower', 'cosmos', 'snowbell'][state.cal.season]; if (!addItem(state, id, 1).ok) return fail(FULL); dd.vase = day;
+    return { ok: true, msg: `You take a ${ITEMS[id].name.toLowerCase()} from the vase. Noor's flowers make a lovely gift.`, gained: [{ id, n: 1 }] };
+  }
+  if (kind === 'porch') {
+    if (!f.decor_porch) return fail('There is no bench.'); if (state.cal.minute < 1020) return fail('The sun-line is still high. Come back after five.');
+    const no = once('porch', 'You have watched the sun-line go down today.', true); if (no) return no; const g = gain(10);
+    if (f.partner && own(state.npc, f.partner)) state.npc[f.partner].love = clamp(state.npc[f.partner].love + 1, 0, 100);
+    return { ok: true, msg: `You sit on the porch bench while the sun-line dims along the deck${f.partner ? ', with your partner beside you' : ''}. (+${g} stamina)` };
+  }
+  return fail('Nothing happens.');
+}
+// People's names live in story.js; main hands them over (setNpcNames) so overnight notes can name a visitor.
+const NPC_NAME = {};
+export const setNpcNames = (m) => Object.assign(NPC_NAME, m);
+const npcName = (id) => NPC_NAME[id] || id[0].toUpperCase() + id.slice(1);
+export const dressedToday = (state) => !!(state.flags.decorDay && state.flags.decorDay.dresser === absDay(state));
+// Overnight: rested, the plant's seed packet on Mondays, a Sunday visitor from Homely on.
+function homeOvernight(state, collapsed, notes) {
+  const p = state.player, f = state.flags; p.rested = collapsed ? 0 : restedFor(state);
+  if (f.decor_plant && weekday(state) === 0) { const kinds = Object.values(CROPS).filter((c) => c.seasons.includes(state.cal.season) && ITEMS['seed_' + c.id]); if (kinds.length) { const id = 'seed_' + kinds[rint(state, kinds.length)].id; if (addItem(state, id, 1).ok) notes.push(`Noor's plant has dropped a seed pod: one ${ITEMS[id].name.toLowerCase()}, in your rucksack.`); } }
+  const t = comfortTier(state);
+  if (t >= 2 && weekday(state) === 6) {
+    const met = Object.keys(state.npc).filter((id) => state.npc[id] && state.npc[id].met && id !== f.partner);
+    for (let k = 0; k < (t >= 4 ? 2 : 1) && met.length; k++) { const id = met.splice(rint(state, met.length), 1)[0]; state.npc[id].love = clamp(state.npc[id].love + 3, 0, 100); notes.push(`${npcName(id)} dropped by the farmhouse for tea. They like what you have done with the place.`); }
+  }
 }
 // The telescope: a look at Earth through the farmhouse window, once a night (after 19:00), +10 stamina.
 export function useTelescope(state) {

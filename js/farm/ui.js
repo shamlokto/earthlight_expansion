@@ -96,7 +96,9 @@ export function hud(state, extra = {}) {
   const pct = Math.max(0, Math.round(100 * p.stamina / p.maxStamina));
   $('hStam').style.width = pct + '%'; $('hStam').className = pct < 20 ? 'low' : pct < 45 ? 'mid' : '';
   $('hPlace').textContent = extra.place || '';
-  const g = sim.goalState(state), next = sim.GOALS.find((q, i) => !g[i].done);
+  const cn = sim.chapterNow(state), nq = cn.goals.find((q) => !q.done), next = nq && { title: (cn.ch ? `Ch. ${cn.ch} · ${cn.title} (${cn.done}/${cn.goals.length}): ` : '') + nq.title, hint: nq.hint };   // the chapter's next goal (2026-12-06)
+  if (p.rested > 0) $('hStam').parentElement.title = `Stamina · rested +${p.rested}`; else $('hStam').parentElement.title = 'Stamina';
+  $('hStam').parentElement.classList.toggle('rested', p.rested > 0);
   const qh = extra.quest ? `<b>Favour for ${esc(extra.quest.who)}</b><span>${esc(extra.quest.text)}</span>` : '';
   if (extra.trip) { $('hGoal').innerHTML = `<b>${esc(extra.trip.title)}</b><span>${esc(extra.trip.hint)}</span>`; $('hGoal').hidden = false; }   // on Earth: the trip's goal, not the farm's
   else { $('hGoal').innerHTML = (next ? `<b>${esc(next.title)}</b><span>${esc(next.hint)}</span>` : '') + qh; $('hGoal').hidden = !next && !qh; }
@@ -221,7 +223,14 @@ export function menu(state, hooks, tab = 'bag') {
       h += Object.values(NPCS).filter((n) => n.id !== 'sato').map((n) => { const hv = sim.hearts(state, n.id), met = state.npc[n.id] && state.npc[n.id].met; return `<div class="fm-row person">${face(n.id)}<div><b>${met ? esc(n.name) : '???'}</b><span>${met ? esc(n.title) : 'Not met yet'}${state.flags.partner === n.id ? ' · <em style="color:#b9402e">your partner</em>' : state.flags.sweet === n.id ? ' · <em style="color:#b9402e">sweetheart</em>' : ''}${met && n.birthday ? ` · birthday ${SEASONS[n.birthday.season]} ${n.birthday.day}` : ''}</span></div><span class="fm-hearts">${'♥'.repeat(hv)}<s>${'♥'.repeat(10 - hv)}</s></span></div>`; }).join('');
     } else if (tab === 'records') {
       const g = sim.goalState(state), L = state.ledger, st = state.stats || {};
-      h += `<h3>First steps</h3>` + sim.GOALS.map((q, i) => `<div class="fm-row"><div><b>${g[i].done ? '✔' : '○'} ${esc(q.title)}</b><span>${esc(q.hint)}</span></div></div>`).join('');
+      { const cn = sim.chapterNow(state);   // the chapters (2026-12-06): done ones folded to a line, the current one in full
+        h += `<h3>Chapters</h3>` + sim.CHAPTERS.map((c, ci) => { const gs = sim.GOALS.map((q, i) => ({ q, d: g[i].done })).filter((x) => (x.q.ch || 0) === ci), n = gs.filter((x) => x.d).length;
+          if (ci < cn.ch) return `<div class="fm-row"><div><b>✔ ${ci ? `Chapter ${ci}: ` : ''}${esc(c.title)}</b><span>All ${gs.length} done.</span></div></div>`;
+          if (ci > cn.ch) return `<div class="fm-row" style="opacity:.55"><div><b>○ Chapter ${ci}: ${esc(c.title)}</b><span>${esc(c.blurb || '')} (${n}/${gs.length} already done)</span></div></div>`;
+          return `<div class="fm-row"><div><b>▶ ${ci ? `Chapter ${ci}: ` : ''}${esc(c.title)} (${n}/${gs.length})</b><span>${esc(c.blurb || 'Learn the farm.')}${c.bonus ? ` Bonus when all are done: ${c.bonus.toLocaleString()} cr.` : ''}</span></div></div>` + gs.map((x) => `<div class="fm-row" style="padding-left:18px"><div><b>${x.d ? '✔' : '○'} ${esc(x.q.title)}</b><span>${esc(x.q.hint)} (+${x.q.reward} cr)</span></div></div>`).join(''); }).join(''); }
+      { const ci = sim.comfortInfo(state), own = sim.HOME_DECOR.filter(([f]) => state.flags[f]);   // home comfort and what each piece does
+        h += `<h3>Home comfort: ${esc(ci.name)} (${ci.points})</h3><p>You wake ${ci.rested ? `+${ci.rested} rested (spent before stamina)` : 'with no rest to spare'}.${ci.tier >= 2 ? ' Friends drop by on Sundays.' : ' From Homely on, friends drop by on Sundays.'}${ci.next ? ` ${ci.next.need} more for ${esc(ci.next.name)}: furniture from the village makers, the kitchen, the hot tub, a pet.` : ''}</p>`;
+        if (own.length) h += own.map(([f, , label]) => `<div class="fm-row"><div><b>${esc(label)}</b><span>${esc(sim.DECOR_USE[f] || '')}</span></div></div>`).join(''); }
       h += `<h3>The farm</h3><p>Earned from shipping: ${(L.earned || 0).toLocaleString()} cr · Animals: ${state.animals.length} · Old World trips: ${(state.city && state.city.trips) || 0}${state.city && state.city.trips ? ` (farthest: ${['the suburbs', 'downtown', 'the core'][state.city.best || 0]})` : ''}</p>`;
       h += `<h3>Memory Room</h3><p>${sim.museumCount(state)} of 10 kinds of old-world finds given to the village.</p>`;
       const fl = Object.entries(state.fishLog || {}); h += `<h3>Fish caught</h3><p>${fl.length ? fl.map(([id, n]) => `${icon(id)} ${esc(ITEMS[id].name)} × ${n}`).join(' &nbsp; ') : 'None yet.'}</p>`;
