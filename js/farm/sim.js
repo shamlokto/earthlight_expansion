@@ -263,7 +263,7 @@ export function ensure(s) {
   const arr = (o, k) => { if (!Array.isArray(o[k])) o[k] = []; };
   const obj = (o, k) => { if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {}; };
   arr(s.player, 'basket'); arr(s, 'yard'); s.yard = s.yard.filter((o) => o && typeof o === 'object' && own(YARD, o.kind) && int(o.x) && int(o.y) && typeof o.map === 'string'); arr(s, 'chests'); arr(s, 'panels'); arr(s, 'robots'); arr(s, 'fruitTrees');
-  obj(s, 'cooked'); obj(s, 'foraged'); obj(s, 'flags'); obj(s, 'museum'); obj(s, 'fishLog');
+  obj(s, 'cooked'); obj(s, 'foraged'); obj(s, 'flags'); obj(s, 'museum'); obj(s, 'fishLog'); arr(s, 'tank');   // tank: the fish the crew caught, in the farmhouse fish tank
   arr(s, 'mill'); arr(s, 'hydro'); obj(s, 'solarYard'); arr(s.solarYard, 'slots'); obj(s, 'stats'); obj(s, 'visits');   // homes visited, by day (§15)
   obj(s, 'memories'); syncMemories(s, false);   // scenes seen (Memories); an old save's are found from its flags, date unknown
   for (const n of Object.values(s.npc || {})) if (n && typeof n === 'object') { delete n.giftsWeek; delete n.weekGifts; }   // an old weekly gift count, no longer used
@@ -1790,8 +1790,8 @@ export function soak(state) {
 // ---------------------------------------------------------------- Field-units (leased robots)
 export const robotLevel = (r) => Math.min(5, 1 + Math.floor((r.days || 0) / 5));
 // Reach: tiles for water and harvest; for the battery job, how many units it can swap a battery for (2 + its level).
-export const robotReach = (r) => (r.job === 'batteries' ? 2 + robotLevel(r) + (r.fast ? 1 : 0) : ({ water: 24, harvest: 12 }[r.job] || 0) + 4 * (robotLevel(r) - 1) + (r.fast && ({ water: 1, harvest: 1 })[r.job] ? 6 : 0));
-export const robotCost = (r) => (r.job === 'rest' ? 0 : Math.max(5, ({ water: 25, harvest: 30, animals: 30, batteries: 15 }[r.job] || 0) + 2 * (robotLevel(r) - 1) - (r.sturdy ? 6 : 0)));
+export const robotReach = (r) => (r.job === 'fish' ? 2 + robotLevel(r) + (r.fast ? 1 : 0) : r.job === 'batteries' ? 2 + robotLevel(r) + (r.fast ? 1 : 0) : ({ water: 24, harvest: 12 }[r.job] || 0) + 4 * (robotLevel(r) - 1) + (r.fast && ({ water: 1, harvest: 1 })[r.job] ? 6 : 0));
+export const robotCost = (r) => (r.job === 'rest' ? 0 : Math.max(5, ({ water: 25, harvest: 30, animals: 30, batteries: 15, fish: 25 }[r.job] || 0) + 2 * (robotLevel(r) - 1) - (r.sturdy ? 6 : 0)));
 const CELL = (u) => (u && u.cell ? 80 : 60);   // a deep-cell battery pack from the Works takes more from each charge
 export const KEEP_BELOW = 60;                 // the battery robot swaps a battery for any unit at or under 60%
 const robotOf = (state, i) => (int(i) ? ensure(state).robots[i] || null : null);
@@ -1803,10 +1803,58 @@ export function robotMood(state, i) {
 }
 export function setRobotJob(state, i, job) {
   const r = robotOf(state, i); if (!r) return fail('There is no robot there.');
-  if (!own(ROBOT_JOBS, job)) return fail('Field-units know five jobs: water, harvest, animals, batteries and rest.');
+  if (!own(ROBOT_JOBS, job)) return fail('Field-units know six jobs: water, harvest, animals, batteries, fishing and rest.');
   if (r.job === job) return { ok: true, same: true, msg: `${r.name} is already on ${ROBOT_JOBS[job].toLowerCase()}.` };
   r.job = job; r.mood = job === 'rest' ? 'bored' : r.mood === 'bored' ? 'happy' : r.mood;
-  return { ok: true, msg: job === 'rest' ? `${r.name} settles down for a rest.` : job === 'batteries' ? `${r.name} beeps: battery keeper from tomorrow morning. It will swap charged batteries from your solar chargers and the storage box into the crew.` : `${r.name} beeps: job set to ${ROBOT_JOBS[job].toLowerCase()}. It will start tomorrow morning.` };
+  if (job === 'fish') r.spot = robotSpot(state, r);
+  return { ok: true, msg: job === 'fish' ? `${r.name} beeps: fishing at ${FISH_SPOT_NAMES[r.spot].toLowerCase()} from tomorrow morning, with a rod as good as yours.` : job === 'rest' ? `${r.name} settles down for a rest.` : job === 'batteries' ? `${r.name} beeps: battery keeper from tomorrow morning. It will swap charged batteries from your solar chargers and the storage box into the crew.` : `${r.name} beeps: job set to ${ROBOT_JOBS[job].toLowerCase()}. It will start tomorrow morning.` };
+}
+// Fishing robots (2026-12-06): any water Sato can reach, with Sato's rod; the catch goes to the fish tank, or the bin.
+export const FISH_SPOT_NAMES = { farm: 'The farm pond', village: 'The village stream', hill: 'The hill lake', canal: 'The city canal', lower: 'The pump hall basin', sump: 'The Sump' };
+export const TANK_MAX = 30;   // fish the farmhouse tank holds; more go to the shipping bin
+export const robotFishSpots = (state) => FISH_PLACES.filter((p) => (p === 'lower' ? !!state.flags.ld_pumps : p === 'sump' ? !!state.flags.ld_pump2 : true));
+const robotSpot = (state, r) => (robotFishSpots(state).includes(r.spot) ? r.spot : 'farm');
+export function setRobotSpot(state, i, place) {
+  const r = robotOf(state, i); if (!r) return fail('There is no robot there.');
+  if (!robotFishSpots(state).includes(place)) return fail(own(FISH_SPOT_NAMES, place) ? 'Sato cannot get to that water yet, so neither can the robot.' : 'There is no such water.');
+  r.spot = place; if (r.job !== 'fish') { r.job = 'fish'; if (r.mood === 'bored') r.mood = 'happy'; }
+  return { ok: true, msg: `${r.name} beeps: fishing at ${FISH_SPOT_NAMES[place].toLowerCase()} from tomorrow morning.` };
+}
+export const tankCount = (state) => (state.tank || []).reduce((a, t) => a + t.n, 0);
+// One fish for a robot at a water: Sato's rod, no legendaries, no old pump parts, the morning's conditions.
+function robotCatch(state, place) {
+  const level = state.player.toolLevel.rod;
+  if (place === 'lower' || place === 'sump') {
+    const sump = place === 'sump', ids = ['cave_fish', 'glowfish', 'pipe_eel'];
+    const w = [(sump ? 40 : 62) * (1 - 0.2 * (level - 1)), (sump ? 34 : 22) * (1 + 0.3 * (level - 1)), 5 * (1 + 0.3 * (level - 1))];
+    moreFish(state, place, level, true, ids, w);
+    return ids[pick(state, w)];
+  }
+  const wet = state.weather === 'rain' || state.weather === 'storm', [s, m, l] = FISH_ODDS[place];
+  const ids = ['fish_s', 'fish_m', 'fish_l', SEASON_FISH[state.cal.season]], lv = TOP_FISH_AT.has(place) ? Math.min(level, 2) : level;
+  const w = [s * (1 - 0.25 * (lv - 1)) * (wet ? 0.7 : 1), m, l * (1 + 0.4 * (lv - 1)), (6 + 6 * (lv - 1)) * (place === 'hill' ? 1.5 : 1) * (wet ? 1.5 : 1)];
+  moreFish(state, place, level, false, ids, w);
+  return ids[pick(state, w)];
+}
+const putIn = (list, id, n) => { const l = list.find((b) => b.id === id); if (l) l.n += n; else list.push({ id, n }); };
+// Where a robot's catch goes: the fish tank while it has room (decor_aquarium), else the shipping bin. Returns 'tank' or 'bin'.
+function stowFish(state, id) {
+  if (state.flags.decor_aquarium && tankCount(state) < TANK_MAX) { putIn(state.tank, id, 1); return 'tank'; }
+  putIn(state.bin, id, 1); return 'bin';
+}
+// The fish tank, from the farmhouse: take them all into the rucksack (as far as it goes), or ship them all.
+export function tankTake(state) {
+  ensure(state); if (!state.tank.length) return fail('The tank has no catch in it.', { gained: [] });
+  const gained = [];
+  for (const t of state.tank) { let k = 0; while (k < t.n && addItem(state, t.id, 1).ok) k++; if (k) { gained.push({ id: t.id, n: k }); t.n -= k; } }
+  state.tank = state.tank.filter((t) => t.n > 0);
+  if (!gained.length) return fail('Your rucksack is full.', { gained });
+  return { ok: true, gained, msg: state.tank.length ? 'You net what fits in your rucksack; the rest stay in the tank.' : 'You net the whole catch into your rucksack.' };
+}
+export function tankShip(state) {
+  ensure(state); if (!state.tank.length) return fail('The tank has no catch in it.');
+  const n = tankCount(state); for (const t of state.tank) putIn(state.bin, t.id, t.n); state.tank = [];
+  return { ok: true, msg: `You carry ${n} fish out to the shipping bin. They go out tonight.` };
 }
 export function renameRobot(state, i, name) {
   const r = robotOf(state, i); if (!r) return fail('There is no robot there.');
@@ -1910,6 +1958,11 @@ function robotsWork(state, notes) {
         if (c.regrow) t.crop.age = c.days - c.regrow; else t.crop = null;
       }
       extra = done ? `harvested ${Object.entries(got).map(([id, n]) => `${n} ${n > 1 ? CROPS[id].plural : CROPS[id].name.toLowerCase()}`).join(', ')} into the shipping bin` : 'found nothing ripe';
+    } else if (r.job === 'fish') {
+      const spot = r.spot = robotSpot(state, r), got = {}, where = { tank: 0, bin: 0 };
+      for (; done < cap; done++) { const id = robotCatch(state, spot); got[id] = (got[id] || 0) + 1; where[stowFish(state, id)]++; state.fishLog[id] = (state.fishLog[id] || 0) + 1; }
+      const list = Object.entries(got).map(([id, n]) => `${n} ${lower(id)}`).join(', ');
+      extra = done ? `fished at ${FISH_SPOT_NAMES[spot].toLowerCase()}: ${list}, ${where.tank && where.bin ? 'into the fish tank until it was full, the rest into the shipping bin' : where.tank ? 'into the fish tank' : 'into the shipping bin'}` : 'caught nothing';
     } else {
       let fed = 0, eggs = 0, out = false;
       for (const a of state.animals) {
@@ -2841,7 +2894,7 @@ export const DECOR_USE = {
   decor_jars: 'Everything you eat restores a quarter more stamina.', decor_trophy: 'Fish sell for 10% more.',
   decor_fireplace: 'Winter mornings: wake 20 more rested.', decor_garden: 'Your beehives always have flowers nearby: honey every two days.',
   decor_porch: 'E at the bench after five: watch the sun-line go down, +10 stamina (and your partner joins you).',
-  decor_telescope: 'E by night: a look at Earth, +10 stamina.', decor_piano: 'E: play a tune.', decor_aquarium: 'E: look at your fish.',
+  decor_telescope: 'E by night: a look at Earth, +10 stamina.', decor_piano: 'E: play a tune.', decor_aquarium: 'E: look at your fish; fishing robots keep their catch in it.',
 };
 const decorDay = (state, k) => { const f = state.flags; if (!f.decorDay || typeof f.decorDay !== 'object') f.decorDay = {}; return f.decorDay; };
 export function useDecor(state, kind) {

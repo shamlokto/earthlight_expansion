@@ -1715,5 +1715,32 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   h.cal.minute = 600; check(!sim.useDecor(h, 'porch').ok, 'no bench without the porch');
   h.flags.decor_dresser = true; sim.useDecor(h, 'dresser'); const L = h.npc.lark.love; sim.talk(h, 'lark'); check(h.npc.lark.love - L === 4, 'dressed up: the first chat counts double');
 }
+// ---------------------------------------------------------------- 2026-12-06: fishing robots
+{
+  const F = rich(808); buy(F, 'workshop', 'robot'); buy(F, 'workshop', 'robot'); F.robots[1].job = 'rest';
+  check(sim.setRobotJob(F, 0, 'fish').ok && F.robots[0].spot === 'farm' && sim.robotReach(F.robots[0]) === 3 && sim.robotCost(F.robots[0]) === 25, 'the fishing job: the farm pond, three fish a morning at skill 1');
+  check(JSON.stringify(sim.robotFishSpots(F)) === JSON.stringify(['farm', 'village', 'hill', 'canal']), 'only the waters Sato can reach');
+  check(!act(sim.setRobotSpot(F, 0, 'sump')).ok && /cannot get to/.test(sim.setRobotSpot(F, 0, 'sump').msg) && !act(sim.setRobotSpot(F, 0, 'moon')).ok, 'the Sump is closed until the pumps run; nonsense is refused');
+  F.flags.ld_pumps = true; F.flags.ld_pump2 = true; check(sim.robotFishSpots(F).includes('lower') && sim.robotFishSpots(F).includes('sump'), 'pumped dry: the Undercroft waters open');
+  check(sim.setRobotSpot(F, 0, 'hill').ok && F.robots[0].spot === 'hill', 'pick a water');
+  check(sim.setRobotSpot(F, 1, 'canal').ok && F.robots[1].job === 'fish', 'picking a water puts a resting unit on fishing');
+  F.robots[1].job = 'rest'; F.bin = [];
+  let rep = sleep(F); const binN = F.bin.reduce((a, b) => a + b.n, 0);
+  check(binN === 3 && F.tank.length === 0 && rep.notes.some((n) => /fished at the hill lake/.test(n) && /shipping bin/.test(n)), `no fish tank: the catch goes in the bin (${binN})`);
+  check(F.bin.every((b) => !FISH_TABLE[b.id]?.legend && b.id !== 'pump_part'), 'no legendaries, no pump parts');
+  // with a fish tank it keeps the catch, up to TANK_MAX, then the bin
+  F.flags.decor_aquarium = true; F.bin = []; F.robots[0].charge = 100; rep = sleep(F);
+  check(sim.tankCount(F) === 3 && F.bin.length === 0 && rep.notes.some((n) => /into the fish tank/.test(n)), 'with a fish tank: into the tank');
+  F.tank = [{ id: 'fish_s', n: sim.TANK_MAX - 1 }]; F.robots[0].charge = 100; rep = sleep(F);
+  check(sim.tankCount(F) === sim.TANK_MAX && F.bin.reduce((a, b) => a + b.n, 0) === 2 && rep.notes.some((n) => /until it was full/.test(n)), 'a full tank: the rest go in the bin');
+  // the rod is Sato's: at the Sump, an under-water catch
+  F.robots[0].spot = 'sump'; F.tank = []; F.robots[0].charge = 100; sleep(F); check(sim.tankCount(F) === 3 && F.tank.every((t) => t.id !== 'pump_part' && t.id !== 'abyss_koi'), 'the Sump: cave fish, never the koi');
+  // out of the tank
+  const T = newGame({ seed: 809 }); T.tank = [{ id: 'fish_s', n: 2 }, { id: 'fish_m', n: 1 }];
+  let r = sim.tankTake(T); check(r.ok && T.tank.length === 0 && sim.countItem(T, 'fish_s') === 2 && sim.countItem(T, 'fish_m') === 1, 'net the catch into the rucksack');
+  check(!act(sim.tankTake(T)).ok && !act(sim.tankShip(T)).ok, 'an empty tank');
+  T.tank = [{ id: 'fish_l', n: 4 }]; T.bin = []; r = sim.tankShip(T); check(r.ok && T.tank.length === 0 && T.bin[0].id === 'fish_l' && T.bin[0].n === 4, 'or carry them to the bin');
+  const U = rich(810); buy(U, 'workshop', 'robot'); U.robots[0].job = 'fish'; U.robots[0].spot = 'sump'; rep = sleep(U); check(U.robots[0].spot === 'farm' && U.bin.length > 0, 'a water out of reach falls back to the farm pond');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);
