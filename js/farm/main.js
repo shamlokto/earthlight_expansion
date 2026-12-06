@@ -9,7 +9,7 @@ import * as story from './story.js';
 import { NPCS } from './story.js';
 import * as art from './art.js';
 import { allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, STAR_SPOT_XY, CENTRAL_HOUSES } from './maps.js';
-import { lowerState, waterPlace, homeAt } from './maps.js';
+import { lowerState, waterPlace, homeAt, placeBin } from './maps.js';
 import * as paths from './paths.js';
 import { GIFT_FACE, loadPortraits } from './expressions.js';
 import { World } from './world.js';
@@ -75,7 +75,7 @@ function plantAhead(kinds) {
 function target() { const [dx, dy] = DIRV[me.dir]; return [Math.floor(me.x + dx * 0.85), Math.floor(me.y + dy * 0.85)]; }
 
 async function go(to, opts = {}) {
-  carry = null;   // anything being moved goes back where it was (drawPlaced redraws it there)
+  carry = null; if (to.map === 'farm') placeBin(allMaps().farm, S && S.flags.binAt);   // the shipping bin stands where it was last moved   // anything being moved goes back where it was (drawPlaced redraws it there)
   try { await goInner(to, opts); }
   catch (e) { recover(e, 'go ' + (to && to.map)); }
 }
@@ -483,19 +483,22 @@ function moveKey() {
   if (busy || mode !== 'play' || ui.talking() || ui.windowOpen() || !map || map.indoor || map.ruins) return;
   const [tx, ty] = target();
   if (!carry) {
-    const p = sim.placedAt(S, map.id, tx, ty); if (!p) return ui.toast('Face something you set down (a chest, charger, machine, fence, planter or tree) and press X to move it.');
+    const bp = map.id === 'farm' && map.props.find((q) => q.act === 'bin' && q.x === tx && q.y === ty);
+    if (bp) { carry = { x: tx, y: ty, bin: true, name: 'shipping bin' }; sfx('drop'); return ui.toast('You heave the shipping bin up. Face a free spot and press X (Move) to set it down. Maris will find it. Esc puts it back.', 4600); }
+    const p = sim.placedAt(S, map.id, tx, ty); if (!p) return ui.toast('Face something you set down (a chest, charger, machine, fence, planter or tree) or the shipping bin, and press X to move it.');
     carry = { x: tx, y: ty, key: p.key, name: p.name, tree: p.tree }; sfx('drop');
     return ui.toast(`You lift the ${p.name}. Face a free spot and press X (Move) to set it down. Esc puts it back.`, 4200);
   }
   if (tx === carry.x && ty === carry.y) return dropCarry('You put it back where it was.');
   const why = groundWhy(tx, ty, carry.tree ? ['g'] : ['g', 'p', 's', 'd', 'o']); if (why) return ui.toast(why);
+  if (carry.bin) { carry = null; S.flags.binAt = [tx, ty]; placeBin(map, S.flags.binAt); sfx('drop'); save(); ui.toast('The shipping bin has a new spot. Collection at five, as ever.'); return go({ map: 'farm', x: me.x, y: me.y, dir: me.dir }, { quick: true }); }
   const r = sim.movePlaced(S, map.id, carry.x, carry.y, tx, ty); carry = null; ui.toast(r.msg);
   if (r.ok) { sfx('drop'); W.puff(tx + 0.5, ty + 0.5, 0xc9c2b0, 8, 0.2); save(); }
   drawPlaced();
 }
 function dropCarry(msg) { if (!carry) return false; carry = null; drawPlaced(); if (msg) ui.toast(msg); return true; }
 function carryTick() {
-  if (!carry || !W) return; const o = W.tileObjs.get(carry.key); if (!o) { carry = null; return; }
+  if (!carry || !W || carry.bin) return; const o = W.tileObjs.get(carry.key); if (!o) { carry = null; return; }
   const [tx, ty] = target(); o.position.x += (tx + 0.5 - o.position.x) * 0.3; o.position.z += (ty + 0.5 - o.position.z) * 0.3; o.position.y = 0.3 + Math.sin(performance.now() / 200) * 0.04;
 }
 async function soakOnsen() {
@@ -1606,9 +1609,12 @@ function frame(now) {
 function selectSlot(i) { const n = S.player.slots; S.player.sel = ((i % n) + n) % n; refreshHud(); }
 function pressE() { if (ui.advance()) return; if (mode !== 'play' || busy || ui.windowOpen()) return; const p = probe(); if (p) p.run(); }
 function pressUse() { if (ui.advance()) return; if (mode !== 'play' || busy || ui.windowOpen()) return; use(); }
-function openMenu(tab) { if (mode !== 'play' || busy || ui.talking()) return; ui.menu(S, { change: refreshHud, save: () => { save(); ui.toast('Saved.'); }, export: exportSave, title: () => { save(); location.reload(); }, music: () => ui.toast(music(!musicPlaying()) ? 'Music on.' : 'Music off.'), musicVolume, setMusicVolume }, tab); }
-// P or the pause button: the Farm journal (the clock stops while any window is open).
-function toggleJournal(tab) { if (ui.journalOpen()) return ui.closeWin(); if (mode !== 'play' || busy || ui.talking() || ui.windowOpen()) return; sim.syncMemories(S); ui.journal(S, { tab, place: map ? map.name : '', change: refreshHud, replay: replayMemory }); }
+// One window for everything (2026-12-06): the journal, with the old menu's rucksack, people, goals and game tabs in it.
+// Esc and ☰ open it where it was last left; Tab the rucksack, P today, F1 the game and help.
+function openJournal(tab) { if (ui.windowOpen()) return ui.closeWin(); if (mode !== 'play' || busy || ui.talking()) return; sim.syncMemories(S); ui.journal(S, { tab, place: map ? map.name : '', change: refreshHud, replay: replayMemory, save: () => { save(); ui.toast('Saved.'); }, export: exportSave, title: () => { save(); location.reload(); }, music: () => ui.toast(music(!musicPlaying()) ? 'Music on.' : 'Music off.'), musicVolume, setMusicVolume }); }
+const openMenu = (tab) => openJournal(tab === 'help' || tab === 'sys' ? 'game' : tab);
+const toggleJournal = (tab) => openJournal(tab);
+// The journal (the clock stops while any window is open).
 // Memories: a seen scene, played again exactly as it was (its lines, faces and picture), read-only: only the dialogue runs, so no
 // flag, friendship, item or choice changes; then back to the journal.
 async function replayMemory(id) {
@@ -1622,13 +1628,13 @@ function exportSave() { save(); const a = document.createElement('a'); a.href = 
 function bindInput() {
   addEventListener('keydown', (e) => {
     if (mode === 'title') return;
-    if (e.code === 'Escape') { if (ui.windowOpen()) ui.closeWin(); else if (!dropCarry('You put it back where it was.')) openMenu('bag'); return e.preventDefault(); }
+    if (e.code === 'Escape') { if (ui.windowOpen()) ui.closeWin(); else if (!dropCarry('You put it back where it was.')) openJournal(); return e.preventDefault(); }
     if (e.code === 'KeyX' && !(map && map.city)) { moveKey(); return e.preventDefault(); }
     if (e.code === 'Tab') { e.preventDefault(); if (ui.windowOpen()) ui.closeWin(); else openMenu('bag'); return; }
-    if (e.code === 'F1') { e.preventDefault(); return openMenu('help'); }
+    if (e.code === 'F1') { e.preventDefault(); return openJournal('game'); }
     if (e.repeat) return;
     if (e.code === 'KeyM') { if (mapOpen()) ui.closeWin(); else toggleMap(); return; }
-    if (e.code === 'KeyP') return toggleJournal();   // the Farm journal (M: the town map; music: the menu's button)
+    if (e.code === 'KeyP') return openJournal('today');   // the journal on today (M: the town map)
     if (e.code === 'KeyE' || e.code === 'Enter') return pressE();
     if (e.code === 'Space') { e.preventDefault(); keys.add('Space'); return pressUse(); }   // held Space keeps the beam laser on
     if (ui.windowOpen() || ui.talking()) return;
@@ -1648,8 +1654,8 @@ function bindInput() {
   cv.addEventListener('wheel', (e) => { e.preventDefault(); if (e.ctrlKey || e.shiftKey) W.dist = Math.max(6, Math.min(22, W.dist + Math.sign(e.deltaY))); else if (mode === 'play' && S) selectSlot(S.player.sel + Math.sign(e.deltaY)); }, { passive: false });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   $('bar').addEventListener('click', (e) => { const b = e.target.closest('[data-slot]'); if (b) selectSlot(+b.dataset.slot); });
-  $('bMenu').onclick = () => (ui.windowOpen() ? ui.closeWin() : openMenu('bag')); $('winX').onclick = ui.closeWin;
-  $('bPause').onclick = () => toggleJournal(); addEventListener('resize', () => { if (S && mode !== 'title') refreshHud(); });
+  $('bMenu').onclick = () => openJournal(); $('winX').onclick = ui.closeWin;
+  addEventListener('resize', () => { if (S && mode !== 'title') refreshHud(); });
   $('dialog').addEventListener('click', () => ui.advance()); $('scene').addEventListener('click', () => ui.advance());
   // touch: a stick and two buttons
   if (matchMedia('(pointer: coarse)').matches) {
@@ -1694,7 +1700,7 @@ async function boot() {
     $('loadInfo').textContent = 'Offline copy · saves stay in this browser · export a save to take your farm online.';
   }
   $('bBeta').onclick = () => { const b = loadSaved(BETA_KEY); sfx('good'); begin(b && b.flags.beta ? b : sim.betaGame(), !(b && b.flags.beta)); };   // the beta test game: everything unlocked, its own save
-  $('bHelp').onclick = () => { S = S || sim.newGame(); mode = 'play'; ui.menu(S, { close: () => { if ($('title').hidden === false) { mode = 'title'; } } }, 'help'); };
+  $('bHelp').onclick = () => { S = S || sim.newGame(); mode = 'play'; ui.menu(S, { helpOnly: true, close: () => { if ($('title').hidden === false) { mode = 'title'; } } }, 'help'); };
   $('fImport').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const st = sim.loadState(await f.text()); if (!st) return ($('loadInfo').textContent = 'That file is not a Sato’s Harvest save.'); begin(st, false); };
   // The title theme starts with the first click or key press on the title screen (browsers block autoplay).
   setMood({ title: true });

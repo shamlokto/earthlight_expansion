@@ -85,7 +85,6 @@ button { font: inherit; color: inherit; cursor: pointer; } :focus-visible { outl
 @media (max-width: 700px) { .fm-mini { width: 112px; height: 112px; top: 118px; } }
 /* 2026-11-18: the pause button, a rucksack bar that wraps into even rows, the robots' speech bubbles,
    the grouped kitchen and the Farm journal (a full-screen pause screen with a turning 3D examine view) */
-.fm-pausebtn { right: 108px; font-size: 16px; }
 .fm-bar.grid { display: grid; grid-template-columns: repeat(var(--cols, 10), var(--slot, 52px)); }
 .fm-bar.grid .fm-slot { width: var(--slot, 52px); height: var(--slot, 52px); padding: 2px; }
 .fm-bar.grid .fm-ico, .fm-bar.grid .fm-seed img, .fm-bar.grid .fm-seed svg { width: calc(var(--slot, 52px) - 12px); height: calc(var(--slot, 52px) - 12px); }
@@ -150,3 +149,5 @@ button { font: inherit; color: inherit; cursor: pointer; } :focus-visible { outl
 
 /* the title's zip download link, styled like its buttons (2026-11-25) */
 .fm-dl { display: inline-flex; align-items: center; text-decoration: none; } .fm-dl[hidden] { display: none; }
+
+.fm-helphead { margin: 18px 0 4px; font-size: 17px; border-top: 1px solid #d8ccb0; padding-top: 12px; }   /* Game & help: the guide under the buttons (2026-12-06) */

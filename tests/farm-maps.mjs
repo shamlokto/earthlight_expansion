@@ -1,7 +1,7 @@
 // Sato's Harvest maps (js/farm/maps.js): every spot the story uses exists and can be stood on, and
 // every door, exit, spot and working prop can be walked to.   node tests/farm-maps.mjs
 import { readFileSync } from 'node:fs';
-import { allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES } from '../js/farm/maps.js';
+import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES } from '../js/farm/maps.js';
 import * as story from '../js/farm/story.js';
 import { newGame, enterMine, cityZone, FORAGE_SPOT_COUNT, CITY_PAD } from '../js/farm/sim.js';
 
@@ -18,6 +18,12 @@ function reach(m, sx, sy) {                       // flood fill over walkable ti
 const near = (seen, x, y, r = 1) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (seen.has((Math.floor(x) + i) + ',' + (Math.floor(y) + j))) return true; return false; };
 
 for (const s of story.SPOTS || []) check(!!findSpot(s), `spot ${s} is on a map`);
+{ // the shipping bin moves, and its collection spot with it; nothing passed puts it back by the porch (2026-12-06)
+  const F = allMaps().farm, b = F.props.find((p) => p.act === 'bin'), [hx, hy] = [b.x, b.y];
+  check(placeBin(F, [14, 12]) && b.x === 14 && F.solid(14, 12) && !F.solid(hx, hy) && F.spots['farm.bin'][0] === 15.4, 'the bin moves to 14,12; its old tile is free');
+  check(placeBin(F, null) && b.x === hx && b.y === hy && F.solid(hx, hy) && !F.solid(14, 12), 'and goes back home');
+  check(!placeBin(F, ['x', 3]) && b.x === hx, 'a bad position leaves it at home');
+}
 // with every piece of bought furniture in place (decorSolid props count as solid once bought), doors and working props
 // can still be walked to (2026-12-06: the dresser sealed the farmhouse back door into its corner)
 for (const m of Object.values(maps)) {

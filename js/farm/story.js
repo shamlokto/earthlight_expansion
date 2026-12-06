@@ -1985,11 +1985,11 @@ export const SIGNS = {
 export const HELP = [
   {
     title: 'Helpers and gear',
-    body: 'Seln sells a harvest basket: hold it while you pick and the crops and forage go in it (30 in all); E at the bin ships the lot. Ruess builds field chests to set down on the farm or the hill, and leases Field-units: little robots that water, harvest or feed the animals each morning. They run on batteries; charge empty ones overnight in a solar charger. The Terrace Onsen on the hill restores you and lightens your tools for the day. P opens the Farm journal.',
+    body: 'Seln sells a harvest basket: hold it while you pick and the crops and forage go in it (30 in all); E at the bin ships the lot. Ruess builds field chests to set down on the farm or the hill, and leases Field-units: little robots that water, harvest or feed the animals each morning. They run on batteries; charge empty ones overnight in a solar charger. The Terrace Onsen on the hill restores you and lightens your tools for the day. The journal (Esc) shows today on the farm, your goals and your collections.',
   },
   {
     title: 'Controls',
-    body: 'Move: W A S D or the arrow keys. Hold Shift to run.\nUse the held tool or item: Space or left click.\nTalk, interact, harvest, enter a door: E.\nChoose a rucksack slot: keys 1 to 0, or the mouse wheel.\nEat the food you are holding: R.\nOpen the rucksack: Tab.\nThe town map: M (or the map button; click the little map in the corner too).\nThe farm journal (today, collections, logs): P, or the pause button.\nMenu (save, settings, music, this guide): Esc.\nDrag with the mouse, or press Q and C, to turn the camera.\n\nOn a touch screen there is a stick on the left to move, and buttons on the right for Use, Interact, Eat and the rucksack. Drag anywhere else to turn the camera.',
+    body: 'Move: W A S D or the arrow keys. Hold Shift to run.\nUse the held tool or item: Space or left click.\nTalk, interact, harvest, enter a door: E.\nChoose a rucksack slot: keys 1 to 0, or the mouse wheel.\nEat the food you are holding: R.\nMove something you set down, or the shipping bin: X, then X where it goes.\nThe journal, everything in one window: Esc or ☰ (Tab: rucksack, P: today, F1: this guide).\nThe town map: M, or click the little map.\nDrag with the mouse, or press Q and C, to turn the camera.\n\nTouch screens: a stick on the left to move, buttons on the right; drag elsewhere to turn the camera.',
   },
   {
     title: 'The day',

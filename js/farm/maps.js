@@ -912,6 +912,17 @@ function signsAndMail(all) {
 }
 
 let cache = null;
+// The shipping bin moves (2026-12-06): its tile, and Maris's collection spot beside it, follow it; m.ver changes so the
+// walk grid (paths.grid) is rebuilt. Called with the save's flags.binAt, or with nothing to put it back by the porch.
+export function placeBin(m, at) {
+  const p = m && m.props.find((q) => q.act === 'bin'); if (!p) return false;
+  if (!p.home) p.home = [p.x, p.y];
+  const [x, y] = Array.isArray(at) && Number.isInteger(at[0]) && Number.isInteger(at[1]) ? at : p.home;
+  if (p.x === x && p.y === y) return false;
+  m.block[p.y * m.w + p.x] = 0; p.x = x; p.y = y; m.block[y * m.w + x] = 1;
+  m.spots['farm.bin'] = [x + 1.4, y + 1.5]; m.ver = (m.ver || 0) + 1;
+  return true;
+}
 export function allMaps() {
   if (!cache) cache = { farm: farm(), village: village(), hill: hill(), ...central(), ...interiors(), lower: lower() };
   if (!cache.bakery) Object.assign(cache, laneRooms(cache));          // Market Lane's rooms, the fold and the duck house
