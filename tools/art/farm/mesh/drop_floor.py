@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """drop_floor.py IN.glb OUT.glb [EPS] [h] [TOP] : delete triangles lying flat on the ground (all three corners below EPS,
 default 0.006 units) -- removes a baked "shadow sheet" under a model. Then re-grounds, re-centres and
-re-normalises like gen3d.py (longest side 1, or height 1 with a final `h` for characters). Index buffer is rewritten in place (unused vertices stay)."""
+re-normalises (longest side 1, or height 1 with a final `h` for characters). Index buffer is rewritten in place (unused vertices stay)."""
 import json, struct, sys
 import numpy as np
 src, dst = sys.argv[1:3]; eps = float(sys.argv[3]) if len(sys.argv) > 3 else 0.006

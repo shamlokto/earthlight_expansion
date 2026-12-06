@@ -1,5 +1,5 @@
 Prompts for the Pallas art (tools/art/xai-gen.py, model grok-imagine-image-quality, served by grok-imagine-image-2.0 at quality low; edits endpoint with the reference named).
-Redesign of 2026-11-18 (owner-approved concepts in redesign/, notes in tools/art/farm/mesh/pallas_redesign.md): white + crimson-magenta + gold, cyan visor, rounded helmet with one swept crest (no V-fin, no face grille), round shoulder thruster pods instead of wings. The pre-redesign prompts are in git history.
+Redesign of 2026-11-18 (owner-approved concepts in redesign/): white + crimson-magenta + gold, cyan visor, rounded helmet with one swept crest (no V-fin, no face grille), round shoulder thruster pods instead of wings. The pre-redesign prompts are in git history.
 
 == robot-src.jpg: redesign/pallas_robot_pick1_pixel.png, the white backdrop turned to #6b6b9c (no xAI call)
 == jet-src.jpg: redesign/pallas_jet_pixel.png, the same backdrop change (no xAI call)
