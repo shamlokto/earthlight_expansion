@@ -50,7 +50,7 @@ export class ExpansionBattle extends Battle {
     super(view, info, types, list, arrivalList(mission), { script: scriptOf(mission), hard: opts.hard, tables: opts.tables });
     this.mission = mission;
     // campaign machines bring their pilot's level and their roster id (Battle spawns in list order)
-    list.forEach((d, i) => { if (d.name) this.units[i].name = d.name; if (d.level !== undefined) this.units[i].level = d.level; if (d.rosterId !== undefined) this.units[i].rosterId = d.rosterId; if (d.hold) this.units[i].hold = d.hold; if (d.wakes) this.units[i].wakes = true; if (d.gun) this.units[i].gun = true; });
+    list.forEach((d, i) => { if (d.name) this.units[i].name = d.name; if (d.level !== undefined) this.units[i].level = d.level; if (d.rosterId !== undefined) this.units[i].rosterId = d.rosterId; if (d.hold) this.units[i].hold = d.hold; if (d.wakes) this.units[i].wakes = true; if (d.gun) this.units[i].gun = true; if (d.vip) this.units[i].vip = true; if (d.civil) this.units[i].civil = true; if (d.trapped) this.units[i].trapped = true; if (d.pinned) this.units[i].pinned = true; });
     // a damaged machine starts with what HP it has left (the colony's guardians: mission unit `hp`)
     list.forEach((d, i) => { if (d.hp !== undefined) this.units[i].hp = Math.max(1, Math.min(this.units[i].hp, d.hp)); });
     this.escaped = [];
@@ -84,7 +84,8 @@ export class ExpansionBattle extends Battle {
   }
   damage(att, def, w, counter = false) {
     const p = super.damage(att, def, w, counter);
-    return att.general ? p * 2 : p;
+    // the colony's distress calls: the people Eden came for take half damage (armoured lifeboats, pilots who dodge)
+    return Math.floor((att.general ? p * 2 : p) * (def.civil ? 0.5 : 1));
   }
   // The info screen shows the general's doubled attack too.
   fightInfo(att, def, w) {
@@ -106,7 +107,8 @@ export class ExpansionBattle extends Battle {
   }
   move(u, x, y) {
     super.move(u, x, y);
-    if (this.mission.flee) { if (this.running(u.army) && this.edgeHex(x, y)) this.leave(u); return; }
+    if (u.army === 0) this.freeCaptives();
+    if (this.mission.flee) { if (this.running(u.army) && this.edgeHex(x, y)) this.leave(u); else this.vipExit(u, x, y); return; }
     const exit = this.exitCells();
     if (exit && u.army === 0 && exit(x, y)) {
       // whatever rides inside leaves with it (the general may be aboard a carrier)
@@ -115,6 +117,39 @@ export class ExpansionBattle extends Battle {
       for (const v of leaving) { v.escaped = true; this.escaped.push(v); }
       this.log.push({ kind: 'escape', u });
     }
+  }
+
+  // ------------------------------------------------------------ the colony's distress calls (docs/COLONY-V16.md)
+  // People to save (`vip`, army 0, never roster machines): `civil` ones cannot fire and are never fired back with;
+  // `trapped` ones cannot move until a machine of their side (not one of them) stands beside them, and nobody fires
+  // on them meanwhile (a prisoner, a wreck being cut open); `pinned` ones cannot move at all (transports loading). Objective { kind: 'convoy', edge, keep }: get the
+  // people off that edge (a carrier carrying them takes them too); { kind: 'hold', turns, keep }: hold with them
+  // alive. Either way the battle is lost once fewer than `keep` of them are left alive.
+  vips() { return this.units.filter((u) => u.vip); }
+  movePoints(u) { return u.trapped || u.pinned ? 0 : super.movePoints(u); }
+  weaponsAgainst(u, target) { return u.civil || target.trapped ? [] : super.weaponsAgainst(u, target); }
+  counterWeapon(att, def, used) { return def.civil ? null : super.counterWeapon(att, def, used); }
+  freeCaptives() {
+    for (const v of this.units) {
+      if (!v.trapped || v.hp <= 0) continue;
+      const by = neighbours(v.x, v.y).map(([a, b]) => this.unitAt(a, b)).find((w) => w && w.army === v.army && !w.vip);
+      if (by) { v.trapped = false; this.log.push({ kind: 'freed', u: v, by }); }
+    }
+  }
+  vipExit(u, x, y) {
+    const o = this.mission.objective || {};
+    if (o.kind !== 'convoy' || u.army !== 0 || u.hp <= 0 || !this.onEdge(o.edge || 'east', x, y)) return false;
+    if (!u.vip && !this.cargo(u).some((v) => v.vip)) return false;
+    this.leave(u);
+    return true;
+  }
+  vipOutcome(o) {
+    const vips = this.vips();
+    if (!vips.length) return null;
+    const alive = vips.filter((v) => v.hp > 0), keep = o.keep ?? 1;
+    if (alive.length < keep) return { winner: 1, reason: 'vips' };
+    if (o.kind === 'convoy' && alive.every((v) => v.escaped) && alive.length >= keep) return { winner: 0, reason: 'rescued' };
+    return null;
   }
 
   // ------------------------------------------------------------ the colony's raid (mission.flee)
@@ -224,9 +259,9 @@ export class ExpansionBattle extends Battle {
   }
   expansionOutcome() {
     const o = this.mission.objective || {};
-    if (this.mission.flee) return this.colonyOutcome() || this.holdOutcome(o);
+    if (this.mission.flee) return this.colonyOutcome() || this.vipOutcome(o) || this.holdOutcome(o);
     if (this.general && this.general.hp <= 0) return { winner: 1, reason: 'general' };
-    const h = this.holdOutcome(o);
+    const h = this.vipOutcome(o) || this.holdOutcome(o);
     if (h) return h;
     if (o.kind === 'escape') {
       const need = (o.count ?? 3) + (this.general ? 1 : 0);
@@ -288,6 +323,9 @@ export function colonyResult(b, won = b.winner() === 0) {
     flagshipSunk: !!(b.stakes?.[1]?.flagship && b.stakes[1].flagship.hp <= 0),
     // the enemy machines still on the map at the end (the ambush's survivors follow the strike force)
     survivors: b.units.filter((u) => u.army === 1 && u.hp > 0 && !u.carrier && u.x >= 0 && b.types[u.type].move > 0).map((u) => ({ type: u.type, level: u.level ?? 0, ...(u.name ? { name: u.name } : {}) })),
+    // the distress calls (docs/COLONY-V16.md): the people to save, and who came through (alive at a win)
+    ...(c.call != null ? { call: c.call } : {}),
+    ...(b.units.some((u) => u.vip) ? { vips: b.units.filter((u) => u.vip).length, rescued: won ? b.units.filter((u) => u.vip && u.hp > 0).map((u) => u.name || null) : [] } : {}),
   } : {};
   return {
     ...reckoning, day: c.day ?? null, won: !!won, fled: !!(won && raiders.some((u) => u.fled && u.hp > 0)), turns: b.turn,
@@ -309,6 +347,10 @@ export function expansionHud(b) {
     parts.push(`<b>Retreat</b>: ${b.escaped.length} off the map, ${left} still to go. Move each machine onto an edge hex (the map's border${b.mission.colony?.from === 'earth' ? ', or beside the atmosphere' : ''}) to leave.`);
   }
   if (o.kind === 'hold') parts.push(`<b>Hold</b> to the end of turn ${o.turns}: turn ${Math.min(b.turn, o.turns)} of ${o.turns}`);
+  if (b.vips && b.vips().length) {   // the distress calls: the people to save
+    const v = b.vips(), alive = v.filter((u) => u.hp > 0), out = alive.filter((u) => u.escaped).length, held = alive.filter((u) => u.trapped).length;
+    parts.push(`<b>People to save</b>: ${alive.length} of ${v.length} alive${o.kind === 'convoy' ? `, ${out} off the ${o.edge || 'east'} edge` : ''}${held ? `, ${held} still trapped (bring a machine alongside)` : ''}; at least ${o.keep ?? 1} must live`);
+  }
   if (b.mission.awaitArrivals && b.arrivals.some((e) => !e.done && e.army === 1)) parts.push('More of them are coming.');
   if (b.general) parts.push(`General aboard: ${b.general.hp > 0 ? (b.general.escaped ? 'escaped' : 'on the map') : 'lost'}`);
   if (o.kind === 'escape') {
@@ -390,7 +432,7 @@ function colonyBattle(rom, data) {
   const { types, tables } = data, c = mission.colony || {};
   const { rom: view, info } = romView(rom, mission);
   return {
-    url: `colony:${c.battle || 'raid'}:${c.day}:${c.from}`, mission, rom: view, info, musicMap: mission.music ?? 0, names: ['Eden', c.battle && c.battle !== 'raid' ? 'Hesk\'s fleet' : 'Raiders'],
+    url: `colony:${c.battle || 'raid'}:${c.day}:${c.from}`, mission, rom: view, info, musicMap: mission.music ?? 0, names: ['Eden', c.battle && c.battle !== 'raid' && c.battle !== 'distress' ? 'Hesk\'s fleet' : 'Raiders'],
     campaign: false, colony: true, battleKey: COLONY_BATTLE, campaignId: null, total: null, choice: undefined, ending: null,
     types, tables, text: data.text, terrain: data.terrain, finish: () => 0, secret: null,
     newBattle: (opts) => new ExpansionBattle(rom, mission, types, { ...opts, tables }),

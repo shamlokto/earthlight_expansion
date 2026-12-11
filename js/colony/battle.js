@@ -432,6 +432,68 @@ export async function commandReckoning(state, which, save = () => {}, load = nul
   return { ok: true, msg: 'To the battle.' };
 }
 
+// ---------------------------------------------------------------- version 16: the distress calls (docs/COLONY-V16.md)
+// A hand-made map per scenario (missions/colony/distress-*.json, tools/colony-distress-maps.mjs), filled in at launch:
+// the squadron the player picked (any crewed machines at home with HP left, not rail guns; the General optional:
+// if his machine flies, losing it loses the battle), placed on the map's `home` hexes (spilling outward), the people's
+// names on the vip units in order, the raiders `ring − 1` levels up (Easy: −2). Pure.
+export const distressFile = (call) => `missions/colony/${call.map}`;
+export function distressCandidates(state) {
+  const crew = R.homeCrew(state);
+  return state.guardians.filter((g) => crew.has(g.id) && g.hp > 0 && !g.away && catOf(g.type) !== RAIL_ONLY)
+    .sort((a, b) => power(b) - power(a) || a.id - b.id)
+    .map((g) => ({ g, general: generalAboard(state, g), power: Math.round(power(g)) }));
+}
+// The picker's opening choice: the best `n` (12 by default), the General's machine left at home.
+export const distressBest = (state, n = 12) => distressCandidates(state).filter((c) => !c.general).slice(0, n).map((c) => c.g.id);
+export function distressSelection(state, ids) {
+  const want = new Set(ids || []), gs = distressCandidates(state).filter((c) => want.has(c.g.id)).map((c) => c.g);
+  if (!gs.length) return { ok: false, msg: 'Choose at least one machine.', gs };
+  return { ok: true, msg: `${gs.length} machine${gs.length === 1 ? '' : 's'}.`, gs };
+}
+export function distressMission(state, base, call, ids) {
+  const gs = ids ? distressSelection(state, ids).gs : distressCandidates(state).filter((c) => !c.general).slice(0, 12).map((c) => c.g);
+  const eden = placeEden(state, base, gs, [], null, true);
+  const up = Math.max(0, (call.ring || 1) - 1);
+  const lv = (u) => ({ ...u, level: Math.max(0, Math.min(9, (u.level || 0) + up - (state.difficulty === 'easy' ? 2 : 0))) });
+  let k = 0;
+  const people = base.units.filter((u) => u.army === 0).map((u) => (u.vip ? { ...u, name: call.people?.[k++]?.name || u.name || 'civilians' } : u));
+  const foes = base.units.filter((u) => u.army === 1).map(lv);
+  const arrivals = base.arrivals.map((a) => ({ turn: a.turn, army: a.army, wave: a.wave, units: a.units.map(lv) }));
+  const n = foes.reduce((t, u) => t + 1 + (u.cargo || []).length, 0) + arrivals.reduce((t, a) => t + a.units.reduce((j, u) => j + 1 + (u.cargo || []).length, 0), 0);
+  const { home, generalAt, people: _p, kind, ...rest } = base;
+  const who = R.NEIGHBOURS?.[call.who]?.name || 'They';
+  return {
+    ...rest, units: [...eden.units, ...people, ...foes], arrivals, general: eden.general,
+    chapter: `${base.chapter} · ${call.sectorName || ''}`.replace(/ · $/, ''),
+    briefing: `${call.text}\n\n${base.briefing}\n\nEden sends ${eden.units.length} machine${eden.units.length === 1 ? '' : 's'}${eden.general ? ', the General among them (if his machine falls, the battle is lost)' : ''}. The raiders: ${n}. Who we came for: ${(call.people || []).map((p) => `${p.name} (${p.role})`).join(', ')}.`,
+    colony: { day: state.day, battle: 'distress', call: call.id, kind: call.kind, scenario: call.scenario, who: call.who, count: n, people: (call.people || []).map((p) => p.name), left: { guardians: eden.left, raiders: [] } },
+  };
+}
+// Answer the call: the squadron picked (ids), the map fetched, the mission stored, off to the battle page.
+export async function commandDistress(state, save = () => {}, load = null, ids = null) {
+  const d = state.distress, call = d?.open;
+  if (!call) return { ok: false, msg: 'No call is waiting.' };
+  if (d.fighting) return { ok: false, msg: 'That battle is already being fought.' };
+  if (state.raid?.coming?.battle || state.reckoning?.fighting) return { ok: false, msg: 'Another battle is being fought.' };
+  const sel = distressSelection(state, ids);
+  if (ids && !sel.ok) return sel;
+  let base;
+  try { base = load ? await load(distressFile(call)) : await (await fetch(distressFile(call), { cache: 'no-cache' })).json(); } catch (e) { return { ok: false, msg: `Could not load the map: ${e.message}` }; }
+  const mission = distressMission(state, base, call, ids);
+  if (!mission.units.some((u) => u.army === 0 && u.rosterId !== undefined)) return { ok: false, msg: 'No crewed machine at home to send.' };
+  try {
+    localStorage.setItem(RAID_KEY, JSON.stringify(mission));
+    localStorage.removeItem(RESULT_KEY);
+    localStorage.removeItem('el-colony-battle');
+  } catch (e) { return { ok: false, msg: `Could not store the battle: ${e.message}` }; }
+  const r = R.startDistress(state, call.id);
+  if (!r.ok) return r;
+  save();
+  if (typeof location !== 'undefined') location.href = BATTLE_URL;
+  return { ok: true, msg: 'To the battle.', mission };
+}
+
 // The pack (js/expansion/pack.js) or a ROM it can be built from, without building anything.
 export async function canCommand() {
   try {

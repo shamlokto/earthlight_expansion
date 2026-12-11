@@ -148,10 +148,10 @@ export const GOALS = [
     done: (s) => (s.secrets?.sites || []).some((x) => x.kind === 'vault' && x.done), show: () => ({ journal: 'vaults' }) },
   // version 4, stage 3: the expeditions
   { id: 'scout', speaker: 'sato', title: 'Send out a squadron',
-    text: 'Our guardians can do more than wait for raiders. Open the Star chart (X), pick a sector close to Eden and send a few crewed machines to see what is out there: ore, wrecks, people. They come home with what they find.',
+    text: 'Our guardians can do more than wait for raiders. Open the Star chart (X), pick a sector close to Eden and send a few crewed machines to see what is out there: wrecks nobody owns, neighbours, people. Or open a belt or comet and put a machine or two on it as a mining route: it pays by itself.',
     done: (s) => (s.expeditions?.sectors || []).some((x) => x.visited), show: (s) => ({ chart: nearSector(s, () => true) || true }) },
-  { id: 'den', speaker: 'sato', title: 'Clear a pirate den',
-    text: 'The raiders come from dens out in the dark. Send a strong squadron to one and burn it out: every den cleared means fewer and weaker raids. Bring a commander if the den is far.',
+  { id: 'den', speaker: 'sato', title: 'Break up a pirate den',
+    text: 'The raiders who hit Eden and its neighbours fly from dens out in the dark. This is self-defence, not plunder: send a strong squadron to break one up and take nothing. Every den broken up means fewer and weaker raids. Bring a commander if the den is far.',
     done: (s) => (s.expeditions?.sectors || []).some((x) => x.site === 'den' && x.cleared),
     progress: (s) => { const d = nearSector(s, (x) => x.site === 'den'); return d ? `nearest known den: ring ${sectorOf(s, d)?.ring}` : 'no den charted yet: scout further out'; },
     show: (s) => ({ chart: nearSector(s, (x) => x.site === 'den') || true }) },

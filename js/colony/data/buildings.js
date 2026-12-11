@@ -459,6 +459,10 @@ export const BUILDINGS = [
     text: 'A slender white tower ringed with light bands, crowned by a lantern that sweeps the deck at night. Happiness within 18 tiles, land value +8, and a draw for visitors.' },
   { key: 'skycrown', name: 'Skyline Crown', ver: 15, cat: 'beauty', size: 3, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 12000, parts: 800, alloy: 400 }, days: 16, jobs: 10, upkeep: 20, power: -40, radius: 28, service: 6, beauty: { value: 12, radius: 18 }, tour: 25, rank: 'jewel',
     text: 'The Jewel of Orbit\'s crown: a soaring tower of glass and gold under a ring of light, the tallest thing in Eden. Happiness within 28 tiles, land value +12 far around, and 25 tourism.' },
+  // version 16 (docs/COLONY-V16.md): a gift. Its blueprint comes in thanks for a distress call answered (js/colony/distress.js);
+  // one only. A lantern hall whose lamps carry the names of everyone Eden has brought home.
+  { key: 'thankslantern', name: 'Lantern of Thanks', ver: 16, cat: 'beauty', size: 2, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 600, parts: 40 }, days: 4, jobs: 1, upkeep: 2, power: -2, radius: 12, service: 4, park: 2, beauty: { value: 7, radius: 8 }, tour: 4, gift: true, one: true,
+    text: 'A gift from the people Eden saved: an open lantern hall whose lamps carry the names of everyone brought home. Happiness for homes within 12 tiles, a little park, land value +7 around it. One only.' },
 ];
 
 export const BUILDING = Object.fromEntries(BUILDINGS.map((b) => [b.key, b]));

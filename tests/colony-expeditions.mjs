@@ -59,7 +59,7 @@ check(JSON.stringify(R.makeSectors(1)) !== JSON.stringify(R.makeSectors(2)), 'di
   check(/no such/i.test(R.launchExpedition(s, 'nope', [1]).msg), 'unknown sector id: refused');
   const t = colony(1, [0, 1, 2, 3, 8, 9, 10, 12, 14, 15, 16, 20, 21, 22, 23, 24, 25]);   // 17 machines, 16 crews
   const crew = R.crewed(t), loose = t.guardians.find((g) => !crew.has(g.id));
-  const tb = sectorOfType(t, 'belt', 1);
+  const tb = sectorOfType(t, 'outpost', 1);   // version 16: belts and comets are mining routes, not trips
   check(/crew/i.test(R.launchExpedition(t, tb.id, [loose.id]).msg), `uncrewed: refused (${R.launchExpedition(t, tb.id, [loose.id]).msg})`);
   const hurt = t.guardians.find((g) => crew.has(g.id)); hurt.hp -= 2;
   check(/damaged/i.test(R.launchExpedition(t, tb.id, [hurt.id]).msg), 'damaged: refused');
@@ -69,10 +69,10 @@ check(JSON.stringify(R.makeSectors(1)) !== JSON.stringify(R.makeSectors(2)), 'di
   const far = t.expeditions.sectors.find((x) => !x.known);
   check(/not charted/i.test(R.launchExpedition(t, far.id, seven.slice(0, 2)).msg), 'an uncharted sector: refused');
   const pv = R.expeditionPreview(t, tb.id, seven.slice(0, 6));
-  check(pv.ok && pv.days === 4 && pv.roundTrip === 8 && pv.winChance === 1 && pv.lootText.length > 0, 'preview: days, a sure thing for a belt, the loot');
+  check(pv.ok && pv.days === 4 && pv.roundTrip === 8 && pv.winChance === 1 && pv.lootText.length > 0, 'preview: days, a sure thing for an outpost, the loot');
   const go = R.launchExpedition(t, tb.id, seven.slice(0, 3));
   check(go.ok && t.guardians.filter((g) => g.away === go.expedition.id).length === 3, 'launched: three machines away');
-  check(/away/i.test(R.launchExpedition(t, sectorOfType(t, 'comet', 1).id, seven.slice(0, 1)).msg), 'a machine already away: refused');
+  check(/away/i.test(R.launchExpedition(t, sectorOfType(t, 'relief', 1).id, seven.slice(0, 1)).msg), 'a machine already away: refused');
   check(/already/i.test(R.launchExpedition(t, tb.id, seven.slice(3, 4)).msg), 'a second squadron to the same sector: refused');
   check(!R.sellGuardian(t, seven[0]).ok, 'a machine away cannot be sold');
 }
@@ -80,7 +80,7 @@ check(JSON.stringify(R.makeSectors(1)) !== JSON.stringify(R.makeSectors(2)), 'di
 // ---------------------------------------------------------------- travel times
 
 for (const ring of [1, 2, 3]) {
-  const s = colony(2, T1), rng = stateRng(s), sec = s.expeditions.sectors.find((x) => x.ring === ring && ['belt', 'comet', 'outpost'].includes(x.site));
+  const s = colony(2, T1), rng = stateRng(s), sec = s.expeditions.sectors.find((x) => x.ring === ring && ['outpost', 'relief'].includes(x.site));
   sec.known = true;
   const d0 = s.day, r = R.launchExpedition(s, sec.id, ids(s)), e = r.expedition;
   check(r.ok && e.arrive === d0 + 4 * ring && e.back === d0 + 8 * ring, `ring ${ring}: ${4 * ring} days out, ${4 * ring} back`);
@@ -99,7 +99,7 @@ for (const ring of [1, 2, 3]) {
 {
   const s = colony(3, [...T1, 15, 23]), rng = stateRng(s);
   const all = R.defenceOf(s, null).guardians;
-  const go = R.launchExpedition(s, sectorOfType(s, 'belt', 1).id, ids(s, 4));
+  const go = R.launchExpedition(s, sectorOfType(s, 'outpost', 1).id, ids(s, 4));
   const raid = R.makeRaid(s, mulberry32(7));
   s.raid.coming = { ...raid, day: s.day };
   const d = R.defenceOf(s, raid), home = s.guardians.filter((g) => !g.away);
@@ -125,6 +125,10 @@ for (const ring of [1, 2, 3]) {
     const s = colony(4, STRONG, { level: 6 }), sec = sectorOfType(s, site);
     const before = { ...s.stock }, pop = s.pop, pts = s.research.points, techs = s.research.done.length, wand = s.wanderers.length, nG = s.guardians.length;
     s.raid.heat = 60;
+    if (R.SITES[site].route) {   // version 16: a mining route, not a trip (tests/colony-distress.mjs)
+      check(!R.launchExpedition(s, (sec.known = true, sec.id), ids(s)).ok, `${site}: no trips: a mining route`);
+      continue;
+    }
     const v = voyage(s, sec, ids(s), 'general');
     const r = v.report;
     results[site] = r;
@@ -140,18 +144,18 @@ for (const ring of [1, 2, 3]) {
       check(j && /Galt flag/.test(j.text) && /cannon/.test(j.text) && /Babylon/.test(j.text) && s.research.points >= pts + 300, 'babylon: the story in the journal, research');
     }
     if (site === 'bunker') check(s.pop >= pop + r.loot.pop && r.loot.pop > 0 && (r.loot.blueprint ? s.research.done.length === techs + 1 : true) && s.research.points > pts, `bunker: survivors, research, blueprints (${r.loot.blueprint})`);
-    if (site === 'den') check(sec.cleared && R.densCleared(s) === 1 && s.raid.heat < 60 - 15 && r.loot.goods.credits > 0, `den: cleared, heat down (${s.raid.heat})`);
+    if (site === 'den') check(sec.cleared && R.densCleared(s) === 1 && s.raid.heat < 60 - 15 && !Object.keys(r.loot.goods).length, `den: broken up, heat down (${s.raid.heat}), nothing taken`);
     if (site === 'outpost') check(s.wanderers.length === wand + 1 && r.loot.goods.food > 0 && !sec.cleared, 'outpost: a wanderer at the Lodge, trade goods');
     if (site === 'listening') check(s.research.points >= pts + 800 && s.expeditions.sectors.every((x) => x.known) && sec.cleared, 'listening post: research, the whole chart');
     if (site === 'relief') check(sec.cleared && sec.visited, 'relief station: visited and marked');
   }
-  // cleared sites are empty on a second visit; a belt pays again
-  const s = colony(4, STRONG, { level: 6 }), d = sectorOfType(s, 'derelict', 1), b = sectorOfType(s, 'belt', 1);
+  // cleared sites are empty on a second visit; an outpost trades again
+  const s = colony(4, STRONG, { level: 6 }), d = sectorOfType(s, 'derelict', 1), b = sectorOfType(s, 'outpost', 1);
   const heal = () => { for (const g of s.guardians) g.hp = R.maxHp(s, g); };
   voyage(s, d); heal(); const again = voyage(s, d); heal();
   check(again.report.strength === 0 && !Object.keys(again.report.loot.goods).length, 'a cleared derelict: no fight, nothing left');
   voyage(s, b); heal(); const belt2 = voyage(s, b);
-  check(belt2.report.loot.goods.ore > 0, 'a belt pays every run');
+  check(belt2.report.loot.goods.food > 0, 'an outpost trades on every visit');
 }
 
 // ---------------------------------------------------------------- dens: heat and the raid clock
@@ -186,7 +190,7 @@ for (const ring of [1, 2, 3]) {
   tick(s, rng);
   const ev = s.pending.find((p) => p.kind === 'expedition');
   check(s.guardians.every((g) => !g.away) && ev?.report?.recalled && !sec.visited && s.guardians.every((g) => g.hp === R.maxHp(s, g)), 'home unharmed with an empty report, the sector not visited');
-  const s2 = colony(6, T1), b = sectorOfType(s2, 'belt', 1);
+  const s2 = colony(6, T1), b = sectorOfType(s2, 'outpost', 1);
   const e2 = R.launchExpedition(s2, b.id, ids(s2)).expedition;
   check(R.recallExpedition(s2, e2.id).ok && !s2.expeditions.away.length && s2.guardians.every((g) => !g.away), 'recalled the day it left: stands down at once');
 }
@@ -212,7 +216,7 @@ for (const ring of [1, 2, 3]) {
   check(l.expeditions && JSON.stringify(l.expeditions.sectors) === JSON.stringify(R.makeSectors(8)) && Array.isArray(l.expeditions.away), 'an old save gets the chart from its seed on load');
   l.stock.credits = 9999;
   R.addGuardian(l, 0); R.addGuardian(l, 1);
-  const v = voyage(l, sectorOfType(l, 'belt', 1), ids(l));
+  const v = voyage(l, sectorOfType(l, 'outpost', 1), ids(l));
   check(v.launch.ok && v.report && !l.guardians.some((g) => g.away), 'an old save sends and receives a squadron');
 }
 
@@ -223,7 +227,7 @@ for (const ring of [1, 2, 3]) {
   let wins = 0, runs = 0, losses = 0;
   for (let seed = 1; seed <= 10; seed++) {
     const s0 = colony(seed, T1, { difficulty: 'normal' });
-    for (const x of s0.expeditions.sectors.filter((q) => q.ring === 1)) {
+    for (const x of s0.expeditions.sectors.filter((q) => q.ring === 1 && !R.SITES[q.site].route)) {
       check(R.expeditionPreview(s0, x.id, ids(s0)).winChance >= 0.85, `seed ${seed}: four tier-1 machines vs ring-1 ${x.site} ≥ 85%`);
       const s = colony(seed, T1, { difficulty: 'normal' }), v = voyage(s, R.sectorOf(s, x.id));
       runs++; if (v.report.won) wins++; losses += v.report.lost.length;
@@ -252,14 +256,14 @@ for (const ring of [1, 2, 3]) {
   const roster = kai.map((type, i) => ({ id: i + 1, type, level: 3 + (i % 7) }));
   const beta = colony(1, [], { beta: true, importSave: { 'el-expansion-campaign-remnant': JSON.stringify({ roster }) }, difficulty: 'normal' });
   const best = [...beta.guardians].filter((g) => R.crewed(beta).has(g.id)).sort((a, b) => R.guardianPower(beta, b) - R.guardianPower(beta, a)).slice(0, 6).map((g) => g.id);
-  const worst = Math.min(...beta.expeditions.sectors.map((x) => { x.known = true; return R.expeditionPreview(beta, x.id, best, 'general').winChance; }));
+  const worst = Math.min(...beta.expeditions.sectors.filter((x) => !R.SITES[x.site].route).map((x) => { x.known = true; return R.expeditionPreview(beta, x.id, best, 'general').winChance; }));
   check(worst >= 0.8, `the beta army's best six under the General: every sector ≥ 80% (worst ${Math.round(worst * 100)}%)`);
   let bw = 0;
-  for (const x of beta.expeditions.sectors.filter((q) => q.ring === 3)) { const v = voyage(beta, x, best.filter((id) => beta.guardians.some((g) => g.id === id)), 'general'); if (v.report?.won) bw++; for (const g of beta.guardians) g.hp = R.maxHp(beta, g); }
-  check(bw >= 6, `the beta army clears ring 3 (${bw}/7)`);
+  for (const x of beta.expeditions.sectors.filter((q) => q.ring === 3 && !R.SITES[q.site].route)) { const v = voyage(beta, x, best.filter((id) => beta.guardians.some((g) => g.id === id)), 'general'); if (v.report?.won) bw++; for (const g of beta.guardians) g.hp = R.maxHp(beta, g); }
+  check(bw >= 5, `the beta army clears ring 3 (${bw}/6: its belt is a mining route)`);
 }
 
-// The goals (version 4, stage 3): "Send out a squadron" and "Clear a pirate den" come after the first
+// The goals (version 4, stage 3): "Send out a squadron" and "Break up a pirate den" come after the first
 // vault, point the Star chart at the nearest fitting sector, and are met by a visit and a cleared den.
 {
   const { GOALS, goalStatus } = await import('../js/colony/goals.js');
