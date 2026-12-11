@@ -11,6 +11,7 @@ import { sectorOf } from './expeditions.js';
 import { reliefStation, victoryStatus, victoryText } from './victory.js';
 import { incidentStatus } from './incidents.js';   // version 8 (docs/COLONY-V8.md)
 import { petitionStatus } from './petitions.js';
+import { autoNotes, autoGood } from './autosupply.js';   // version 17
 
 const finished = (s, key) => s.buildings.filter((b) => b.key === key && b.build === 0).length;
 const opened = (s) => s.chambers.filter((c) => c.status === 'open').length;
@@ -229,6 +230,7 @@ export function advise(state) {
     const { have, delta } = s.stock[g];
     if (delta >= 0) continue;
     const days = Math.floor(have / -delta);
+    if (autoGood(state, g) && have >= 1 && days >= 5) continue;   // version 17: the planners are on it (their notes follow)
     if (have < 1) out.push({ level: 'bad', text: `Colonists are going without ${g}! ${FIX[g][0]}.`, show: FIX[g][1] });
     else if (days < 15) out.push({ level: days < 5 ? 'bad' : 'warn', text: `${g[0].toUpperCase() + g.slice(1)} runs out in ${days} day${days === 1 ? '' : 's'} (${Math.round(delta)} a day). ${FIX[g][0]}.`, show: FIX[g][1] });
   }
@@ -262,6 +264,8 @@ export function advise(state) {
     if (p.met) continue;
     out.push({ level: p.days <= 7 ? 'warn' : 'tip', petition: p.key, text: `Petition, ${p.days} day${p.days === 1 ? '' : 's'} left: ${p.who} ask for ${p.want}. Reward: ${p.reward}.`, show: p.show });
   }
+  // version 17: what the auto-supply planners could not do (the reserve kept, no spot)
+  for (const n of autoNotes(state)) out.push({ level: n.poor ? 'warn' : 'tip', text: n.text, show: n.poor ? { market: true } : null });
   const order = { bad: 0, warn: 1, tip: 2 };
   return out.sort((a, b) => order[a.level] - order[b.level]).slice(0, 5);
 }
