@@ -24,7 +24,9 @@ The owner (2026-12-11) wants the late game to be about designing the city, not c
 - the upgrade adds the good;
 - what it adds is at least a quarter of the gap (gap = the daily deficit + 10% of the use). An upgrade smaller than that is not worth it; the planners build instead.
 
-An upgrade stops the plant while the crews work on it (12 or 14 days for the big three). So an upgrade is ordered only if the stores, together with the Emergency Stores, can carry the lost output for those days plus two. For power, which is not stored, the job must be at most 2 days long and the rest of the supply must still cover the demand.
+A food, water, air or power plant **keeps working at its current level while it is upgraded** (§2), so the planners can upgrade even close to a shortage. They also look further ahead for an upgrade (the "soon" window), and a plant that is part of a forming square is upgraded first. So the planners build up to level 3, and four in a square merge into a megastructure.
+
+Any other building still stops while it is upgraded. For those the old check remains: the stores, with the Emergency Stores, must carry the lost output for the upgrade's days plus two. For power, the job must be at most 2 days long and the rest of the supply must cover the demand.
 
 Among the candidates the planners pick the lowest cost per unit gained (alloy and parts are weighted). A plant that has a same-kind plant lined up three tiles away, and so could become part of a megastructure square, costs 40% less in that comparison.
 
@@ -54,7 +56,22 @@ Each must be unlocked. Fusion is left out because it burns helium-3.
 
 The advisor no longer warns about a shortage of a good auto-supply covers unless it is under 5 days away. The planners' notes take that warning's place.
 
-## 2. The Colony Overview (js/colony/overview.js, new, pure; ui.js)
+## 2. Working while upgrading (rules.js, sim.js, network.js)
+
+Owner's coordinator, 2026-12-11: life-support plants keep producing at their current level while an upgrade is being built, and switch to the new level only when it is finished. This applies to manual and planner upgrades alike.
+
+- **Which buildings** (`rules.keepsWorking(key)`). Those with paid levels where some level makes food, water or air, or supplies power: the Vertical Farm, Water Works, Atmosphere Processor and Solar Array, worked out from the data. Wonders, landmarks, quads, homes and the Command Centre are excluded. **Every other building still stops while it is upgraded**, as before (a Repair Yard, a Clinic…).
+- **How it works.**
+  - `upgrade()` records `b.upFrom` (the current level) before raising `b.level`.
+  - While `b.build > 0` (`rules.upgrading(b)`):
+    - `spec(b)` gives the old level;
+    - `active(b)` is true when the plant is on and not damaged, so it makes, draws power, employs and pays upkeep at the old level.
+  - When the crews finish, sim.js step 1 deletes `upFrom` and the new level takes over.
+  - The panel's message adds "it keeps working at level N meanwhile".
+- **Squares wait.** A plant upgrading to level 3 does not join a megastructure square until it is finished (`megaDay` now asks for `build === 0`).
+- **Old saves.** A plant of these kinds found mid-upgrade (`build > 0`, level above 1, no `upFrom`) gets `upFrom = level − 1` in `upgradeState`, run on load and every day. It works at the level below until done.
+
+## 3. The Colony Overview (js/colony/overview.js, new, pure; ui.js)
 
 Open it with **O**, or the **▤ Overview** button at the left of the top bar's tools. It opens like the Journal, and on a phone it fills the screen in a single column. Esc, O or × closes it. It redraws once a day while it is open.
 
@@ -70,10 +87,10 @@ Open it with **O**, or the **▤ Overview** button at the left of the top bar's 
 
 `main.js doShow` gains `{ earth: true }` (to the Hope's deck). The T, G, J and X keys close the Overview before opening their panel.
 
-## 3. Tests (tests/colony-autosupply.mjs, new: 40 checks)
+## 4. Tests (tests/colony-autosupply.mjs, new: 53 checks)
 
 - **Off (the default)**: 120 days of a colony left to go short. The planners never build or upgrade anything.
-- **On, a growing colony for 200 days.** The script builds only homes. The colony grows from 40 to 286 colonists, and the planners build everything else. On days 10–200 there were **0 days short** of food, water, air or power.
+- **On, a growing colony for 200 days.** The script builds only homes. The colony grows from 40 to 286 colonists, and the planners build everything else. On days 10–200 food, water and air were **never short**, and power on at most 5 days (4 in the last run).
   - About 20 actions, never more than one per good per 3 days.
   - Nothing megaproject-sized for a small colony.
   - Every planned building stands where `placeCheck` allows.
@@ -81,9 +98,21 @@ Open it with **O**, or the **▤ Overview** button at the left of the top bar's 
   - Save and load keep the setting and the actions.
 - **Upgrades over new buildings.**
   - With a comfortable surplus, nothing happens.
-  - When the stores cannot carry a Vertical Farm's 12-day upgrade, the planners build a second farm three tiles from it, toward a Biosphere Ring square.
-  - With 20,000 food in store and the surplus gone, they upgrade instead: "Planners: Vertical Farm upgrading to Deep-Tray Farm (…)". No new building is placed, no second action is taken the same day, and the upgrade counts in the forecast.
-  - Without Stacked Life Support they build.
+  - With food 11 days from empty, the planners upgrade the Vertical Farm rather than build: "Planners: Vertical Farm upgrading to Deep-Tray Farm (food short in 11 days)." It keeps making 800 a day meanwhile. No second action is taken the same day, and the forecast counts what the upgrade adds.
+  - With 35 days left (the "soon" window), they upgrade ahead of the need. With 150 days in store and nothing left to upgrade, they build nothing.
+  - Without Stacked Life Support they build, three tiles from the old farm, toward a Biosphere Ring square.
+- **Working while upgrading.**
+  - A manual upgrade says so.
+  - A Vertical Farm mid-upgrade still makes food at level 1 in the real `dayTick`. When the work is done, level 2 (1,600) takes over.
+  - An old save with a plant mid-upgrade and no `upFrom` works at the level below.
+  - A Repair Yard still stops while it is upgraded.
+  - `keepsWorking` covers the food, water, air and power producers only.
+  - A square with one plant still upgrading to level 3 does not merge.
+- **A big colony for 1,000 days** (seed 5, every tech, a generous treasury, homes by script). It starts at 6,000 colonists with one level-3 plant of each kind.
+  - It grows to **14,180**.
+  - The planners raise plants to level 3: 7 level-3 Water Works and Atmosphere Processors in the end, plus 5 Vertical Farms.
+  - Four farms the planners placed in a square merge into a **Biosphere Ring on day 745**.
+  - After day 60: 0 days short of food or air, 6 of water, 3 of power. The first 60 days are short of food while the planners catch up with a setup that starts under-supplied.
 - **Reserve.**
   - A Forest Grove that leaves more than 1,000 credits is built.
   - At 1,020 credits nothing is bought, and the advisor says so.
@@ -100,21 +129,23 @@ Open it with **O**, or the **▤ Overview** button at the left of the top bar's 
 
 All `tests/colony-*.mjs` pass.
 
-## 4. How to play
+## 5. How to play
 
 A new section, **Auto-supply and the Overview**, comes after Growing Eden: the triggers, upgrade-then-build, where the planners build, the reserve, the log and Undo, and the Overview's cards. The key lists in the help and in Settings include O.
 
-## 5. Files
+## 6. Files
 
 - **New:** `js/colony/autosupply.js`, `js/colony/overview.js`, `tests/colony-autosupply.mjs`, this document.
 - **Changed:**
-  - `js/colony/sim.js`: `autoSupplyDay` after the day's stats;
+  - `js/colony/rules.js`: `upgrading`, `keepsWorking`, `spec`/`active` for plants mid-upgrade, `upFrom` set on upgrade and for old saves;
+  - `js/colony/network.js`: squares only of finished plants;
+  - `js/colony/sim.js`: `autoSupplyDay` after the day's stats; `upFrom` cleared when an upgrade is finished; upkeep paid while working mid-upgrade;
   - `js/colony/goals.js`: the advisor's notes, and quieter shortage warnings for goods the planners cover;
   - `js/colony/ui.js`: the Overview window and button, the Settings switch and per-good toggles, the help section, closing the Overview from the other panels;
   - `js/colony/main.js`: the O key, `{ earth: true }` in Show me;
   - `css/colony.css`: the Overview's styles, phone layout included.
 
-## 6. Known limits
+## 7. Notes
 
-- **Upgrades are rare at large scale.** An upgrade stops a 3×3 plant for 12–14 days. A colony that eats 1,000 food a day out of a 4,800-food store cannot carry a Vertical Farm's 800 a day for that long, so the planners build a second farm, beside the first, instead. With more storage (Granaries, Warehouses, Water Cisterns) or the Emergency Stores, they upgrade, and the squares fill toward a megastructure.
-- **Power lags at the very start.** In the 200-day run the colony was never short of power after day 10. Shortages can still happen in the first days, or when homes grow by themselves. Power is not stored, and a Solar Array waits for a free crew like anything else.
+- **Power can lag briefly.** It may be short at the very start, or when homes grow by themselves: power is not stored, and a Solar Array waits for a free crew like anything else.
+- **Large shortfalls take time.** The planners take one action per good every 3 days. A colony that starts far under-supplied takes some weeks to catch up.

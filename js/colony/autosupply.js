@@ -6,9 +6,9 @@
 //     (under AUTO.thinDays days of use) and the surplus is next to nothing; what is being built or upgraded for it already
 //     counts (so the planners never pile up orders for one shortage). Power: demand above AUTO.powerShare of supply.
 //   * at most one action per good every AUTO.every days;
-//   * an upgrade stops the plant while the crews work (12–14 days for the big three), so the planners order one only if
-//     the stores (and the Emergency Stores) can carry its output meanwhile, and look further ahead for it: a shortage
-//     within AUTO.upHorizon days or a surplus under AUTO.upSurplus of the use;
+//   * an upgrade takes 12–14 days for the big three, so the planners look further ahead for one: a shortage within
+//     AUTO.upHorizon days or a surplus under AUTO.upSurplus of the use. A food, water, air or power plant keeps working at
+//     its old level meanwhile (rules.keepsWorking); for any other the stores must carry its output for those days;
 //   * first an UPGRADE of a standing producer (the cheapest per unit gained that covers at least AUTO.effective of the
 //     gap, its tech known, and only if the stores can carry the plant's output while the crews work on it), favouring
 //     a plant that is part of a forming megastructure square;
@@ -23,7 +23,7 @@
 import { BUILDING } from './data/buildings.js';
 import { T } from './data/terrain.js';
 import {
-  spec, active, mapOf, deckOf, decksOf, findSpot, build, upgrade, costOf, powerOf, HOME_KEYS, log, chamberOf,
+  spec, active, upgrading, keepsWorking, mapOf, deckOf, decksOf, findSpot, build, upgrade, costOf, powerOf, HOME_KEYS, log, chamberOf,
 } from './rules.js';
 
 export const AUTO = {
@@ -77,13 +77,22 @@ export function forecast(state, g) {
   if (g === 'power') {
     const p = powerOf(state);
     let supply = p.supply, demand = p.demand;
-    for (const b of state.buildings) if (b.build > 0) { supply += outOf(b.key, b.level, 'power'); demand += drawOf(b.key, b.level) * (b.level > 1 ? 0 : 1); }
+    for (const b of state.buildings) {
+      if (!(b.build > 0)) continue;
+      const was = upgrading(b) ? b.upFrom : 0;   // a plant being upgraded already counts at its old level
+      supply += outOf(b.key, b.level, 'power') - (was ? outOf(b.key, was, 'power') : 0);
+      demand += drawOf(b.key, b.level) - (was ? drawOf(b.key, was) : b.level > 1 ? drawOf(b.key, b.level) : 0);
+    }
     const short = demand > supply * AUTO.powerShare;
     return { short, soon: short, supply, demand, gap: Math.max(0, demand * 1.15 - supply), why: short ? `power short: ${Math.round(supply)} made, ${Math.round(demand)} needed` : '' };
   }
   const last = state.stats?.last || {}, made = last.produced?.[g] || 0, use = last.consumed?.[g] || 0, have = (state.stock[g] || 0) + (state.reserve?.[g] || 0);   // the Emergency Stores count
   let delta = made - use;
-  for (const b of state.buildings) if (b.build > 0) delta += Math.max(0, spec(b).makes?.[g] || 0) - (b.level > 1 ? 0 : spec(b).uses?.[g] || 0);
+  for (const b of state.buildings) {   // what is being built, and what upgrades add (an upgrading plant already works at its old level)
+    if (!(b.build > 0) || g === 'power') continue;
+    const at = (l) => { const x = spec({ key: b.key, level: l }); return Math.max(0, x.makes?.[g] || 0) - (x.uses?.[g] || 0); };
+    delta += upgrading(b) ? at(b.level) - at(b.upFrom) : b.level > 1 ? Math.max(0, spec({ key: b.key, level: b.level }).makes?.[g] || 0) : at(b.level);
+  }
   const days = delta < 0 ? have / -delta : Infinity;
   const thin = use > 0 && have < use * AUTO.thinDays && delta < use * AUTO.thinSurplus;
   const short = use > 0 && (days < AUTO.horizon || thin);
@@ -123,8 +132,10 @@ export function bestUpgrade(state, g, fc) {
     if (!(gain > 0) || cur <= 0) continue;
     if (gain < fc.gap * AUTO.effective && gain < fc.gap) continue;   // too small to matter: build instead
     // the plant stops while the crews work: the stores must carry it (power is not stored: a short job, and only while the rest still covers the demand)
+    // a food, water, air or power plant keeps working at its old level while it is upgraded (rules.keepsWorking); any
+    // other plant would stop, and then the stores must carry its output meanwhile
     const days = Math.max(1, next.days ?? Math.ceil(d.days / 2));
-    if (g === 'power' ? days > 2 || fc.supply - (active(b) ? cur : 0) < fc.demand : fc.have + Math.min(0, fc.delta - (active(b) ? cur : 0)) * (days + 2) < 0) continue;
+    if (!keepsWorking(b.key) && (g === 'power' ? days > 2 || fc.supply - (active(b) ? cur : 0) < fc.demand : fc.have + Math.min(0, fc.delta - (active(b) ? cur : 0)) * (days + 2) < 0)) continue;
     const poor = withReserve(state, next.cost, b.key);
     const c = costOf(state, next.cost, b.key);
     const score = (c.credits + 10 * (c.parts || 0) + 12 * (c.alloy || 0)) / gain * (mates(state, b.key, b.x, b.y, deckOf(b), b.id).length ? 0.6 : 1);

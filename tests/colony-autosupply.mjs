@@ -106,35 +106,121 @@ function grow(seed, on, days = 200) {
   s.stock.food = 1000;   // 11 days left
   const fc = forecast(s, 'food');
   check(fc.short && /short in 11 days/.test(fc.why), `then food short in 11 days (${fc.why})`);
-  // with 1,000 food in store the farm's 800 a day cannot stop for 12 days: build instead
+  // a life-support plant keeps working at its old level while it is upgraded: the upgrade comes first, even short
   const before = s.buildings.length;
   let a = planGood(s, 'food');
-  check(a?.kind === 'build' && s.buildings.length === before + 1 && vf.level === 1, `an upgrade the stores cannot carry is not ordered: the planners build (${a?.text})`);
-  const built = s.buildings.at(-1);
-  check(built.key === 'vertfarm' && [[3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, 3], [3, -3], [-3, -3]].some(([dx, dy]) => built.x === vf.x + dx && built.y === vf.y + dy),
-    `the new farm goes beside the old one, toward a Biosphere Ring square (${vf.x},${vf.y} → ${built.x},${built.y})`);
-  R.demolish(s, built.id);
-  // with stores to carry it, the upgrade comes first
-  s.stock.food = 20000; s.stats.last = { produced: { food: 1500 }, consumed: { food: 1700 }, met: {} };   // 100 days left, but the surplus is gone
-  check(!forecast(s, 'food').short && forecast(s, 'food').soon, 'no shortage within 15 days, but within 45: time for an upgrade, not a new building');
-  s.autosupply.last = {};
-  a = planGood(s, 'food');
-  check(a?.kind === 'upgrade' && vf.level === 2 && vf.build > 0 && s.buildings.length === before, `upgrade preferred over a new building: ${a?.text}`);
-  check(/^Planners: Vertical Farm upgrading to Deep-Tray Farm \(food (short in \d+ days|surplus thin)\)\.$/.test(a?.text || ''), 'the log line names the upgrade and the forecast');
+  check(a?.kind === 'upgrade' && vf.level === 2 && vf.build > 0 && vf.upFrom === 1 && s.buildings.length === before, `upgrade preferred over a new building, even 11 days from empty: ${a?.text}`);
+  check(R.active(vf) && R.spec(vf).makes.food === 800, 'the farm keeps making 800 food a day while it becomes a Deep-Tray Farm');
+  check(/^Planners: Vertical Farm upgrading to Deep-Tray Farm \(food short in 11 days\)\.$/.test(a?.text || ''), `the log line names the upgrade and the forecast (${a?.text})`);
   check(planGood(s, 'food') === null, 'and not again the same day (one action per good every few days)');
-  // the upgrade under way counts: the forecast includes it
   s.autosupply.last = {};
-  check(forecast(s, 'food').delta >= 1500 - 1700 + 1600, 'the plant being upgraded counts toward the forecast (its new level)');
-  // a tech not known: no upgrade to that level
+  check(Math.abs(forecast(s, 'food').delta - (815 - 900 + 800)) < 1, `the upgrade under way counts for what it adds (${forecast(s, 'food').delta})`);
+  // the soon window: no shortage within 15 days, a thin surplus: an upgrade, never a new building
+  const w = colony(9, { open: 1 });
+  setAutoSupply(w, true);
+  Object.assign(w.stock, { credits: 50000, parts: 5000, alloy: 2000, food: 2500 });
+  const wp = R.findSpot(w, 'vertfarm', { free: true });
+  const wf = raw(w, 'vertfarm', wp.x, wp.y);
+  w.stock.food = 14000; w.stats.last = { produced: { food: 1200 }, consumed: { food: 1600 }, met: {} };   // 35 days left
+  const n0 = w.buildings.length;
+  check(!forecast(w, 'food').short && forecast(w, 'food').soon && planGood(w, 'food')?.kind === 'upgrade' && wf.level === 2 && w.buildings.length === n0, 'within 45 days: the planners upgrade ahead of the need');
+  w.stock.food = 30000; w.stats.last = { produced: { food: 1500 }, consumed: { food: 1700 }, met: {} }; w.autosupply.last = {}; wf.build = 0; delete wf.upFrom; wf.level = 3;
+  check(planGood(w, 'food') === null && w.buildings.length === n0, 'falling slowly with 150 days in store and no upgrade left: no new building yet');
+  // a tech not known: no upgrade to that level; the planners build, beside the farm, toward a Biosphere Ring square
   const u = colony(5, { open: 1 });
   setAutoSupply(u, true);
   u.research.done = u.research.done.filter((k) => k !== 'stackedls');
   Object.assign(u.stock, { credits: 50000, parts: 5000, alloy: 2000, food: 20000 });
-  const q = R.findSpot(u, 'vertfarm', { free: true });
+  const q = R.findSpot(u, 'vertfarm', { free: true, score: (x, y) => -x - y });
   const v2 = raw(u, 'vertfarm', q.x, q.y);
-  u.stats.last = { produced: { food: 815 }, consumed: { food: 2200 }, met: {} };   // short in 9 days
+  u.stats.last = { produced: { food: 815 }, consumed: { food: 2200 }, met: {} };   // short in 14 days
   const b = planGood(u, 'food');
   check(b?.kind === 'build' && v2.level === 1, `without Stacked Life Support the planners build instead (${b?.text})`);
+  const built = u.buildings.at(-1);
+  check(built.key === 'vertfarm' && [[3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, 3], [3, -3], [-3, -3]].some(([dx, dy]) => built.x === v2.x + dx && built.y === v2.y + dy),
+    `the new farm goes beside the old one, toward a Biosphere Ring square (${v2.x},${v2.y} → ${built.x},${built.y})`);
+}
+
+// ---------------------------------------------------------------- working while upgrading (rules.js, sim.js)
+{
+  const day = (s) => { s.pending.length = 0; dayTick(s, stateRng(s)); return s.stats.last.produced.food || 0; };
+  const base = () => {
+    const s = colony(10, { open: 1 });
+    Object.assign(s.stock, { credits: 50000, parts: 5000, alloy: 2000, food: 3000, water: 3000, air: 3000 });
+    s.pop = 300; s.housing = 400;
+    for (let k = 0; k < 2; k++) { const m = R.findSpot(s, 'sunmirror', { free: true }); raw(s, 'sunmirror', m.x, m.y); }
+    const p = R.findSpot(s, 'vertfarm', { free: true });
+    return { s, vf: raw(s, 'vertfarm', p.x, p.y) };
+  };
+  const A = base(), none = base();
+  none.s.buildings.splice(none.s.buildings.indexOf(none.vf), 1);
+  const r = R.upgrade(A.s, A.vf.id);
+  check(r.ok && /keeps working at level 1/.test(r.msg), `a manual upgrade says so (${r.msg})`);
+  const fNone = day(none.s), fUp = day(A.s);
+  check(fUp - fNone > 400 && A.vf.level === 2 && A.vf.build > 0, `a Vertical Farm mid-upgrade still makes food at level 1 (${Math.round(fUp - fNone)} a day more than without it)`);
+  A.vf.build = 1;
+  day(A.s);
+  check(A.vf.build === 0 && A.vf.upFrom === undefined && R.spec(A.vf).makes.food === 1600, 'when the work is done the new level takes over (1,600)');
+  // an old save with a plant mid-upgrade (no upFrom): it works at the level below until done
+  const B = base();
+  B.vf.level = 2; B.vf.build = 6;
+  const t = loadState(saveState(B.s));
+  const fOld = day(t), tv = t.buildings.find((x) => x.id === B.vf.id);
+  check(tv.upFrom === 1 && fOld - day(none.s) > 400, 'an old save\'s plant mid-upgrade keeps working at the level below');
+  // other buildings stop while they are upgraded, as before
+  const ry = R.findSpot(A.s, 'repairyard', { free: true }), y = raw(A.s, 'repairyard', ry.x, ry.y);
+  R.upgrade(A.s, y.id);
+  check(y.build > 0 && y.upFrom === undefined && !R.active(y), 'a Repair Yard still stops while it is upgraded');
+  check(R.keepsWorking('vertfarm') && R.keepsWorking('waterworks') && R.keepsWorking('atmoproc') && R.keepsWorking('solar') && !R.keepsWorking('habitat') && !R.keepsWorking('repairyard') && !R.keepsWorking('ark'), 'which plants keep working: food, water, air and power producers only');
+  // a plant upgrading to level 3 does not join a square before it is finished
+  const M = colony(11, { open: 1 });
+  M.stock.alloy = 5000;
+  const sq = R.findSpot(M, 'vertfarm', { free: true, score: (x, y) => x + y });
+  const four = [[0, 0], [3, 0], [0, 3], [3, 3]].map(([dx, dy]) => raw(M, 'vertfarm', sq.x + dx, sq.y + dy, { level: 3 }));
+  four[3].build = 5; four[3].upFrom = 2;
+  if (four.every((b) => !R.placeCheck(M, 'vertfarm', b.x, b.y, { ignore: b.id, free: true }))) {
+    for (let k = 0; k < 3; k++) { M.pending.length = 0; dayTick(M, stateRng(M)); }
+    check(!four.some((b) => b.mega), 'a square with one plant still upgrading does not merge yet');
+  } else check(true, 'square spot unavailable on this map (skipped)');
+}
+
+// ---------------------------------------------------------------- a big colony over 1,000 days: up to level 3, then a megastructure
+// (generous treasury, all techs, homes built by the script; the planners do all the life support from one plant of each)
+{
+  const s = newGame({ seed: 5, difficulty: 'normal' });
+  for (const c of s.chambers) if (R.deckOf(c) === 'main') { c.status = 'open'; c.work = 0; }
+  for (const d of s.secrets?.dangers || []) d.done = true;
+  s.research.done = TECHS.map((t) => t.key);
+  s.unlocked = BUILDINGS.filter((d) => !d.fixed && !d.rank && !d.gift).map((d) => d.key);
+  s.flags.unlock80 = true; s.options.raids = false; s.pending.length = 0; s.tax = 0.1;
+  Object.assign(s.stock, { food: 3000, water: 3000, air: 3000, credits: 1e6, parts: 1e5, alloy: 1e5 });
+  const place = (key, lv = 1) => { const p = R.findSpot(s, key, { free: true }); if (!p) return null; R.build(s, key, p.x, p.y); const b = s.buildings.at(-1); b.build = 0; b.level = lv; return b; };
+  for (let k = 0; k < 8; k++) place('repairyard', 3);
+  for (let k = 0; k < 6; k++) place('arcology');
+  for (const k of ['vertfarm', 'waterworks', 'atmoproc']) place(k, 3);
+  for (let k = 0; k < 8; k++) place('sunmirror');
+  for (let k = 0; k < 4; k++) { place('granary'); place('warehouse'); }
+  s.pop = 6000;
+  setAutoSupply(s, true);
+  const rng = stateRng(s), short = { food: 0, water: 0, air: 0, power: 0 };
+  let megaAt = null, manual = 0;
+  for (let day = 0; day < 1000; day++) {
+    s.stock.credits = Math.max(s.stock.credits, 2e5); s.stock.parts = Math.max(s.stock.parts, 2e4); s.stock.alloy = Math.max(s.stock.alloy || 0, 1e4);
+    s.pending.length = 0;
+    const housing = s.buildings.reduce((t, b) => t + (R.spec(b).housing || 0), 0);
+    if (housing < s.pop * 1.1 + 1500 && s.buildings.filter((b) => b.build > 0 && b.key === 'arcology').length < 3) { const p = R.findSpot(s, 'arcology', { free: true }); if (p) { R.build(s, 'arcology', p.x, p.y); manual++; } }
+    dayTick(s, rng);
+    if (day >= 60) for (const g of Object.keys(short)) if (s.stats.last.met?.[g] === false) short[g]++;
+    if (megaAt == null && s.buildings.some((b) => b.mega && ['vertfarm', 'waterworks', 'atmoproc'].includes(b.key))) megaAt = s.day;
+  }
+  const ls = s.buildings.filter((b) => ['vertfarm', 'waterworks', 'atmoproc'].includes(b.key));
+  const ups = s.autosupply.actions.filter((a) => a.kind === 'upgrade').length;
+  console.log(`  big colony, 1,000 days: 6,000 → ${s.pop} colonists; short days after day 60 ${JSON.stringify(short)}; big plants ${ls.map((b) => `${b.key} L${b.level}${b.mega ? '*' : ''}`).join(', ')}; megastructure on day ${megaAt}`);
+  check(s.pop >= 12000, `the colony more than doubles (${s.pop})`);
+  check(ls.filter((b) => b.level >= 3).length >= 6, `the planners raise plants to level 3 (${ls.filter((b) => b.level >= 3).length} at level 3 or merged)`);
+  check(megaAt != null, `four planned farms in a square merge into a megastructure (day ${megaAt})`);
+  check(short.food + short.water + short.air <= 15 && short.power <= 10, `supplied after day 60: ${JSON.stringify(short)}`);
+  check(s.autosupply.actions.length >= 10, `the planners did it (${s.autosupply.actions.length} kept in the list, ${ups} of them upgrades)`);
 }
 
 // ---------------------------------------------------------------- the reserve

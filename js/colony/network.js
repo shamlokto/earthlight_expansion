@@ -217,7 +217,7 @@ export function megaDay(state, say = () => {}) {
   for (const key of [...MEGA.keys, ...MEGA.life]) {
     const top = topLevelOf(key), two = megaLevelOf(key, 2), names = BUILDING[key].levels, z = sizeOf(key), life = isLife(key);
     const at = new Map(), used = new Set();
-    const cands = state.buildings.filter((b) => b.key === key && (b.level === top || (b.level === two && b.mega)) && active(b) && holdsTop(state, b)).sort((a, b) => a.y - b.y || a.x - b.x);
+    const cands = state.buildings.filter((b) => b.key === key && (b.level === top || (b.level === two && b.mega)) && b.build === 0 && active(b) && holdsTop(state, b)).sort((a, b) => a.y - b.y || a.x - b.x);
     if (cands.length < 2) continue;
     for (const b of cands) at.set(`${deckOf(b)}|${b.x}|${b.y}`, b);
     const get = (b, dx, dy) => { const o = at.get(`${deckOf(b)}|${b.x + dx}|${b.y + dy}`); return o && !used.has(o.id) ? o : null; };

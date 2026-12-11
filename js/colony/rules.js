@@ -129,6 +129,8 @@ export function upgradeState(state) {
   for (const g of STORED) state.stock[g] ??= 0;
   state.market ??= {};
   for (const g of Object.keys(BASE_PRICE)) state.market[g] ??= 1;
+  // version 17: a producer caught mid-upgrade in an older save keeps working at the level below meanwhile
+  for (const b of state.buildings || []) if (b.build > 0 && b.level > 1 && b.upFrom == null && !b.mega && keepsWorking(b.key)) b.upFrom = b.level - 1;
   // a colony that passed 80 colonists before the lab existed still gets it (and, since version 3,
   // the Arsenal, Barracks, Scrapyard and Battery Emplacement)
   if (state.flags?.unlock80) for (const d of BUILDINGS) if (d.unlock && d.unlock.pop <= 80 && !state.unlocked.includes(d.key)) state.unlocked.push(d.key);
@@ -280,11 +282,12 @@ export function research(state, techKey) {
 // A building's table entry with its level's overrides (power, housing, crews...) applied.
 const specs = new Map();
 export function spec(b) {
-  const k = b.key + ':' + b.level;
+  const level = upgrading(b) ? b.upFrom : b.level;   // version 17: a producer works at its old level while it is upgraded
+  const k = b.key + ':' + level;
   let s = specs.get(k);
   if (!s) {
     const d = BUILDING[b.key];
-    const { cost: upCost, name: levelName, ...lv } = d.levels?.[b.level - 1] || {};
+    const { cost: upCost, name: levelName, ...lv } = d.levels?.[level - 1] || {};
     s = { ...d, ...lv, levelName: levelName || null, upCost: upCost || null };
     specs.set(k, s);
   }
@@ -292,7 +295,23 @@ export function spec(b) {
 }
 // `down`: days a building is knocked out (a meteoroid strike on a sweeper, a fusion shutdown);
 // `damaged`: days of raid damage left (version 3; a crew repairs it like construction).
-export const active = (b) => b.build === 0 && !b.off && !(b.down > 0) && !(b.damaged > 0);
+// Version 17 (docs/COLONY-V17.md): a food, water, air or power producer that upgrades in place (the Vertical Farm, Water
+// Works, Atmosphere Processor, Solar Array…) keeps working at its old level while the crews build the new one: `upFrom`
+// holds that level until the work is done (sim.js step 1 clears it). Every other building stops while it is upgraded.
+export const upgrading = (b) => b.build > 0 && b.upFrom > 0 && b.upFrom < b.level;
+let keepsSet = null;
+export function keepsWorking(key) {
+  if (!keepsSet) {
+    keepsSet = new Set();
+    for (const d of BUILDINGS) {
+      if (!d.levels || d.wonder || d.landmark || d.quad || d.fixed || HOME_KEYS.has(d.key)) continue;
+      const makes = (l) => { const x = { ...d, ...(d.levels[l] || {}) }; return (x.makes?.food || 0) > 0 || (x.makes?.water || 0) > 0 || (x.makes?.air || 0) > 0 || (x.power || 0) > 0; };
+      if (d.levels.some((_, l) => makes(l))) keepsSet.add(d.key);
+    }
+  }
+  return keepsSet.has(key);
+}
+export const active = (b) => (b.build === 0 || upgrading(b)) && !b.off && !(b.down > 0) && !(b.damaged > 0);
 export const finished = (b) => b.build === 0;
 export const idx = (state, x, y) => y * state.map.w + x;
 export function* tilesOf(state, b, size = BUILDING[b.key].size) {
@@ -725,6 +744,7 @@ export function upgrade(state, id) {
   const poor = afford(state, next.cost, b.key);
   if (poor) return no(poor);
   pay(state, next.cost, b.key);
+  if (keepsWorking(b.key) && !d.wonder) b.upFrom = b.level;   // version 17: it keeps working at this level meanwhile
   b.level++;
   b.build = Math.max(1, next.days ?? Math.ceil(d.days / 2));   // version 9: a wonder's stage has its own days
   if (d.wonder) {
@@ -732,7 +752,7 @@ export function upgrade(state, id) {
     return ok(`${d.name}: ${next.name} (stage ${b.level} of ${d.levels.length}) ordered: ${b.build} days of work for a crew.`);
   }
   log(state, `${d.name} upgrade to level ${b.level} ordered.`);
-  return ok(`${d.name} upgrading to level ${b.level}: ${b.build} days of work for a crew.`);
+  return ok(`${d.name} upgrading to level ${b.level}: ${b.build} days of work for a crew${b.upFrom ? `; it keeps working at level ${b.upFrom} meanwhile` : ''}.`);
 }
 
 export function toggle(state, id) {

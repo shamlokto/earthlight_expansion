@@ -19,6 +19,7 @@ The Vertical Farm, the Water Works and the Atmosphere Processor each get two mor
 - A level carries `upTech`. `rules.upgrade` refuses with "Research … first." until that tech is known, and the inspector's **Next level** line says the same.
 - At level 3 the next level is the merged one (`mega: 4`). It is never bought, so `upgrade` explains how to merge instead.
 - Power, jobs and upkeep grow more slowly than output. Building up saves power and staff as well as floor.
+- **Working while upgrading** (version 17, docs/COLONY-V17.md §2). A life-support plant (these three, and any other food, water, air or power producer with paid levels, such as the Solar Array) keeps working at its current level while the crews build the next one. It switches to the new level when the work is finished. Other buildings still stop while they are upgraded.
 
 ## 2. Megastructures (network.js megaDay, generalised)
 

@@ -11,7 +11,7 @@ import { BUILDING, NEEDS, CHAMBER_AIR_PER_100 } from './data/buildings.js';
 import { TECH } from './data/tech.js';
 import {
   STORED, spec, active, finished, tilesOf, centre, log, addPending, chamberOf, idx, storageCaps, jobsOf, crewsOf,
-  powerOf, parkField, parkAt, openBreaches, habitatNeeds, PRICE, upgradeState, techEffect, SERVICE_KINDS, covers, serviceValue,
+  powerOf, upgrading, parkField, parkAt, openBreaches, habitatNeeds, PRICE, upgradeState, techEffect, SERVICE_KINDS, covers, serviceValue,
   HOME_KEYS, stateRng, V3, RAID, machineOf, maxHp, addGuardian, rehomeOrders, machineUpkeep, fitCommander, deptMult, deptHead,
   heatTarget, warnLead, raidsPossible, raidInterval, makeRaid, raidPreview, answerRaid, raidName, FACTIONS, FROM,
   basesDay, readyBase, raidsOn, baseName, BASE, BASE_RAIDS, releaseCommander, inviteChance,
@@ -209,6 +209,7 @@ export function dayTick(state, rng) {
     const step = (b.key === 'seal' && posts.some((p) => covers(p, b)) ? SIM.sealFast : 1) + (b.key !== 'road' && state.day % ROAD.buildEvery === 0 && hubLinked(state, b) ? 1 : 0);
     b.build = Math.max(0, b.build - step);
     if (b.build > 0) continue;
+    delete b.upFrom;   // version 17: the new level takes over
     const d = BUILDING[b.key];
     // version 9: a wonder's stage, and what comes next
     if (d.wonder) say('built', b.level < d.levels.length ? `${d.name}: ${d.levels[b.level - 1].name} finished (stage ${b.level} of ${d.levels.length}). Order the next stage, ${d.levels[b.level].name}, from its panel.` : `${d.name}: the last stage is finished.`);
@@ -586,7 +587,7 @@ export function dayTick(state, rng) {
   const machines = machineUpkeep(state);
   for (const g of state.guardians) if (g.free > 0) g.free--;
   // (version 11: a building on a road linked to the Command Centre or a dock pays ROAD.upkeep of its upkeep)
-  const upkeep = diffOf(state).upkeep * state.buildings.reduce((t, b) => t + (b.build === 0 && spec(b).upkeep ? spec(b).upkeep * (b.key === 'clinic' && b.mode === 'triage' ? 0.5 : 1) * (hubLinked(state, b) ? ROAD.upkeep : 1) : 0), 0) + machines;
+  const upkeep = diffOf(state).upkeep * state.buildings.reduce((t, b) => t + ((b.build === 0 || upgrading(b)) && spec(b).upkeep ? spec(b).upkeep * (b.key === 'clinic' && b.mode === 'triage' ? 0.5 : 1) * (hubLinked(state, b) ? ROAD.upkeep : 1) : 0), 0) + machines;
   make('credits', tax);
   const tourism = tourismDay(state);   // version 9: visitors' spending (js/colony/tourism.js)
   make('credits', tourism);
