@@ -265,6 +265,8 @@ export function ensure(s) {
   const obj = (o, k) => { if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {}; };
   arr(s.player, 'basket'); arr(s, 'yard'); s.yard = s.yard.filter((o) => o && typeof o === 'object' && own(YARD, o.kind) && int(o.x) && int(o.y) && typeof o.map === 'string'); arr(s, 'chests'); arr(s, 'panels'); arr(s, 'robots'); arr(s, 'fruitTrees');
   obj(s, 'cooked'); obj(s, 'foraged'); obj(s, 'flags'); obj(s, 'museum'); obj(s, 'fishLog'); arr(s, 'tank');   // tank: the fish the crew caught, in the farmhouse fish tank
+  if (!s.wall || !Array.isArray(s.wall.slots) || s.wall.slots.length !== WALL_SLOTS) s.wall = { slots: new Array(WALL_SLOTS).fill(null) };   // the battery wall (home level 2)
+  s.wall.slots = s.wall.slots.map((b) => (b === 'battery' || b === 'battery_full' ? b : null));
   arr(s, 'mill'); arr(s, 'hydro'); obj(s, 'solarYard'); arr(s.solarYard, 'slots'); obj(s, 'stats'); obj(s, 'visits');   // homes visited, by day (§15)
   obj(s, 'memories'); syncMemories(s, false);   // scenes seen (Memories); an old save's are found from its flags, date unknown
   for (const n of Object.values(s.npc || {})) if (n && typeof n === 'object') { delete n.giftsWeek; delete n.weekGifts; }   // an old weekly gift count, no longer used
@@ -2025,6 +2027,29 @@ function chargeOvernight(state, weather, notes) {
   else if (weather === 'storm' && state.panels.some((p) => p.slots.includes('battery'))) notes.push('The storm hid the sun-line: the chargers did nothing.');
 }
 
+// The battery wall (home level 2): twelve batteries, all charged every night in any weather.
+export const WALL_SLOTS = 12;
+export const wallInfo = (state) => { const w = ensure(state).wall.slots; return { full: w.filter((b) => b === 'battery_full').length, empty: w.filter((b) => b === 'battery').length, free: w.filter((b) => !b).length }; };
+export function useWall(state) {
+  if (homeLevel(state) < 2) return fail('The farmhouse has no battery wall yet. Ruess builds one with the solar homestead.', { gained: [] });
+  const w = ensure(state).wall, { full, free } = wallInfo(state);
+  if (full) {
+    const n = Math.min(full, room(state, 'battery_full')); if (n < 1) return fail(FULL, { gained: [] });
+    let k = n; w.slots = w.slots.map((b) => (b === 'battery_full' && k-- > 0 ? null : b)); addItem(state, 'battery_full', n);
+    return { ok: true, msg: `You took ${n} charged batter${n > 1 ? 'ies' : 'y'} off the wall.`, gained: [{ id: 'battery_full', n }] };
+  }
+  const have = countItem(state, 'battery');
+  if (!free) return fail('Every place on the wall is taken. They will be charged by morning.', { gained: [] });
+  if (!have) return fail('Bring empty batteries: the wall charges every one overnight, whatever the weather.', { gained: [] });
+  const n = Math.min(free, have); removeItem(state, 'battery', n);
+  let k = n; w.slots = w.slots.map((b) => (!b && k-- > 0 ? 'battery' : b));
+  return { ok: true, msg: `You clipped ${n} empty batter${n > 1 ? 'ies' : 'y'} onto the wall. All charged by morning.`, gained: [] };
+}
+function wallOvernight(state, notes) {
+  if (homeLevel(state) < 2) return; const w = ensure(state).wall, n = w.slots.filter((b) => b === 'battery').length; if (!n) return;
+  w.slots = w.slots.map((b) => (b === 'battery' ? 'battery_full' : b));
+  notes.push(`The battery wall charged ${n} batter${n > 1 ? 'ies' : 'y'}.`);
+}
 
 // ---------------------------------------------------------------- star-plums (one-time sources)
 export const starPlumsFound = (state) => STAR_PLUM_SOURCES.filter((k) => state.flags['plum_' + k]).length;
@@ -2196,7 +2221,7 @@ export function sleep(state, { collapsed = false } = {}) {
     state.ledger.shipped[id] = (state.ledger.shipped[id] || 0) + n;
   }
   state.bin = []; p.money += earned; state.ledger.earned += earned;
-  ensure(state); chargeOvernight(state, state.weather, notes); yardOvernight(state, state.weather, notes); millOvernight(state, notes);
+  ensure(state); chargeOvernight(state, state.weather, notes); wallOvernight(state, notes); yardOvernight(state, state.weather, notes); millOvernight(state, notes);
   for (const h of state.hydro) if (h.crop && own(CROPS, h.crop.id)) h.crop.age = Math.min(CROPS[h.crop.id].days, h.crop.age + 1);
   // The collector's star-plum: so many kinds shipped (it waits in the storage box if the rucksack is full).
   if (!state.flags.plum_collector && Object.keys(state.ledger.shipped).length >= COLLECTOR_KINDS && grantPlum(state, 'collector', { storage: true }).ok) notes.push(`Marrow sends a note: you have shipped ${COLLECTOR_KINDS} kinds of things, a village record. With it, a star-plum from the hall's own tree.`);

@@ -1785,5 +1785,16 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   const P = richer(902); P.flags.chapter_2 = true; P.player.money = 100; check(!act(buy(P, 'workshop', 'home_2')).ok && sim.homeLevel(P) === 1, 'too poor: nothing happens');
   const L = loadState(saveState(H)); check(sim.homeLevel(L) === 5, 'the level survives a save');
 }
+{ // the battery wall (home level 2)
+  const B = rich(903); addItem(B, 'battery', 15);
+  check(!act(sim.useWall(B)).ok, 'no battery wall in the old farmhouse');
+  B.flags.home_lv = 2; let r = act(sim.useWall(B));
+  check(r.ok && countItem(B, 'battery') === 3 && sim.wallInfo(B).empty === sim.WALL_SLOTS, `twelve empty batteries go on the wall (${r.msg})`);
+  check(!act(sim.useWall(B)).ok, 'a full wall takes no more');
+  B.weatherTomorrow = 'storm'; B.weather = 'storm'; const rep = sleep(B);
+  check(sim.wallInfo(B).full === sim.WALL_SLOTS && rep.notes.some((n) => /battery wall/.test(n)), 'overnight, even in a storm, all twelve are charged');
+  r = act(sim.useWall(B)); check(r.ok && countItem(B, 'battery_full') === 12 && sim.wallInfo(B).full === 0, `take them all out (${r.msg})`);
+  const L = loadState(saveState(B)); check(Array.isArray(L.wall.slots) && L.wall.slots.length === sim.WALL_SLOTS, 'the wall survives a save');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);
