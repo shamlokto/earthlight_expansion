@@ -1784,6 +1784,15 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   check(sim.goalState(H).find((g) => g.id === 'c6_villa').done, 'goal: build the Eden villa');
   const P = richer(902); P.flags.chapter_2 = true; P.player.money = 100; check(!act(buy(P, 'workshop', 'home_2')).ok && sim.homeLevel(P) === 1, 'too poor: nothing happens');
   const L = loadState(saveState(H)); check(sim.homeLevel(L) === 5, 'the level survives a save');
+  // something already set down where a new piece will stand: Ruess asks for it to be moved first (final review, 2026-12-11)
+  const G = richer(903); G.player.inv.push(...new Array(8).fill(null)); G.player.slots = G.player.inv.length; Object.assign(G.flags, { home_lv: 3, kitchen: true, chapter_4: true, chapter_5: true });
+  G.chests.push({ map: 'farm', x: 7, y: 30, items: new Array(sim.CHEST_SIZE).fill(null) });
+  r = act(buy(G, 'workshop', 'home_4')); check(!r.ok && sim.homeLevel(G) === 3 && /field chest/.test(r.msg) && /move/i.test(r.msg), `a chest where the glasshouse goes: refused (${r.msg})`);
+  check(sim.movePlaced(G, 'farm', 7, 30, 3, 30).ok && act(buy(G, 'workshop', 'home_4')).ok && sim.homeLevel(G) === 4, 'moved aside: the hydro home goes up');
+  G.chests.push({ map: 'hill', x: 19, y: 4, items: new Array(sim.CHEST_SIZE).fill(null) }); G.chests.push({ map: 'farm', x: 19, y: 4, items: new Array(sim.CHEST_SIZE).fill(null) }); addItem(G, 'star_metal', 3); addItem(G, 'silica', 10);
+  r = act(buy(G, 'workshop', 'home_5')); check(!r.ok && /19,4|garage/.test(r.msg), `a chest where the garage goes: refused (${r.msg})`);
+  G.chests = G.chests.filter((c) => c.map !== 'farm'); check(act(buy(G, 'workshop', 'home_5')).ok, 'and a chest on another map does not count');
+  for (const [k, rects] of Object.entries(sim.HOME_GROUND)) for (const [x, y, w, d] of rects) check(Number.isInteger(x) && w > 0 && d > 0 && +k >= 2 && +k <= 5, `home ground ${k}: ${x},${y} ${w}x${d}`);
 }
 { // the battery wall (home level 2)
   const B = rich(903); addItem(B, 'battery', 15);

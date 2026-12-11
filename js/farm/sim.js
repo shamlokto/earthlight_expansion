@@ -3018,12 +3018,20 @@ export function useDeck(state) {
   return { ok: true, msg: `From the deck you can see the whole Upper deck: the fields under the dome, Willowfall, the sun-line and Earth beyond the glass. (+${p.stamina - b} stamina)` };
 }
 // The next home's shop line, at its builder's shop (laneShelves).
+// The farm tiles each stage builds on (maps.js: the solid pieces with when 'home_<n>', and the step before the glasshouse door).
+export const HOME_GROUND = { 2: [[12, 3, 2, 1]], 4: [[5, 29, 6, 3], [7, 32, 3, 1]], 5: [[10, 5, 1, 1], [18, 3, 3, 3]] };
+function homeGroundBlocked(state, lv) {   // what already stands there: Ruess asks for it to be moved first, so nothing is walled in
+  const inside = (x, y) => (HOME_GROUND[lv] || []).some(([gx, gy, w, d]) => x >= gx && x < gx + w && y >= gy && y < gy + d);
+  for (const [list] of PLACED_LISTS) for (const o of state[list] || []) if (o && o.map === 'farm' && inside(o.x, o.y)) { const p = placedAt(state, 'farm', o.x, o.y); return `Ruess needs the ground at ${o.x},${o.y}: move the ${p ? p.name : 'thing'} standing there first (X to lift it).`; }
+  const b = state.flags.binAt; if (Array.isArray(b) && inside(b[0], b[1])) return `Ruess needs the ground at ${b[0]},${b[1]}: move the shipping bin first (X to lift it).`;
+  return null;
+}
 function homeOffer(state, shopId, out) {
   const lv = homeLevel(state) + 1, h = HOME_LEVELS[lv];
   if (!h || h.shop !== shopId || !chapterDone(state, h.ch)) return;
   const needs = [...(h.lumber ? [`${h.lumber} lumber`] : []), ...h.req.map(([id, k]) => `${k} ${lower(id)}`)].join(', ');
   out.push({ key: `home_${lv}`, label: `${h.name} (your home, stage ${lv} of 5)`, desc: h.desc, price: h.price, lumber: h.lumber || 0, req: h.req, needs, once: true,
-    stop: () => (h.kitchen && !state.flags.kitchen ? 'The robot needs a kitchen to cook in. Ruess can refit it first.' : null),
+    stop: () => (h.kitchen && !state.flags.kitchen ? 'The robot needs a kitchen to cook in. Ruess can refit it first.' : homeGroundBlocked(state, lv)),
     apply: () => { state.flags.home_lv = lv; if (lv === 4) state.flags.glasshouse2 = true; ensure(state); return h.done; } });   // ensure sets home_<n> for the map
 }
 export const COMFORT_TIERS = [[0, 'Bare'], [6, 'Cosy'], [14, 'Homely'], [24, 'Lovely'], [34, 'Dream home']];

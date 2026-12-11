@@ -292,18 +292,18 @@ export function kitchenWindow(state, onChange) {
       `<p class="fm-dim">Ingredients come from your rucksack first, then the fridge. Set how many with − and + (or type it), or cook All the pantry makes.</p>`, null, 'menu kitchen');
     const nOf = (id) => body.querySelector(`input[data-n="${id}"]`);
     body.onclick = (e) => {
+      const bot = e.target.closest('[data-bot]');   // the kitchen robot's orders (2026-12-11); one handler, as body is reused on every redraw
+      if (bot) {
+        const [i, what] = bot.dataset.bot.split(':'), sel = body.querySelector(`select[data-botr="${i}"]`), num = body.querySelector(`input[data-botn="${i}"]`);
+        const r = what === 'clear' ? sim.setBotOrder(state, +i, null, 0) : sim.setBotOrder(state, +i, sel.value, Math.floor(+num.value || 0));
+        const y = body.scrollTop; onChange && onChange(r); draw(r.msg || ''); $('winBody').scrollTop = y; return;
+      }
       const st = e.target.closest('[data-step]');
       if (st) { const [id, d] = st.dataset.step.split(':'), inp = nOf(id); if (inp) inp.value = Math.max(1, Math.min(+inp.max, (+inp.value || 1) + +d)); return; }
       const all = e.target.closest('[data-all]'), b = all || e.target.closest('[data-r]'); if (!b) return;
       const id = all ? all.dataset.all : b.dataset.r, inp = nOf(id), n = all ? max[id] : Math.max(1, Math.min(inp ? +inp.max : 1, Math.floor(+(inp && inp.value) || 1)));
       const r = sim.cook(state, id, n), y = body.scrollTop; onChange && onChange(r); draw(r.msg || ''); $('winBody').scrollTop = y;
     };
-    body.addEventListener('click', (e) => {   // the kitchen robot's orders (2026-12-11)
-      const b = e.target.closest('[data-bot]'); if (!b) return; e.stopPropagation();
-      const [i, what] = b.dataset.bot.split(':'), sel = body.querySelector(`select[data-botr="${i}"]`), num = body.querySelector(`input[data-botn="${i}"]`);
-      const r = what === 'clear' ? sim.setBotOrder(state, +i, null, 0) : sim.setBotOrder(state, +i, sel.value, Math.floor(+num.value || 0));
-      const y = body.scrollTop; onChange && onChange(r); draw(r.msg || ''); $('winBody').scrollTop = y;
-    }, true);
     body.onkeydown = (e) => { if (e.key === 'Enter' && e.target.dataset.n) { e.preventDefault(); body.querySelector(`[data-r="${e.target.dataset.n}"]`).click(); } };
   };
   draw();
