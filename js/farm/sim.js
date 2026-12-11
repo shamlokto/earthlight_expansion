@@ -267,6 +267,8 @@ export function ensure(s) {
   obj(s, 'cooked'); obj(s, 'foraged'); obj(s, 'flags'); obj(s, 'museum'); obj(s, 'fishLog'); arr(s, 'tank');   // tank: the fish the crew caught, in the farmhouse fish tank
   if (!s.wall || !Array.isArray(s.wall.slots) || s.wall.slots.length !== WALL_SLOTS) s.wall = { slots: new Array(WALL_SLOTS).fill(null) };   // the battery wall (home level 2)
   s.wall.slots = s.wall.slots.map((b) => (b === 'battery' || b === 'battery_full' ? b : null));
+  if (!s.kitchenBot || !Array.isArray(s.kitchenBot.orders)) s.kitchenBot = { orders: [null, null, null] };   // the kitchen robot (home level 3)
+  s.kitchenBot.orders = [0, 1, 2].map((i) => { const o = s.kitchenBot.orders[i]; return o && RECIPES.some((r) => r.id === o.id) && Number.isInteger(o.n) && o.n >= 1 && o.n <= COOK_MAX ? { id: o.id, n: o.n } : null; });
   arr(s, 'mill'); arr(s, 'hydro'); obj(s, 'solarYard'); arr(s.solarYard, 'slots'); obj(s, 'stats'); obj(s, 'visits');   // homes visited, by day (§15)
   obj(s, 'memories'); syncMemories(s, false);   // scenes seen (Memories); an old save's are found from its flags, date unknown
   for (const n of Object.values(s.npc || {})) if (n && typeof n === 'object') { delete n.giftsWeek; delete n.weekGifts; }   // an old weekly gift count, no longer used
@@ -700,6 +702,43 @@ function cookOne(state, recipeId) {
   return { ok: true, msg: `You made ${ITEMS[r.id].name.toLowerCase()}.`, gained: [{ id: r.id, n: 1 }] };
 }
 
+// The kitchen robot (home level 3): up to three standing orders, cooked every night from the fridge only (the rucksack
+// is never touched) into the fridge, then the storage box; it cooks no more than those can hold.
+export const botOrders = (state) => ensure(state).kitchenBot.orders;
+export function setBotOrder(state, i, id, n) {
+  if (homeLevel(state) < 3) return fail('There is no kitchen robot yet. Tika builds one with the smart house.');
+  if (!int(i) || i < 0 || i > 2) return fail('The robot keeps three orders.');
+  const o = ensure(state).kitchenBot.orders;
+  if (id === null || n === 0) { o[i] = null; return { ok: true, msg: 'The robot crosses that order off its list.' }; }
+  const r = RECIPES.find((x) => x.id === id); if (!r) return fail('The robot does not know that dish.');
+  if (!int(n) || n < 1 || n > COOK_MAX) return fail(`Order from 1 to ${COOK_MAX} a night.`);
+  if (r.oven && !state.flags.kitchen_oven) return fail(`${r.name} wants the stone oven. Ruess can build one.`);
+  o[i] = { id, n };
+  return { ok: true, msg: `Every night the robot will cook up to ${n} × ${r.name.toLowerCase()} from the fridge.` };
+}
+const boxRoom = (box, id) => box.reduce((a, b) => a + (!b ? STACK : b.id === id ? STACK - b.n : 0), 0);
+function boxPut(box, id, n) {
+  for (const b of box) if (b && b.id === id && n) { const k = Math.min(n, STACK - b.n); b.n += k; n -= k; }
+  for (let i = 0; i < box.length && n; i++) if (!box[i]) { const k = Math.min(n, STACK); box[i] = { id, n: k }; n -= k; }
+  return n;
+}
+function botOvernight(state, notes) {
+  if (homeLevel(state) < 3 || !state.flags.kitchen) return;
+  const orders = ensure(state).kitchenBot.orders.filter(Boolean); if (!orders.length) return;
+  const { fridge, storage } = boxes(state), made = [], idle = [], full = [];
+  for (const o of orders) {
+    const cap = Math.min(o.n, boxRoom(fridge, o.id) + boxRoom(storage, o.id)), name = ITEMS[o.id].name.toLowerCase();
+    if (cap < 1) { full.push(name); continue; }
+    const inv = state.player.inv; state.player.inv = new Array(Math.ceil(cap / STACK) + 1).fill(null);   // its own hands: never Sato's rucksack
+    const r = cook(state, o.id, cap), got = r.ok ? r.made : 0; state.player.inv = inv;
+    if (!got) { idle.push(name); continue; }
+    const left = boxPut(fridge, o.id, got); boxPut(storage, o.id, left);
+    made.push(`${got} × ${name}`);
+  }
+  if (made.length) notes.push(`The kitchen robot made ${made.join(', ')}, in the fridge.`);
+  if (idle.length) notes.push(`The kitchen robot could not make ${idle.join(', ')}: nothing to cook with in the fridge.`);
+  if (full.length) notes.push(`The kitchen robot made no ${full.join(', ')}: the fridge and storage box are full.`);
+}
 // ---------------------------------------------------------------- trees and berry bushes
 // Trees on the farm and the hill can be felled with the axe for lumber; a stump regrows into a tree
 // after TREE_REGROW days. Bushes give berries from spring to autumn, at most every BUSH_DAYS days.
@@ -2289,7 +2328,7 @@ export function sleep(state, { collapsed = false } = {}) {
   for (const n of Object.values(state.npc)) { n.talked = false; n.gifted = false; }
   state.mine = null;
   p.stamina = collapsed ? Math.floor(p.maxStamina / 2) : p.maxStamina;
-  homeOvernight(state, collapsed, notes);
+  botOvernight(state, notes); homeOvernight(state, collapsed, notes);
   if (collapsed) notes.push('You wake up sore. Half your strength is back.');
   petOvernight(state, notes, collapsed);
   mailOvernight(state, notes);

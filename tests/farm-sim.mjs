@@ -1796,5 +1796,22 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   r = act(sim.useWall(B)); check(r.ok && countItem(B, 'battery_full') === 12 && sim.wallInfo(B).full === 0, `take them all out (${r.msg})`);
   const L = loadState(saveState(B)); check(Array.isArray(L.wall.slots) && L.wall.slots.length === sim.WALL_SLOTS, 'the wall survives a save');
 }
+{ // the kitchen robot (home level 3)
+  const K = rich(904); K.flags.kitchen = true; K.flags.home_lv = 2;
+  check(!act(sim.setBotOrder(K, 0, 'berry_jam', 5)).ok, 'no kitchen robot before the smart house');
+  K.flags.home_lv = 3;
+  check(!act(sim.setBotOrder(K, 0, 'no_such_dish', 5)).ok && !act(sim.setBotOrder(K, 3, 'berry_jam', 5)).ok && !act(sim.setBotOrder(K, 0, 'berry_jam', 0.5)).ok, 'a bad dish, slot or number is refused');
+  let r = act(sim.setBotOrder(K, 0, 'berry_jam', 5)); check(r.ok && sim.botOrders(K)[0].id === 'berry_jam' && sim.botOrders(K)[0].n === 5, `an order: 5 berry jam a night (${r.msg})`);
+  addItem(K, 'berry', 6); K.fridge = new Array(30).fill(null); K.fridge[0] = { id: 'berry', n: 9 };
+  const rep = sleep(K), jam = K.fridge.filter((b) => b && b.id === 'berry_jam').reduce((a, b) => a + b.n, 0);
+  check(jam === 3 && countItem(K, 'berry') === 6 && !K.fridge.some((b) => b && b.id === 'berry'), `it cooks from the fridge only, into the fridge (${jam} jam)`);
+  check(rep.notes.some((n) => /kitchen robot made 3 × berry jam/i.test(n)), 'the morning note says what it made');
+  K.fridge = new Array(30).fill(null); const rep2 = sleep(K); check(rep2.notes.some((n) => /kitchen robot/i.test(n) && /nothing|no ingredients|could not/i.test(n)), 'out of ingredients: the note says so');
+  // a full fridge and storage box: it only cooks what it can put away
+  K.fridge = new Array(30).fill(null).map((_, i) => (i === 0 ? { id: 'berry', n: 30 } : { id: 'egg', n: 99 })); K.storage = new Array(40).fill({ id: 'egg', n: 99 }).map((b) => ({ ...b }));
+  K.fridge[1] = { id: 'berry_jam', n: 97 }; sleep(K); check(K.fridge[1].n === 99 && K.fridge[0].n === 24, 'it stops when the fridge and storage box are full');
+  r = act(sim.setBotOrder(K, 0, null, 0)); check(r.ok && !sim.botOrders(K)[0], 'clear an order');
+  const L = loadState(saveState(K)); check(Array.isArray(L.kitchenBot.orders), 'the orders survive a save');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);
