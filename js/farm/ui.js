@@ -287,6 +287,7 @@ export function kitchenWindow(state, onChange) {
     const max = {}; for (const r of book) if (r.can) max[r.id] = sim.cookMax(state, r.id);
     const body = openWin('Kitchen', `<p class="fm-lead">The stove is a salvaged ship's galley ring. It still smells faintly of coolant and toast.</p>
       <p class="fm-kready">${msg ? `<b>${esc(msg)}</b> ` : ''}${ready ? `<b>${ready}</b> dish${ready > 1 ? 'es' : ''} you can make right now.` : 'Nothing you can make right now: the recipes below say what each needs.'}</p>` +
+      botPanel(state, book) +
       groups.map((g) => { const rs = book.filter((r) => r.group === g).sort((a, b) => b.can - a.can); return `<h3>${esc(g)} <small class="fm-dim">${rs.filter((r) => r.can).length}/${rs.length} ready</small></h3>${rs.map(row).join('')}`; }).join('') +
       `<p class="fm-dim">Ingredients come from your rucksack first, then the fridge. Set how many with − and + (or type it), or cook All the pantry makes.</p>`, null, 'menu kitchen');
     const nOf = (id) => body.querySelector(`input[data-n="${id}"]`);
@@ -297,9 +298,23 @@ export function kitchenWindow(state, onChange) {
       const id = all ? all.dataset.all : b.dataset.r, inp = nOf(id), n = all ? max[id] : Math.max(1, Math.min(inp ? +inp.max : 1, Math.floor(+(inp && inp.value) || 1)));
       const r = sim.cook(state, id, n), y = body.scrollTop; onChange && onChange(r); draw(r.msg || ''); $('winBody').scrollTop = y;
     };
+    body.addEventListener('click', (e) => {   // the kitchen robot's orders (2026-12-11)
+      const b = e.target.closest('[data-bot]'); if (!b) return; e.stopPropagation();
+      const [i, what] = b.dataset.bot.split(':'), sel = body.querySelector(`select[data-botr="${i}"]`), num = body.querySelector(`input[data-botn="${i}"]`);
+      const r = what === 'clear' ? sim.setBotOrder(state, +i, null, 0) : sim.setBotOrder(state, +i, sel.value, Math.floor(+num.value || 0));
+      const y = body.scrollTop; onChange && onChange(r); draw(r.msg || ''); $('winBody').scrollTop = y;
+    }, true);
     body.onkeydown = (e) => { if (e.key === 'Enter' && e.target.dataset.n) { e.preventDefault(); body.querySelector(`[data-r="${e.target.dataset.n}"]`).click(); } };
   };
   draw();
+}
+// The smart house's kitchen robot: three standing orders, cooked every night from the fridge into the fridge.
+function botPanel(state, book) {
+  if (sim.homeLevel(state) < 3) return '';
+  const orders = sim.botOrders(state), opts = (cur) => book.map((r) => `<option value="${r.id}"${r.id === cur ? ' selected' : ''}>${esc(r.name)}</option>`).join('');
+  return `<h3>Kitchen robot <small class="fm-dim">cooks these every night from the fridge, into the fridge</small></h3>` + [0, 1, 2].map((i) => { const o = orders[i];
+    return `<div class="fm-row fm-botrow"><div><b>Order ${i + 1}:</b> ${o ? `${icon(o.id)} up to ${o.n} × ${esc(book.find((r) => r.id === o.id)?.name || o.id)} a night` : '<span class="fm-dim">none</span>'}</div>`
+      + `<span class="fm-cookn"><select data-botr="${i}" aria-label="Dish">${opts(o && o.id)}</select><input type="number" data-botn="${i}" min="1" max="${sim.COOK_MAX}" value="${o ? o.n : 5}" aria-label="How many a night"><button data-bot="${i}:set">Set</button>${o ? `<button data-bot="${i}:clear">Clear</button>` : ''}</span></div>`; }).join('');
 }
 // How many to cook: − [n] + Cook, and All (everything the pantry makes).
 const cookCtl = (id, max) => `<span class="fm-cookn"><button data-step="${id}:-1" aria-label="One fewer">−</button><input type="number" data-n="${id}" min="1" max="${max}" value="1" aria-label="How many"><button data-step="${id}:1" aria-label="One more">+</button><button data-r="${id}">Cook</button>${max > 1 ? `<button data-all="${id}">All ${max}</button>` : ''}</span>`;

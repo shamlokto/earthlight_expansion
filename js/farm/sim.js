@@ -268,6 +268,7 @@ export function ensure(s) {
   obj(s, 'cooked'); obj(s, 'foraged'); obj(s, 'flags'); obj(s, 'museum'); obj(s, 'fishLog'); arr(s, 'tank');   // tank: the fish the crew caught, in the farmhouse fish tank
   if (!s.wall || !Array.isArray(s.wall.slots) || s.wall.slots.length !== WALL_SLOTS) s.wall = { slots: new Array(WALL_SLOTS).fill(null) };   // the battery wall (home level 2)
   s.wall.slots = s.wall.slots.map((b) => (b === 'battery' || b === 'battery_full' ? b : null));
+  for (let k = 2; k <= 5; k++) s.flags['home_' + k] = homeLevel(s) >= k;   // the farm map's pieces show by these (maps.js when: 'home_<n>')
   if (!s.kitchenBot || !Array.isArray(s.kitchenBot.orders)) s.kitchenBot = { orders: [null, null, null] };   // the kitchen robot (home level 3)
   s.kitchenBot.orders = [0, 1, 2].map((i) => { const o = s.kitchenBot.orders[i]; return o && RECIPES.some((r) => r.id === o.id) && Number.isInteger(o.n) && o.n >= 1 && o.n <= COOK_MAX ? { id: o.id, n: o.n } : null; });
   arr(s, 'mill'); arr(s, 'hydro'); obj(s, 'solarYard'); arr(s.solarYard, 'slots'); obj(s, 'stats'); obj(s, 'visits');   // homes visited, by day (§15)
@@ -3023,7 +3024,7 @@ function homeOffer(state, shopId, out) {
   const needs = [...(h.lumber ? [`${h.lumber} lumber`] : []), ...h.req.map(([id, k]) => `${k} ${lower(id)}`)].join(', ');
   out.push({ key: `home_${lv}`, label: `${h.name} (your home, stage ${lv} of 5)`, desc: h.desc, price: h.price, lumber: h.lumber || 0, req: h.req, needs, once: true,
     stop: () => (h.kitchen && !state.flags.kitchen ? 'The robot needs a kitchen to cook in. Ruess can refit it first.' : null),
-    apply: () => { state.flags.home_lv = lv; if (lv === 4) state.flags.glasshouse2 = true; ensure(state); return h.done; } });
+    apply: () => { state.flags.home_lv = lv; if (lv === 4) state.flags.glasshouse2 = true; ensure(state); return h.done; } });   // ensure sets home_<n> for the map
 }
 export const COMFORT_TIERS = [[0, 'Bare'], [6, 'Cosy'], [14, 'Homely'], [24, 'Lovely'], [34, 'Dream home']];
 export const COMFORT_RESTED = [0, 10, 20, 30, 40];

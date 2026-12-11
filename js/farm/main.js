@@ -140,6 +140,8 @@ function recover(e, where) {
 }
 window.addEventListener('error', (ev) => recover(ev.error || ev.message, 'error'));
 window.addEventListener('unhandledrejection', (ev) => recover(ev.reason, 'promise'));
+let homeLaunch = false;   // flown from the villa's garage: the trip ends on the farm, not at the dock (2026-12-11)
+const backHome = (dock) => { if (!homeLaunch) return dock; homeLaunch = false; return { map: 'farm', x: 19.5, y: 6.6, dir: 0 }; };
 let mailFlag = false;   // the mailbox's red flag is up while letters wait (2026-11-22)
 function mailFlagCheck() { const up = !!(map && map.id === 'farm' && sim.mailWaiting(S)); if (up === mailFlag && (!up || W.tileObjs.get('mailflag'))) return; mailFlag = up; if (up) W.place('mailflag', 'mail_flag', 13.5, 7.5); else W.unplace('mailflag'); }
 // refreshHud also refills the beta game's credits (they never run out)
@@ -1117,7 +1119,7 @@ async function cityTow() {
   const r = sim.cityHome(S, 'tow'); if (!r.ok) { cityTowing = false; return; }
   hullBar(false); sfx('bad'); busy = true; await ui.fade(true, 500); busy = false; mode = 'talk';
   await ui.say([{ who: 'narrator', text: story.SHUTTLE.tow }, { who: 'narrator', text: r.msg }, { who: 'narrator', text: story.SHUTTLE.tally(r.credits, r.finds) }]); mode = 'play';
-  await go({ map: 'central', x: 7.5, y: 16.5, dir: 0 });
+  await go(backHome({ map: 'central', x: 7.5, y: 16.5, dir: 0 }));
 }
 function cityProbe(tx, ty) {
   if (jet) return null;
@@ -1170,7 +1172,7 @@ async function flyHome() {
   sim.cityMove(S, x0 - 1, y0 - 1); const r = sim.cityHome(S, 'fly'); busy = false;
   if (!r.ok) { cityTowing = false; await ui.fade(false, 300); mode = 'play'; return ui.toast(r.msg); }
   sfx('door'); await ui.say([{ who: 'narrator', text: r.msg }, { who: 'narrator', text: story.SHUTTLE.tally(r.credits, r.finds) }]); mode = 'play';
-  await go({ map: 'central', x: 7.5, y: 16.5, dir: 0 });
+  await go(backHome({ map: 'central', x: 7.5, y: 16.5, dir: 0 }));
 }
 // A searched spot looks emptied: its prop goes grey and dim (again a moment later, for a model that loads late).
 function emptied(o) { if (!o) return; const go = () => o.traverse((q) => { if (q.isMesh && q.material && !q.userData.emptied) { q.material = q.material.clone(); if (q.material.color) q.material.color.multiplyScalar(0.42); q.userData.emptied = true; } }); go(); setTimeout(go, 700); setTimeout(go, 2000); }
@@ -1270,7 +1272,7 @@ async function leaveBelt(how) {
   const r = sim.beltHome(S, how); if (!r.ok) return ui.toast(r.msg);
   sfx('door'); W.unplace('miner');
   if (how !== 'pad') { busy = true; await ui.fade(true, 500); busy = false; mode = 'talk'; await ui.say([{ who: 'narrator', text: how === 'tow' ? story.BELT.tow : story.BELT.pod }]); mode = 'play'; }
-  await go({ map: 'hangar', x: 8, y: 7.6, dir: 0 });
+  await go(backHome({ map: 'hangar', x: 8, y: 7.6, dir: 0 }));
 }
 
 // ---------------------------------------------------------------- what E and Space would do here
@@ -1310,7 +1312,7 @@ function probe() {                                   // → { label, run } for E
     if (p.act === 'cask') return caskProbe(p);
     if (p.act === 'bed' && p.bed != null) return bedProbe(p);   // a catacomb growing bed (the farmhouse bed has no bed number: it is for sleeping)
     if (p.act === 'terminal') return { label: S.lower && S.lower.logs && S.lower.logs[p.log] != null ? `${p.label} (log recovered)` : p.kind === 'crypt_wall' ? 'Read the scratches on the wall' : `Recover the log from the ${p.label.toLowerCase()}`, run: () => act(p) };
-    const L = { rocker: 'Sit in the rocking chair', armchair: 'Nap in the armchair', dresser: 'Dress up at the mirror', vase: 'Take a flower from the vase', porch: 'Sit on the porch bench', telescope: 'Look through the telescope', letters: sim.mailWaiting(S) ? `Check the mailbox (${sim.mailWaiting(S)} letter${sim.mailWaiting(S) > 1 ? 's' : ''})` : 'Look in the mailbox', hottub: S.cal.minute >= sim.TUB_FROM ? 'Soak in the hot tub' : 'Lift the hot tub lid', aquarium: 'Look at the fish tank', piano: 'Play the piano', lift: 'Ride the spoke lift', restore: 'Use the restoration terminal', vault: sim.vaultReady(S).ok ? 'Open the round door' : 'Look at the sealed round door', works: S.flags.ld_works ? 'Use the Works press' : 'Look at the sleeping press', recycle: 'Use the recycling bin', arena: sim.hubCupDay(S) && !S.flags['hubcup_y' + S.cal.year] ? 'Take your five throws in the Hub Cup' : 'Look at the zero-g drum', vents: S.flags.ld_vents ? `Soak in the vent bath (${S.flags.ld_reactor ? 'free' : sim.VENT_PRICE + ' cr'})` : 'Look at the cold bath', reactor: `Work at the reactor console (${sim.reactorDone(S)}/${sim.REACTOR_STEPS.length})`, launch: 'Suit up at the launch cradle: fly out to the belt', refit: 'Use the Pallas refit gantry', shuttle: `Board Maris's shuttle to the Old World (${sim.shuttleFare(S) ? sim.shuttleFare(S) + ' cr' : 'free'})`, liftdown: 'Ride the spoke lift (Eden Central, the Lower deck)', liftup: 'Ride the spoke lift (Willowfall, the Lower deck)', gallery: 'Sit and look out of the great window', house: 'Try the door', silo: 'Open the silo', solaryard: 'Use the solar yard terminal', stargaze: 'Stargaze in the dome', onsen: 'Soak in the onsen', bin: sim.basketHeld(S) ? `Tip the basket into the bin (${sim.basketTotal(S)})` : 'Put the held item in the shipping bin', well: 'Fill the watering can', sign: 'Read', bed: 'Go to bed', radio: 'Watch the colony forecast', feedcow: 'Fill the troughs', feedhen: 'Fill the feeder', eggs: 'Collect the eggs', feedfold: 'Fill the fold troughs', feedduck: 'Fill the duck feeder', duckeggs: 'Look in the nest box', lift: 'Ride the orbital elevator', candles: 'Light a memorial candle', museum: 'Look at the Memory Room', books: 'Read a book', storage: 'Open the storage box', fridge: 'Open the fridge', kitchen: 'Cook something', calendar: 'Read the noticeboard' }[p.act];
+    const L = { rocker: 'Sit in the rocking chair', armchair: 'Nap in the armchair', dresser: 'Dress up at the mirror', vase: 'Take a flower from the vase', porch: 'Sit on the porch bench', telescope: 'Look through the telescope', letters: sim.mailWaiting(S) ? `Check the mailbox (${sim.mailWaiting(S)} letter${sim.mailWaiting(S) > 1 ? 's' : ''})` : 'Look in the mailbox', hottub: S.cal.minute >= sim.TUB_FROM ? 'Soak in the hot tub' : 'Lift the hot tub lid', aquarium: 'Look at the fish tank', piano: 'Play the piano', lift: 'Ride the spoke lift', restore: 'Use the restoration terminal', vault: sim.vaultReady(S).ok ? 'Open the round door' : 'Look at the sealed round door', works: S.flags.ld_works ? 'Use the Works press' : 'Look at the sleeping press', recycle: 'Use the recycling bin', arena: sim.hubCupDay(S) && !S.flags['hubcup_y' + S.cal.year] ? 'Take your five throws in the Hub Cup' : 'Look at the zero-g drum', vents: S.flags.ld_vents ? `Soak in the vent bath (${S.flags.ld_reactor ? 'free' : sim.VENT_PRICE + ' cr'})` : 'Look at the cold bath', reactor: `Work at the reactor console (${sim.reactorDone(S)}/${sim.REACTOR_STEPS.length})`, launch: 'Suit up at the launch cradle: fly out to the belt', batterywall: (() => { const w = sim.wallInfo(S); return w.full ? `Take ${w.full} charged batter${w.full > 1 ? 'ies' : 'y'} off the wall` : `Use the battery wall (${w.empty}/${sim.WALL_SLOTS} charging)`; })(), deck: 'Ride up to the observation deck', garage: 'Fly the Pallas from your garage', refit: 'Use the Pallas refit gantry', shuttle: `Board Maris's shuttle to the Old World (${sim.shuttleFare(S) ? sim.shuttleFare(S) + ' cr' : 'free'})`, liftdown: 'Ride the spoke lift (Eden Central, the Lower deck)', liftup: 'Ride the spoke lift (Willowfall, the Lower deck)', gallery: 'Sit and look out of the great window', house: 'Try the door', silo: 'Open the silo', solaryard: 'Use the solar yard terminal', stargaze: 'Stargaze in the dome', onsen: 'Soak in the onsen', bin: sim.basketHeld(S) ? `Tip the basket into the bin (${sim.basketTotal(S)})` : 'Put the held item in the shipping bin', well: 'Fill the watering can', sign: 'Read', bed: 'Go to bed', radio: 'Watch the colony forecast', feedcow: 'Fill the troughs', feedhen: 'Fill the feeder', eggs: 'Collect the eggs', feedfold: 'Fill the fold troughs', feedduck: 'Fill the duck feeder', duckeggs: 'Look in the nest box', lift: 'Ride the orbital elevator', candles: 'Light a memorial candle', museum: 'Look at the Memory Room', books: 'Read a book', storage: 'Open the storage box', fridge: 'Open the fridge', kitchen: 'Cook something', calendar: 'Read the noticeboard' }[p.act];
     return { label: L, run: () => act(p) };
   }
   const fa = fieldAt(tx, ty) || fieldAt(Math.floor(me.x), Math.floor(me.y));
@@ -1377,7 +1379,7 @@ async function knock(key, walkedIn = false) {
 }
 function enterDoor(d) {
   if (d.kind === 'home') return knock(d.home, true);
-  if (d.lock && !S.flags[d.lock]) return ui.toast({ fold: 'The old stone fold has no roof, and the gate hangs by one hinge. Prof. Ruess could mend it.', duckhouse: 'The duck house is a tumble of planks by the pond. Prof. Ruess could rebuild it.', house_back: 'The door opens on a cupboard full of old crates. Prof. Ruess could build a bedroom out the back.', cellar: 'The trapdoor lifts on a crawlspace of rubble and cold air. Prof. Ruess could dig it out into a cellar.' }[d.lock] || 'The old greenhouse is a wreck of broken frames. Prof. Ruess could repair it.');
+  if (d.lock && !S.flags[d.lock]) return ui.toast({ fold: 'The old stone fold has no roof, and the gate hangs by one hinge. Prof. Ruess could mend it.', duckhouse: 'The duck house is a tumble of planks by the pond. Prof. Ruess could rebuild it.', house_back: 'The door opens on a cupboard full of old crates. Prof. Ruess could build a bedroom out the back.', cellar: 'The trapdoor lifts on a crawlspace of rubble and cold air. Prof. Ruess could dig it out into a cellar.' }[d.lock] || (d.lock === 'glasshouse2' ? 'Empty ground in the corner of the farm. With the hydro home, Ruess builds a second glasshouse here.' : 'The old greenhouse is a wreck of broken frames. Prof. Ruess could repair it.'));
   sfx('door'); go(doorTarget(d.to.map));
   if (d.kind === 'orbital_elevator') ui.toast(story.ELEVATOR.up, 4200);
 }
@@ -1445,6 +1447,9 @@ async function act(p) {
     case 'books': { const h = pick(story.HELP); ui.say([{ who: 'narrator', text: `Sato takes down a book: “${h.title}”.` }, { who: 'narrator', text: h.body.split('\n').slice(0, 3).join(' ') }]); break; }
     case 'museum': ui.museum(S, RELICS.map((r) => ({ id: r.id, text: story.RUINS.relic[r.id] }))); break;
     case 'launch': await launchBelt(); break;
+    case 'batterywall': { const r = sim.useWall(S); ui.toast(r.msg); if (r.ok) sfx(r.gained && r.gained.length ? 'pick' : 'drop'); break; }
+    case 'deck': { const r = sim.useDeck(S); ui.toast(r.msg, 4200); if (r.ok) sfx('good'); break; }
+    case 'garage': await garageLaunch(); break;
     case 'shuttle': await boardShuttle(); break;
   }
   refreshHud();
@@ -1454,7 +1459,7 @@ async function leaveRuins() {
   sim.cityMove(S, me.x - 1, me.y - 1); const r = sim.cityHome(S, 'pad'); if (!r.ok) return ui.toast(r.msg);
   hullBar(false); sfx('door');
   busy = true; await ui.fade(true, 400); busy = false; mode = 'talk'; await ui.say([{ who: 'narrator', text: story.SHUTTLE.home }, { who: 'narrator', text: story.SHUTTLE.tally(r.credits, r.finds) }]); mode = 'play';
-  await go({ map: 'central', x: 7.5, y: 16.5, dir: 0 });
+  await go(backHome({ map: 'central', x: 7.5, y: 16.5, dir: 0 }));
 }
 // Vashti's hangar: Sato suits up at the launch cradle, which flings her out to sector 1, or to a milestone sector
 // (5, 10, 15, 20) she has reached before.
@@ -1467,6 +1472,21 @@ async function launchBelt() {
   const hs = S.player.inv.findIndex((x) => x && x.id === 'hammer'); if (hs >= 0) S.player.sel = hs;      // the hammer in hand
   await go({ map: 'ruins', x: S.mine.pos[0] + 1, y: S.mine.pos[1] + 1, dir: 1 });
   ui.toast(first ? 'Space (or E) with the hammer breaks a rock; the large and huge boulders need a better hammer, and give better ore. Flying uses air: every sector has a lit pickup pod home. F sets down a mining unit, if Ruess has leased you one.' : starts[i] > 1 ? story.BELT.start(starts[i]) : pick(story.BELT.arrive), 5200);
+}
+// The villa's garage (home level 5): fly the Pallas straight from the farm to the belt or the Old World, free; the trip
+// ends back on the farm (backHome).
+async function garageLaunch() {
+  const starts = sim.beltStarts(S), opts = [...starts.map((n) => (n === 1 ? 'The belt: sector 1' : `The belt: sector ${n}`)), 'The Old World: the ruined city', 'Stay home'];
+  mode = 'talk'; const i = await ui.choose(`Your Pallas garage · hull ${sim.hullMax(S)} · air ${sim.beltAirMax(S)}`, opts); mode = 'play';
+  if (i < 0 || i >= opts.length - 1) return;
+  if (i < starts.length) {
+    if (!sim.countItem(S, 'hammer')) return ui.toast('You will want your hammer in the belt. It is not in your rucksack.');
+    homeLaunch = true; sim.enterBelt(S, starts[i]); sim.setFlag(S, 'flewBelt');
+    const hs = S.player.inv.findIndex((x) => x && x.id === 'hammer'); if (hs >= 0) S.player.sel = hs;
+    await go({ map: 'ruins', x: S.mine.pos[0] + 1, y: S.mine.pos[1] + 1, dir: 1 }); ui.toast(starts[i] > 1 ? story.BELT.start(starts[i]) : 'The garage roof slides open and the Pallas lifts you clear of the dome. The belt, sector 1.', 5200); return;
+  }
+  homeLaunch = true; sim.enterCity(S); sim.setFlag(S, 'descended'); sim.setFlag(S, 'shuttled');
+  await go({ map: 'ruins' }); ui.toast('The garage roof slides open. The Pallas lifts you over the dome, out of the deck and down through the haze to the old city. Your own pad waits behind you.', 6200);
 }
 // Maris's courier shuttle from the space dock down to the Old World.
 async function boardShuttle() {
@@ -1633,7 +1653,7 @@ function exportSave() { save(); const a = document.createElement('a'); a.href = 
 function bindInput() {
   addEventListener('keydown', (e) => {
     if (mode === 'title') return;
-    if (e.target && e.target.tagName === 'INPUT' && e.code !== 'Escape') return;   // typing a number (the kitchen's how-many box)
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') && e.code !== 'Escape') return;   // typing a number (the kitchen's how-many box)
     if (e.code === 'Escape') { if (ui.windowOpen()) ui.closeWin(); else if (!dropCarry('You put it back where it was.')) openJournal(); return e.preventDefault(); }
     if (e.code === 'KeyX' && !(map && map.city)) { moveKey(); return e.preventDefault(); }
     if (e.code === 'Tab') { e.preventDefault(); if (ui.windowOpen()) ui.closeWin(); else openMenu('bag'); return; }
@@ -1714,6 +1734,6 @@ async function boot() {
   sim.setNpcNames(Object.fromEntries(Object.values(NPCS).map((n) => [n.id, n.short || n.name])));   // for the Sunday visitor's note
   addEventListener('pointerdown', firstGesture, true); addEventListener('keydown', firstGesture, true);
   requestAnimationFrame(frame);
-  window.__farm = { replayMemory,  get plan() { return plan; }, whereNow, paths, get npcs() { return npcs; }, get S() { return S; }, get W() { return W; }, get me() { return me; }, get map() { return map; }, go, sim, night, get mode() { return mode; }, ui, drawPlaced, get cat() { return cat; }, get combat() { return { weapon, laserBeam: !!laserBeam, laserHold, jet: jet ? { p: jet.o.position.toArray().map((v) => +v.toFixed(2)), vis: jet.o.visible, par: !!jet.o.parent, kids: jet.o.children.length, me: [+me.x.toFixed(2), +me.y.toFixed(2)] } : null, dragon: !!dragon, shots: shots.length }; }, get bots() { return bots; }, probe: () => probe(), use: () => use(), toggleJournal, talkBot };
+  window.__farm = { replayMemory, get W() { return W; },  get plan() { return plan; }, whereNow, paths, get npcs() { return npcs; }, get S() { return S; }, get W() { return W; }, get me() { return me; }, get map() { return map; }, go, sim, night, get mode() { return mode; }, ui, drawPlaced, get cat() { return cat; }, get combat() { return { weapon, laserBeam: !!laserBeam, laserHold, jet: jet ? { p: jet.o.position.toArray().map((v) => +v.toFixed(2)), vis: jet.o.visible, par: !!jet.o.parent, kids: jet.o.children.length, me: [+me.x.toFixed(2), +me.y.toFixed(2)] } : null, dragon: !!dragon, shots: shots.length }; }, get bots() { return bots; }, probe: () => probe(), use: () => use(), toggleJournal, talkBot };
 }
 boot();
