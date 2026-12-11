@@ -139,6 +139,7 @@ export const GOALS = [
   { id: 'c6_homely', ch: 6, title: 'Make the farmhouse lovely', hint: 'Home comfort "Lovely": more furniture, the kitchen, the hot tub, a pet.', reward: 2000 },
   { id: 'c6_back', ch: 6, title: 'Build the back bedroom', hint: 'Prof. Ruess builds it out the back (the workshop).', reward: 2000 },
   { id: 'c6_vintage', ch: 6, title: 'Age a vintage in the cellar', hint: 'Leave a cheese, honey or juice in a cask for 21 days.', reward: 2000 },
+  { id: 'c6_villa', ch: 6, title: 'Build the Eden villa', hint: 'Your home grows in five stages: Prof. Ruess (the workshop) and Tika (her garage) build each one once its chapter is done.', reward: 5000 },
   { id: 'c6_partner', ch: 6, title: 'Share your home', hint: 'Fall in love, and give the pendant.', reward: 5000 },
 ];
 export const CHAPTERS = [
@@ -177,7 +178,8 @@ export const LATER_GIFT_SHARE = 0.25;   // a second (third…) gift on the same 
 const UPGRADE_COST = [null, null, { price: 800, req: [['scrap', 5]] }, { price: 2500, req: [['alloy', 5], ['crystal', 1]] }];
 const TOOL_FX = { hoe: 'till', can: 'water', sickle: 'cut', hammer: 'smash', axe: 'chop' };
 const WEATHER_NOTE = { sun: 'The sun-line is bright and clear.', rain: 'It is raining.', storm: 'A storm is rattling the chamber. The shops are shut.', snow: 'It is snowing.' };
-const LOCKED = 'The greenhouse is still a wreck. Ruess could repair it.';
+const LOCKED = 'The greenhouse is still a wreck. Ruess could repair it.', GLASS2_LOCKED = 'Nothing stands here yet. Ruess builds a second glasshouse with the hydro home.';
+export const INDOOR_FIELDS = new Set(['greenhouse', 'glasshouse2']);   // any crop, any season
 const FULL = 'Your rucksack is full.';
 
 const int = Number.isInteger;
@@ -264,6 +266,11 @@ export function ensure(s) {
   const obj = (o, k) => { if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {}; };
   arr(s.player, 'basket'); arr(s, 'yard'); s.yard = s.yard.filter((o) => o && typeof o === 'object' && own(YARD, o.kind) && int(o.x) && int(o.y) && typeof o.map === 'string'); arr(s, 'chests'); arr(s, 'panels'); arr(s, 'robots'); arr(s, 'fruitTrees');
   obj(s, 'cooked'); obj(s, 'foraged'); obj(s, 'flags'); obj(s, 'museum'); obj(s, 'fishLog'); arr(s, 'tank');   // tank: the fish the crew caught, in the farmhouse fish tank
+  if (!s.wall || !Array.isArray(s.wall.slots) || s.wall.slots.length !== WALL_SLOTS) s.wall = { slots: new Array(WALL_SLOTS).fill(null) };   // the battery wall (home level 2)
+  s.wall.slots = s.wall.slots.map((b) => (b === 'battery' || b === 'battery_full' ? b : null));
+  for (let k = 2; k <= 5; k++) s.flags['home_' + k] = homeLevel(s) >= k;   // the farm map's pieces show by these (maps.js when: 'home_<n>')
+  if (!s.kitchenBot || !Array.isArray(s.kitchenBot.orders)) s.kitchenBot = { orders: [null, null, null] };   // the kitchen robot (home level 3)
+  s.kitchenBot.orders = [0, 1, 2].map((i) => { const o = s.kitchenBot.orders[i]; return o && RECIPES.some((r) => r.id === o.id) && Number.isInteger(o.n) && o.n >= 1 && o.n <= COOK_MAX ? { id: o.id, n: o.n } : null; });
   arr(s, 'mill'); arr(s, 'hydro'); obj(s, 'solarYard'); arr(s.solarYard, 'slots'); obj(s, 'stats'); obj(s, 'visits');   // homes visited, by day (§15)
   obj(s, 'memories'); syncMemories(s, false);   // scenes seen (Memories); an old save's are found from its flags, date unknown
   for (const n of Object.values(s.npc || {})) if (n && typeof n === 'object') { delete n.giftsWeek; delete n.weekGifts; }   // an old weekly gift count, no longer used
@@ -421,6 +428,7 @@ export function useTool(state, fieldId, x, y, dir) {
   if (fieldId === 'pasture') return usePasture(state, x, y, dir);
   if (!own(state.fields, fieldId)) return nothing('There is no field there.');
   if (fieldId === 'greenhouse' && !state.flags.greenhouse) return nothing(LOCKED);
+  if (fieldId === 'glasshouse2' && !state.flags.glasshouse2) return nothing(GLASS2_LOCKED);
   if (fieldId === 'east' && !state.flags.eastfield) return nothing(EAST_LOCKED);
   const f = state.fields[fieldId], it = selected(state);
   if (!it) return nothing('Your hands are empty. Pick a tool or a seed bag.');
@@ -441,7 +449,7 @@ export function useTool(state, fieldId, x, y, dir) {
 function sow(state, fieldId, f, seedId, x, y) {
   const crop = ITEMS[seedId].crop;
   if (!crop) return nothing('Grass seed is for the pasture.');
-  if (fieldId !== 'greenhouse' && !CROPS[crop].seasons.includes(state.cal.season)) return nothing(`${CROPS[crop].name} seeds will not grow outdoors in ${SEASONS[state.cal.season].toLowerCase()}.`);
+  if (!INDOOR_FIELDS.has(fieldId) && !domeOn(state) && !CROPS[crop].seasons.includes(state.cal.season)) return nothing(`${CROPS[crop].name} seeds will not grow outdoors in ${SEASONS[state.cal.season].toLowerCase()}.`);
   const res = { ok: true, cost: 0, changed: [], gained: [], fx: 'sow' };
   for (const [tx, ty] of block(x, y)) {
     if (!inside(f, tx, ty)) continue;
@@ -460,6 +468,7 @@ export function harvest(state, fieldId, x, y) {
   const no = (msg) => fail(msg, { gained: [] });
   if (!own(state.fields, fieldId)) return no('There is no field there.');
   if (fieldId === 'greenhouse' && !state.flags.greenhouse) return no(LOCKED);
+  if (fieldId === 'glasshouse2' && !state.flags.glasshouse2) return no(GLASS2_LOCKED);
   if (fieldId === 'east' && !state.flags.eastfield) return no(EAST_LOCKED);
   const f = state.fields[fieldId];
   const t = inside(f, x, y) ? f.tiles[y * f.w + x] : null;
@@ -697,6 +706,43 @@ function cookOne(state, recipeId) {
   return { ok: true, msg: `You made ${ITEMS[r.id].name.toLowerCase()}.`, gained: [{ id: r.id, n: 1 }] };
 }
 
+// The kitchen robot (home level 3): up to three standing orders, cooked every night from the fridge only (the rucksack
+// is never touched) into the fridge, then the storage box; it cooks no more than those can hold.
+export const botOrders = (state) => ensure(state).kitchenBot.orders;
+export function setBotOrder(state, i, id, n) {
+  if (homeLevel(state) < 3) return fail('There is no kitchen robot yet. Tika builds one with the smart house.');
+  if (!int(i) || i < 0 || i > 2) return fail('The robot keeps three orders.');
+  const o = ensure(state).kitchenBot.orders;
+  if (id === null || n === 0) { o[i] = null; return { ok: true, msg: 'The robot crosses that order off its list.' }; }
+  const r = RECIPES.find((x) => x.id === id); if (!r) return fail('The robot does not know that dish.');
+  if (!int(n) || n < 1 || n > COOK_MAX) return fail(`Order from 1 to ${COOK_MAX} a night.`);
+  if (r.oven && !state.flags.kitchen_oven) return fail(`${r.name} wants the stone oven. Ruess can build one.`);
+  o[i] = { id, n };
+  return { ok: true, msg: `Every night the robot will cook up to ${n} × ${r.name.toLowerCase()} from the fridge.` };
+}
+const boxRoom = (box, id) => box.reduce((a, b) => a + (!b ? STACK : b.id === id ? STACK - b.n : 0), 0);
+function boxPut(box, id, n) {
+  for (const b of box) if (b && b.id === id && n) { const k = Math.min(n, STACK - b.n); b.n += k; n -= k; }
+  for (let i = 0; i < box.length && n; i++) if (!box[i]) { const k = Math.min(n, STACK); box[i] = { id, n: k }; n -= k; }
+  return n;
+}
+function botOvernight(state, notes) {
+  if (homeLevel(state) < 3 || !state.flags.kitchen) return;
+  const orders = ensure(state).kitchenBot.orders.filter(Boolean); if (!orders.length) return;
+  const { fridge, storage } = boxes(state), made = [], idle = [], full = [];
+  for (const o of orders) {
+    const cap = Math.min(o.n, boxRoom(fridge, o.id) + boxRoom(storage, o.id)), name = ITEMS[o.id].name.toLowerCase();
+    if (cap < 1) { full.push(name); continue; }
+    const inv = state.player.inv; state.player.inv = new Array(Math.ceil(cap / STACK) + 1).fill(null);   // its own hands: never Sato's rucksack
+    const r = cook(state, o.id, cap), got = r.ok ? r.made : 0; state.player.inv = inv;
+    if (!got) { idle.push(name); continue; }
+    const left = boxPut(fridge, o.id, got); boxPut(storage, o.id, left);
+    made.push(`${got} × ${name}`);
+  }
+  if (made.length) notes.push(`The kitchen robot made ${made.join(', ')}, in the fridge.`);
+  if (idle.length) notes.push(`The kitchen robot could not make ${idle.join(', ')}: nothing to cook with in the fridge.`);
+  if (full.length) notes.push(`The kitchen robot made no ${full.join(', ')}: the fridge and storage box are full.`);
+}
 // ---------------------------------------------------------------- trees and berry bushes
 // Trees on the farm and the hill can be felled with the axe for lumber; a stump regrows into a tree
 // after TREE_REGROW days. Bushes give berries from spring to autumn, at most every BUSH_DAYS days.
@@ -763,6 +809,7 @@ function shelves(state, shopId) {
     sell('feed', 10); sell('fodder', 20); once('milker', 1200); once('brush', 500);
     if (!petOf(state)) out.push({ key: 'kitten', label: 'Adopt a kitten', desc: 'Corran\'s barn cat had a litter. A ginger kitten for the farmhouse: pet her each day, a fish in her bowl now and then, and she will look after you back.', price: 300, once: true, apply: () => adoptCat(state).msg });
   } else if (shopId === 'workshop') {
+    homeOffer(state, 'workshop', out); glassSale(state, out);
     for (const tool of UPGRADABLE) {
       const level = p.toolLevel[tool] + 1;
       if (!countItem(state, tool) || level > 3) continue;
@@ -800,7 +847,7 @@ function shelves(state, shopId) {
       out.push({ key: 'kitchen', label: 'Kitchen refit', desc: 'A stove, a sink and a cold-locker fridge for the farmhouse. Cook meals from your own harvest.', price: 2500, lumber: 60, needs: '60 lumber', once: true,
         apply: () => { state.flags.kitchen = true; boxes(state); return 'Ruess refitted your kitchen. The fridge hums like a small engine.'; } });
     }
-    if (!state.flags.greenhouse) {
+    if (!state.flags.greenhouse && !state.flags.gh_sold) {
       out.push({ key: 'greenhouse', label: 'Greenhouse repair', desc: 'Crops grow in the greenhouse in any season.', price: 4000, lumber: 120, needs: '120 lumber', once: true,
         apply: () => { state.flags.greenhouse = true; return 'Ruess repaired the greenhouse. It is yours to plant.'; } });
     }
@@ -1956,7 +2003,7 @@ export function crewBatteries(state) {
 // The morning's work, in order of the robots: [{ name, job, done, used, charge, short, levelUp }]. The battery
 // keepers go first, so the crew starts the day on fresh batteries.
 function robotsWork(state, notes) {
-  const out = [], fields = [state.fields.farm, ...(state.flags.greenhouse ? [state.fields.greenhouse] : []), ...(state.flags.eastfield && state.fields.east ? [state.fields.east] : [])], R = ensure(state).robots;
+  const out = [], fields = [state.fields.farm, ...(state.flags.greenhouse ? [state.fields.greenhouse] : []), ...(state.flags.eastfield && state.fields.east ? [state.fields.east] : []), ...(state.flags.glasshouse2 && state.fields.glasshouse2 ? [state.fields.glasshouse2] : [])], R = ensure(state).robots;
   const recs = R.map((r) => ({ name: r.name, job: r.job, done: 0, used: 0, charge: r.charge, short: false, levelUp: false }));
   R.forEach((r, i) => { if (r.job === 'batteries') keeperWork(state, r, recs[i], notes); });
   for (const [ri, r] of R.entries()) {
@@ -2023,6 +2070,29 @@ function chargeOvernight(state, weather, notes) {
   else if (weather === 'storm' && state.panels.some((p) => p.slots.includes('battery'))) notes.push('The storm hid the sun-line: the chargers did nothing.');
 }
 
+// The battery wall (home level 2): twelve batteries, all charged every night in any weather.
+export const WALL_SLOTS = 12;
+export const wallInfo = (state) => { const w = ensure(state).wall.slots; return { full: w.filter((b) => b === 'battery_full').length, empty: w.filter((b) => b === 'battery').length, free: w.filter((b) => !b).length }; };
+export function useWall(state) {
+  if (homeLevel(state) < 2) return fail('The farmhouse has no battery wall yet. Ruess builds one with the solar homestead.', { gained: [] });
+  const w = ensure(state).wall, { full, free } = wallInfo(state);
+  if (full) {
+    const n = Math.min(full, room(state, 'battery_full')); if (n < 1) return fail(FULL, { gained: [] });
+    let k = n; w.slots = w.slots.map((b) => (b === 'battery_full' && k-- > 0 ? null : b)); addItem(state, 'battery_full', n);
+    return { ok: true, msg: `You took ${n} charged batter${n > 1 ? 'ies' : 'y'} off the wall.`, gained: [{ id: 'battery_full', n }] };
+  }
+  const have = countItem(state, 'battery');
+  if (!free) return fail('Every place on the wall is taken. They will be charged by morning.', { gained: [] });
+  if (!have) return fail('Bring empty batteries: the wall charges every one overnight, whatever the weather.', { gained: [] });
+  const n = Math.min(free, have); removeItem(state, 'battery', n);
+  let k = n; w.slots = w.slots.map((b) => (!b && k-- > 0 ? 'battery' : b));
+  return { ok: true, msg: `You clipped ${n} empty batter${n > 1 ? 'ies' : 'y'} onto the wall. All charged by morning.`, gained: [] };
+}
+function wallOvernight(state, notes) {
+  if (homeLevel(state) < 2) return; const w = ensure(state).wall, n = w.slots.filter((b) => b === 'battery').length; if (!n) return;
+  w.slots = w.slots.map((b) => (b === 'battery' ? 'battery_full' : b));
+  notes.push(`The battery wall charged ${n} batter${n > 1 ? 'ies' : 'y'}.`);
+}
 
 // ---------------------------------------------------------------- star-plums (one-time sources)
 export const starPlumsFound = (state) => STAR_PLUM_SOURCES.filter((k) => state.flags['plum_' + k]).length;
@@ -2194,7 +2264,8 @@ export function sleep(state, { collapsed = false } = {}) {
     state.ledger.shipped[id] = (state.ledger.shipped[id] || 0) + n;
   }
   state.bin = []; p.money += earned; state.ledger.earned += earned;
-  ensure(state); chargeOvernight(state, state.weather, notes); yardOvernight(state, state.weather, notes); millOvernight(state, notes);
+  ensure(state); const lit = domeOn(state) && state.weather === 'storm' ? 'sun' : state.weather;   // under the weather dome a storm does not hide the sun-line
+  chargeOvernight(state, lit, notes); wallOvernight(state, notes); yardOvernight(state, lit, notes); millOvernight(state, notes);
   for (const h of state.hydro) if (h.crop && own(CROPS, h.crop.id)) h.crop.age = Math.min(CROPS[h.crop.id].days, h.crop.age + 1);
   // The collector's star-plum: so many kinds shipped (it waits in the storage box if the rucksack is full).
   if (!state.flags.plum_collector && Object.keys(state.ledger.shipped).length >= COLLECTOR_KINDS && grantPlum(state, 'collector', { storage: true }).ok) notes.push(`Marrow sends a note: you have shipped ${COLLECTOR_KINDS} kinds of things, a village record. With it, a star-plum from the hall's own tree.`);
@@ -2228,7 +2299,7 @@ export function sleep(state, { collapsed = false } = {}) {
   // 5. Out-of-season crops die outdoors; rain waters the field at dawn; weeds creep back.
   const farm = state.fields.farm, died = new Set(), rain = state.weather === 'rain' || state.weather === 'storm';
   for (const t of farm.tiles) {
-    if (seasonChanged && t.crop && !t.crop.dead && !CROPS[t.crop.id].seasons.includes(cal.season)) { t.crop.dead = true; died.add(t.crop.id); }
+    if (seasonChanged && !domeOn(state) && t.crop && !t.crop.dead && !CROPS[t.crop.id].seasons.includes(cal.season)) { t.crop.dead = true; died.add(t.crop.id); }   // the weather dome: nothing dies with the season
     if (rain && t.till) t.wet = true;
     if (!t.till && !t.crop && !t.obj && cal.season !== 3 && rnd(state) < 0.015) setObj(t, 'weed');
   }
@@ -2262,7 +2333,7 @@ export function sleep(state, { collapsed = false } = {}) {
   for (const n of Object.values(state.npc)) { n.talked = false; n.gifted = false; }
   state.mine = null;
   p.stamina = collapsed ? Math.floor(p.maxStamina / 2) : p.maxStamina;
-  homeOvernight(state, collapsed, notes);
+  botOvernight(state, notes); homeOvernight(state, collapsed, notes);
   if (collapsed) notes.push('You wake up sore. Half your strength is back.');
   petOvernight(state, notes, collapsed);
   mailOvernight(state, notes);
@@ -2448,6 +2519,7 @@ function laneShelves(state, shopId, sell, once, out) {
     const fl = ['tulip', 'sunflower', 'cosmos', 'snowbell'][season];
     sell('bouquet', 40, { key: 'tie_bouquet', label: `Tie a bouquet from your ${CROPS[fl].plural}`, desc: 'Noor ties three of your own flowers with a ribbon. She will tell you which stem is crooked.', req: [[fl, 3]], needs: `3 ${CROPS[fl].plural}`, once: true });
   } else if (shopId === 'garage') {
+    homeOffer(state, 'garage', out);
     sell('cheese_press', 2000, { lumber: 20, needs: '20 lumber' });
     sell('spinning_wheel', 2400, { lumber: 30, needs: '30 lumber' });
     sell('battery', 210);
@@ -2469,13 +2541,14 @@ function laneEnsure(s) {
     for (const t of f.tiles) if (r() < 0.5) setObj(t, ['weed', 'rock', 'branch', 'stump', 'boulder'][Math.min(4, Math.floor(r() * r() * 5.4))]);
     s.fields.east = f;
   }
+  if (!s.fields.glasshouse2) { const [w, h] = FIELD_SIZES.glasshouse2; s.fields.glasshouse2 = { w, h, tiles: Array.from({ length: w * h }, blankTile) }; }   // the hydro home's glasshouse (2026-12-11)
   for (const a of s.animals || []) if (a.kind === 'sheep' && !Number.isFinite(a.fleece)) a.fleece = 0;
 }
 function laneOvernight(state, notes, seasonChanged) {
   machinesOvernight(state, notes);
   const east = state.fields.east, rain = state.weather === 'rain' || state.weather === 'storm', died = new Set();
   if (east && state.flags.eastfield) for (const t of east.tiles) {
-    if (seasonChanged && t.crop && !t.crop.dead && !CROPS[t.crop.id].seasons.includes(state.cal.season)) { t.crop.dead = true; died.add(t.crop.id); }
+    if (seasonChanged && !domeOn(state) && t.crop && !t.crop.dead && !CROPS[t.crop.id].seasons.includes(state.cal.season)) { t.crop.dead = true; died.add(t.crop.id); }
     if (rain && t.till) t.wet = true;
   }
   for (const id of died) notes.push(`On the East Terrace the ${CROPS[id].plural} died with the season.`);
@@ -2496,14 +2569,14 @@ const GOAL_DONE = {
   c1_harvest: (s) => s.stats.harvested >= 30, c1_earn: (s) => s.ledger.earned >= 5000,
   c1_tool: (s) => Object.values(s.player.toolLevel || {}).some((l) => l >= 2), c1_animal: (s) => s.animals.length >= 1,
   c1_friend: (s) => Object.values(s.npc).some((n) => n.love >= 20),
-  c2_greenhouse: (s) => !!s.flags.greenhouse, c2_east: (s) => !!s.flags.eastfield, c2_animals: (s) => s.animals.length >= 6,
+  c2_greenhouse: (s) => !!s.flags.greenhouse || !!s.flags.gh_sold, c2_east: (s) => !!s.flags.eastfield, c2_animals: (s) => s.animals.length >= 6,
   c2_cosy: (s) => comfortTier(s) >= 1, c2_fish: (s) => Object.keys(s.fishLog || {}).length >= 10,
   c3_meet: (s) => Object.values(s.npc).filter((n) => n.met).length >= 20, c3_friends: (s) => Object.values(s.npc).filter((n) => n.love >= 40).length >= 3,
   c3_cook: (s) => Object.keys(s.cooked || {}).length >= 5, c3_museum: (s) => museumCount(s) >= 5, c3_ship: (s) => Object.keys(s.ledger.shipped).length >= 25,
   c4_lower: (s) => !!s.flags.ld_visited, c4_lights: (s) => !!s.flags.ld_lights, c4_pumps: (s) => !!s.flags.ld_pumps, c4_reactor: (s) => !!s.flags.ld_reactor, c4_rehouse: (s) => !!s.flags.ld_rehoused,
   c5_refit: (s) => Object.keys(PALLAS_MODS).reduce((a, k) => a + pallasLevel(s, k), 0) >= 3, c5_belt: (s) => !!s.flags.flewBelt, c5_earth: (s) => !!s.flags.descended,
   c5_monsters: (s) => (s.stats.monsters || 0) >= 50, c5_earn: (s) => s.ledger.earned >= 100000,
-  c6_homely: (s) => comfortTier(s) >= 3, c6_back: (s) => !!s.flags.house_back, c6_vintage: (s) => !!s.flags.cellar_vintage, c6_partner: (s) => !!s.flags.partner,
+  c6_homely: (s) => comfortTier(s) >= 3, c6_back: (s) => !!s.flags.house_back, c6_vintage: (s) => !!s.flags.cellar_vintage, c6_partner: (s) => !!s.flags.partner, c6_villa: (s) => homeLevel(s) >= 5,
 };
 // Is anything ready to be paid (a goal done and not claimed, or a finished chapter)?
 export const goalsReady = (state) => GOALS.some((g) => !state.goals[g.id] && GOAL_DONE[g.id](state)) || CHAPTERS.some((c, i) => i > 0 && !state.flags['chapter_' + i] && GOALS.filter((q) => goalChapter(q) === i).every((q) => GOAL_DONE[q.id](state)));
@@ -2894,6 +2967,73 @@ function decorStock(state, shopId, out) {
 // Furniture, rooms and comforts add up to a comfort score; its tier sets how rested Sato wakes (state.player.rested, spent
 // before stamina), and from Homely on a friend drops by on Sundays. Each piece also does one thing of its own (useDecor
 // and the hooks in sleep, eat, shipping and the beehives).
+// ------------------------------------------------------------------ the future home (2026-12-11: "build sato's farmhouse to
+// make it eventually more futurist ... new homes come with more functions"). flags.home_lv 1..5; each stage needs the one
+// before and its chapter done (claimed or not), is built by Ruess (workshop) or Tika (garage), and keeps all bought before.
+export const HOME_LEVELS = [null,
+  { name: 'Farmhouse' },
+  { name: 'Solar homestead', ch: 2, shop: 'workshop', price: 12000, lumber: 40, req: [['copper', 6], ['silica', 4]],
+    desc: 'Ruess roofs the farmhouse in solar slates and hangs a battery wall by the door: twelve batteries, every one charged each night, whatever the weather.',
+    done: 'Ruess bolts the last slate down and throws the switch. Twelve green lights run along the battery wall. "Your house makes power now. Try not to let it go to your head."' },
+  { name: 'Smart house', ch: 3, shop: 'garage', price: 20000, req: [['alloy', 6], ['copper', 4]], kitchen: true,
+    desc: 'Tika wires the farmhouse up: a sensor mast, lit trim, and a kitchen robot that cooks your standing orders every night from the fridge.',
+    done: 'Tika boots the kitchen robot. It bows, burns nothing, and files itself beside the fridge. "It learned from my cooking. Mostly what not to do."' },
+  { name: 'Hydro home', ch: 4, shop: 'workshop', price: 30000, lumber: 80, req: [['silica', 8], ['alloy', 4]],
+    desc: 'Rooftop water reclaimers, and a second glasshouse in the south-west corner of the farm: ten by six, any crop, any season.',
+    done: 'The new glasshouse catches the sun-line in the south-west corner. Ruess taps the glass. "Belt silica. You could stand on it. Please do not stand on it."' },
+  { name: 'Eden villa', ch: 5, shop: 'workshop', price: 60000, req: [['alloy', 10], ['star_metal', 3], ['silica', 10]],
+    desc: 'Ruess and Tika rebuild the farmhouse in white alloy and glass: an observation deck on the roof, a garage the Pallas can fly from (to the belt or the Old World, no shuttle), and a weather dome over your fields: anything grows in any season.',
+    done: 'By evening the farmhouse is a villa of white alloy and glass. The dome hums shut over the fields; the Pallas noses into her new garage. Tika and Ruess argue about who did the hard part.' },
+];
+export const homeLevel = (state) => { const v = state.flags && state.flags.home_lv; return Number.isInteger(v) && v >= 1 && v <= 5 ? v : 1; };
+export const homeName = (state) => HOME_LEVELS[homeLevel(state)].name;
+export const domeOn = (state) => homeLevel(state) >= 5;
+export const chapterDone = (state, c) => !!state.flags['chapter_' + c] || GOALS.filter((q) => goalChapter(q) === c).every((q) => GOAL_DONE[q.id](state));
+// Once the weather dome is up Ruess buys the glass back (half its price): ripe crops come out into the rucksack (then the
+// storage box); anything still growing is lost. Sold is sold: the greenhouse is not offered for repair again.
+export const GLASS_REFUND = { greenhouse: 2000, glasshouse2: 6000 };
+function glassSale(state, out) {
+  if (!domeOn(state)) return;
+  for (const [field, flag, sold, name] of [['greenhouse', 'greenhouse', 'gh_sold', 'the old greenhouse'], ['glasshouse2', 'glasshouse2', 'gh2_sold', 'the second glasshouse']]) {
+    if (!state.flags[flag]) continue;
+    out.push({ key: 'sell_' + field, label: `Sell ${name} back to Ruess`, desc: `The dome grows anything in any season, so Ruess will take ${name} down and pay ${GLASS_REFUND[field].toLocaleString('en-GB')} cr for the glass. Ripe crops come out with you; anything still growing is lost.`, price: 0, once: true,
+      apply: () => {
+        const box = boxes(state).storage; let got = 0, lost = 0;
+        for (const t of state.fields[field].tiles) {
+          const c = t.crop; if (c && !c.dead && own(CROPS, c.id) && c.age >= CROPS[c.id].days && ITEMS[c.id]) { if (addItem(state, c.id, 1).ok || boxPut(box, c.id, 1) === 0) got++; else lost++; } else if (c && !c.dead) lost++;
+          Object.assign(t, blankTile());
+        }
+        state.flags[flag] = false; state.flags[sold] = true; state.player.money += GLASS_REFUND[field];
+        return `Ruess's crew takes ${name} down pane by pane. ${GLASS_REFUND[field].toLocaleString('en-GB')} cr for the glass${got ? `, and ${got} ripe crop${got > 1 ? 's' : ''} came out with you` : ''}${lost ? `; ${lost} still growing ${lost > 1 ? 'were' : 'was'} lost` : ''}.`;
+      } });
+  }
+}
+// The observation deck on the villa's roof: once a day, +50 stamina.
+export function useDeck(state) {
+  if (homeLevel(state) < 5) return fail('There is no deck up there yet. It comes with the Eden villa.');
+  const p = state.player, day = absDay(state);
+  if (state.flags.deckDay === day) return fail('You have had your hour on the deck today. Eden will still be there tomorrow.');
+  if (p.stamina >= p.maxStamina) return fail('You are not tired yet. Save the deck for later.');
+  state.flags.deckDay = day; const b = p.stamina; p.stamina = Math.min(p.maxStamina, p.stamina + 50);
+  return { ok: true, msg: `From the deck you can see the whole Upper deck: the fields under the dome, Willowfall, the sun-line and Earth beyond the glass. (+${p.stamina - b} stamina)` };
+}
+// The next home's shop line, at its builder's shop (laneShelves).
+// The farm tiles each stage builds on (maps.js: the solid pieces with when 'home_<n>', and the step before the glasshouse door).
+export const HOME_GROUND = { 2: [[12, 3, 2, 1]], 4: [[5, 29, 6, 3], [7, 32, 3, 1]], 5: [[10, 5, 1, 1], [18, 3, 3, 3]] };
+function homeGroundBlocked(state, lv) {   // what already stands there: Ruess asks for it to be moved first, so nothing is walled in
+  const inside = (x, y) => (HOME_GROUND[lv] || []).some(([gx, gy, w, d]) => x >= gx && x < gx + w && y >= gy && y < gy + d);
+  for (const [list] of PLACED_LISTS) for (const o of state[list] || []) if (o && o.map === 'farm' && inside(o.x, o.y)) { const p = placedAt(state, 'farm', o.x, o.y); return `Ruess needs the ground at ${o.x},${o.y}: move the ${p ? p.name : 'thing'} standing there first (X to lift it).`; }
+  const b = state.flags.binAt; if (Array.isArray(b) && inside(b[0], b[1])) return `Ruess needs the ground at ${b[0]},${b[1]}: move the shipping bin first (X to lift it).`;
+  return null;
+}
+function homeOffer(state, shopId, out) {
+  const lv = homeLevel(state) + 1, h = HOME_LEVELS[lv];
+  if (!h || h.shop !== shopId || !chapterDone(state, h.ch)) return;
+  const needs = [...(h.lumber ? [`${h.lumber} lumber`] : []), ...h.req.map(([id, k]) => `${k} ${lower(id)}`)].join(', ');
+  out.push({ key: `home_${lv}`, label: `${h.name} (your home, stage ${lv} of 5)`, desc: h.desc, price: h.price, lumber: h.lumber || 0, req: h.req, needs, once: true,
+    stop: () => (h.kitchen && !state.flags.kitchen ? 'The robot needs a kitchen to cook in. Ruess can refit it first.' : homeGroundBlocked(state, lv)),
+    apply: () => { state.flags.home_lv = lv; if (lv === 4) state.flags.glasshouse2 = true; ensure(state); return h.done; } });   // ensure sets home_<n> for the map
+}
 export const COMFORT_TIERS = [[0, 'Bare'], [6, 'Cosy'], [14, 'Homely'], [24, 'Lovely'], [34, 'Dream home']];
 export const COMFORT_RESTED = [0, 10, 20, 30, 40];
 const COMFORT_EXTRA = { decor_lantern: 1, decor_clock: 1, decor_model: 1, decor_shelf: 1, kitchen: 2, kitchen_oven: 2, hot_tub: 3, house_back: 3, cellar: 2, pet_cat: 2 };
@@ -2902,7 +3042,7 @@ export function comfort(state) {
   for (const [flag] of HOME_DECOR) if (f[flag]) n += 2;
   for (const [flag, v] of Object.entries(COMFORT_EXTRA)) if (f[flag]) n += v;
   if (f.house_paint && f.house_paint !== 'cream') n++; if (f.house_floor && f.house_floor !== 'honey') n++;
-  return n;
+  return n + (homeLevel(state) - 1) * 3;   // each new home, +3
 }
 export function comfortTier(state) { const c = comfort(state); let t = 0; COMFORT_TIERS.forEach(([min], i) => { if (c >= min) t = i; }); return t; }
 // How rested Sato wakes: the comfort tier, the double bed, and in winter the fireplace.

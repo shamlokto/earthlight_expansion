@@ -155,5 +155,6 @@ button { font: inherit; color: inherit; cursor: pointer; } :focus-visible { outl
 /* the kitchen's how-many control (2026-12-06) */
 .fm-cookn { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .fm-row .fm-cookn button { min-width: 0; padding: 6px 10px; } .fm-row .fm-cookn button + button { margin-left: 0; }
+.fm-cookn select { max-width: 150px; padding: 5px 4px; border: 1px solid var(--edge); border-radius: 8px; background: #fffdf4; font: 600 13px var(--f-body, inherit); }
 .fm-cookn input { width: 52px; padding: 5px 4px; border: 1px solid var(--edge); border-radius: 8px; background: #fffdf4; font: 700 14px var(--f-display); text-align: center; }
 @media (max-width: 640px) { .kitchen .fm-row { flex-wrap: wrap; } .kitchen .fm-cookn { margin-left: auto; } }

@@ -1766,5 +1766,95 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   E.fridge = new Array(10).fill(null); E.fridge[0] = { id: 'berry', n: 12 };
   r = sim.cook(E, 'berry_jam', 4); check(r.ok && r.made === 2 && countItem(E, 'berry_jam') === 99 && E.fridge[0].n === 6 && /full/i.test(r.msg), `a full rucksack: it stops, keeping what was made (${r.made}, ${r.msg})`);
 }
+// ---------------------------------------------------------------- the future home (2026-12-11)
+{
+  const offer = (s, shop, key) => sim.shopStock(s, shop).find((d) => d.key === key);
+  const H = richer(901); H.player.inv.push(...new Array(8).fill(null)); H.player.slots = H.player.inv.length;
+  check(sim.homeLevel(H) === 1 && sim.homeName(H) === 'Farmhouse', 'a new farm: the farmhouse (level 1)');
+  check(!offer(H, 'workshop', 'home_2'), 'no solar homestead before chapter 2 is done');
+  H.flags.chapter_2 = true; const c0 = sim.comfort(H);
+  check(!!offer(H, 'workshop', 'home_2'), 'chapter 2 done: Ruess offers the solar homestead');
+  let r = act(buy(H, 'workshop', 'home_2')); check(r.ok && sim.homeLevel(H) === 2 && sim.comfort(H) === c0 + 3, `bought: level 2, comfort +3 (${r.msg})`);
+  check(!offer(H, 'workshop', 'home_2') && !offer(H, 'garage', 'home_3'), 'no smart house before chapter 3 (and the homestead is not offered twice)');
+  H.flags.chapter_3 = true; check(!offer(H, 'garage', 'home_3') || !!act(buy(H, 'garage', 'home_3')).ok === false, 'the smart house needs the kitchen');
+  H.flags.kitchen = true; r = act(buy(H, 'garage', 'home_3')); check(r.ok && sim.homeLevel(H) === 3, `Tika builds the smart house (${r.msg})`);
+  check(!offer(H, 'workshop', 'home_4'), 'no hydro home before chapter 4');
+  H.flags.chapter_4 = true; r = act(buy(H, 'workshop', 'home_4')); check(r.ok && sim.homeLevel(H) === 4 && H.flags.glasshouse2, `the hydro home and its glasshouse (${r.msg})`);
+  H.flags.chapter_5 = true; addItem(H, 'star_metal', 3); addItem(H, 'silica', 10); r = act(buy(H, 'workshop', 'home_5')); check(r.ok && sim.homeLevel(H) === 5 && sim.comfort(H) - sim.comfort({ ...H, flags: { ...H.flags, home_lv: 1 } }) === 12, `the Eden villa (${r.msg})`);
+  check(sim.goalState(H).find((g) => g.id === 'c6_villa').done, 'goal: build the Eden villa');
+  const P = richer(902); P.flags.chapter_2 = true; P.player.money = 100; check(!act(buy(P, 'workshop', 'home_2')).ok && sim.homeLevel(P) === 1, 'too poor: nothing happens');
+  const L = loadState(saveState(H)); check(sim.homeLevel(L) === 5, 'the level survives a save');
+  // something already set down where a new piece will stand: Ruess asks for it to be moved first (final review, 2026-12-11)
+  const G = richer(903); G.player.inv.push(...new Array(8).fill(null)); G.player.slots = G.player.inv.length; Object.assign(G.flags, { home_lv: 3, kitchen: true, chapter_4: true, chapter_5: true });
+  G.chests.push({ map: 'farm', x: 7, y: 30, items: new Array(sim.CHEST_SIZE).fill(null) });
+  r = act(buy(G, 'workshop', 'home_4')); check(!r.ok && sim.homeLevel(G) === 3 && /field chest/.test(r.msg) && /move/i.test(r.msg), `a chest where the glasshouse goes: refused (${r.msg})`);
+  check(sim.movePlaced(G, 'farm', 7, 30, 3, 30).ok && act(buy(G, 'workshop', 'home_4')).ok && sim.homeLevel(G) === 4, 'moved aside: the hydro home goes up');
+  G.chests.push({ map: 'hill', x: 19, y: 4, items: new Array(sim.CHEST_SIZE).fill(null) }); G.chests.push({ map: 'farm', x: 19, y: 4, items: new Array(sim.CHEST_SIZE).fill(null) }); addItem(G, 'star_metal', 3); addItem(G, 'silica', 10);
+  r = act(buy(G, 'workshop', 'home_5')); check(!r.ok && /19,4|garage/.test(r.msg), `a chest where the garage goes: refused (${r.msg})`);
+  G.chests = G.chests.filter((c) => c.map !== 'farm'); check(act(buy(G, 'workshop', 'home_5')).ok, 'and a chest on another map does not count');
+  for (const [k, rects] of Object.entries(sim.HOME_GROUND)) for (const [x, y, w, d] of rects) check(Number.isInteger(x) && w > 0 && d > 0 && +k >= 2 && +k <= 5, `home ground ${k}: ${x},${y} ${w}x${d}`);
+}
+{ // the battery wall (home level 2)
+  const B = rich(903); addItem(B, 'battery', 15);
+  check(!act(sim.useWall(B)).ok, 'no battery wall in the old farmhouse');
+  B.flags.home_lv = 2; let r = act(sim.useWall(B));
+  check(r.ok && countItem(B, 'battery') === 3 && sim.wallInfo(B).empty === sim.WALL_SLOTS, `twelve empty batteries go on the wall (${r.msg})`);
+  check(!act(sim.useWall(B)).ok, 'a full wall takes no more');
+  B.weatherTomorrow = 'storm'; B.weather = 'storm'; const rep = sleep(B);
+  check(sim.wallInfo(B).full === sim.WALL_SLOTS && rep.notes.some((n) => /battery wall/.test(n)), 'overnight, even in a storm, all twelve are charged');
+  r = act(sim.useWall(B)); check(r.ok && countItem(B, 'battery_full') === 12 && sim.wallInfo(B).full === 0, `take them all out (${r.msg})`);
+  const L = loadState(saveState(B)); check(Array.isArray(L.wall.slots) && L.wall.slots.length === sim.WALL_SLOTS, 'the wall survives a save');
+}
+{ // the kitchen robot (home level 3)
+  const K = rich(904); K.flags.kitchen = true; K.flags.home_lv = 2;
+  check(!act(sim.setBotOrder(K, 0, 'berry_jam', 5)).ok, 'no kitchen robot before the smart house');
+  K.flags.home_lv = 3;
+  check(!act(sim.setBotOrder(K, 0, 'no_such_dish', 5)).ok && !act(sim.setBotOrder(K, 3, 'berry_jam', 5)).ok && !act(sim.setBotOrder(K, 0, 'berry_jam', 0.5)).ok, 'a bad dish, slot or number is refused');
+  let r = act(sim.setBotOrder(K, 0, 'berry_jam', 5)); check(r.ok && sim.botOrders(K)[0].id === 'berry_jam' && sim.botOrders(K)[0].n === 5, `an order: 5 berry jam a night (${r.msg})`);
+  addItem(K, 'berry', 6); K.fridge = new Array(30).fill(null); K.fridge[0] = { id: 'berry', n: 9 };
+  const rep = sleep(K), jam = K.fridge.filter((b) => b && b.id === 'berry_jam').reduce((a, b) => a + b.n, 0);
+  check(jam === 3 && countItem(K, 'berry') === 6 && !K.fridge.some((b) => b && b.id === 'berry'), `it cooks from the fridge only, into the fridge (${jam} jam)`);
+  check(rep.notes.some((n) => /kitchen robot made 3 × berry jam/i.test(n)), 'the morning note says what it made');
+  K.fridge = new Array(30).fill(null); const rep2 = sleep(K); check(rep2.notes.some((n) => /kitchen robot/i.test(n) && /nothing|no ingredients|could not/i.test(n)), 'out of ingredients: the note says so');
+  // a full fridge and storage box: it only cooks what it can put away
+  K.fridge = new Array(30).fill(null).map((_, i) => (i === 0 ? { id: 'berry', n: 30 } : { id: 'egg', n: 99 })); K.storage = new Array(40).fill({ id: 'egg', n: 99 }).map((b) => ({ ...b }));
+  K.fridge[1] = { id: 'berry_jam', n: 97 }; sleep(K); check(K.fridge[1].n === 99 && K.fridge[0].n === 24, 'it stops when the fridge and storage box are full');
+  r = act(sim.setBotOrder(K, 0, null, 0)); check(r.ok && !sim.botOrders(K)[0], 'clear an order');
+  const L = loadState(saveState(K)); check(Array.isArray(L.kitchenBot.orders), 'the orders survive a save');
+}
+{ // the second glasshouse (home level 4)
+  const G = rich(905), g2 = G.fields.glasshouse2;
+  check(FIELD_SIZES.glasshouse2[0] === 10 && g2 && g2.w === 10 && g2.h === 6, 'a 10 × 6 glasshouse field');
+  const old = JSON.parse(saveState(G)); delete old.fields.glasshouse2; const back = loadState(JSON.stringify(old)); check(back && back.fields.glasshouse2.tiles.length === 60, 'an old save gets the field');
+  setDate(G, 3, 2); addItem(G, 'seed_tomato', 2); g2.tiles[0].till = true; select(G, 'seed_tomato');
+  check(!act(useTool(G, 'glasshouse2', 0, 0, 0)).ok, 'nothing grows there before the hydro home');
+  G.flags.home_lv = 4; G.flags.glasshouse2 = true; select(G, 'seed_tomato'); const r = act(useTool(G, 'glasshouse2', 0, 0, 0));
+  check(r.ok && g2.tiles[0].crop && g2.tiles[0].crop.id === 'tomato', `a summer crop sown there in winter (${r.msg})`);
+  buy(G, 'workshop', 'robot'); G.robots[0].job = 'water'; G.robots[0].charge = 100; G.fields.farm.tiles.forEach((t) => { t.crop = null; }); sleep(G);
+  check(g2.tiles[0].wet, 'a watering robot tends the glasshouse too');
+}
+{ // the Eden villa (home level 5): the deck, the weather dome, selling the glass
+  const V = rich(906); V.player.stamina = 10;
+  check(!act(sim.useDeck(V)).ok, 'no deck before the villa');
+  V.flags.home_lv = 5; let r = act(sim.useDeck(V)); check(r.ok && V.player.stamina === 60, `the deck: +50 stamina (${r.msg})`);
+  check(!act(sim.useDeck(V)).ok, 'once a day');
+  // the dome: a summer crop sown outdoors in winter, and it lives through the turn of the season
+  const D = rich(907); setDate(D, 3, 5); addItem(D, 'seed_tomato', 3); wipe(D); tile(D, 0, 0).till = true; select(D, 'seed_tomato');
+  check(!act(useTool(D, 'farm', 0, 0, 0)).ok, 'no dome: no tomatoes outdoors in winter');
+  D.flags.home_lv = 5; select(D, 'seed_tomato'); r = act(useTool(D, 'farm', 0, 0, 0)); check(r.ok && tile(D, 0, 0).crop.id === 'tomato', `under the dome a tomato goes in in winter (${r.msg})`);
+  D.flags.eastfield = true; wipe(D, 'east'); tile(D, 0, 0, 'east').till = true; select(D, 'seed_tomato'); check(act(useTool(D, 'east', 0, 0, 0)).ok, 'the dome covers the East Terrace too');
+  setDate(D, 3, 30); sleep(D); check(D.cal.season === 0 && !tile(D, 0, 0).crop.dead && !tile(D, 0, 0, 'east').crop.dead, 'nothing dies with the season under the dome');
+  // storms: the chargers and the solar yard still work under the dome
+  D.panels = [{ map: 'farm', x: 1, y: 1, slots: ['battery', 'battery'] }]; D.weather = 'storm'; sleep(D);
+  check( D.panels[0].slots.every((b) => b === 'battery_full'), 'a storm: the chargers still charge');
+  // the glass is sold back once the dome is up
+  const S2 = rich(908); S2.flags.greenhouse = true; S2.flags.home_lv = 4; S2.flags.glasshouse2 = true;
+  check(!sim.shopStock(S2, 'workshop').some((d) => d.key === 'sell_greenhouse'), 'no selling before the dome');
+  S2.flags.home_lv = 5; S2.fields.greenhouse.tiles[0].crop = { id: 'turnip', age: CROPS.turnip.days, dead: false }; S2.fields.greenhouse.tiles[1].crop = { id: 'turnip', age: 0, dead: false };
+  const m0 = S2.player.money, t0 = countItem(S2, 'turnip'); r = act(buy(S2, 'workshop', 'sell_greenhouse'));
+  check(r.ok && S2.player.money === m0 + 2000 && countItem(S2, 'turnip') === t0 + 1 && !S2.flags.greenhouse && S2.fields.greenhouse.tiles.every((t) => !t.crop), `sold: half its price back, the ripe turnip in the rucksack (${r.msg})`);
+  check(!sim.shopStock(S2, 'workshop').some((d) => d.key === 'greenhouse' || d.key === 'sell_greenhouse') && sim.goalState(S2).find((g) => g.id === 'c2_greenhouse').done, 'it stays sold, and its goal stays done');
+  r = act(buy(S2, 'workshop', 'sell_glasshouse2')); check(r.ok && !S2.flags.glasshouse2 && S2.player.money === m0 + 8000, `the second glasshouse sells too (${r.msg})`);
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

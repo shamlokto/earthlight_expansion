@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES } from '../js/farm/maps.js';
 import * as story from '../js/farm/story.js';
-import { newGame, enterMine, cityZone, FORAGE_SPOT_COUNT, CITY_PAD } from '../js/farm/sim.js';
+import { newGame, enterMine, cityZone, FORAGE_SPOT_COUNT, CITY_PAD, HOME_GROUND } from '../js/farm/sim.js';
 
 let failures = 0, checks = 0;
 const check = (cond, what) => { checks++; if (!cond) { failures++; console.log('FAIL', what); } };
@@ -45,6 +45,12 @@ for (const m of Object.values(maps)) {
   if (m.field) for (let y = 0; y < m.field.h; y++) for (let x = 0; x < m.field.w; x++) if (m.at(m.field.x + x, m.field.y + y) !== 'f') { check(false, `${m.id}: field tile ${x},${y} is soil`); y = 99; break; }
   if (m.field) check(near(seen, m.field.x, m.field.y), `${m.id}: the field can be reached`);
   if (m.pasture) check(seen.has(m.pasture.x + ',' + m.pasture.y), `${m.id}: the pasture can be entered`);
+}
+check(maps.glasshouse2 && maps.glasshouse2.field.id === 'glasshouse2' && maps.farm.doors.some((d) => d.to.map === 'glasshouse2' && d.lock === 'glasshouse2'), 'the hydro home glasshouse: a locked door on the farm and its field');   // 2026-12-11
+for (const p of maps.farm.props) {   // each solid future-home piece stands on ground sim.HOME_GROUND keeps clear for it (2026-12-11)
+  const k = p.when === 'glasshouse2' ? 4 : /^home_\d$/.test(p.when || '') ? +p.when.slice(5) : 0; if (!k || p.decorSolid === false || p.kind === 'weather_dome') continue;
+  let inside = true; for (let x = p.x; x < p.x + (p.w || 1); x++) for (let y = p.y; y < p.y + (p.d || 1); y++) inside = inside && (HOME_GROUND[k] || []).some(([gx, gy, w, d]) => x >= gx && x < gx + w && y >= gy && y < gy + d);
+  check(inside, `${p.kind} at ${p.x},${p.y} is on stage ${k}'s home ground`);
 }
 for (const [x, y] of FORAGE_SPOTS) check(!maps.hill.solid(x, y) && near(reach(maps.hill, 1.6, 13), x, y), `forage spot ${x},${y} can be reached`);
 check(FORAGE_SPOTS.length === FORAGE_SPOT_COUNT && new Set(FORAGE_SPOTS.map((p) => p.join())).size === FORAGE_SPOTS.length, `${FORAGE_SPOTS.length} different forage spots, as many as the sim rolls`);
