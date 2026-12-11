@@ -1026,7 +1026,8 @@ export class World {
       const lamp = new THREE.PointLight(0xffd9a0, 30, 30, 1.6); lamp.position.set(W / 2, 3.4, H / 2); R.add(lamp);
     }
     this.occluders = [];
-    for (const b of map.buildings) { const o = this.makeBuilding(b); R.add(o); if (!map.indoor) this.occluders.push({ o, x0: b.x - 0.3, x1: b.x + b.w + 0.3, z0: b.y - 0.3, z1: b.y + b.d + 0.3, h: (b.height || 4) + 1.5 }); }
+    for (const b of map.buildings) { if (b.kind === 'house' && map.id === 'farm' && this.flags && this.flags.home_5) continue; const o = this.makeBuilding(b);   // the villa stands in the farmhouse's place (futurehome villa_shell)
+      R.add(o); if (!map.indoor) this.occluders.push({ o, x0: b.x - 0.3, x1: b.x + b.w + 0.3, z0: b.y - 0.3, z1: b.y + b.d + 0.3, h: (b.height || 4) + 1.5 }); }
     const built = [], pools = [];
     map.props.forEach((p, pi) => { p.index = pi; });
     this.underLamps = [];

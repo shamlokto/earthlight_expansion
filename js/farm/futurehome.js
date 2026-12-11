@@ -73,22 +73,41 @@ export function futureProp(kind, o = {}) {
       g.add(box(w * 0.3, 0.25, 0.4, GREEN(), cx, ROOF_Y + 0.95, cz));
       break;
     }
-    case 'villa_shell': {                                   // white alloy and glass over the old farmhouse; a lit door, window bands
-      const A = CLAD();
-      g.add(box(w + 0.2, ROOF_Y + 0.1, d + 0.2, A, cx, 0, cz));
-      const pane = has('textures/home_villa_glass') ? skin('villa_glass', 0, { metalness: 0.2, roughness: 0.1 }, { size: 2.4, glow: 0.25 }) : mat(0x1e3a52, { metalness: 0.3, roughness: 0.1, emissive: 0x5fa8c8, emissiveIntensity: 0.35 });   // blue window glass
-      g.add(box(w + 0.24, 0.7, d + 0.24, pane, cx, 1.0, cz), box(w + 0.24, 0.45, d + 0.24, pane, cx, 2.3, cz));
-      g.add(box(w * 0.42, ROOF_Y - 0.2, 0.08, skin('cedar_cladding', 0xa86f42, { roughness: 0.8 }, { size: 2 }), cx - w * 0.29, 0.05, d - 0.36));   // cedar cladding by the door
+    case 'villa_shell': {                                   // the Eden villa: two storeys of white alloy and glass, a sky room on the roof, a glass lift
+      const A = CLAD(), F = ALLOY(), H1 = 3.3, H2 = 3.0, top = H1 + H2, zf = d - 0.5;   // the front face is the old farmhouse's (its door at cx)
+      const pane = has('textures/home_villa_glass') ? skin('villa_glass', 0, { metalness: 0.2, roughness: 0.1 }, { size: 2.4, glow: 0.25 }) : mat(0x1e3a52, { metalness: 0.3, roughness: 0.1, emissive: 0x5fa8c8, emissiveIntensity: 0.35 });
+      const cedar = skin('cedar_cladding', 0xa86f42, { roughness: 0.8 }, { size: 2 });
+      g.add(box(w + 0.3, 0.25, d + 0.3, mat(0x9aa3ab), cx, 0, cz));                                   // the plinth
+      g.add(box(w, H1, d, A, cx, 0.2, cz));                                                          // level 1
+      g.add(box(w + 0.05, 1.0, d + 0.05, pane, cx, 1.2, cz));                                        // its window band
+      for (const x of [cx - w * 0.33, cx + w * 0.33]) g.add(box(w * 0.22, H1 - 0.3, 0.1, cedar, x, 0.35, zf + 0.04));   // cedar either side of the door
+      g.add(box(1.5, 2.3, 0.1, DOOR(), cx, 0.2, zf + 0.06), box(2.4, 0.12, 0.9, F, cx, 2.6, zf + 0.4), box(2.4, 0.05, 0.05, TEAL(), cx, 2.58, zf + 0.85));   // the front door and its canopy
+      g.add(box(w + 0.5, 0.22, d + 0.5, F, cx, H1 + 0.2, cz));                                       // the floor of level 2, a balcony lip all round
+      g.add(box(w - 0.4, H2, d - 0.3, A, cx, H1 + 0.42, cz - 0.1));                                  // level 2
+      g.add(box(w - 0.3, 1.7, d - 0.2, pane, cx, H1 + 0.9, cz - 0.1));                               // its tall windows
+      g.add(box(w + 0.4, 0.7, 0.05, glass(0.35), cx, H1 + 0.42, zf + 0.24), box(w + 0.45, 0.05, 0.07, TEAL(), cx, H1 + 1.12, zf + 0.24));   // the balcony rail
+      g.add(box(w, 0.2, d, F, cx, top + 0.42, cz));                                                  // the roof: the deck floor
+      const R = top + 0.62, sw = w * 0.42, sd = d * 0.6, sx = cx - w * 0.18, sz = cz - 0.5;          // level 3: the sky room, glass on an alloy frame
+      g.add(box(sw, 2.3, sd, glass(0.3), sx, R, sz), box(sw + 0.2, 0.18, sd + 0.2, F, sx, R + 2.3, sz), box(sw + 0.24, 0.05, sd + 0.24, TEAL(), sx, R + 2.48, sz));
+      for (const [px, pz] of [[sx - sw / 2, sz - sd / 2], [sx + sw / 2, sz - sd / 2], [sx - sw / 2, sz + sd / 2], [sx + sw / 2, sz + sd / 2]]) g.add(box(0.1, 2.3, 0.1, F, px, R, pz));
+      g.add(box(1.4, 0.15, 0.7, mat(0x3d5a73), sx + 0.6, R, sz + 0.2), box(0.7, 0.4, 0.5, mat(0xd8cbb0, { roughness: 0.9 }), sx - 0.8, R, sz));   // a sofa and a table inside
       const PL = mat(0x7a5a3a, { roughness: 0.9 }), LEAF = skin('roof_planter', 0x4f9a4a, { roughness: 0.8 }, { size: 1.2 });
-      g.add(box(1.3, 0.7, 1.1, PL, cx + w * 0.3, ROOF_Y + 0.25, cz - d * 0.22), box(1.2, 0.35, 1.0, LEAF, cx + w * 0.3, ROOF_Y + 0.95, cz - d * 0.22));   // a roof planter over the old chimney
-      g.add(box(1.1, 2.0, 0.08, DOOR(), cx, 0, d - 0.38), box(1.2, 0.08, 0.1, TEAL(), cx, 2.05, d - 0.36));
-      g.add(box(w + 0.6, 0.18, d + 0.6, ALLOY(), cx, ROOF_Y + 0.1, cz));      // the deck floor
-      for (const [x0, z0, x1, z1] of [[-0.8, -0.8, w - 0.2, -0.8], [-0.8, d - 0.2, w - 0.2, d - 0.2], [-0.8, -0.8, -0.8, d - 0.2], [w - 0.2, -0.8, w - 0.2, d - 0.2]]) {
-        const len = Math.hypot(x1 - x0, z1 - z0); const r = box(x0 === x1 ? 0.05 : len, 0.6, x0 === x1 ? len : 0.05, glass(0.4), (x0 + x1) / 2, ROOF_Y + 0.28, (z0 + z1) / 2); g.add(r);
-        g.add(box(x0 === x1 ? 0.07 : len, 0.05, x0 === x1 ? len : 0.07, TEAL(), (x0 + x1) / 2, ROOF_Y + 0.88, (z0 + z1) / 2));
+      g.add(box(2.2, 0.45, 1.2, PL, cx + w * 0.3, R, cz - d * 0.2), box(2.1, 0.3, 1.1, LEAF, cx + w * 0.3, R + 0.45, cz - d * 0.2));   // the roof garden
+      for (const [x0, z0, x1, z1] of [[-0.5, -0.5, w - 0.5, -0.5], [-0.5, d - 0.5, w - 0.5, d - 0.5], [-0.5, -0.5, -0.5, d - 0.5], [w - 0.5, -0.5, w - 0.5, d - 0.5]]) {   // the deck's glass rail
+        const len = Math.hypot(x1 - x0, z1 - z0), along = x0 === x1;
+        g.add(box(along ? 0.05 : len, 0.8, along ? len : 0.05, glass(0.4), (x0 + x1) / 2, R, (z0 + z1) / 2), box(along ? 0.07 : len, 0.05, along ? len : 0.07, TEAL(), (x0 + x1) / 2, R + 0.8, (z0 + z1) / 2));
       }
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.25, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), glass(0.32)); dome.position.set(cx - 0.6, ROOF_Y + 0.28, cz - 0.3); g.add(dome);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.05, 6, 32), ALLOY()); ring.rotation.x = Math.PI / 2; ring.position.set(cx - 0.6, ROOF_Y + 0.3, cz - 0.3); g.add(ring);
+      const lx = w - 1.6, lz = zf + 0.55, LH = R + 2.6;                                              // the lift: a glass shaft up the front, B2 to the sky room
+      g.add(cyl(0.5, 0.5, LH, glass(0.32), lx, 0.25, lz, 18), cyl(0.56, 0.56, 0.12, F, lx, LH + 0.25, lz, 18), cyl(0.57, 0.57, 0.05, TEAL(), lx, LH + 0.37, lz, 18));
+      for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) g.add(box(0.06, LH, 0.06, F, lx + Math.cos(a) * 0.5, 0.25, lz + Math.sin(a) * 0.5));
+      g.add(box(0.7, 0.08, 0.7, lit(0xfff2c0, 0.8), lx, H1 + 0.8, lz), box(0.6, 1.9, 0.6, mat(0xdfe6ea, { metalness: 0.3, transparent: true, opacity: 0.5 }), lx, H1 + 0.88, lz));   // the car, stopped at level 2
+      g.add(box(1.8, 0.05, 0.7, mat(0x152430, { metalness: 0.4, roughness: 0.15, emissive: 0x2a6a80, emissiveIntensity: 0.5 }), cx - w * 0.33, 0.25, zf + 0.5), box(1.9, 0.04, 0.8, F, cx - w * 0.33, 0.24, zf + 0.5));   // a light well down to B1 and B2
+      break;
+    }
+    case 'villa_lift': {                                    // the lift doors on each floor: an alloy frame, glass doors, a lit call panel
+      const F = ALLOY(), sw = Math.max(w, 1) * 0.86;
+      g.add(box(sw, 2.3, 0.2, F, cx, 0, cz - 0.35), box(sw * 0.8, 2.0, 0.05, glass(0.5), cx, 0.05, cz - 0.22), box(0.03, 2.0, 0.06, F, cx, 0.05, cz - 0.2));
+      g.add(box(sw + 0.08, 0.08, 0.24, TEAL(), cx, 2.3, cz - 0.35), box(0.12, 0.22, 0.05, lit(0x7ff0e0, 1.6), cx + sw / 2 + 0.12, 1.1, cz - 0.3));
       break;
     }
     case 'deck_lift': {                                     // a glass lift tube up to the deck

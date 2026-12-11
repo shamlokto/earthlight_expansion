@@ -4494,6 +4494,10 @@ export const CARDS = {
   tika: 'Happy birthday! The bike ran for five seconds in your honour.', vesna: 'Happy birthday. Tune in tonight: the first song is yours.', hana: 'Happy birthday. The mushrooms glowed a little brighter today. Coincidence? Probably not.',
 };
 HELP.push({
+  title: 'The Eden villa',
+  body: "The last home stage stands on the old farmhouse's yard, three floors up and two dug down. Press E at the lift on any floor:\n\nB2: the plant room and spa. The battery wall and the hot tub move down here.\nB1: the cellar.\n1: the living floor (the old farmhouse room).\n2: the bedroom suite.\n3: the sky room, with the telescope on the observation deck.\n\nThe cellar and the bedroom are still Ruess's to build (the workshop); until then the lift tells you those floors are bare. The shipping bin moves beside the coop.",
+});
+HELP.push({
   title: 'Home comforts',
   body: "Cellar: Ruess digs one under the farmhouse; the trapdoor is by the east window. Hold cheese, honey or grape juice and press E at a cask: 7 days makes it aged (about 1.8x), 21 vintage (3x).\n\nCat: adopt a kitten at Corran's ranch and name her. Pet her daily and give her a fish; a loved cat leaves presents and keeps you warm on bad nights.\n\nMail: friends with three hearts write now and then, often with a present; on your birthday they send cards. Check the red mailbox by the path.\n\nHot tub: Ruess builds a cedar tub by the house. From five each evening, one soak gives +40 stamina.",
 });

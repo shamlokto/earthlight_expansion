@@ -1794,6 +1794,27 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   G.chests = G.chests.filter((c) => c.map !== 'farm'); check(act(buy(G, 'workshop', 'home_5')).ok, 'and a chest on another map does not count');
   for (const [k, rects] of Object.entries(sim.HOME_GROUND)) for (const [x, y, w, d] of rects) check(Number.isInteger(x) && w > 0 && d > 0 && +k >= 2 && +k <= 5, `home ground ${k}: ${x},${y} ${w}x${d}`);
 }
+{ // the bigger villa (2026-12-11): it stands on VILLA_RECT; the bin moves beside the coop; Ruess's extras become its floors
+  const V = () => { const s = richer(905); s.player.inv.push(...new Array(8).fill(null)); s.player.slots = s.player.inv.length; Object.assign(s.flags, { home_lv: 4, kitchen: true, chapter_5: true, glasshouse2: true }); addItem(s, 'star_metal', 3); addItem(s, 'silica', 10); addItem(s, 'alloy', 10); return s; };
+  const [vx, vy, vw, vd] = sim.VILLA_RECT; check(vw * vd >= 60 && vx >= 1 && vy >= 1 && vx + vw <= 13, `the villa's ground: ${vw}x${vd} at ${vx},${vy}`);
+  let A = V(); A.chests.push({ map: 'farm', x: 2, y: 2, items: new Array(sim.CHEST_SIZE).fill(null) });
+  let r = act(buy(A, 'workshop', 'home_5')); check(!r.ok && /2,2/.test(r.msg), `a chest on the villa's ground (2,2): refused (${r.msg})`);
+  A = V(); A.chests.push({ map: 'farm', x: 13, y: 6, items: new Array(sim.CHEST_SIZE).fill(null) });
+  r = act(buy(A, 'workshop', 'home_5')); check(!r.ok && /13,6/.test(r.msg), `a chest where the bin will go (13,6): refused (${r.msg})`);
+  A = V(); check(!A.flags.binAt && act(buy(A, 'workshop', 'home_5')).ok && String(A.flags.binAt) === String(sim.VILLA_BIN), 'the bin by the porch moves beside the coop when the villa goes up');
+  A = V(); A.flags.binAt = [5, 2]; check(act(buy(A, 'workshop', 'home_5')).ok && String(A.flags.binAt) === String(sim.VILLA_BIN), 'a bin moved inside the villa ground moves too (no refusal for the bin)');
+  A = V(); A.flags.binAt = [20, 10]; check(act(buy(A, 'workshop', 'home_5')).ok && String(A.flags.binAt) === '20,10', 'a bin moved out of the way stays where it is');
+  const O = rich(906); Object.assign(O.flags, { home_lv: 5, binAt: [10, 6] }); sim.ensure(O); check(String(O.flags.binAt) === String(sim.VILLA_BIN), 'an older villa save: the bin comes out of the wall');
+  const L = loadState(saveState(Object.assign(rich(907), { flags: { home_lv: 5 } }))); check(String(L.flags.binAt) === String(sim.VILLA_BIN), 'and on load');
+  // Ruess's extras: the same purchases before and after; after the villa they name its floors
+  const W = richer(908); W.flags.kitchen = true; const names = (s) => Object.fromEntries(sim.shopStock(s, 'workshop').map((o) => [o.key, o.label]));
+  let n = names(W); check(/Back bedroom/.test(n.house_back) && /cellar/i.test(n.cellar) && /hot tub/i.test(n.hot_tub), 'before the villa: the back bedroom, the cellar, the hot tub');
+  W.flags.home_lv = 5; sim.ensure(W); n = names(W);
+  check(/level 2/.test(n.house_back) && /B1/.test(n.cellar) && /B2/.test(n.hot_tub), `in the villa they are its floors (${n.house_back} · ${n.cellar} · ${n.hot_tub})`);
+  { const rs = ['house_back', 'cellar', 'hot_tub'].map((k) => act(buy(W, 'workshop', k))); check(rs.every((r) => r.ok) && W.flags.house_back && W.flags.cellar && W.flags.hot_tub && /second floor/.test(rs[0].msg) && /B1/.test(rs[1].msg) && /B2/.test(rs[2].msg), `and buying them after the villa works, in its words (${rs.map((r) => r.msg.slice(0, 40)).join(' | ')})`); }
+  check(/B1/.test(names(W).cellar_racks), 'the cellar racks, in B1');
+  check(/three floors up and two dug down/.test(sim.HOME_LEVELS[5].desc) && /lift/.test(sim.HOME_LEVELS[5].desc), 'the villa says what it is');
+}
 { // the battery wall (home level 2)
   const B = rich(903); addItem(B, 'battery', 15);
   check(!act(sim.useWall(B)).ok, 'no battery wall in the old farmhouse');

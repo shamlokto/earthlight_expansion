@@ -2,6 +2,7 @@
 // props, exits and the named spots that story.js places people on. x runs east, y runs south;
 // a tile is one unit, positions are in tiles (a tile's centre is x + 0.5, y + 0.5).
 import { FIELD_SIZES, PASTURE_SIZE } from './data.js';
+import { VILLA_RECT } from './sim.js';
 import { SIGNS } from './story.js';
 
 // Ground codes: g grass · f field soil · p dirt path · c cobble · s sand · w water · k planks
@@ -101,10 +102,10 @@ function farm() {
   m.fill(6, 7, 6, 7, 'p').fill(15, 6, 15, 7, 'p').fill(24, 7, 24, 7, 'p').fill(37, 6, 37, 7, 'p');
   m.fill(27, 23, 35, 29, 's').fill(28, 24, 34, 28, 'w');
   m.building('house', 4, 3, 5, 4, { height: 3.2, to: { map: 'house' }, label: 'Farmhouse' });
-  m.prop('cellar_doors', 9, 5, { solid: false, decorSolid: true, when: 'cellar' });   // the cellar's outside doors against the farmhouse's east wall (2026-11-22)
+  m.prop('cellar_doors', 9, 5, { solid: false, decorSolid: true, when: 'cellar', unless: 'home_5' });   // the cellar's outside doors against the farmhouse's east wall (2026-11-22)
   m.prop('mailbox', 13, 7, { act: 'letters', label: 'Your mailbox', tint: '#c0392b' });   // friends' letters (2026-11-22, sim.readMail)
-  m.prop('hot_tub', 10, 3, { w: 2, d: 2, solid: false, decorSolid: true, when: 'hot_tub', act: 'hottub', label: 'Hot tub' });   // Ruess's cedar tub (2026-11-22)
-  m.prop('house_annex', 1, 3, { w: 3, d: 3, solid: false, decorSolid: true, when: 'house_back' }); m.hasDecor = true;   // the back bedroom, seen from outside (2026-11-22)
+  m.prop('hot_tub', 10, 3, { w: 2, d: 2, solid: false, decorSolid: true, when: 'hot_tub', unless: 'home_5', act: 'hottub', label: 'Hot tub' });   // Ruess's cedar tub (2026-11-22)
+  m.prop('house_annex', 1, 3, { w: 3, d: 3, solid: false, decorSolid: true, when: 'house_back', unless: 'home_5' }); m.hasDecor = true;   // the back bedroom, seen from outside (2026-11-22)
   // outside the farmhouse (2026-11-22, sim.HOME_DECOR): Noor's front garden either side of the door path, Tika's porch lanterns and a bench
   const yard = (kind, x, y, flag, o = {}) => m.prop(kind, x, y, { solid: false, decorSolid: true, when: flag, ...o });
   yard('flower_bed', 4, 7, 'decor_garden', { w: 2 }); yard('flower_bed', 7, 7, 'decor_garden', { w: 2 });
@@ -118,8 +119,11 @@ function farm() {
   m.prop('bin', 10, 6, { act: 'bin' });
   // the future home (2026-12-11, sim.HOME_LEVELS): pieces stand only once built (decorSolid by flag)
   yard('solar_roof', 4, 3, 'home_2', { w: 5, d: 4, decorSolid: false, unless: 'home_5' }); yard('roof_tanks', 4, 3, 'home_4', { w: 5, d: 4, decorSolid: false, unless: 'home_5' });
-  yard('smart_trim', 4, 3, 'home_3', { w: 5, d: 4, decorSolid: false, unless: 'home_5' }); yard('sensor_mast', 8, 3, 'home_3', { decorSolid: false }); yard('villa_shell', 4, 3, 'home_5', { w: 5, d: 4, decorSolid: false });
-  yard('battery_wall', 12, 3, 'home_2', { w: 2, act: 'batterywall', label: 'Battery wall' }); yard('deck_lift', 10, 5, 'home_5', { act: 'deck', label: 'Observation deck' });
+  yard('smart_trim', 4, 3, 'home_3', { w: 5, d: 4, decorSolid: false, unless: 'home_5' }); yard('sensor_mast', 8, 3, 'home_3', { decorSolid: false, unless: 'home_5' });
+  // the Eden villa (2026-12-11, "much larger"): eleven by six round the old farmhouse, its door where the farmhouse door was; the
+  // hot tub, battery wall, cellar doors and back bedroom go indoors (floors by the lift: villaFloors) and the bin moves by the coop
+  yard('villa_shell', VILLA_RECT[0], VILLA_RECT[1], 'home_5', { w: VILLA_RECT[2], d: VILLA_RECT[3], label: 'Eden villa' });
+  yard('battery_wall', 12, 3, 'home_2', { w: 2, act: 'batterywall', label: 'Battery wall', unless: 'home_5' });
   yard('garage_pod', 18, 3, 'home_5', { w: 3, d: 3, act: 'garage', label: 'Pallas garage' });
   yard('weather_dome', 3, 11, 'home_5', { w: 16, d: 18, decorSolid: false }); yard('weather_dome', 48, 13, 'home_5', { w: 12, d: 10, decorSolid: false });
   m.prop('glasshouse2', 5, 29, { w: 6, d: 3, solid: false, decorSolid: true, when: 'glasshouse2', label: 'Glasshouse' }); m.doors.push({ x: 8, y: 32, to: { map: 'glasshouse2' }, kind: 'glasshouse2', lock: 'glasshouse2' });
@@ -549,7 +553,9 @@ function interiors() {
   m.prop('rocking_chair', 5, 3, { solid: false, when: 'decor_rocker', rot: Math.PI, act: 'rocker' }); m.prop('armchair_big', 2, 3, { solid: false, when: 'decor_armchair', rot: Math.PI / 2, act: 'armchair' });
   m.prop('flower_vase', 10, 4, { solid: false, when: 'decor_vase', act: 'vase' });
   // the back bedroom (2026-11-22): a door in the back-left corner, shut until Ruess builds the extension (flag house_back)
-  m.prop('home_door', 0, 0, { solid: false, label: 'Back bedroom', tint: 0x9a6a44 }); m.doors.push({ x: 0, y: 0, to: { map: 'house_back' }, kind: 'house_back', lock: 'house_back' });
+  m.prop('home_door', 0, 0, { solid: false, label: 'Back bedroom', tint: 0x9a6a44, unless: 'home_5' }); m.doors.push({ x: 0, y: 0, to: { map: 'house_back' }, kind: 'house_back', lock: 'house_back' });
+  m.prop('home_door', 0, 0, { solid: false, label: 'Stairs up to the bedroom suite', tint: 0xd8dde2, when: 'home_5' });   // in the villa the back bedroom is upstairs
+  m.prop('villa_lift', 0, 7, { solid: false, decorSolid: true, when: 'home_5', act: 'villalift', label: 'Lift', rot: Math.PI / 2 });   // the villa's lift (villaFloors)
   m.prop('wall_frames', 1, 0, { w: 1, tint: '#7a4f2a', solid: false, pics: 'sato' }); m.prop('wall_frames', 8, 0, { w: 2, tint: '#7a4f2a', solid: false, pics: 'sato' });   // Sato's own pictures: Earth, her Pallas, the farm (2026-11-22)
   m.prop('cat_bed', 3, 1, { solid: false, when: 'pet_cat' });   // the cat's bed by the hearth (2026-11-22; flag pet_cat)
   // the cellar (2026-11-22): a trapdoor by the east window, shut until Ruess digs it out (flag cellar); E only, not walked into
@@ -559,13 +565,28 @@ function interiors() {
   m.prop('quilt_bed', 6, 0, { d: 2, tint: 0xc98a9a }); m.prop('wardrobe', 4, 0, {}); m.prop('lamp', 8, 0, {}); m.prop('dresser', 0, 0, {}); m.prop('rug', 4, 3, { solid: false, w: 2, d: 2 });
   m.prop('big_plant', 8, 5, {}); m.prop('side_table', 8, 2, { solid: false }); m.prop('armchair_big', 1, 3, { solid: false, rot: Math.PI / 2 }); m.prop('hanging_plant', 0, 4, { solid: false });
   m.prop('shelf', 2, 0, { model: 'bookshelf' }); m.prop('coat_rack', 0, 6, { solid: false, rot: Math.PI / 2 });
+  m.prop('villa_lift', 8, 6, { solid: false, decorSolid: true, when: 'home_5', act: 'villalift', label: 'Lift', rot: -Math.PI / 2 });
   out.house_back = m;
   // the cellar under the farmhouse: stone, lamplight, oak casks (sim.caskInfo); the racks add six along the side walls
   m = room('cellar', 10, 7, 'Cellar', 'o'); m.cellar = true;
   [[1, 0], [2, 0], [3, 0], [6, 0], [7, 0], [8, 0]].forEach(([x, y], i) => m.prop('cask', x, y, { act: 'cask', cask: i }));
   [[0, 2], [0, 3], [0, 4], [9, 2], [9, 3], [9, 4]].forEach(([x, y], i) => m.prop('cask', x, y, { act: 'cask', cask: 6 + i, solid: false, decorSolid: true, when: 'cellar_racks', rot: x ? -Math.PI / 2 : Math.PI / 2 }));
   m.prop('wine_rack', 4, 0, { w: 2 }); m.prop('cheese_shelf', 0, 5, { rot: Math.PI / 2 }); m.prop('lantern', 9, 5, { solid: false }); m.prop('crate', 9, 0); m.prop('crate', 0, 0, { scale: 0.8 });
+  m.prop('villa_lift', 9, 6, { solid: false, decorSolid: true, when: 'home_5', act: 'villalift', label: 'Lift', rot: -Math.PI / 2 });
   m.hasDecor = true; out.cellar = m;
+  // the villa's own floors (2026-12-11): B2, the plant room and spa, dug under the cellar; 3, the sky room and its deck.
+  // Their exits lead nowhere but the lift: the way out is the lift (villaFloors), or the stairs on the room's exit tile.
+  m = room('villa_b2', 12, 8, 'Plant room and spa', 'o'); m.villa = true; m.cellar = true;   // rock walls and lamplight, like the cellar
+  m.prop('battery_wall', 1, 0, { w: 2, act: 'batterywall', label: 'Battery wall' }); m.prop('water_tank', 4, 0, { w: 2, d: 2 }); m.prop('water_tank', 6, 0, { w: 2, d: 2 }); m.prop('fan_tower', 0, 3, { scale: 0.8 });
+  m.prop('crate', 0, 6); m.prop('lantern', 11, 0, { solid: false }); m.prop('hydro_tower', 11, 6); m.prop('crate', 3, 0, { scale: 0.8 });
+  m.prop('hot_tub', 8, 3, { w: 2, d: 2, solid: false, decorSolid: true, when: 'hot_tub', act: 'hottub', label: 'Hot tub' }); m.prop('plantpot', 10, 2); m.prop('plantpot', 7, 5);
+  m.prop('villa_lift', 9, 0, { solid: false, decorSolid: true, act: 'villalift', label: 'Lift' }); m.liftOnly = true;   // walking out of the front opens the lift too
+  m.hasDecor = true; out.villa_b2 = m;
+  m = room('villa_deck', 12, 8, 'Sky room and deck', 'b'); m.villa = true;
+  m.prop('telescope', 5, 1, { act: 'deck', label: 'Observation deck' }); m.prop('armchair', 2, 2, { solid: false }); m.prop('armchair', 8, 2, { solid: false }); m.prop('tea_table', 3, 2);
+  m.prop('plantpot', 0, 0); m.prop('plantpot', 11, 0); m.prop('big_plant', 0, 6); m.prop('big_plant', 11, 6); m.prop('rug', 4, 4, { solid: false, w: 3, d: 2 });
+  m.prop('villa_lift', 9, 0, { solid: false, decorSolid: true, act: 'villalift', label: 'Lift' }); m.liftOnly = true;
+  m.hasDecor = true; out.villa_deck = m;
 
   m = room('barn', 12, 9, 'Barn', 'h');
   m.prop('trough', 2, 0, { w: 8, act: 'feedcow' }); m.prop('haybale', 0, 6); m.prop('haybale', 11, 6); m.prop('haybale', 11, 5);
@@ -933,6 +954,24 @@ export function placeBin(m, at) {
   m.block[p.y * m.w + p.x] = 0; p.x = x; p.y = y; m.block[y * m.w + x] = 1;
   m.spots['farm.bin'] = [x + 1.4, y + 1.5]; m.ver = (m.ver || 0) + 1;
   return true;
+}
+// The villa's lift (2026-12-11): its floors from the bottom up, which of them are built, and the HUD's name for a floor.
+// B1 is the cellar and 2 the back bedroom, both still Ruess's to build (sim.VILLA_ROOMS); B2 and 3 come with the villa.
+export const VILLA_FLOORS = [
+  { key: 'B2', map: 'villa_b2', name: 'Plant room and spa' },
+  { key: 'B1', map: 'cellar', name: 'Cellar', flag: 'cellar', bare: 'bare rock: Prof. Ruess can dig the cellar (the workshop)' },
+  { key: '1', map: 'house', name: 'Living floor' },
+  { key: '2', map: 'house_back', name: 'Bedroom suite', flag: 'house_back', bare: 'an empty floor: Prof. Ruess can fit out a bedroom suite (the workshop)' },
+  { key: '3', map: 'villa_deck', name: 'Sky room and deck' },
+];
+export const villaFloors = (flags = {}) => VILLA_FLOORS.map((f) => ({ ...f, open: !f.flag || !!flags[f.flag] }));
+export const villaPlace = (mapId, flags = {}) => { if (!flags.home_5) return null; const f = VILLA_FLOORS.find((q) => q.map === mapId); return f ? `Eden villa · ${/^B/.test(f.key) ? f.key : 'level ' + f.key} · ${f.name}` : null; };
+// Whether a prop stands, by its flags: `when` must be set and `unless` must not.
+export const propOn = (p, flags = {}) => (!p.when || !!flags[p.when]) && !(p.unless && flags[p.unless]);
+// Where the lift lets Sato out on a floor: the first free tile beside it (in front, behind, east, west, then the corners).
+export function liftLanding(M, flags = {}) {
+  const lift = M.props.find((p) => p.act === 'villalift'), taken = (x, y) => M.solid(x, y) || M.props.some((p) => (p.solid || p.decorSolid) && propOn(p, flags) && x >= Math.floor(p.x) && x < Math.floor(p.x) + p.w && y >= Math.floor(p.y) && y < Math.floor(p.y) + p.d);
+  return [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1]].map(([dx, dy]) => [lift.x + dx, lift.y + dy]).find(([x, y]) => !taken(x, y)) || [lift.x, lift.y - 1];
 }
 export function allMaps() {
   if (!cache) cache = { farm: farm(), village: village(), hill: hill(), ...central(), ...interiors(), lower: lower() };
