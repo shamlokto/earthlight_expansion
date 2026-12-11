@@ -139,6 +139,7 @@ export const GOALS = [
   { id: 'c6_homely', ch: 6, title: 'Make the farmhouse lovely', hint: 'Home comfort "Lovely": more furniture, the kitchen, the hot tub, a pet.', reward: 2000 },
   { id: 'c6_back', ch: 6, title: 'Build the back bedroom', hint: 'Prof. Ruess builds it out the back (the workshop).', reward: 2000 },
   { id: 'c6_vintage', ch: 6, title: 'Age a vintage in the cellar', hint: 'Leave a cheese, honey or juice in a cask for 21 days.', reward: 2000 },
+  { id: 'c6_villa', ch: 6, title: 'Build the Eden villa', hint: 'Your home grows in five stages: Prof. Ruess (the workshop) and Tika (her garage) build each one once its chapter is done.', reward: 5000 },
   { id: 'c6_partner', ch: 6, title: 'Share your home', hint: 'Fall in love, and give the pendant.', reward: 5000 },
 ];
 export const CHAPTERS = [
@@ -763,6 +764,7 @@ function shelves(state, shopId) {
     sell('feed', 10); sell('fodder', 20); once('milker', 1200); once('brush', 500);
     if (!petOf(state)) out.push({ key: 'kitten', label: 'Adopt a kitten', desc: 'Corran\'s barn cat had a litter. A ginger kitten for the farmhouse: pet her each day, a fish in her bowl now and then, and she will look after you back.', price: 300, once: true, apply: () => adoptCat(state).msg });
   } else if (shopId === 'workshop') {
+    homeOffer(state, 'workshop', out);
     for (const tool of UPGRADABLE) {
       const level = p.toolLevel[tool] + 1;
       if (!countItem(state, tool) || level > 3) continue;
@@ -2448,6 +2450,7 @@ function laneShelves(state, shopId, sell, once, out) {
     const fl = ['tulip', 'sunflower', 'cosmos', 'snowbell'][season];
     sell('bouquet', 40, { key: 'tie_bouquet', label: `Tie a bouquet from your ${CROPS[fl].plural}`, desc: 'Noor ties three of your own flowers with a ribbon. She will tell you which stem is crooked.', req: [[fl, 3]], needs: `3 ${CROPS[fl].plural}`, once: true });
   } else if (shopId === 'garage') {
+    homeOffer(state, 'garage', out);
     sell('cheese_press', 2000, { lumber: 20, needs: '20 lumber' });
     sell('spinning_wheel', 2400, { lumber: 30, needs: '30 lumber' });
     sell('battery', 210);
@@ -2496,14 +2499,14 @@ const GOAL_DONE = {
   c1_harvest: (s) => s.stats.harvested >= 30, c1_earn: (s) => s.ledger.earned >= 5000,
   c1_tool: (s) => Object.values(s.player.toolLevel || {}).some((l) => l >= 2), c1_animal: (s) => s.animals.length >= 1,
   c1_friend: (s) => Object.values(s.npc).some((n) => n.love >= 20),
-  c2_greenhouse: (s) => !!s.flags.greenhouse, c2_east: (s) => !!s.flags.eastfield, c2_animals: (s) => s.animals.length >= 6,
+  c2_greenhouse: (s) => !!s.flags.greenhouse || !!s.flags.gh_sold, c2_east: (s) => !!s.flags.eastfield, c2_animals: (s) => s.animals.length >= 6,
   c2_cosy: (s) => comfortTier(s) >= 1, c2_fish: (s) => Object.keys(s.fishLog || {}).length >= 10,
   c3_meet: (s) => Object.values(s.npc).filter((n) => n.met).length >= 20, c3_friends: (s) => Object.values(s.npc).filter((n) => n.love >= 40).length >= 3,
   c3_cook: (s) => Object.keys(s.cooked || {}).length >= 5, c3_museum: (s) => museumCount(s) >= 5, c3_ship: (s) => Object.keys(s.ledger.shipped).length >= 25,
   c4_lower: (s) => !!s.flags.ld_visited, c4_lights: (s) => !!s.flags.ld_lights, c4_pumps: (s) => !!s.flags.ld_pumps, c4_reactor: (s) => !!s.flags.ld_reactor, c4_rehouse: (s) => !!s.flags.ld_rehoused,
   c5_refit: (s) => Object.keys(PALLAS_MODS).reduce((a, k) => a + pallasLevel(s, k), 0) >= 3, c5_belt: (s) => !!s.flags.flewBelt, c5_earth: (s) => !!s.flags.descended,
   c5_monsters: (s) => (s.stats.monsters || 0) >= 50, c5_earn: (s) => s.ledger.earned >= 100000,
-  c6_homely: (s) => comfortTier(s) >= 3, c6_back: (s) => !!s.flags.house_back, c6_vintage: (s) => !!s.flags.cellar_vintage, c6_partner: (s) => !!s.flags.partner,
+  c6_homely: (s) => comfortTier(s) >= 3, c6_back: (s) => !!s.flags.house_back, c6_vintage: (s) => !!s.flags.cellar_vintage, c6_partner: (s) => !!s.flags.partner, c6_villa: (s) => homeLevel(s) >= 5,
 };
 // Is anything ready to be paid (a goal done and not claimed, or a finished chapter)?
 export const goalsReady = (state) => GOALS.some((g) => !state.goals[g.id] && GOAL_DONE[g.id](state)) || CHAPTERS.some((c, i) => i > 0 && !state.flags['chapter_' + i] && GOALS.filter((q) => goalChapter(q) === i).every((q) => GOAL_DONE[q.id](state)));
@@ -2894,6 +2897,37 @@ function decorStock(state, shopId, out) {
 // Furniture, rooms and comforts add up to a comfort score; its tier sets how rested Sato wakes (state.player.rested, spent
 // before stamina), and from Homely on a friend drops by on Sundays. Each piece also does one thing of its own (useDecor
 // and the hooks in sleep, eat, shipping and the beehives).
+// ------------------------------------------------------------------ the future home (2026-12-11: "build sato's farmhouse to
+// make it eventually more futurist ... new homes come with more functions"). flags.home_lv 1..5; each stage needs the one
+// before and its chapter done (claimed or not), is built by Ruess (workshop) or Tika (garage), and keeps all bought before.
+export const HOME_LEVELS = [null,
+  { name: 'Farmhouse' },
+  { name: 'Solar homestead', ch: 2, shop: 'workshop', price: 12000, lumber: 40, req: [['copper', 6], ['silica', 4]],
+    desc: 'Ruess roofs the farmhouse in solar slates and hangs a battery wall by the door: twelve batteries, every one charged each night, whatever the weather.',
+    done: 'Ruess bolts the last slate down and throws the switch. Twelve green lights run along the battery wall. "Your house makes power now. Try not to let it go to your head."' },
+  { name: 'Smart house', ch: 3, shop: 'garage', price: 20000, req: [['alloy', 6], ['copper', 4]], kitchen: true,
+    desc: 'Tika wires the farmhouse up: a sensor mast, lit trim, and a kitchen robot that cooks your standing orders every night from the fridge.',
+    done: 'Tika boots the kitchen robot. It bows, burns nothing, and files itself beside the fridge. "It learned from my cooking. Mostly what not to do."' },
+  { name: 'Hydro home', ch: 4, shop: 'workshop', price: 30000, lumber: 80, req: [['silica', 8], ['alloy', 4]],
+    desc: 'Rooftop water reclaimers, and a second glasshouse in the south-west corner of the farm: ten by six, any crop, any season.',
+    done: 'The new glasshouse catches the sun-line in the south-west corner. Ruess taps the glass. "Belt silica. You could stand on it. Please do not stand on it."' },
+  { name: 'Eden villa', ch: 5, shop: 'workshop', price: 60000, req: [['alloy', 10], ['star_metal', 3], ['silica', 10]],
+    desc: 'Ruess and Tika rebuild the farmhouse in white alloy and glass: an observation deck on the roof, a garage the Pallas can fly from (to the belt or the Old World, no shuttle), and a weather dome over your fields: anything grows in any season.',
+    done: 'By evening the farmhouse is a villa of white alloy and glass. The dome hums shut over the fields; the Pallas noses into her new garage. Tika and Ruess argue about who did the hard part.' },
+];
+export const homeLevel = (state) => { const v = state.flags && state.flags.home_lv; return Number.isInteger(v) && v >= 1 && v <= 5 ? v : 1; };
+export const homeName = (state) => HOME_LEVELS[homeLevel(state)].name;
+export const domeOn = (state) => homeLevel(state) >= 5;
+export const chapterDone = (state, c) => !!state.flags['chapter_' + c] || GOALS.filter((q) => goalChapter(q) === c).every((q) => GOAL_DONE[q.id](state));
+// The next home's shop line, at its builder's shop (laneShelves).
+function homeOffer(state, shopId, out) {
+  const lv = homeLevel(state) + 1, h = HOME_LEVELS[lv];
+  if (!h || h.shop !== shopId || !chapterDone(state, h.ch)) return;
+  const needs = [...(h.lumber ? [`${h.lumber} lumber`] : []), ...h.req.map(([id, k]) => `${k} ${lower(id)}`)].join(', ');
+  out.push({ key: `home_${lv}`, label: `${h.name} (your home, stage ${lv} of 5)`, desc: h.desc, price: h.price, lumber: h.lumber || 0, req: h.req, needs, once: true,
+    stop: () => (h.kitchen && !state.flags.kitchen ? 'The robot needs a kitchen to cook in. Ruess can refit it first.' : null),
+    apply: () => { state.flags.home_lv = lv; if (lv === 4) state.flags.glasshouse2 = true; ensure(state); return h.done; } });
+}
 export const COMFORT_TIERS = [[0, 'Bare'], [6, 'Cosy'], [14, 'Homely'], [24, 'Lovely'], [34, 'Dream home']];
 export const COMFORT_RESTED = [0, 10, 20, 30, 40];
 const COMFORT_EXTRA = { decor_lantern: 1, decor_clock: 1, decor_model: 1, decor_shelf: 1, kitchen: 2, kitchen_oven: 2, hot_tub: 3, house_back: 3, cellar: 2, pet_cat: 2 };
@@ -2902,7 +2936,7 @@ export function comfort(state) {
   for (const [flag] of HOME_DECOR) if (f[flag]) n += 2;
   for (const [flag, v] of Object.entries(COMFORT_EXTRA)) if (f[flag]) n += v;
   if (f.house_paint && f.house_paint !== 'cream') n++; if (f.house_floor && f.house_floor !== 'honey') n++;
-  return n;
+  return n + (homeLevel(state) - 1) * 3;   // each new home, +3
 }
 export function comfortTier(state) { const c = comfort(state); let t = 0; COMFORT_TIERS.forEach(([min], i) => { if (c >= min) t = i; }); return t; }
 // How rested Sato wakes: the comfort tier, the double bed, and in winter the fireplace.

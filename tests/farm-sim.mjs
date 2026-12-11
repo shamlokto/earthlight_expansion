@@ -1766,5 +1766,24 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   E.fridge = new Array(10).fill(null); E.fridge[0] = { id: 'berry', n: 12 };
   r = sim.cook(E, 'berry_jam', 4); check(r.ok && r.made === 2 && countItem(E, 'berry_jam') === 99 && E.fridge[0].n === 6 && /full/i.test(r.msg), `a full rucksack: it stops, keeping what was made (${r.made}, ${r.msg})`);
 }
+// ---------------------------------------------------------------- the future home (2026-12-11)
+{
+  const offer = (s, shop, key) => sim.shopStock(s, shop).find((d) => d.key === key);
+  const H = richer(901); H.player.inv.push(...new Array(8).fill(null)); H.player.slots = H.player.inv.length;
+  check(sim.homeLevel(H) === 1 && sim.homeName(H) === 'Farmhouse', 'a new farm: the farmhouse (level 1)');
+  check(!offer(H, 'workshop', 'home_2'), 'no solar homestead before chapter 2 is done');
+  H.flags.chapter_2 = true; const c0 = sim.comfort(H);
+  check(!!offer(H, 'workshop', 'home_2'), 'chapter 2 done: Ruess offers the solar homestead');
+  let r = act(buy(H, 'workshop', 'home_2')); check(r.ok && sim.homeLevel(H) === 2 && sim.comfort(H) === c0 + 3, `bought: level 2, comfort +3 (${r.msg})`);
+  check(!offer(H, 'workshop', 'home_2') && !offer(H, 'garage', 'home_3'), 'no smart house before chapter 3 (and the homestead is not offered twice)');
+  H.flags.chapter_3 = true; check(!offer(H, 'garage', 'home_3') || !!act(buy(H, 'garage', 'home_3')).ok === false, 'the smart house needs the kitchen');
+  H.flags.kitchen = true; r = act(buy(H, 'garage', 'home_3')); check(r.ok && sim.homeLevel(H) === 3, `Tika builds the smart house (${r.msg})`);
+  check(!offer(H, 'workshop', 'home_4'), 'no hydro home before chapter 4');
+  H.flags.chapter_4 = true; r = act(buy(H, 'workshop', 'home_4')); check(r.ok && sim.homeLevel(H) === 4 && H.flags.glasshouse2, `the hydro home and its glasshouse (${r.msg})`);
+  H.flags.chapter_5 = true; addItem(H, 'star_metal', 3); addItem(H, 'silica', 10); r = act(buy(H, 'workshop', 'home_5')); check(r.ok && sim.homeLevel(H) === 5 && sim.comfort(H) - sim.comfort({ ...H, flags: { ...H.flags, home_lv: 1 } }) === 12, `the Eden villa (${r.msg})`);
+  check(sim.goalState(H).find((g) => g.id === 'c6_villa').done, 'goal: build the Eden villa');
+  const P = richer(902); P.flags.chapter_2 = true; P.player.money = 100; check(!act(buy(P, 'workshop', 'home_2')).ok && sim.homeLevel(P) === 1, 'too poor: nothing happens');
+  const L = loadState(saveState(H)); check(sim.homeLevel(L) === 5, 'the level survives a save');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);
