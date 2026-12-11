@@ -137,7 +137,7 @@ export const GOALS = [
   { id: 'c5_monsters', ch: 5, title: 'Defeat 50 creatures', hint: 'On Earth, in the Pallas.', reward: 2000 },
   { id: 'c5_earn', ch: 5, title: 'Earn 100,000 cr', hint: 'All you ship, all your life on Eden.', reward: 3000 },
   { id: 'c6_homely', ch: 6, title: 'Make the farmhouse lovely', hint: 'Home comfort "Lovely": more furniture, the kitchen, the hot tub, a pet.', reward: 2000 },
-  { id: 'c6_back', ch: 6, title: 'Build the back bedroom', hint: 'Prof. Ruess builds it out the back (the workshop).', reward: 2000 },
+  { id: 'c6_back', ch: 6, title: 'Build the back bedroom', hint: 'Prof. Ruess builds it (the workshop): out the back of the farmhouse, or upstairs in the villa.', reward: 2000 },
   { id: 'c6_vintage', ch: 6, title: 'Age a vintage in the cellar', hint: 'Leave a cheese, honey or juice in a cask for 21 days.', reward: 2000 },
   { id: 'c6_villa', ch: 6, title: 'Build the Eden villa', hint: 'Your home grows in five stages: Prof. Ruess (the workshop) and Tika (her garage) build each one once its chapter is done.', reward: 5000 },
   { id: 'c6_partner', ch: 6, title: 'Share your home', hint: 'Fall in love, and give the pendant.', reward: 5000 },
@@ -269,6 +269,7 @@ export function ensure(s) {
   if (!s.wall || !Array.isArray(s.wall.slots) || s.wall.slots.length !== WALL_SLOTS) s.wall = { slots: new Array(WALL_SLOTS).fill(null) };   // the battery wall (home level 2)
   s.wall.slots = s.wall.slots.map((b) => (b === 'battery' || b === 'battery_full' ? b : null));
   for (let k = 2; k <= 5; k++) s.flags['home_' + k] = homeLevel(s) >= k;   // the farm map's pieces show by these (maps.js when: 'home_<n>')
+  if (homeLevel(s) >= 5) { const b = s.flags.binAt; if (!Array.isArray(b) || inVilla(b[0], b[1])) s.flags.binAt = [...VILLA_BIN]; villaClear(s); }   // the bin stands by the coop once the villa is up (2026-12-11)
   if (!s.kitchenBot || !Array.isArray(s.kitchenBot.orders)) s.kitchenBot = { orders: [null, null, null] };   // the kitchen robot (home level 3)
   s.kitchenBot.orders = [0, 1, 2].map((i) => { const o = s.kitchenBot.orders[i]; return o && RECIPES.some((r) => r.id === o.id) && Number.isInteger(o.n) && o.n >= 1 && o.n <= COOK_MAX ? { id: o.id, n: o.n } : null; });
   arr(s, 'mill'); arr(s, 'hydro'); obj(s, 'solarYard'); arr(s.solarYard, 'slots'); obj(s, 'stats'); obj(s, 'visits');   // homes visited, by day (§15)
@@ -2503,6 +2504,7 @@ function laneShelves(state, shopId, sell, once, out) {
       apply: () => { state.flags.cellar = true; cellarOf(state); return 'Ruess hauls the last of the rubble out by lamplight and rolls six casks down the steps. "Cool, dark, quiet. Like me."'; } });
     else if (!state.flags.cellar_racks) out.push({ key: 'cellar_racks', label: 'Cellar racks', desc: 'Six more casks on racks along the cellar walls: twelve in all.', price: 3000, lumber: 40, req: [['nickel_iron', 4]], needs: '40 lumber, 4 nickel-iron', once: true,
       apply: () => { state.flags.cellar_racks = true; return 'Ruess bolts iron racks to the cellar walls and fills them with casks. "Patience, stacked."'; } });
+    if (homeLevel(state) >= 5) for (const o of out) { const V = VILLA_ROOMS[o.key]; if (!V) continue; const build = o.apply; Object.assign(o, { label: V.label, desc: V.desc, apply: (n) => { build(n); return V.done || 'Ruess is done by evening.'; } }); }   // in the villa the extras are its floors
     if (!state.flags.eastfield) out.push({ key: 'eastfield', label: 'Clear the East Terrace', desc: 'Ruess clears the old terrace east of the farm and runs the irrigation main out to it: a second field, 12 by 10.', price: 3000, lumber: 40, needs: '40 lumber', once: true,
       apply: () => { state.flags.eastfield = true; ensure(state); return 'By evening the East Terrace has water and a gate. "The rocks are yours. I only moved the big ones."'; } });
   } else if (shopId === 'bakery') {
@@ -2982,8 +2984,8 @@ export const HOME_LEVELS = [null,
     desc: 'Rooftop water reclaimers, and a second glasshouse in the south-west corner of the farm: ten by six, any crop, any season.',
     done: 'The new glasshouse catches the sun-line in the south-west corner. Ruess taps the glass. "Belt silica. You could stand on it. Please do not stand on it."' },
   { name: 'Eden villa', ch: 5, shop: 'workshop', price: 60000, req: [['alloy', 10], ['star_metal', 3], ['silica', 10]],
-    desc: 'Ruess and Tika rebuild the farmhouse in white alloy and glass: an observation deck on the roof, a garage the Pallas can fly from (to the belt or the Old World, no shuttle), and a weather dome over your fields: anything grows in any season.',
-    done: 'By evening the farmhouse is a villa of white alloy and glass. The dome hums shut over the fields; the Pallas noses into her new garage. Tika and Ruess argue about who did the hard part.' },
+    desc: 'Ruess and Tika rebuild the farmhouse as a villa of white alloy and glass, three floors up and two dug down, with a lift through them all: a plant room and spa (B2), the cellar (B1), the living floor (1), the bedroom suite (2) and a sky room with an observation deck (3). The battery wall and hot tub move indoors, the shipping bin moves beside the coop. Outside: a garage the Pallas can fly from (to the belt or the Old World, no shuttle) and a weather dome over your fields, so anything grows in any season.',
+    done: 'By evening the farmhouse is a villa of white alloy and glass, and the lift hums from the plant room to the sky. The dome hums shut over the fields; the Pallas noses into her new garage. Tika and Ruess argue about who did the hard part.' },
 ];
 export const homeLevel = (state) => { const v = state.flags && state.flags.home_lv; return Number.isInteger(v) && v >= 1 && v <= 5 ? v : 1; };
 export const homeName = (state) => HOME_LEVELS[homeLevel(state)].name;
@@ -3019,11 +3021,28 @@ export function useDeck(state) {
 }
 // The next home's shop line, at its builder's shop (laneShelves).
 // The farm tiles each stage builds on (maps.js: the solid pieces with when 'home_<n>', and the step before the glasshouse door).
-export const HOME_GROUND = { 2: [[12, 3, 2, 1]], 4: [[5, 29, 6, 3], [7, 32, 3, 1]], 5: [[10, 5, 1, 1], [18, 3, 3, 3]] };
+// The villa (stage 5) stands on VILLA_RECT, eleven by six round the old farmhouse (its door stays at 6,7), and the shipping bin
+// moves to VILLA_BIN beside the coop: on the build, and for any villa save whose bin stood inside (maps.js VILLA).
+export const VILLA_RECT = [1, 1, 11, 6], VILLA_BIN = [13, 6];
+const inVilla = (x, y) => x >= VILLA_RECT[0] && x < VILLA_RECT[0] + VILLA_RECT[2] && y >= VILLA_RECT[1] && y < VILLA_RECT[1] + VILLA_RECT[3];
+// An older villa save (review, 2026-12-11): the villa grew over open yard, so anything set down there, or on the bin's new
+// tile, moves to the first free spare tile: the strip east of the villa, then the grass between the road and the field.
+export const VILLA_SPARE = [[12, 1], [13, 1], [12, 2], [13, 2], [12, 4], [13, 4], [12, 5], [13, 5], ...Array.from({ length: 20 }, (_, i) => [1 + i, 10])];
+function villaClear(s) {
+  const at = (x, y) => PLACED_LISTS.some(([l]) => (s[l] || []).some((o) => o && o.map === 'farm' && o.x === x && o.y === y)), b = s.flags.binAt;
+  let moved = 0;
+  for (const [l] of PLACED_LISTS) for (const o of s[l] || []) {
+    if (!o || o.map !== 'farm' || !(inVilla(o.x, o.y) || (Array.isArray(b) && o.x === b[0] && o.y === b[1]))) continue;
+    const t = VILLA_SPARE.find(([x, y]) => !at(x, y) && !(Array.isArray(b) && x === b[0] && y === b[1])); if (!t) break;
+    o.x = t[0]; o.y = t[1]; moved++;
+  }
+  if (moved) s.flags.villaMoved = (s.flags.villaMoved || 0) + moved;   // main.js tells the player once, then clears it
+}
+export const HOME_GROUND = { 2: [[12, 3, 2, 1]], 4: [[5, 29, 6, 3], [7, 32, 3, 1]], 5: [VILLA_RECT, [...VILLA_BIN, 1, 1], [18, 3, 3, 3]] };
 function homeGroundBlocked(state, lv) {   // what already stands there: Ruess asks for it to be moved first, so nothing is walled in
   const inside = (x, y) => (HOME_GROUND[lv] || []).some(([gx, gy, w, d]) => x >= gx && x < gx + w && y >= gy && y < gy + d);
   for (const [list] of PLACED_LISTS) for (const o of state[list] || []) if (o && o.map === 'farm' && inside(o.x, o.y)) { const p = placedAt(state, 'farm', o.x, o.y); return `Ruess needs the ground at ${o.x},${o.y}: move the ${p ? p.name : 'thing'} standing there first (X to lift it).`; }
-  const b = state.flags.binAt; if (Array.isArray(b) && inside(b[0], b[1])) return `Ruess needs the ground at ${b[0]},${b[1]}: move the shipping bin first (X to lift it).`;
+  const b = state.flags.binAt; if (lv !== 5 && Array.isArray(b) && inside(b[0], b[1])) return `Ruess needs the ground at ${b[0]},${b[1]}: move the shipping bin first (X to lift it).`;
   return null;
 }
 function homeOffer(state, shopId, out) {
@@ -3034,6 +3053,13 @@ function homeOffer(state, shopId, out) {
     stop: () => (h.kitchen && !state.flags.kitchen ? 'The robot needs a kitchen to cook in. Ruess can refit it first.' : homeGroundBlocked(state, lv)),
     apply: () => { state.flags.home_lv = lv; if (lv === 4) state.flags.glasshouse2 = true; ensure(state); return h.done; } });   // ensure sets home_<n> for the map
 }
+// Ruess's home extras, once the villa stands: each is one of its floors (maps.js villaFloors), reached by the lift.
+export const VILLA_ROOMS = {
+  house_back: { label: 'Bedroom suite (villa, level 2)', desc: 'Ruess fits out the villa\'s bare second floor as a bedroom suite: a bed, a wardrobe, shelves and room to breathe. Somewhere for two, one day. The lift stops there.', done: 'By evening the second floor is a bedroom suite, smelling of sawdust. Ruess hangs the door himself. "It sticks. Even in a villa. That is character."' },
+  cellar: { label: 'Wine cellar (villa, B1)', desc: 'Ruess lines the villa\'s first basement in stone and rolls in six oak casks. A week in a cask ages cheese, honey or grape juice; three weeks makes it vintage. The lift stops there.', done: 'Ruess rolls six casks out of the lift into B1 and lights the lamps. "Cool, dark, quiet. Like me. With a lift."' },
+  cellar_racks: { label: 'Cellar racks (villa, B1)', desc: 'Six more casks on racks along the cellar walls: twelve in all.', done: 'Ruess bolts iron racks to the walls of B1 and fills them with casks. "Patience, stacked."' },
+  hot_tub: { label: 'Cedar hot tub (villa spa, B2)', desc: 'A round cedar tub in the spa beside the plant room, warmed by the villa\'s own heat. One long soak each evening from five: +40 stamina.', done: 'Ruess hoops the last stave and fills the tub in the spa on B2. "Cedar, underground. A forest that has given up worrying, and the sky."' },
+};
 export const COMFORT_TIERS = [[0, 'Bare'], [6, 'Cosy'], [14, 'Homely'], [24, 'Lovely'], [34, 'Dream home']];
 export const COMFORT_RESTED = [0, 10, 20, 30, 40];
 const COMFORT_EXTRA = { decor_lantern: 1, decor_clock: 1, decor_model: 1, decor_shelf: 1, kitchen: 2, kitchen_oven: 2, hot_tub: 3, house_back: 3, cellar: 2, pet_cat: 2 };
@@ -3197,7 +3223,7 @@ function petOvernight(state, notes, collapsed) {
 }
 
 // ---------------------------------------------------------------- the hot tub (2026-11-22)
-// Ruess's cedar tub beside the farmhouse (flag hot_tub): one soak an evening from 17:00, +40 stamina; a partner joins her.
+// Ruess's cedar tub beside the farmhouse, or in the villa's spa on B2 (flag hot_tub): one soak an evening from 17:00, +40 stamina; a partner joins her.
 export const TUB_FROM = 1020;
 export function useHotTub(state) {
   if (!state.flags.hot_tub) return fail('There is no hot tub.');

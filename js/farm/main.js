@@ -9,7 +9,7 @@ import * as story from './story.js';
 import { NPCS } from './story.js';
 import * as art from './art.js';
 import { allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, STAR_SPOT_XY, CENTRAL_HOUSES } from './maps.js';
-import { lowerState, waterPlace, homeAt, placeBin } from './maps.js';
+import { lowerState, waterPlace, homeAt, placeBin, propOn, villaFloors, villaPlace, liftLanding } from './maps.js';
 import * as paths from './paths.js';
 import { GIFT_FACE, loadPortraits } from './expressions.js';
 import { World } from './world.js';
@@ -48,7 +48,7 @@ const isBirthday = (id) => { const b = NPCS[id].birthday; return !!b && b.season
 // ---------------------------------------------------------------- maps and movement
 function dynSolid(tx, ty) {
   for (const f of map.fields || (map.field ? [map.field] : [])) { const x = tx - f.x, y = ty - f.y, fd = S.fields[f.id]; if (fd && x >= 0 && y >= 0 && x < fd.w && y < fd.h) { const o = fd.tiles[y * fd.w + x].obj; if (o && o !== 'weed' && o !== 'branch') return true; } }
-  if (map.indoor || map.hasDecor) for (const p of map.props) if (p.decorSolid && S.flags[p.when] && tx >= Math.floor(p.x) && tx < Math.floor(p.x) + p.w && ty >= Math.floor(p.y) && ty < Math.floor(p.y) + p.d) return true;   // bought furniture
+  if (map.indoor || map.hasDecor) for (const p of map.props) if (p.decorSolid && propOn(p, S.flags) && tx >= Math.floor(p.x) && tx < Math.floor(p.x) + p.w && ty >= Math.floor(p.y) && ty < Math.floor(p.y) + p.d) return true;   // bought furniture
   if (map.ruins && S.mine) { const x = tx - 1, y = ty - 1; if (x >= 0 && y >= 0 && x < S.mine.w && y < S.mine.h) { const c = S.mine.cells[y * S.mine.w + x]; if (map.belt ? c !== 0 : !map.city && c === 1) return true; } }
   return false;
 }
@@ -147,7 +147,7 @@ function mailFlagCheck() { const up = !!(map && map.id === 'farm' && sim.mailWai
 // refreshHud also refills the beta game's credits (they never run out)
 let goalsQueued = false;   // refreshHud pays goals finished anywhere (a shop, a project), a moment later
 // refreshHud also shows the Move button only where something has been set down (2026-12-06)
-function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (!jet || !sim.pallasLevel(S, 'hammer'))); } } { const b = $('tMove'); if (b) b.hidden = !map || map.indoor || map.ruins || !placedHere().length; } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; ui.hud(S, { place: !map ? '' : bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name, ...(cm ? { trip: story.RUINS.goal(cm), held: jet ? `Jet · Space Earthlight bombs ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon]} (V) · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan` } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${ITEMS[q.item].name}  (you have ${sim.countItem(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
+function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (!jet || !sim.pallasLevel(S, 'hammer'))); } } { const b = $('tMove'); if (b) b.hidden = !map || map.indoor || map.ruins || !placedHere().length; } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; ui.hud(S, { place: !map ? '' : villaPlace(map.id, S.flags) || (bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name), ...(cm ? { trip: story.RUINS.goal(cm), held: jet ? `Jet · Space Earthlight bombs ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon]} (V) · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan` } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${ITEMS[q.item].name}  (you have ${sim.countItem(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
 function refreshChanged(fieldId, changed) { const fd = S.fields[fieldId]; for (const c of changed || []) W.refreshTile(fieldId, c.y * fd.w + c.x); }
 
 // ---------------------------------------------------------------- people
@@ -352,7 +352,8 @@ function drawPlaced() {
   W.unplace('mill'); for (let k = 0; k < 8; k++) W.unplace('hydro' + k);
   if (map.id === 'farm' && S.flags.feed_mill && map.millAt) { const [mx, my, mw, md] = map.millAt; W.place('mill', 'feed_mill', mx + mw / 2, my + md / 2, { rot: 0 }); }
   if (map.id === 'village') for (const h of S.hydro || []) { const t = map.props.find((p) => p.act === 'hydro' && p.tower === h.tower); if (!t) continue; const g = W.place('hydro' + h.tower, null, t.x + 0.5, t.y + 0.5, { h0: 2.15 }); g.add(W.proc('starglow')); g.children[0].scale.setScalar(0.6); g.children[0].children.forEach((q) => { if (q.material) q.material = q.material.clone(), q.material.color && q.material.color.set(0x7dffb0); }); if (h.crop) { const c = W.makeCrop(h.crop, h.tower); c.scale.setScalar(0.7); c.position.y = 0.05; g.add(c); } }
-  paths.setBlockers(map.id, placedHere().map((o) => o.x + ',' + o.y));   // people walk round what Sato sets down
+  const standing = []; if (map.hasDecor) for (const p of map.props) if (p.decorSolid && propOn(p, S.flags)) for (let j = 0; j < p.d; j++) for (let i = 0; i < p.w; i++) standing.push((Math.floor(p.x) + i) + ',' + (Math.floor(p.y) + j));
+  paths.setBlockers(map.id, [...placedHere().map((o) => o.x + ',' + o.y), ...standing]);   // people walk round what Sato sets down, and what Ruess built
   S.chests.forEach((c, i) => { if (c.map === map.id) W.place('chest' + i, 'field_chest', c.x + 0.5, c.y + 0.5); });
   { const ys = (S.yard || []).filter((y) => y.map === map.id), fence = (x, y) => ys.some((q) => q.kind === 'yard_fence' && q.x === x && q.y === y);   // fences join their neighbours
     (S.yard || []).forEach((y, i) => { if (y.map !== map.id) return; W.place('yard' + i, y.kind, y.x + 0.5, y.y + 0.5, y.kind === 'yard_fence' ? { nb: [fence(y.x, y.y - 1), fence(y.x + 1, y.y), fence(y.x, y.y + 1), fence(y.x - 1, y.y)], rot: 0 } : { rot: 0 }); }); }
@@ -535,6 +536,20 @@ async function rideLift(from) {
   if (first) { sim.setFlag(S, 'ld_visited'); busy = true; await ui.fade(true, 500); busy = false; mode = 'talk'; await ui.say(story.LOWER.arrive.map((t) => ({ who: 'narrator', text: t }))); mode = 'play'; }
   await go(s.to);
   ui.toast(to === 'lower' ? (first ? 'The lift landing. The restoration terminal is the green screen just north-east of the lift, beside a sign: face it and press E to fund projects. Venn stands at his bench further east.' : story.LOWER.down) : from === 'lower' ? story.LOWER.up : to === 'central' ? story.CENTRAL.down : story.CENTRAL.up, 4200);
+}
+// The villa's lift (2026-12-11, sim HOME_LEVELS stage 5): B2 plant room and spa, B1 cellar, 1 living floor, 2 bedroom suite,
+// 3 sky room and deck (maps.villaFloors). A floor not built yet says who builds it. Arrival is just above that floor's lift.
+let liftCool = 0;
+async function villaLift() {
+  if (!S.flags.home_5) return;
+  const F = villaFloors(S.flags), here = F.findIndex((f) => f.map === map.id), all = allMaps();
+  const opts = F.map((f, i) => `${i === here ? '● ' : ''}${/^B/.test(f.key) ? f.key : 'Level ' + f.key} · ${f.name}${f.open ? '' : ' (' + f.bare.split(':')[0] + ')'}`); opts.push('Stay here');
+  mode = 'talk'; const i = await ui.choose('The villa lift', opts); mode = 'play';
+  if (!(i >= 0) || i >= F.length || i === here) return;
+  const f = F[i]; if (!f.open) return ui.toast(`Level ${f.key} is ${f.bare}.`, 4200);
+  sfx('door'); const [ax, ay] = liftLanding(all[f.map], S.flags);
+  await go({ map: f.map, x: ax + 0.5, y: ay + 0.5, dir: 1 });
+  ui.toast(`Eden villa · ${/^B/.test(f.key) ? f.key : 'level ' + f.key} · ${f.name}.`);
 }
 // ---------------------------------------------------------------- the Undercroft (2026-11-19): projects, pumps, beds, logs, pupils
 async function restoreTerminal() {
@@ -1323,7 +1338,7 @@ function probe() {                                   // → { label, run } for E
   const b = nearestBeast(1.4); if (b) return { label: `Pet ${S.animals[b.i].name}`, run: () => { const r = sim.petAnimal(S, b.i); ui.toast(r.msg || `${S.animals[b.i].name} seems pleased.`); floatText(b.o.position.x, b.o.position.z, '♥'); } };
   if (map.id === 'hill') for (const f of S.forage || []) { const [x, y] = spotXY(f.spot); if (Math.hypot(x + 0.5 - me.x, y + 0.5 - me.y) < 1.2) return { label: `Pick the ${ITEMS[f.id].name.toLowerCase()}`, run: () => { const r = sim.pickForage(S, f.spot); if (r.ok) { sfx('pick'); pickedToast(r); drawForage(); } else ui.toast(r.msg); refreshHud(); } }; }
   const hd = map.doors.find((q) => q.kind === 'home' && q.x === tx && q.y === ty); if (hd) return homeProbe(hd.home);   // facing someone's front door
-  const d = map.doors.find((q) => q.x === Math.floor(me.x) && q.y === Math.floor(me.y)); if (d && d.kind === 'home') return homeProbe(d.home); if (d) return { label: d.kind === 'orbital_elevator' ? 'Ride the orbital elevator up to the hangar' : d.kind === 'house_back' ? (S.flags.house_back ? 'Go into the back bedroom' : 'Open the back door') : d.kind === 'cellar' ? (S.flags.cellar ? 'Go down to the cellar' : 'Lift the old trapdoor') : 'Go in', run: () => enterDoor(d) };
+  const d = map.doors.find((q) => q.x === Math.floor(me.x) && q.y === Math.floor(me.y)); if (d && d.kind === 'home') return homeProbe(d.home); if (d) return { label: d.kind === 'orbital_elevator' ? 'Ride the orbital elevator up to the hangar' : d.kind === 'house_back' ? (S.flags.home_5 ? (S.flags.house_back ? 'Go up to the bedroom suite' : 'Look up the stairs') : S.flags.house_back ? 'Go into the back bedroom' : 'Open the back door') : d.kind === 'cellar' ? (S.flags.cellar ? 'Go down to the cellar' : 'Lift the old trapdoor') : 'Go in', run: () => enterDoor(d) };
   return null;
 }
 // Homes (§15): a knock opens the door when they are in and awake, it is not late, and Sato is close enough (sim.visitRule).
@@ -1379,7 +1394,7 @@ async function knock(key, walkedIn = false) {
 }
 function enterDoor(d) {
   if (d.kind === 'home') return knock(d.home, true);
-  if (d.lock && !S.flags[d.lock]) return ui.toast({ fold: 'The old stone fold has no roof, and the gate hangs by one hinge. Prof. Ruess could mend it.', duckhouse: 'The duck house is a tumble of planks by the pond. Prof. Ruess could rebuild it.', house_back: 'The door opens on a cupboard full of old crates. Prof. Ruess could build a bedroom out the back.', cellar: 'The trapdoor lifts on a crawlspace of rubble and cold air. Prof. Ruess could dig it out into a cellar.' }[d.lock] || (d.lock === 'glasshouse2' ? 'Empty ground in the corner of the farm. With the hydro home, Ruess builds a second glasshouse here.' : 'The old greenhouse is a wreck of broken frames. Prof. Ruess could repair it.'));
+  if (d.lock && !S.flags[d.lock]) return ui.toast({ fold: 'The old stone fold has no roof, and the gate hangs by one hinge. Prof. Ruess could mend it.', duckhouse: 'The duck house is a tumble of planks by the pond. Prof. Ruess could rebuild it.', house_back: S.flags.home_5 ? 'The stairs climb to a bare second floor: concrete and daylight. Prof. Ruess could fit out a bedroom suite.' : 'The door opens on a cupboard full of old crates. Prof. Ruess could build a bedroom out the back.', cellar: 'The trapdoor lifts on a crawlspace of rubble and cold air. Prof. Ruess could dig it out into a cellar.' }[d.lock] || (d.lock === 'glasshouse2' ? 'Empty ground in the corner of the farm. With the hydro home, Ruess builds a second glasshouse here.' : 'The old greenhouse is a wreck of broken frames. Prof. Ruess could repair it.'));
   sfx('door'); go(doorTarget(d.to.map));
   if (d.kind === 'orbital_elevator') ui.toast(story.ELEVATOR.up, 4200);
 }
@@ -1449,6 +1464,7 @@ async function act(p) {
     case 'launch': await launchBelt(); break;
     case 'batterywall': { const r = sim.useWall(S); ui.toast(r.msg); if (r.ok) sfx(r.gained && r.gained.length ? 'pick' : 'drop'); break; }
     case 'deck': { const r = sim.useDeck(S); ui.toast(r.msg, 4200); if (r.ok) sfx('good'); break; }
+    case 'villalift': await villaLift(); break;
     case 'garage': await garageLaunch(); break;
     case 'shuttle': await boardShuttle(); break;
   }
@@ -1605,7 +1621,7 @@ function frame(now) {
       const tx = Math.floor(me.x), ty = Math.floor(me.y);
       const ex = map.exits.find((e) => tx >= e.x0 && tx <= e.x1 && ty >= e.y0 && ty <= e.y1);
       if (ex) { go(ex.to); return; }
-      if (map.indoor && Math.abs(tx - map.exitTile[0]) <= 1 && me.y > map.exitTile[1] + 0.45 && wy > 0.3) { sfx('door'); if (map.id === 'hangar') ui.toast(story.ELEVATOR.down, 4200); go(outsideOf(map.id)); return; }
+      if (map.indoor && Math.abs(tx - map.exitTile[0]) <= 1 && me.y > map.exitTile[1] + 0.45 && wy > 0.3) { if (map.liftOnly) { if (performance.now() > liftCool) { me.y = map.exitTile[1] - 0.2; liftCool = performance.now() + 1500; villaLift(); } return; } sfx('door'); if (map.id === 'hangar') ui.toast(story.ELEVATOR.down, 4200); go(outsideOf(map.id)); return; }
       const d = map.doors.find((q) => q.x === tx && q.y === ty);
       if (d && !d.hatch && wy < -0.5 && me.y < d.y + 0.45) { doorHold += dt; if (doorHold > 0.18) { doorHold = 0; enterDoor(d); return; } } else doorHold = 0;
     }
@@ -1702,6 +1718,8 @@ async function begin(state, fresh) {
   mode = 'play';
   const p = S.player, m = p.map === 'ruins' && S.mine && S.mine.mode === 'city' ? 'ruins' : allMaps()[p.map] ? p.map : 'farm';   // a camp save resumes in the city
   await go(fresh || p.x == null ? { map: 'farm' } : { map: m, x: p.x, y: p.y, dir: p.dir });
+  if (me && map && !map.ruins && !canStand(me.x, me.y)) await go(map.id === 'farm' ? { map: 'farm', x: 7.5, y: 8.4, dir: 1 } : map.indoor && map.exitTile ? doorTarget(map.id) : { map: 'farm' });   // saved where something now stands (the bigger villa, 2026-12-11): step out
+  if (S.flags.villaMoved) { ui.toast(`Ruess moved ${S.flags.villaMoved} thing${S.flags.villaMoved > 1 ? 's' : ''} out of the villa's way: beside the coop, or on the grass along the field.`, 5200); delete S.flags.villaMoved; save(); }
   if (fresh) save();
 }
 async function boot() {

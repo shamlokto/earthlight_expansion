@@ -1,9 +1,9 @@
 // Sato's Harvest maps (js/farm/maps.js): every spot the story uses exists and can be stood on, and
 // every door, exit, spot and working prop can be walked to.   node tests/farm-maps.mjs
 import { readFileSync } from 'node:fs';
-import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES } from '../js/farm/maps.js';
+import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES, propOn, villaFloors, villaPlace, liftLanding, VILLA_FLOORS } from '../js/farm/maps.js';
 import * as story from '../js/farm/story.js';
-import { newGame, enterMine, cityZone, FORAGE_SPOT_COUNT, CITY_PAD, HOME_GROUND } from '../js/farm/sim.js';
+import { newGame, enterMine, cityZone, FORAGE_SPOT_COUNT, CITY_PAD, HOME_GROUND, VILLA_RECT, VILLA_BIN, VILLA_SPARE } from '../js/farm/sim.js';
 
 let failures = 0, checks = 0;
 const check = (cond, what) => { checks++; if (!cond) { failures++; console.log('FAIL', what); } };
@@ -27,11 +27,66 @@ for (const s of story.SPOTS || []) check(!!findSpot(s), `spot ${s} is on a map`)
 // with every piece of bought furniture in place (decorSolid props count as solid once bought), doors and working props
 // can still be walked to (2026-12-06: the dresser sealed the farmhouse back door into its corner)
 for (const m of Object.values(maps)) {
-  const deco = m.props.filter((p) => p.decorSolid); if (!deco.length || !m.exitTile) continue;
+  const ALL = Object.fromEntries(m.props.filter((p) => p.when && p.when !== 'home_5').map((p) => [p.when, true]));   // everything bought, before the villa (the sweep below does the villa)
+  const deco = m.props.filter((p) => p.decorSolid && propOn(p, ALL)); if (!deco.length || !m.exitTile || m.liftOnly) continue;
   const full = { solid: (x, y) => m.solid(x, y) || deco.some((p) => x >= Math.floor(p.x) && x < Math.floor(p.x) + p.w && y >= Math.floor(p.y) && y < Math.floor(p.y) + p.d) };
   const seen = reach(full, m.exitTile[0] + 0.5, m.exitTile[1] - 0.6);
   for (const d of m.doors) check(seen.has(d.x + ',' + d.y), `${m.id} fully furnished: door to ${d.to.map} can be reached`);
-  for (const p of m.props) if (p.act) check(near(seen, p.x + (p.w - 1) / 2, p.y + (p.d - 1) / 2, Math.max(p.w, p.d)), `${m.id} fully furnished: ${p.kind} (${p.act}) can be reached`);
+  for (const p of m.props) if (p.act && propOn(p, ALL)) check(near(seen, p.x + (p.w - 1) / 2, p.y + (p.d - 1) / 2, Math.max(p.w, p.d)), `${m.id} fully furnished: ${p.kind} (${p.act}) can be reached`);
+}
+{ // the home, every way it can be built (2026-12-11: "run a test for potential conflicts, because you can upgrade another bedroom
+  // from professor"): each home stage, with or without each of Ruess's extras and all the bought furniture. On the farm and
+  // every floor: nothing that stands overlaps anything else that stands, every working piece and door can be walked to, each
+  // extra you own works somewhere you can reach, the lift reaches every built floor, and the bin stands outside the villa.
+  const HOME = ['farm', 'house', 'house_back', 'cellar', 'villa_b2', 'villa_deck'], EXTRAS = ['house_back', 'cellar', 'cellar_racks', 'hot_tub', 'kitchen_oven', 'kitchen'];
+  const DECOR = [...new Set(HOME.flatMap((id) => maps[id].props.map((p) => p.when)).filter((f) => f && !/^home_\d$/.test(f) && !EXTRAS.includes(f)))];
+  const cover = (p, x, y) => x >= Math.floor(p.x) && x < Math.floor(p.x) + p.w && y >= Math.floor(p.y) && y < Math.floor(p.y) + p.d;
+  let combos = 0; const seenFail = new Set(), ck = (c, what) => { if (c) return check(true, what); if (!seenFail.has(what)) { seenFail.add(what); check(false, what); } };
+  for (let lv = 1; lv <= 5; lv++) for (let mask = 0; mask < 1 << EXTRAS.length; mask++) for (const decor of [false, true]) {
+    const F = { home_lv: lv, glasshouse2: lv >= 4 }; for (let k = 2; k <= 5; k++) F['home_' + k] = lv >= k;
+    EXTRAS.forEach((e, i) => { if (mask & (1 << i)) F[e] = true; }); if (F.cellar_racks && !F.cellar) continue; if (F.kitchen_oven && !F.kitchen) continue;
+    if (decor) for (const d of DECOR) F[d] = true; combos++;
+    const tag = `stage ${lv} [${EXTRAS.filter((e) => F[e]).join(' ') || 'no extras'}${decor ? ', furnished' : ''}]`, at = {};
+    placeBin(maps.farm, lv >= 5 ? VILLA_BIN : null);   // where the game puts the bin (sim.ensure)
+    const homes = HOME.filter((id) => lv >= 5 || !maps[id].villa);   // the villa's own floors exist once it does
+    for (const id of homes) {
+      const m = maps[id], up = m.props.filter((p) => (p.solid || p.decorSolid) && propOn(p, F) && p.decorSolid !== false || (p.solid && !p.when && !p.unless));
+      const solid = (x, y) => m.solid(x, y) || up.some((p) => p.decorSolid && cover(p, x, y));
+      const owner = new Map(); for (const p of up) if (p.decorSolid) for (let j = 0; j < p.d; j++) for (let i = 0; i < p.w; i++) { const k = (Math.floor(p.x) + i) + ',' + (Math.floor(p.y) + j); if (owner.has(k) && owner.get(k) !== p) ck(false, `${id}: ${p.kind} and ${owner.get(k).kind} stand on the same tile ${k} at ${tag}`); owner.set(k, p); }
+      for (const p of up) if (p.decorSolid) for (let j = 0; j < p.d; j++) for (let i = 0; i < p.w; i++) {   // on blocked ground, a fixed solid piece or a post (the bin, the well)
+        const x = Math.floor(p.x) + i, y = Math.floor(p.y) + j, inB = m.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.d);
+        const q = m.props.find((r) => r !== p && r.solid && !r.when && !r.unless && cover(r, x, y));
+        const swap = m.props.some((r) => r !== p && r.unless && F[r.unless] && cover(r, x, y));   // it takes the place of a piece now gone (the oven for the lamp)
+        if (q || (m.solid(x, y) && !swap && !(inB && p.kind === 'villa_shell'))) ck(false, `${id}: ${p.kind} stands on ${q ? 'the ' + q.kind : 'blocked ground'} at ${x},${y} at ${tag}`);
+      }
+      if (id === 'farm') for (const p of up) if (p.decorSolid && p.kind !== 'villa_shell') for (const b of m.buildings) for (let j = 0; j < p.d; j++) for (let i = 0; i < p.w; i++) if (Math.floor(p.x) + i >= b.x && Math.floor(p.x) + i < b.x + b.w && Math.floor(p.y) + j >= b.y && Math.floor(p.y) + j < b.y + b.d) ck(false, `farm: ${p.kind} stands inside the ${b.kind} at ${tag}`);
+      const start = id === 'farm' ? [7.5, 8.4] : m.liftOnly ? liftLanding(m, F).map((v) => v + 0.5) : [m.exitTile[0] + 0.5, m.exitTile[1] - 0.6];
+      ck(!solid(start[0], start[1]), `${id}: the way in is free at ${tag}`);
+      const seen = reach({ solid }, start[0], start[1]); at[id] = { seen, m };
+      for (const p of m.props) if (p.act && propOn(p, F)) ck(near(seen, p.x + (p.w - 1) / 2, p.y + (p.d - 1) / 2, Math.max(p.w, p.d)), `${id}: ${p.kind} (${p.act}) can be reached at ${tag}`);
+      for (const d of m.doors) if (!d.lock || F[d.lock]) ck(seen.has(d.x + ',' + d.y), `${id}: the door to ${d.to.map} can be reached at ${tag}`);
+      if (lv >= 5 && maps[id].props.some((p) => p.act === 'villalift')) { const L = liftLanding(m, F); ck(!solid(L[0], L[1]) && seen.has(L.join()), `${id}: the lift lets you out on free ground you can walk from at ${tag}`); }
+    }
+    const works = (act) => homes.some((id) => at[id].m.props.some((p) => p.act === act && propOn(p, F) && near(at[id].seen, p.x + (p.w - 1) / 2, p.y + (p.d - 1) / 2, Math.max(p.w, p.d))));
+    if (F.hot_tub) ck(works('hottub'), `the hot tub can be used at ${tag}`);
+    if (lv >= 2) ck(works('batterywall'), `the battery wall can be used at ${tag}`);
+    if (lv >= 5) ck(works('deck') && works('garage') && works('villalift'), `the deck, the garage and the lift can be used at ${tag}`);
+    ck(homes.filter((id) => at[id].m.props.some((p) => p.act === 'hottub' && propOn(p, F))).length === (F.hot_tub ? 1 : 0), `one hot tub, or none, at ${tag}`);
+    ck(homes.filter((id) => at[id].m.props.some((p) => p.act === 'batterywall' && propOn(p, F))).length === (lv >= 2 ? 1 : 0), `one battery wall, or none, at ${tag}`);
+    if (F.cellar) ck(works('cask'), `the cellar casks can be used at ${tag}`);
+    if (lv >= 5) {
+      const fl = villaFloors(F); ck(fl.length === 5 && fl.map((f) => f.key).join() === 'B2,B1,1,2,3', `the lift: B2, B1, 1, 2, 3 at ${tag}`);
+      for (const f of fl) { ck(f.open === (f.map === 'cellar' ? !!F.cellar : f.map === 'house_back' ? !!F.house_back : true), `floor ${f.key} is open just when it is built at ${tag}`); if (f.open) ck(maps[f.map].props.some((p) => p.act === 'villalift' && propOn(p, F)), `floor ${f.key}: the lift stops there at ${tag}`); ck(!!villaPlace(f.map, F), `floor ${f.key} has a name at ${tag}`); }
+      const [bx, by] = VILLA_BIN, [vx, vy, vw, vd] = VILLA_RECT;
+      ck(!(bx >= vx && bx < vx + vw && by >= vy && by < vy + vd) && maps.farm.props.some((p) => p.act === 'bin' && p.x === bx && p.y === by) && near(at.farm.seen, bx, by), `the bin's villa spot is outside the villa and can be reached at ${tag}`);
+      ck(at.farm.seen.has('6,7'), `the villa's front door (the old farmhouse door) can be reached at ${tag}`);
+      for (const [x, y] of VILLA_SPARE) ck(!maps.farm.solid(x, y) && maps.farm.at(x, y) === 'g' && !maps.farm.props.some((p) => p.when && cover(p, x, y)) && near(at.farm.seen, x, y), `spare tile ${x},${y} is open grass you can reach at ${tag}`);
+    } else ck(!homes.some((id) => maps[id].props.some((p) => p.act === 'villalift' && propOn(p, F))), `no lift before the villa at ${tag}`);
+  }
+  placeBin(maps.farm, null);
+  check(combos >= 300, `the home was built ${combos} ways`);
+  const v = maps.farm.props.find((p) => p.kind === 'villa_shell'); check(v && v.w * v.d >= 60 && v.x === VILLA_RECT[0] && v.y === VILLA_RECT[1] && v.decorSolid, `the villa stands on ${v.w}×${v.d} tiles, much more than the farmhouse's 5×4`);
+  check(VILLA_FLOORS.every((f) => !!maps[f.map]), 'every villa floor is a real map');
 }
 for (const m of Object.values(maps)) {
   const start = m.start || (m.exitTile ? [m.exitTile[0] + 0.5, m.exitTile[1] - 0.6] : null);

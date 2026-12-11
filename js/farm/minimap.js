@@ -21,7 +21,8 @@ let hooks = null, base = new Map(), mini = null, open = null, lastMini = 0;
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function baseOf(m, season) {
   if (m.under && hooks && hooks.get().S) lowerState(m, hooks.get().S.flags);   // the Undercroft as restored so far
-  const key = m.id + ':' + season + ':' + (m.ver || ''); if (base.has(key)) return base.get(key);
+  const villa = m.id === 'farm' && !!(hooks && hooks.get().S && hooks.get().S.flags.home_5), V = villa && m.props.find((p) => p.kind === 'villa_shell');   // the Eden villa over the farmhouse (2026-12-11)
+  const key = m.id + ':' + season + ':' + (m.ver || '') + (V ? ':villa' : ''); if (base.has(key)) return base.get(key);
   const c = document.createElement('canvas'); c.width = m.w * TILE; c.height = m.h * TILE; const g = c.getContext('2d'), T = TILE;
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const k = m.at(x, y); g.fillStyle = k === 'g' && season === 3 ? '#e9eff3' : m.under && k === 'r' ? '#1d2126' : GROUND[k] || '#999'; g.fillRect(x * T, y * T, T + 0.5, T + 0.5); }
   // soft edges: water gets a lighter rim and ripples, deck plating a seam grid
@@ -52,6 +53,7 @@ function baseOf(m, season) {
     rr(g, x, y, w, h, 6); g.fill(); g.strokeStyle = 'rgba(60,40,25,.55)'; g.lineWidth = 1.5; g.stroke();
     g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(x + 4, y + h / 2); g.lineTo(x + w - 4, y + h / 2); g.stroke();
   }
+  if (V) { g.fillStyle = 'rgba(0,0,0,.18)'; rr(g, V.x * T + 3, V.y * T + 4, V.w * T, V.d * T, 6); g.fill(); g.fillStyle = '#eef1f3'; rr(g, V.x * T, V.y * T, V.w * T, V.d * T, 6); g.fill(); g.strokeStyle = '#3fd6c6'; g.lineWidth = 2; g.stroke(); }
   for (const d of m.doors) { g.fillStyle = '#5a3a24'; g.fillRect(d.x * T + 2, d.y * T - 2, T - 4, 4); }
   base.set(key, c); return c;
 }
@@ -130,7 +132,9 @@ function drawScreen(t) {
   g.imageSmoothingEnabled = true; g.drawImage(baseOf(m, season), 0, 0, cw, ch);
   const label = (txt, x, y, font, fill = '#2b2118', halo = 'rgba(255,250,235,.9)') => { g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3.5; g.strokeStyle = halo; g.strokeText(txt, x, y); g.fillStyle = fill; g.fillText(txt, x, y); };
   for (const [txt, x, y] of m.areas || []) label(txt, x * s, y * s, `italic 600 ${Math.max(10, s * 0.95)}px "Spectral", Georgia, serif`, '#4a5a3a');
-  for (const b of m.buildings) if (b.label && !(b.city && /^(Flats|Townhouse|Empty house)$/.test(b.label))) {   // the housing rows get one name, not twenty
+  const vl = m.id === 'farm' && hooks.get().S && hooks.get().S.flags.home_5 && m.props.find((p) => p.kind === 'villa_shell');
+  if (vl) label('Eden villa', (vl.x + vl.w / 2) * s, (vl.y + vl.d / 2) * s, `600 ${Math.max(9, Math.min(13, s * 0.9))}px "IBM Plex Sans", sans-serif`);
+  for (const b of m.buildings) if (b.label && !(vl && b.kind === 'house') && !(b.city && /^(Flats|Townhouse|Empty house)$/.test(b.label))) {   // the housing rows get one name, not twenty
     const lines = b.label.length > 14 && b.w * s < 110 ? (/^\S+\s\S+\s/.test(b.label) && b.label.length > 18 ? b.label.replace(/^(\S+\s\S+)\s/, '$1\n') : b.label.replace(/\s(\S+)$/, '\n$1')).split('\n') : [b.label]; lines.forEach((l, i) => label(l, (b.x + b.w / 2) * s, (b.y + b.d / 2) * s + (i - (lines.length - 1) / 2) * s * 1.05, `600 ${Math.max(9, Math.min(13, s * 0.92))}px "IBM Plex Sans", sans-serif`)); }
   const fl = (hooks.get().S && hooks.get().S.flags) || {};
   for (const b of m.buildings) if (b.homeLabel && (!b.homeFlag || fl[b.homeFlag])) label('⌂ ' + b.homeLabel, (b.x + b.w / 2) * s, (b.y + b.d) * s + s * 0.15, `italic 600 ${Math.max(8, Math.min(12, s * 0.8))}px "IBM Plex Sans", sans-serif`, '#7a3a5a');   // whose home is upstairs or behind (§15)
