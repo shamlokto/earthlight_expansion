@@ -46,7 +46,9 @@ const SLOTS = {
     // version 10 (docs/COLONY-V10.md): the luxuries (prompts written; pictures not made yet)
     'coffee', 'vineyard', 'artisan',
     // version 13 (docs/COLONY-V13.md): the Hope's buildings on Earth (prompts written; pictures not made yet)
-    'landingfield', 'sealeddome', 'airscrubber', 'deconplant', 'soilreactor', 'seapurifier', 'tidewall', 'seedbank', 'firstfields', 'reforest', 'seaplatform', 'ruinbreaker'],
+    'landingfield', 'sealeddome', 'airscrubber', 'deconplant', 'soilreactor', 'seapurifier', 'tidewall', 'seedbank', 'firstfields', 'reforest', 'seaplatform', 'ruinbreaker',
+    // version 14 (docs/COLONY-V14.md): life support at scale, the upgraded levels and the megastructures (ui.js levelCard; prompts written; pictures not made yet)
+    'lvl-deep-tray-farm', 'lvl-agri-spire', 'lvl-biosphere-ring', 'lvl-reclamation-plant', 'lvl-aquifer-tower', 'lvl-hydro-spire', 'lvl-electrolysis-hall', 'lvl-sky-lung', 'lvl-breath-of-eden'],
   title: ['rebuild'],
   sky: ['earth-below'],
   terrain: ['void', 'asteroid', 'magnetic', 'atmosphere', 'hull', 'deck', 'plain', 'fertile', 'river', 'rubble', 'breach',
@@ -197,6 +199,15 @@ const FILES = {
   'card/reforest': 'art/colony/card/reforest.webp',
   'card/seaplatform': 'art/colony/card/seaplatform.webp',
   'card/ruinbreaker': 'art/colony/card/ruinbreaker.webp',
+  'card/lvl-deep-tray-farm': 'art/colony/card/lvl-deep-tray-farm.webp',
+  'card/lvl-agri-spire': 'art/colony/card/lvl-agri-spire.webp',
+  'card/lvl-biosphere-ring': 'art/colony/card/lvl-biosphere-ring.webp',
+  'card/lvl-reclamation-plant': 'art/colony/card/lvl-reclamation-plant.webp',
+  'card/lvl-aquifer-tower': 'art/colony/card/lvl-aquifer-tower.webp',
+  'card/lvl-hydro-spire': 'art/colony/card/lvl-hydro-spire.webp',
+  'card/lvl-electrolysis-hall': 'art/colony/card/lvl-electrolysis-hall.webp',
+  'card/lvl-sky-lung': 'art/colony/card/lvl-sky-lung.webp',
+  'card/lvl-breath-of-eden': 'art/colony/card/lvl-breath-of-eden.webp',
   'title/rebuild': 'art/colony/title/rebuild.webp',
   'sky/earth-below': 'art/colony/sky/earth-below.webp',
   'terrain/void': 'art/colony/terrain/void.webp',

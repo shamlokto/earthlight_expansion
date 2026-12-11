@@ -81,6 +81,14 @@ export const TECHS = [
   // ---- version 10 (docs/COLONY-V10.md): luxuries for the well-off (js/colony/luxuries.js)
   { key: 'luxuries', name: 'Luxury Goods', ver: 10, branch: 'society', cost: 300, needs: ['highrise'], unlocks: ['coffee', 'vineyard', 'artisan'], text: 'Coffee Terraces, Vineyard Domes and Artisan Workshops: coffee, wine and art for the well-off in Spires, Skyscrapers, Arcologies and the Ring. They are happier for it, and Skyscrapers need coffee and wine to hold.' },
   { key: 'generation', name: 'Generation Ships', ver: 9, branch: 'logistics', cost: 1200, needs: ['monumental', 'fusion', 'arcology'], unlocks: [], text: 'A ship that is a world for three hundred years: the Ark, Eden\'s last and greatest project.' },
+  // ---- version 14 (docs/COLONY-V14.md): life support at scale. Two techs gate the Vertical Farm, Water Works and
+  // Atmosphere Processor upgrades (levels 2 and 3, data/buildings.js `upTech`); three closed loops cut what each colonist
+  // needs (`need` effects, multiplied together, read by js/colony/lifesupport.js in sim.js's needs step).
+  { key: 'stackedls', name: 'Stacked Life Support', ver: 14, branch: 'life', cost: 600, needs: ['vertfarm', 'waterworks', 'atmoproc'], unlocks: [], text: 'Vertical Farms, Water Works and Atmosphere Processors can be upgraded in place: twice the output on the same floor.' },
+  { key: 'edenls', name: 'Eden-scale Life Support', ver: 14, branch: 'life', cost: 1000, needs: ['stackedls', 'arcology'], unlocks: [], text: 'A third level (three times the output) for Vertical Farms, Water Works and Atmosphere Processors; four at the top in a square join into a Biosphere Ring, a Hydro Spire or the Breath of Eden.' },
+  { key: 'closedfood', name: 'Closed-loop Kitchens', ver: 14, branch: 'life', cost: 500, needs: ['stackedls'], unlocks: [], effects: [{ kind: 'need', key: 'food', mult: 0.85 }], text: 'Nothing edible is wasted: every colonist needs 15% less food.' },
+  { key: 'closedwater', name: 'Total Water Recovery', ver: 14, branch: 'life', cost: 500, needs: ['stackedls'], unlocks: [], effects: [{ kind: 'need', key: 'water', mult: 0.88 }], text: 'Every drop back from sweat, breath and drains: every colonist needs 12% less water.' },
+  { key: 'closedair', name: 'Bioregenerative Air', ver: 14, branch: 'life', cost: 500, needs: ['stackedls'], unlocks: [], effects: [{ kind: 'need', key: 'air', mult: 0.88 }], text: 'Algae walls and moss ducts in every home scrub the air again: every colonist needs 12% less air.' },
 ];
 export const TECH = Object.fromEntries(TECHS.map((t) => [t.key, t]));
 // Which tech unlocks a building (version 2 buildings carry `tech` too; this is the reverse index).

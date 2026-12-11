@@ -826,9 +826,13 @@ export const KITS = {
     box([0.3, 0.04, 0.2], [0.55, 0.06, 0.9], '#e8c040'),
   ],
   // 3×3: a glass tower of lit green floors under magenta grow light, a louvred roof and a water tank.
-  vertfarm: () => {
+  // Version 14: a Deep-Tray Farm is taller with side greenhouses, an Agri-Spire taller still under a glass crown;
+  // four Agri-Spires in a square are drawn by the lead as one Biosphere Ring (lifeMegaKit).
+  vertfarm: (level, mode, b) => {
+    const lv = Math.max(1, Math.min(4, level || 1));
+    if (lv === 4) return b?.mega && b.mega.lead !== b.id ? [] : lifeMegaKit('vertfarm', b?.mega);
     const parts = [box([2.94, 0.1, 2.94], [0, 0, 0], '#4a5058', { slot: 'mat/hull-plate' })];
-    const W = 2.1, H = 3.0, F = 6;
+    const W = lv === 3 ? 1.9 : 2.1, H = [3.0, 4.6, 6.4][lv - 1], F = [6, 9, 12][lv - 1];
     for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) parts.push(box([0.12, H, 0.12], [x * W / 2, 0.1, z * W / 2], '#e8eef4'));
     for (let k = 0; k < F; k++) {
       const y = 0.1 + k * (H / F);
@@ -840,33 +844,33 @@ export const KITS = {
       cyl([0.5, 0.45, 0.5], [0.55, 0.2 + H, 0.55], '#8ab4d8', { slot: 'mat/tank' }),
       ...[-0.6, -0.2, 0.2].map((x) => box([0.3, 0.04, 0.9], [x, 0.3 + H, -0.4], '#2a3a5a', { rot: [0.4, 0, 0] })),
       box([0.8, 0.4, 0.3], [0, 0.1, 1.3], '#6a7480'), box([0.3, 0.2, 0.2], [0.7, 0.1, 1.3], '#7cc04a'));
+    if (lv >= 2) for (const sx of [-1, 1]) parts.push(box([0.36, 1.4, 1.6], [sx * 1.25, 0.1, -0.2], '#bfe8d0', { slot: 'mat/glass' }), box([0.38, 0.06, 1.62], [sx * 1.25, 0.8, -0.2], '#ff5ad8', GLOW));
+    if (lv === 3) parts.push(dome([1.5, 0.9, 1.5], [0, 0.4 + H, 0], '#9ad8a0', { shimmer: true }), cyl([0.05, 1.0, 0.05], [0, 0.4 + H, 0], STEEL), dome([0.12, 0.12, 0.12], [0, 1.4 + H, 0], BEACON, GLOW),
+      torus([2.3, 0.07, 2.3], [0, H * 0.5, 0], '#7cff9a', GLOW));
     return parts;
   },
   // 3×3: condenser towers, a sawtooth pump hall and two round settling pools of blue water.
-  waterworks: () => [
-    box([2.94, 0.08, 2.94], [0, 0, 0], '#4a5058'),
-    ...[-0.95, -0.35, 0.25].map((x) => cyl([0.5, 1.8, 0.5], [x, 0.08, -0.95], '#eef2f6', { slot: 'mat/tank' })),
-    ...[-0.95, -0.35, 0.25].map((x) => torus([0.54, 0.06, 0.54], [x, 1.2, -0.95], '#3a7ae0', GLOW)),
-    box([1.1, 0.6, 1.0], [0.85, 0.08, -0.7], '#9aa3ad'),
-    ...[0.55, 0.85, 1.15].map((x) => box([0.3, 0.06, 1.0], [x, 0.7, -0.7], '#c9ced6', { rot: [0, 0, 0.5] })),
-    ...[[-0.65, 0.65], [0.7, 0.75]].flatMap(([x, z]) => [
-      cyl([1.1, 0.2, 1.1], [x, 0.08, z], '#bfc6ce'), cyl([0.98, 0.04, 0.98], [x, 0.26, z], '#4aa8e8', GLOW),
-      box([1.0, 0.05, 0.06], [x, 0.3, z], STEEL, { rot: [0, 0.6, 0] })]),
-    cyl([0.14, 1.4, 0.14], [0, 0.4, 0.05], '#4a9ae0', { rot: [0, 0, HALF_PI] }),
-  ],
+  waterworks: (level, mode, b) => {
+    const lv = Math.max(1, Math.min(4, level || 1));
+    if (lv === 4) return b?.mega && b.mega.lead !== b.id ? [] : lifeMegaKit('waterworks', b?.mega);
+    const parts = waterworksBase();
+    if (lv >= 2) parts.push(...[-0.95, -0.35, 0.25].flatMap((x) => [cyl([0.44, 1.2, 0.44], [x, 1.88, -0.95], '#e2e8ee', { slot: 'mat/tank' }), torus([0.48, 0.06, 0.48], [x, 2.7, -0.95], '#3a7ae0', GLOW)]),
+      box([0.9, 1.1, 0.8], [0.85, 0.68, -0.7], '#b8c0c8'));
+    if (lv === 3) parts.push(cyl([0.7, 4.6, 0.7], [0.85, 0.08, 0.8], '#eef2f6', { slot: 'mat/tank' }), ...[1.2, 2.2, 3.2, 4.2].map((y) => torus([0.74, 0.07, 0.74], [0.85, y, 0.8], '#4aa8e8', GLOW)),
+      dome([0.7, 0.5, 0.7], [0.85, 4.68, 0.8], '#bfe0ff'), box([0.06, 4.0, 0.3], [0.45, 0.4, 0.8], '#4aa8e8', { shimmer: true }));
+    return parts;
+  },
   // 3×3: a tall stepped air plant with intake fans, glowing cyan stacks and vapour chimneys.
-  atmoproc: () => [
-    box([2.94, 0.08, 2.94], [0, 0, 0], '#4a5058', { slot: 'mat/hull-plate' }),
-    box([2.5, 1.0, 2.2], [0, 0.08, 0.1], '#d8dde3'),
-    box([1.8, 0.9, 1.6], [0, 1.08, 0.1], '#e8ecf0'),
-    box([1.0, 0.7, 1.0], [0, 1.98, 0.1], '#f2f4f7'),
-    box([2.54, 0.12, 2.24], [0, 0.6, 0.1], WIN, GLOW), box([1.84, 0.1, 1.64], [0, 1.6, 0.1], WIN, GLOW),
-    ...[-1, 1].map((sx) => cyl([0.8, 0.12, 0.8], [sx * 1.26, 0.55, 0.1], '#5a6470', { rot: [0, 0, HALF_PI] })),
-    ...[-1, 1].map((sx) => torus([0.8, 0.06, 0.8], [sx * 1.3, 0.55, 0.1], '#7fe0ff', { rot: [0, 0, HALF_PI], glow: true })),
-    ...[-0.6, 0, 0.6].map((x) => cyl([0.22, 0.9, 0.22], [x, 2.6, -0.2], '#c9ced6')),
-    ...[-0.6, 0, 0.6].map((x) => dome([0.3, 0.3, 0.3], [x, 3.5, -0.2], '#ffffff', { shimmer: true })),
-    ...[-1.2, -0.9].map((x) => cyl([0.22, 0.7, 0.22], [x, 0.08, 1.25], '#e8eef4')),
-  ],
+  atmoproc: (level, mode, b) => {
+    const lv = Math.max(1, Math.min(4, level || 1));
+    if (lv === 4) return b?.mega && b.mega.lead !== b.id ? [] : lifeMegaKit('atmoproc', b?.mega);
+    const parts = atmoprocBase();
+    if (lv >= 2) parts.push(box([0.8, 1.2, 0.8], [0, 2.68, 0.1], '#f4f6f8'), box([0.84, 0.1, 0.84], [0, 3.3, 0.1], WIN, GLOW),
+      ...[-1, 1].map((sx) => cyl([0.3, 2.6, 0.3], [sx * 0.95, 1.08, 1.0], '#c9ced6')), ...[-1, 1].map((sx) => dome([0.4, 0.4, 0.4], [sx * 0.95, 3.7, 1.0], '#ffffff', { shimmer: true })));
+    if (lv === 3) parts.push(cyl([0.5, 2.8, 0.5], [0, 3.88, 0.1], '#e8ecf0'), ...[4.6, 5.6, 6.4].map((y) => torus([0.62, 0.07, 0.62], [0, y, 0.1], '#7fe0ff', GLOW)),
+      dome([1.4, 0.9, 1.4], [0, 6.7, 0.1], '#dff6ff', { shimmer: true }), dome([0.14, 0.14, 0.14], [0, 6.68, 0.1], BEACON, GLOW));
+    return parts;
+  },
   // 2×2 in space: a silver faceted dish on a gold truss focusing on a boiler pod, a radiator module below.
   sunmirror: () => [
     box([1.9, 0.08, 1.9], [0, 0, 0], '#3a4048', { slot: 'mat/hull-plate' }),
@@ -1285,6 +1289,68 @@ export const KITS = {
 const TEAL = '#7ff0d0';
 const mix = (a, b, t) => { const p = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); const [x, y] = [p(a), p(b)]; return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 // Version 11 (docs/COLONY-V11.md): the wonders grew two tiles; their kits, drawn for `kitSize`, scale up evenly (taller too).
+// Version 14: the version 6 Water Works and Atmosphere Processor, the base of their upgraded levels.
+const waterworksBase = () => [
+    box([2.94, 0.08, 2.94], [0, 0, 0], '#4a5058'),
+    ...[-0.95, -0.35, 0.25].map((x) => cyl([0.5, 1.8, 0.5], [x, 0.08, -0.95], '#eef2f6', { slot: 'mat/tank' })),
+    ...[-0.95, -0.35, 0.25].map((x) => torus([0.54, 0.06, 0.54], [x, 1.2, -0.95], '#3a7ae0', GLOW)),
+    box([1.1, 0.6, 1.0], [0.85, 0.08, -0.7], '#9aa3ad'),
+    ...[0.55, 0.85, 1.15].map((x) => box([0.3, 0.06, 1.0], [x, 0.7, -0.7], '#c9ced6', { rot: [0, 0, 0.5] })),
+    ...[[-0.65, 0.65], [0.7, 0.75]].flatMap(([x, z]) => [
+      cyl([1.1, 0.2, 1.1], [x, 0.08, z], '#bfc6ce'), cyl([0.98, 0.04, 0.98], [x, 0.26, z], '#4aa8e8', GLOW),
+      box([1.0, 0.05, 0.06], [x, 0.3, z], STEEL, { rot: [0, 0.6, 0] })]),
+    cyl([0.14, 1.4, 0.14], [0, 0.4, 0.05], '#4a9ae0', { rot: [0, 0, HALF_PI] }),
+  ];
+const atmoprocBase = () => [
+    box([2.94, 0.08, 2.94], [0, 0, 0], '#4a5058', { slot: 'mat/hull-plate' }),
+    box([2.5, 1.0, 2.2], [0, 0.08, 0.1], '#d8dde3'),
+    box([1.8, 0.9, 1.6], [0, 1.08, 0.1], '#e8ecf0'),
+    box([1.0, 0.7, 1.0], [0, 1.98, 0.1], '#f2f4f7'),
+    box([2.54, 0.12, 2.24], [0, 0.6, 0.1], WIN, GLOW), box([1.84, 0.1, 1.64], [0, 1.6, 0.1], WIN, GLOW),
+    ...[-1, 1].map((sx) => cyl([0.8, 0.12, 0.8], [sx * 1.26, 0.55, 0.1], '#5a6470', { rot: [0, 0, HALF_PI] })),
+    ...[-1, 1].map((sx) => torus([0.8, 0.06, 0.8], [sx * 1.3, 0.55, 0.1], '#7fe0ff', { rot: [0, 0, HALF_PI], glow: true })),
+    ...[-0.6, 0, 0.6].map((x) => cyl([0.22, 0.9, 0.22], [x, 2.6, -0.2], '#c9ced6')),
+    ...[-0.6, 0, 0.6].map((x) => dome([0.3, 0.3, 0.3], [x, 3.5, -0.2], '#ffffff', { shimmer: true })),
+    ...[-1.2, -0.9].map((x) => cyl([0.22, 0.7, 0.22], [x, 0.08, 1.25], '#e8eef4')),
+  ];
+// Version 14 (docs/COLONY-V14.md): the life-support megastructures, drawn on the lead over the whole 6×6 block.
+// Biosphere Ring: a great green-glass ring of farm terraces on pylons round a domed forest, four farm towers at the corners.
+// Hydro Spire: a tapering white spire wrapped in glowing blue rings and a falling curtain of water into four round pools.
+// Breath of Eden: a white tree of a tower, a trunk of scrubber stacks under a canopy of shimmering vapour domes.
+function lifeMegaKit(key, mega) {
+  const w = mega?.w || 6, h = mega?.h || 6, parts = [box([w - 0.06, 0.1, h - 0.06], [0, 0, 0], '#4a5058', { slot: 'mat/hull-plate' })];
+  const corners = [[-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9], [1.9, 1.9]];
+  if (key === 'vertfarm') {
+    for (const [x, z] of corners) {
+      parts.push(box([1.4, 7.6, 1.4], [x, 0.1, z], '#dfe6ee'));
+      for (let y = 0.5; y < 7.5; y += 0.42) parts.push(box([1.3, 0.14, 1.3], [x, y, z], '#4fb84a'), box([1.44, 0.04, 1.44], [x, y + 0.3, z], '#ff5ad8', GLOW));
+      parts.push(dome([0.9, 0.6, 0.9], [x, 7.7, z], '#9ad8a0', { shimmer: true }), cyl([0.04, 1.0, 0.04], [x, 7.7, z], STEEL), dome([0.1, 0.1, 0.1], [x, 8.7, z], BEACON, GLOW));
+    }
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; parts.push(cyl([0.14, 4.6, 0.14], [Math.cos(a) * 2.2, 0.1, Math.sin(a) * 2.2], '#e8eef4')); }
+    parts.push(torus([4.8, 0.7, 4.8], [0, 4.7, 0], '#7cc04a', { slot: 'mat/glass' }), torus([4.9, 0.1, 4.9], [0, 5.15, 0], '#ff5ad8', GLOW), torus([4.4, 0.1, 4.4], [0, 4.4, 0], '#7cff9a', GLOW),
+      cyl([2.6, 0.4, 2.6], [0, 0.1, 0], '#bfc6ce'), dome([2.5, 2.4, 2.5], [0, 0.5, 0], '#bfe8c0', { shimmer: true }));
+    for (const [x, z] of [[-0.6, -0.4], [0.5, -0.6], [0, 0.6], [-0.7, 0.5], [0.7, 0.4]]) parts.push(...lift(tree(x, z, 1.4, (x + z) > 0), 0.5));
+    parts.push(cyl([0.06, 6.8, 0.06], [0, 2.9, 0], STEEL), dome([0.2, 0.2, 0.2], [0, 9.7, 0], BEACON, GLOW));
+  } else if (key === 'waterworks') {
+    for (const [x, z] of corners) parts.push(cyl([1.6, 0.3, 1.6], [x, 0.1, z], '#bfc6ce'), cyl([1.46, 0.05, 1.46], [x, 0.4, z], '#4aa8e8', GLOW), torus([1.5, 0.05, 1.5], [x, 0.42, z], '#e8eef4'));
+    let y = 0.1;
+    for (const [r, th] of [[2.0, 2.2], [1.6, 2.4], [1.2, 2.6], [0.8, 2.4], [0.45, 1.8]]) {
+      parts.push(cyl([r, th, r], [0, y, 0], '#eef2f6', { slot: 'mat/tank' }), torus([r + 0.1, 0.1, r + 0.1], [0, y + th - 0.1, 0], '#3a7ae0', GLOW));
+      y += th;
+    }
+    for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) parts.push(box([0.06, 5.5, 0.9], [x * 1.05, 0.4, z * 1.05], '#4aa8e8', { shimmer: true, rot: [0, z ? HALF_PI : 0, 0] }));
+    parts.push(cone([0.5, 1.4, 0.5], [0, y, 0], '#bfe0ff'), dome([0.2, 0.2, 0.2], [0, y + 1.4, 0], BEACON, GLOW));
+    for (const [x, z] of corners) parts.push(cyl([0.1, 0.1, 2.2], [x / 2, 0.45, z / 2], '#4a9ae0', { rot: [HALF_PI, 0, Math.atan2(x, z)] }));
+  } else {
+    for (const [x, z] of corners) parts.push(cyl([0.9, 2.2, 0.9], [x, 0.1, z], '#d8dde3'), torus([0.95, 0.08, 0.95], [x, 1.4, z], '#7fe0ff', GLOW), dome([1.0, 0.6, 1.0], [x, 2.3, z], '#ffffff', { shimmer: true }));
+    parts.push(box([3.4, 1.6, 3.4], [0, 0.1, 0], '#e8ecf0'), box([3.44, 0.12, 3.44], [0, 1.0, 0], WIN, GLOW));
+    for (const [x, z] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6], [0, 0]]) parts.push(cyl([0.5, 6.2, 0.5], [x, 1.7, z], '#f2f4f7'), torus([0.56, 0.06, 0.56], [x, 4.0 + (x + z), z], '#7fe0ff', GLOW));
+    for (const [x, z, r] of [[0, 0, 2.8], [-1.3, -0.8, 1.8], [1.3, -0.8, 1.8], [0, 1.4, 1.8], [-1.1, 1.0, 1.4], [1.1, 1.0, 1.4]]) parts.push(dome([r, r * 0.55, r], [x, 7.6 - r * 0.2, z], '#e6fbff', { shimmer: true }));
+    parts.push(torus([3.6, 0.12, 3.6], [0, 7.4, 0], '#7fe0ff', GLOW), cyl([0.05, 1.6, 0.05], [0, 8.6, 0], STEEL), dome([0.2, 0.2, 0.2], [0, 10.2, 0], BEACON, GLOW));
+  }
+  const ox = w / 2 - 1.5, oz = h / 2 - 1.5;
+  return parts.map((p) => ({ ...p, pos: [p.pos[0] + ox, p.pos[1], p.pos[2] + oz] }));
+}
 const scaleKit = (parts, f) => f === 1 ? parts : parts.map((p) => ({ ...p, size: p.size.map((v) => v * f), pos: p.pos.map((v) => v * f) }));
 function wonderKit(key, level, full) {
   const n = BUILDING[key]?.levels?.length || 1, lv = Math.max(1, Math.min(n, level || 1)), parts = scaleKit(full(), (BUILDING[key]?.size || 1) / (BUILDING[key]?.kitSize || BUILDING[key]?.size || 1));
