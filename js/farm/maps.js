@@ -116,6 +116,8 @@ function farm() {
   m.millAt = [31, 4, 2, 2];                                                     // where Ruess builds the feed mill (drawn when flags.feed_mill)
   m.building('greenhouse', 34, 2, 6, 4, { height: 2.8, to: { map: 'greenhouse' }, lock: 'greenhouse', label: 'Greenhouse' });
   m.prop('bin', 10, 6, { act: 'bin' });
+  // the future home (2026-12-11, sim.HOME_LEVELS): pieces stand only once built (decorSolid by flag)
+  m.prop('glasshouse2', 5, 29, { w: 6, d: 3, solid: false, decorSolid: true, when: 'glasshouse2', label: 'Glasshouse' }); m.doors.push({ x: 8, y: 32, to: { map: 'glasshouse2' }, kind: 'glasshouse2', lock: 'glasshouse2' });
   m.prop('well', 12, 6, { act: 'well' });
   m.prop('signpost', 23, 30, { act: 'sign', sign: 'farm.gate' });
   m.prop('scarecrow', 19, 12, { solid: true });
@@ -575,6 +577,10 @@ function interiors() {
   m.field = { id: 'greenhouse', x: 1, y: 1, w: gw, h: gh }; m.fill(1, 1, gw, gh, 'f');
   m.prop('well', 11, 7, { act: 'well' }); m.glass = true;
   out.greenhouse = m;
+  m = room('glasshouse2', 12, 9, 'Glasshouse', 'o');   // the hydro home's glasshouse (2026-12-11)
+  m.field = { id: 'glasshouse2', x: 1, y: 1, w: gw, h: gh }; m.fill(1, 1, gw, gh, 'f');
+  m.prop('well', 11, 7, { act: 'well' }); m.glass = true;
+  out.glasshouse2 = m;
 
   const shop = (id, name, w, h, cx) => {
     const s = room(id, w, h, name);

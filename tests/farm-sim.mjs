@@ -1813,5 +1813,16 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   r = act(sim.setBotOrder(K, 0, null, 0)); check(r.ok && !sim.botOrders(K)[0], 'clear an order');
   const L = loadState(saveState(K)); check(Array.isArray(L.kitchenBot.orders), 'the orders survive a save');
 }
+{ // the second glasshouse (home level 4)
+  const G = rich(905), g2 = G.fields.glasshouse2;
+  check(FIELD_SIZES.glasshouse2[0] === 10 && g2 && g2.w === 10 && g2.h === 6, 'a 10 × 6 glasshouse field');
+  const old = JSON.parse(saveState(G)); delete old.fields.glasshouse2; const back = loadState(JSON.stringify(old)); check(back && back.fields.glasshouse2.tiles.length === 60, 'an old save gets the field');
+  setDate(G, 3, 2); addItem(G, 'seed_tomato', 2); g2.tiles[0].till = true; select(G, 'seed_tomato');
+  check(!act(useTool(G, 'glasshouse2', 0, 0, 0)).ok, 'nothing grows there before the hydro home');
+  G.flags.home_lv = 4; G.flags.glasshouse2 = true; select(G, 'seed_tomato'); const r = act(useTool(G, 'glasshouse2', 0, 0, 0));
+  check(r.ok && g2.tiles[0].crop && g2.tiles[0].crop.id === 'tomato', `a summer crop sown there in winter (${r.msg})`);
+  buy(G, 'workshop', 'robot'); G.robots[0].job = 'water'; G.robots[0].charge = 100; G.fields.farm.tiles.forEach((t) => { t.crop = null; }); sleep(G);
+  check(g2.tiles[0].wet, 'a watering robot tends the glasshouse too');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

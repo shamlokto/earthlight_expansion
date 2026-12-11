@@ -178,7 +178,8 @@ export const LATER_GIFT_SHARE = 0.25;   // a second (third…) gift on the same 
 const UPGRADE_COST = [null, null, { price: 800, req: [['scrap', 5]] }, { price: 2500, req: [['alloy', 5], ['crystal', 1]] }];
 const TOOL_FX = { hoe: 'till', can: 'water', sickle: 'cut', hammer: 'smash', axe: 'chop' };
 const WEATHER_NOTE = { sun: 'The sun-line is bright and clear.', rain: 'It is raining.', storm: 'A storm is rattling the chamber. The shops are shut.', snow: 'It is snowing.' };
-const LOCKED = 'The greenhouse is still a wreck. Ruess could repair it.';
+const LOCKED = 'The greenhouse is still a wreck. Ruess could repair it.', GLASS2_LOCKED = 'Nothing stands here yet. Ruess builds a second glasshouse with the hydro home.';
+export const INDOOR_FIELDS = new Set(['greenhouse', 'glasshouse2']);   // any crop, any season
 const FULL = 'Your rucksack is full.';
 
 const int = Number.isInteger;
@@ -426,6 +427,7 @@ export function useTool(state, fieldId, x, y, dir) {
   if (fieldId === 'pasture') return usePasture(state, x, y, dir);
   if (!own(state.fields, fieldId)) return nothing('There is no field there.');
   if (fieldId === 'greenhouse' && !state.flags.greenhouse) return nothing(LOCKED);
+  if (fieldId === 'glasshouse2' && !state.flags.glasshouse2) return nothing(GLASS2_LOCKED);
   if (fieldId === 'east' && !state.flags.eastfield) return nothing(EAST_LOCKED);
   const f = state.fields[fieldId], it = selected(state);
   if (!it) return nothing('Your hands are empty. Pick a tool or a seed bag.');
@@ -446,7 +448,7 @@ export function useTool(state, fieldId, x, y, dir) {
 function sow(state, fieldId, f, seedId, x, y) {
   const crop = ITEMS[seedId].crop;
   if (!crop) return nothing('Grass seed is for the pasture.');
-  if (fieldId !== 'greenhouse' && !CROPS[crop].seasons.includes(state.cal.season)) return nothing(`${CROPS[crop].name} seeds will not grow outdoors in ${SEASONS[state.cal.season].toLowerCase()}.`);
+  if (!INDOOR_FIELDS.has(fieldId) && !CROPS[crop].seasons.includes(state.cal.season)) return nothing(`${CROPS[crop].name} seeds will not grow outdoors in ${SEASONS[state.cal.season].toLowerCase()}.`);
   const res = { ok: true, cost: 0, changed: [], gained: [], fx: 'sow' };
   for (const [tx, ty] of block(x, y)) {
     if (!inside(f, tx, ty)) continue;
@@ -465,6 +467,7 @@ export function harvest(state, fieldId, x, y) {
   const no = (msg) => fail(msg, { gained: [] });
   if (!own(state.fields, fieldId)) return no('There is no field there.');
   if (fieldId === 'greenhouse' && !state.flags.greenhouse) return no(LOCKED);
+  if (fieldId === 'glasshouse2' && !state.flags.glasshouse2) return no(GLASS2_LOCKED);
   if (fieldId === 'east' && !state.flags.eastfield) return no(EAST_LOCKED);
   const f = state.fields[fieldId];
   const t = inside(f, x, y) ? f.tiles[y * f.w + x] : null;
@@ -1999,7 +2002,7 @@ export function crewBatteries(state) {
 // The morning's work, in order of the robots: [{ name, job, done, used, charge, short, levelUp }]. The battery
 // keepers go first, so the crew starts the day on fresh batteries.
 function robotsWork(state, notes) {
-  const out = [], fields = [state.fields.farm, ...(state.flags.greenhouse ? [state.fields.greenhouse] : []), ...(state.flags.eastfield && state.fields.east ? [state.fields.east] : [])], R = ensure(state).robots;
+  const out = [], fields = [state.fields.farm, ...(state.flags.greenhouse ? [state.fields.greenhouse] : []), ...(state.flags.eastfield && state.fields.east ? [state.fields.east] : []), ...(state.flags.glasshouse2 && state.fields.glasshouse2 ? [state.fields.glasshouse2] : [])], R = ensure(state).robots;
   const recs = R.map((r) => ({ name: r.name, job: r.job, done: 0, used: 0, charge: r.charge, short: false, levelUp: false }));
   R.forEach((r, i) => { if (r.job === 'batteries') keeperWork(state, r, recs[i], notes); });
   for (const [ri, r] of R.entries()) {
@@ -2536,6 +2539,7 @@ function laneEnsure(s) {
     for (const t of f.tiles) if (r() < 0.5) setObj(t, ['weed', 'rock', 'branch', 'stump', 'boulder'][Math.min(4, Math.floor(r() * r() * 5.4))]);
     s.fields.east = f;
   }
+  if (!s.fields.glasshouse2) { const [w, h] = FIELD_SIZES.glasshouse2; s.fields.glasshouse2 = { w, h, tiles: Array.from({ length: w * h }, blankTile) }; }   // the hydro home's glasshouse (2026-12-11)
   for (const a of s.animals || []) if (a.kind === 'sheep' && !Number.isFinite(a.fleece)) a.fleece = 0;
 }
 function laneOvernight(state, notes, seasonChanged) {

@@ -46,6 +46,7 @@ for (const m of Object.values(maps)) {
   if (m.field) check(near(seen, m.field.x, m.field.y), `${m.id}: the field can be reached`);
   if (m.pasture) check(seen.has(m.pasture.x + ',' + m.pasture.y), `${m.id}: the pasture can be entered`);
 }
+check(maps.glasshouse2 && maps.glasshouse2.field.id === 'glasshouse2' && maps.farm.doors.some((d) => d.to.map === 'glasshouse2' && d.lock === 'glasshouse2'), 'the hydro home glasshouse: a locked door on the farm and its field');   // 2026-12-11
 for (const [x, y] of FORAGE_SPOTS) check(!maps.hill.solid(x, y) && near(reach(maps.hill, 1.6, 13), x, y), `forage spot ${x},${y} can be reached`);
 check(FORAGE_SPOTS.length === FORAGE_SPOT_COUNT && new Set(FORAGE_SPOTS.map((p) => p.join())).size === FORAGE_SPOTS.length, `${FORAGE_SPOTS.length} different forage spots, as many as the sim rolls`);
 check(maps.hill.props.some((p) => p.act === 'onsen' && p.w === 4 && p.d === 3) && findSpot('hill.onsen')?.map === 'hill', 'the Terrace Onsen is on the hill');

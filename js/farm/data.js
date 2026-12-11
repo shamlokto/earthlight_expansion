@@ -5,7 +5,7 @@ export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const DAYS_PER_SEASON = 30, DAY_START = 360, DAY_END = 1440;   // minutes
 export const TOOL_LEVELS = ['', 'Field', 'Alloy', 'Starsteel'];
-export const FIELD_SIZES = { farm: [16, 18], greenhouse: [10, 6] }, PASTURE_SIZE = [12, 7];
+export const FIELD_SIZES = { farm: [16, 18], greenhouse: [10, 6], glasshouse2: [10, 6] }, PASTURE_SIZE = [12, 7];
 
 // [id, name, plural, seasons, days, regrow (0 = none), sale, bag price]
 const CROP_ROWS = [
