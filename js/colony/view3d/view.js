@@ -59,6 +59,7 @@ import { BUILDING } from '../data/buildings.js';
 import { kitParts, kitHeight, ROAD } from './kits.js';
 import { createMovers } from './movers.js';
 import { createMonorail } from './monorail.js';   // version 11: the monorail lines
+import { createCityLife } from './citylife.js';   // version 15: boulevard traffic, liners, birds, sky-bridges
 import { createDefence } from './defence.js';
 import { createSecrets } from './secrets.js';
 import { createMinimap, reachMask } from './minimap.js';
@@ -378,6 +379,8 @@ export function createView(container, opts = {}) {
   world.add(terrainGroup, buildGroup, fxGroup, roadGroup);
   const movers = createMovers(world);
   const monorail = createMonorail(world);   // version 11 (docs/COLONY-V11.md)
+  const cityLife = createCityLife(world);   // version 15 (docs/COLONY-V15.md)
+  const lifeRefresh = () => cityLife.refresh(full, st, deck, { topAt: railTop, heightAt: (x, y) => (x >= 0 && y >= 0 && x < W && y < H && tops ? tops[y * W + x] : 0), version: buildVersion });
   const railTop = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? terrTop[y * W + x] : 0);
   let buildVersion = 0;   // bumps when buildings change: the guardians' aprons follow
   const defence = createDefence(world, {
@@ -825,32 +828,42 @@ export function createView(container, opts = {}) {
   // dashes run from the centre towards each road neighbour (junctions of 3 or 4 get a lighter slab
   // and no dashes). Two InstancedMeshes for every road on the map, rebuilt when one changes.
 
-  let roadsDirty = false, roadSlab = null, roadLane = null, roadLamp = null, roadPool = null;   // version 8: street lamps and their pools of light
+  let roadsDirty = false, roadSlab = null, roadLane = null, roadLamp = null, roadPool = null, roadTree = null;   // version 8: street lamps and their pools of light
   const roadTopAt = (i) => (st.map.t[i] === T.GATE ? ROAD.gateTop : ROAD.top);
   function addRoad(b) {
     const i = b.y * W + b.x;
     if (b.x >= 0 && b.y >= 0 && b.x < W && b.y < H) { tops[i] = Math.max(terrTop[i], roadTopAt(i)); occ[i] = b.id + 1; }
-    built.set(b.id, { sig: sigOf(b), x: b.x, y: b.y, n: 1, road: true });
+    built.set(b.id, { sig: sigOf(b), x: b.x, y: b.y, n: 1, road: true, blvd: b.level >= 2 && !(b.build > 0) });   // version 15: a Boulevard
     roadsDirty = true;
   }
   function syncRoads() {
     if (!roadsDirty) return;
     roadsDirty = false;
-    for (const m of [roadSlab, roadLane]) if (m) { roadGroup.remove(m); m.dispose(); m.material.dispose(); }
+    for (const m of [roadSlab, roadLane, roadTree]) if (m) { roadGroup.remove(m); m.dispose(); m.material.dispose(); }
     for (const m of [roadLamp, roadPool]) if (m) { roadGroup.remove(m); m.dispose(); }   // their materials are shared
-    roadSlab = roadLane = roadLamp = roadPool = null;
+    roadSlab = roadLane = roadLamp = roadPool = roadTree = null;
     const list = [];
-    for (const rec of built.values()) if (rec.road && rec.x >= 0 && rec.y >= 0 && rec.x < W && rec.y < H) list.push(rec.y * W + rec.x);
+    const blvd = new Uint8Array(N);   // version 15: Boulevards (road tiles at level 2)
+    for (const rec of built.values()) if (rec.road && rec.x >= 0 && rec.y >= 0 && rec.x < W && rec.y < H) { list.push(rec.y * W + rec.x); if (rec.blvd) blvd[rec.y * W + rec.x] = 1; }
     if (!list.length) return;
     const is = new Uint8Array(N);
     for (const i of list) is[i] = 1;
+    // a Boulevard: a green median with a tree on every other tile, and lamps on both kerbs every other tile
+    const blvdLamp = (i, c) => blvd[i] && c <= 2 && ((i % W) + ((i / W) | 0)) % 2 === 0;
+    const blvdTree = (i, c) => blvd[i] && c <= 2 && ((i % W) + ((i / W) | 0)) % 2 === 1;
+    let nTree = 0;
     const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
     const conn = (i, k) => { const x = (i % W) + DIRS[k][0], y = ((i / W) | 0) + DIRS[k][1]; return x >= 0 && y >= 0 && x < W && y < H && is[y * W + x] === 1; };
     let nSlab = 0, nLane = 0;
     // a street lamp on every fourth tile of a plain stretch (not a junction), at the kerb
     const lampAt = (i, c) => c <= 2 && ((i % W) + 3 * ((i / W) | 0)) % 4 === 0;
     let nLamp = 0;
-    for (const i of list) { let c = 0; for (let k = 0; k < 4; k++) c += conn(i, k) ? 1 : 0; nSlab += 1 + (4 - c); if (c <= 2) nLane += c; if (lampAt(i, c)) { nLamp++; nSlab++; } }
+    for (const i of list) {
+      let c = 0; for (let k = 0; k < 4; k++) c += conn(i, k) ? 1 : 0;
+      nSlab += 1 + (4 - c);
+      if (blvd[i]) { if (c <= 2) nSlab += c; if (blvdLamp(i, c)) { nLamp += 2; nSlab += 2; } if (blvdTree(i, c)) { nTree++; nSlab++; } continue; }
+      if (c <= 2) nLane += c; if (lampAt(i, c)) { nLamp++; nSlab++; }
+    }
     const mk = (count, mat) => {
       const m = new THREE.InstancedMesh(UNIT.box, mat, Math.max(1, count));
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, count) * 3), 3);
@@ -863,8 +876,14 @@ export function createView(container, opts = {}) {
       roadLamp = mk(nLamp, lampMat); roadLamp.name = 'road-lamps';
       roadPool = new THREE.InstancedMesh(PLANE, lampGlowMat, nLamp); roadPool.frustumCulled = false; roadPool.count = 0; roadPool.renderOrder = 3; roadPool.name = 'lamp-light'; roadGroup.add(roadPool);
     }
+    if (nTree) {
+      roadTree = new THREE.InstancedMesh(UNIT.dome, new THREE.MeshLambertMaterial(), nTree);
+      roadTree.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(nTree * 3), 3);
+      roadTree.frustumCulled = false; roadTree.count = 0; roadTree.name = 'boulevard-trees'; roadGroup.add(roadTree);
+    }
     const rgb = (hex) => { c4.set(hex); return [c4.r, c4.g, c4.b]; };
     const ASPHALT = rgb(ROAD.asphalt), JUNCTION = rgb(ROAD.junction), KERB = rgb(ROAD.kerb), DASH = rgb(ROAD.dash);
+    const B_ASPH = rgb('#3a3e46'), B_KERB = rgb('#e2dccd'), MEDIAN = rgb('#4f9a3a'), TRUNK = rgb('#6a4a2a'), CROWNS = ['#4f9a3a', '#5aa846', '#3f8a3a'].map(rgb);
     const put = (m, cx, cy, cz, sx, sy, sz, col) => {
       const k = m.count++, a = m.instanceMatrix.array, o = k * 16;
       a.fill(0, o, o + 16); a[o] = sx; a[o + 5] = sy; a[o + 10] = sz; a[o + 12] = cx; a[o + 13] = cy; a[o + 14] = cz; a[o + 15] = 1;
@@ -875,7 +894,29 @@ export function createView(container, opts = {}) {
       const x = i % W, y = (i / W) | 0, top = roadTopAt(i), cx = x + 0.5, cz = y + 0.5;
       let c = 0;
       for (let k = 0; k < 4; k++) c += conn(i, k) ? 1 : 0;
-      put(roadSlab, cx, (top + lo) / 2, cz, 1, top - lo, 1, c >= 3 ? JUNCTION : ASPHALT);
+      put(roadSlab, cx, (top + lo) / 2, cz, 1, top - lo, 1, c >= 3 ? JUNCTION : blvd[i] ? B_ASPH : ASPHALT);
+      if (blvd[i]) {   // version 15: a Boulevard's median, trees, twin lamps and pale stone kerbs
+        const ew = conn(i, 1) || conn(i, 3);
+        if (c <= 2) for (let k = 0; k < 4; k++) if (conn(i, k)) { const [dx, dz] = DIRS[k], along = dx !== 0; put(roadSlab, cx + dx * 0.25, top + 0.025, cz + dz * 0.25, along ? 0.5 : 0.16, 0.05, along ? 0.16 : 0.5, MEDIAN); }
+        if (roadTree && blvdTree(i, c)) {
+          put(roadSlab, cx, top + 0.14, cz, 0.05, 0.22, 0.05, TRUNK);
+          const k = roadTree.count++, a = roadTree.instanceMatrix.array, o = k * 16;
+          a.fill(0, o, o + 16); a[o] = 0.36; a[o + 5] = 0.34; a[o + 10] = 0.36; a[o + 12] = cx; a[o + 13] = top + 0.38; a[o + 14] = cz; a[o + 15] = 1;
+          roadTree.instanceColor.array.set(CROWNS[i % 3], k * 3);
+        }
+        if (roadLamp && blvdLamp(i, c)) for (const sd of [-1, 1]) {
+          const lx = ew ? cx : cx + sd * 0.44, lz = ew ? cz + sd * 0.44 : cz;
+          put(roadSlab, lx, top + 0.3, lz, 0.05, 0.6, 0.05, B_KERB);
+          put(roadLamp, lx, top + 0.62, lz, 0.14, 0.08, 0.14, [1, 1, 1]);
+          const k = roadPool.count++, a = roadPool.instanceMatrix.array, o = k * 16;
+          a.fill(0, o, o + 16); a[o] = 1.4; a[o + 5] = 1; a[o + 10] = 1.4; a[o + 12] = lx * 0.6 + cx * 0.4; a[o + 13] = top + 0.015; a[o + 14] = lz * 0.6 + cz * 0.4; a[o + 15] = 1;
+        }
+        for (let k = 0; k < 4; k++) if (!conn(i, k)) {
+          const [dx, dz] = DIRS[k], along = dx !== 0, off = 0.5 - ROAD.kerbW / 2;
+          put(roadSlab, cx + dx * off, top + ROAD.kerbH / 2, cz + dz * off, along ? ROAD.kerbW * 1.6 : 1, ROAD.kerbH * 1.6, along ? 1 : ROAD.kerbW * 1.6, B_KERB);
+        }
+        continue;
+      }
       if (roadLamp && lampAt(i, c)) {   // the post beside the road, the lamp on it, its light on the road
         const ew = conn(i, 1) || conn(i, 3), lx = ew ? cx : cx - 0.42, lz = ew ? cz - 0.42 : cz;
         put(roadSlab, lx, top + 0.26, lz, 0.05, 0.52, 0.05, KERB);
@@ -897,6 +938,7 @@ export function createView(container, opts = {}) {
     roadSlab.instanceMatrix.needsUpdate = roadLane.instanceMatrix.needsUpdate = true;
     roadSlab.instanceColor.needsUpdate = roadLane.instanceColor.needsUpdate = true;
     if (roadLamp) roadLamp.instanceMatrix.needsUpdate = roadLamp.instanceColor.needsUpdate = roadPool.instanceMatrix.needsUpdate = true;
+    if (roadTree) roadTree.instanceMatrix.needsUpdate = roadTree.instanceColor.needsUpdate = true;
   }
 
   // ---- overlays ------------------------------------------------------------------------------
@@ -1378,6 +1420,7 @@ export function createView(container, opts = {}) {
     const camDist = camera.position.distanceTo(controls.target);
     if (st) guard('movers', () => movers.update(dt, camDist));
     if (st) guard('monorail', () => monorail.update(dt * movers.getSpeed()));
+    if (st) guard('city life', () => cityLife.update(dt * movers.getSpeed(), dn.night));
     if (st && deck === 'main') guard('defence', () => defence.update(dt, movers.getSpeed()));
     if (st) guard('secrets', () => secrets.update(dt, movers.getSpeed(), camDist));
     guard('day and night', () => stepDayNight(dt));
@@ -1477,6 +1520,7 @@ export function createView(container, opts = {}) {
     movers.reset();
     movers.refresh(st, { terrTop, reset: true, buildingsChanged: true, chambersChanged: true }); lap('movers');
     monorail.reset(); monorail.refresh(full, deck, railTop);
+    guard('city life', () => { cityLife.reset(); lifeRefresh(); });
     defence.group.visible = deck === 'main';
     if (deck === 'main') defence.refresh(st, fresh ? { terrTop, reset: true } : { terrTop, terrainChanged: true });
     lap('defence');
@@ -1535,6 +1579,7 @@ export function createView(container, opts = {}) {
     if (overlayName && !overlayValues && bc) showOverlay();
     movers.refresh(st, { terrTop, buildingsChanged: bc, chambersChanged: cc });
     monorail.refresh(full, deck, railTop);
+    guard('city life', lifeRefresh);
     if (deck === 'main') defence.refresh(st, { terrTop });
     secrets.refresh(st, { terrTop });
     const lifts = full.buildings?.some((b) => b.key === 'lift') || liftSig ? liftList() : [];
@@ -1650,7 +1695,7 @@ export function createView(container, opts = {}) {
 
   function destroy() {
     cancelAnimationFrame(raf); ac.abort(); ro.disconnect(); controls.dispose();
-    movers.dispose(); defence.dispose(); secrets.dispose(); minimap.destroy(); navPad.destroy();
+    movers.dispose(); cityLife.dispose(); defence.dispose(); secrets.dispose(); minimap.destroy(); navPad.destroy();
     dropTerrain();
     for (const g of [terrainGroup, buildGroup, fxGroup, roadGroup, ghost.group]) clearGroup(g);
     scene.traverse((o) => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach((m) => { m.map?.dispose(); m.dispose(); }); });
@@ -1689,7 +1734,7 @@ export function createView(container, opts = {}) {
       // version 8: hold the time of day (0 noon, 0.25 dusk, 0.5 midnight; null lets it run); dayNight() reads it
       setDayTime(p) { dn.hold = p == null ? null : ((+p % 1) + 1) % 1; },
       dayNight: () => ({ on: dn.on, clock: dn.clock, night: dn.night, hold: dn.hold }),
-      deckState: () => st, world, rebuildMs, scene, camera, controls, renderer, placeCamera, pick, movers, monorail, defence, secrets, minimap, navPad, footprint, wheelKind: () => (gest.pad ? 'trackpad' : 'mouse'),
+      deckState: () => st, world, rebuildMs, scene, camera, controls, renderer, placeCamera, pick, movers, monorail, cityLife, defence, secrets, minimap, navPad, footprint, wheelKind: () => (gest.pad ? 'trackpad' : 'mouse'),
       // n camera steps of 1/60 s now, without rendering (tests on slow software GL)
       setRender(on) { dbg.noRender = !on; },
       tick(n = 1) { for (let k = 0; k < n && st; k++) stepCamera(1 / 60, performance.now()); if (st && minimap.visible) minimap.frame(footprint(), [controls.target.x, controls.target.z], deckMarks()); },

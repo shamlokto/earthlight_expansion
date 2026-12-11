@@ -49,7 +49,7 @@ const happyPart = (s, label) => s.happyParts.find((p) => p.label === label)?.val
   check(KEYS.every((k) => { const q = BUILDING[k].landmark; return (q.tech || []).every((t) => TECH[t]) && (q.pop || q.chambers || q.happyDays); }), 'every requirement names known techs and a milestone');
   check(KEYS.every((k) => ['ruess', 'sato', 'general'].includes(R.LINES[k]?.[0]) && R.LINES[k][1].length > 40), 'each has a line from Ruess, Sato or the General');
   check(V8.every((d) => KITS[d.key] && kitParts(d.key).every((p) => p.size.every(Number.isFinite) && p.pos.every(Number.isFinite))), 'every version 8 building has a 3D kit');
-  const tallest = Math.max(...BUILDINGS.filter((d) => !d.landmark && !d.quad).map((d) => kitHeight(kitParts(d.key))));
+  const tallest = Math.max(...BUILDINGS.filter((d) => !d.landmark && !d.quad && !d.rank).map((d) => kitHeight(kitParts(d.key))));   // version 15: the rank pieces (Light Tower, Skyline Crown) are meant to top it late in the game
   check(KEYS.filter((k) => kitHeight(kitParts(k)) > 2.5).length === 6, `landmark kits are tall (${KEYS.map((k) => kitHeight(kitParts(k)).toFixed(1)).join(' ')}; tallest other ${tallest.toFixed(1)})`);
   check(['lantern', 'elevator'].every((k) => kitHeight(kitParts(k)) > tallest), 'The Lantern and the Orbital Elevator top the skyline');
   check(V8.every((d) => MANIFEST[`card/${d.key}`] && existsSync(new URL(`../tools/art/colony/prompts/card-${d.key}.txt`, import.meta.url))), 'every version 8 building has a card slot and a prompt');

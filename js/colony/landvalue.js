@@ -15,7 +15,7 @@
 // Imports from rules.js are used inside functions only (rules.js imports this module back).
 import { T, zoneOf } from './data/terrain.js';
 import { BUILDING } from './data/buildings.js';
-import { mapOf, chamberOf, active, spec, deckOf, serviceValue, SERVICE_KINDS, TRANSIT_KEYS, parkField, openBreaches } from './rules.js';
+import { mapOf, chamberOf, active, spec, deckOf, serviceValue, SERVICE_KINDS, TRANSIT_KEYS, parkField, openBreaches, ofKind } from './rules.js';
 import { wonderValues } from './wonders.js';
 import { districtValue } from './districts.js';   // version 10: a Garden District's land value
 
@@ -31,6 +31,8 @@ export const LV = {
   hull: 4, hullRange: 3,             // exposed hull: (range + 1 − distance) × hull
   breach: 10,                        // an unsealed breach in the chamber
   wonderMax: 40,                     // version 9: finished wonders nearby, all together (version 11: 40, was 25)
+  beautyMax: 20,                     // version 15: beautification pieces nearby (`beauty`), all together
+  boulevard: 6, boulevardRange: 2,   // version 15: a Boulevard tile within this many tiles
   refreshDays: 3,
 };
 const OPEN = 'open';
@@ -63,7 +65,7 @@ function sourcesOf(state, deck) {
   const on = state.buildings.filter((b) => deckOf(b) === deck);
   const kinds = [];
   for (const k of SERVICE_KINDS) {
-    const list = on.filter((b) => b.key === k.key && active(b) && serviceValue(b) > 0);
+    const list = on.filter((b) => ofKind(k, b) && active(b) && serviceValue(b) > 0);
     if (list.length) kinds.push({ label: k.label, list });
   }
   return {
@@ -72,6 +74,8 @@ function sourcesOf(state, deck) {
     noisy: on.filter((b) => b.key === 'workshopquad' && active(b) && (spec(b).nuisance || 0) > 0),
     industry: on.filter(isIndustry),
     wonders: wonderValues(state, deck),   // version 9
+    beauty: on.filter((b) => BUILDING[b.key]?.beauty && active(b)),   // version 15
+    boulevards: on.filter((b) => b.key === 'road' && b.level >= 2 && b.build === 0),
     happy: ((state.happy ?? 50) - 50) * LV.happy,
   };
 }
@@ -102,6 +106,17 @@ export function landValueGrid(state, deck = 'main') {
     best.fill(0);
     for (const { b, value, radius } of src.wonders) stamp(b, Math.ceil(radius), (i, x, y) => { if (cheb(x, y, b) <= radius) best[i] += value; });
     for (let i = 0; i < n; i++) sum[i] += Math.min(LV.wonderMax, best[i]);
+  }
+  // version 15: beautification pieces nearby, summed and capped; the nearest Boulevard
+  if (src.beauty.length) {
+    best.fill(0);
+    for (const b of src.beauty) { const { value, radius } = BUILDING[b.key].beauty; stamp(b, Math.ceil(radius), (i, x, y) => { if (cheb(x, y, b) <= radius) best[i] += value; }); }
+    for (let i = 0; i < n; i++) sum[i] += Math.min(LV.beautyMax, best[i]);
+  }
+  if (src.boulevards.length) {
+    best.fill(0);
+    for (const b of src.boulevards) stamp(b, LV.boulevardRange, (i) => { best[i] = LV.boulevard; });
+    for (let i = 0; i < n; i++) sum[i] += best[i];
   }
   // the strongest noise, the nearest industry (penalties, so `best` holds the worst)
   best.fill(0);
@@ -155,6 +170,9 @@ export function landValueParts(state, deck, x, y) {
   if (src.transit.some((b) => cheb(x, y, b) <= spec(b).radius)) add('Transit in reach', LV.transit);
   const near = src.wonders.filter(({ b, radius }) => cheb(x, y, b) <= radius);
   if (near.length) add(`A wonder nearby (${near.map(({ b }) => BUILDING[b.key].name).join(', ')})`, Math.min(LV.wonderMax, near.reduce((t, w) => t + w.value, 0)));
+  const pretty = src.beauty.filter((b) => cheb(x, y, b) <= BUILDING[b.key].beauty.radius);   // version 15
+  if (pretty.length) add(`Beautified (${[...new Set(pretty.map((b) => BUILDING[b.key].name))].join(', ')})`, Math.min(LV.beautyMax, pretty.reduce((t, b) => t + BUILDING[b.key].beauty.value, 0)));
+  if (src.boulevards.some((b) => Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) <= LV.boulevardRange)) add('A Boulevard nearby', LV.boulevard);
   const dist = (pred, R) => { let d = Infinity; for (let yy = Math.max(0, y - R); yy <= Math.min(h - 1, y + R); yy++) for (let xx = Math.max(0, x - R); xx <= Math.min(w - 1, x + R); xx++) if (pred(yy * w + xx)) d = Math.min(d, Math.max(Math.abs(xx - x), Math.abs(yy - y))); return d; };
   const dw = dist((j) => isWater(t[j]), LV.waterRange);
   if (dw <= LV.waterRange) add('A view of the water', (LV.waterRange + 1 - dw) * LV.water);

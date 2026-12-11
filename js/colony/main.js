@@ -473,7 +473,7 @@ function suggestSpot(key, dk = deck) {
       }
       return null;
     }
-    if (!R.findSpot || key === 'road') return null;
+    if (!R.findSpot || key === 'road' || key === 'boulevard') return null;
     const n = d.size || 1, a = anchorOn(dk);
     const dist = (x, y) => Math.abs(x + n / 2 - a.x) + Math.abs(y + n / 2 - a.y);
     let score = dist;
@@ -562,24 +562,25 @@ function placeCheck(x, y) {
 }
 
 // Roads go down as a line: the first click fixes the start, the second builds an L to the end.
+const roadLike = (key) => key === 'road' || key === 'boulevard';   // version 15: a Boulevard is laid like a road
 function roadPreview(x, y) {
-  const s0 = placing.roadStart, plan = M.rules.planRoad(state, s0.x, s0.y, x, y, deck), d = { cost: costOf(BUILDING.road.cost, 'road') };
+  const blvd = placing.key === 'boulevard', s0 = placing.roadStart, plan = M.rules.planRoad(state, s0.x, s0.y, x, y, deck, blvd), d = { cost: costOf(BUILDING[placing.key].cost, placing.key) };
   const { w, h } = state.map, v = new Float32Array(w * h);
   let fresh = 0, blocked = 0;
   for (const p of plan) { v[p.y * w + p.x] = p.why == null ? 1 : p.why === 'have' ? 0.6 : 0.15; if (p.why == null) fresh++; else if (p.why !== 'have') blocked++; }
-  try { view?.setOverlay('roadplan', v); view?.setGhost('road', x, y, fresh > 0); } catch (e) { console.error(e); }
+  try { view?.setOverlay('roadplan', v); view?.setGhost(placing.key, x, y, fresh > 0); } catch (e) { console.error(e); }
   const cost = `${fresh * d.cost.credits} cr · ${fresh * d.cost.parts} parts`;
-  ui.tip(`<b>Road</b> <small>${fresh} tiles · ${cost}</small><br>${fresh ? '<span class="ok">✓ Click to lay it</span>' : '<span class="no">✗ Nothing to build on this line</span>'}${blocked ? `<br><small>${blocked} tiles skipped</small>` : ''}`, pointer.x, pointer.y, fresh > 0);
+  ui.tip(`<b>${blvd ? 'Boulevard' : 'Road'}</b> <small>${fresh} tiles · ${cost}</small><br>${fresh ? '<span class="ok">✓ Click to lay it</span>' : '<span class="no">✗ Nothing to build on this line</span>'}${blocked ? `<br><small>${blocked} tiles skipped</small>` : ''}`, pointer.x, pointer.y, fresh > 0);
 }
 
 function ghostAt(x, y) {
-  if (placing.key === 'road' && placing.roadStart) return roadPreview(x, y);
+  if (roadLike(placing.key) && placing.roadStart) return roadPreview(x, y);
   const c = placeCheck(x, y);
   try { view?.setGhost(placing.key, c.x, c.y, c.why == null); } catch (e) { console.error(e); }
   const d = BUILDING[placing.key], dc = costOf(d.cost, placing.key);
   const cost = placing.moveId ? `move: ${Math.ceil((dc.credits || 0) * 0.2)} cr` : [dc.credits ? `${dc.credits} cr` : '', dc.parts ? `${dc.parts} parts` : ''].filter(Boolean).join(' · ');
-  const verb = placing.moveId ? 'move' : placing.key === 'road' ? 'start the road here' : 'build';
-  ui.tip(`<b>${esc(d.name)}</b> <small>${esc(cost)}${placing.key === 'road' ? ' a tile' : ''}</small><br>${c.why == null ? '<span class="ok">✓ Click to ' + verb + '</span>' : `<span class="no">✗ ${esc(c.why)}</span>`}`, pointer.x, pointer.y, c.why == null);
+  const verb = placing.moveId ? 'move' : roadLike(placing.key) ? `start the ${placing.key} here` : 'build';
+  ui.tip(`<b>${esc(d.name)}</b> <small>${esc(cost)}${roadLike(placing.key) ? ' a tile' : ''}</small><br>${c.why == null ? '<span class="ok">✓ Click to ' + verb + '</span>' : `<span class="no">✗ ${esc(c.why)}</span>`}`, pointer.x, pointer.y, c.why == null);
 }
 
 function onTileHover(x, y) {
@@ -591,15 +592,15 @@ function onTileHover(x, y) {
 function onTileClick(x, y, button) {
   if (!state || x == null || x < 0) return;
   if (button === 2) { if (placing) setPlacing(null); return; }
-  if (placing && placing.key === 'road' && !placing.moveId) {
+  if (placing && roadLike(placing.key) && !placing.moveId) {
     if (!placing.roadStart) {
-      const why = M.rules.canBuild(state, 'road', x, y, deck);
+      const why = M.rules.canBuild(state, placing.key, x, y, deck);
       if (why && !state.buildings.some((b) => b.key === 'road' && b.x === x && b.y === y && deckOf(b) === deck)) { ui.toast(why, 'bad'); return; }
       placing.roadStart = { x, y };   // a road may also start from an existing road tile
       roadPreview(x, y);
       return;
     }
-    const s0 = placing.roadStart, r = M.rules.buildRoad(state, s0.x, s0.y, x, y, deck);
+    const s0 = placing.roadStart, r = M.rules.buildRoad(state, s0.x, s0.y, x, y, deck, placing.key === 'boulevard');
     afterAction(r, true);
     if (r?.ok !== false) ui.toast(r.msg, 'good');
     placing.roadStart = null; applyOverlay();
