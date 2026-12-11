@@ -2091,6 +2091,54 @@
    "file": "pictures/yui_2.webp",
    "w": 256,
    "h": 256
+  },
+  "textures/home_solar_slate": {
+   "file": "textures/home_solar_slate.webp",
+   "w": 512,
+   "h": 512,
+   "tile": "seamless"
+  },
+  "textures/home_alloy_panel": {
+   "file": "textures/home_alloy_panel.webp",
+   "w": 512,
+   "h": 512,
+   "tile": "seamless"
+  },
+  "textures/home_cedar_cladding": {
+   "file": "textures/home_cedar_cladding.webp",
+   "w": 512,
+   "h": 512,
+   "tile": "seamless"
+  },
+  "textures/home_villa_glass": {
+   "file": "textures/home_villa_glass.webp",
+   "w": 512,
+   "h": 512,
+   "tile": "seamless"
+  },
+  "textures/home_roof_planter": {
+   "file": "textures/home_roof_planter.webp",
+   "w": 512,
+   "h": 512,
+   "tile": "seamless"
+  },
+  "textures/home_glasshouse_pane": {
+   "file": "textures/home_glasshouse_pane.webp",
+   "w": 512,
+   "h": 512,
+   "tile": "seamless"
+  },
+  "textures/home_smart_trim": {
+   "file": "textures/home_smart_trim.webp",
+   "w": 512,
+   "h": 512,
+   "tile": "seamless"
+  },
+  "textures/home_dome_glass": {
+   "file": "textures/home_dome_glass.webp",
+   "w": 512,
+   "h": 512,
+   "tile": "seamless"
   }
  }
 }
