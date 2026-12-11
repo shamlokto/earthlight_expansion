@@ -265,7 +265,8 @@ for (const [name, gen] of gens) {
     // version 8 (`ver: 8`, docs/COLONY-V8.md): + 6 landmarks and the Flare Shelter;
     // version 9 (`ver: 9`, docs/COLONY-V9.md): + 8 wonders and 4 tourism buildings, − the 3 quads, retired (off the menu), then reinstated on 2026-11-07 (back on it);
     // version 10 (`ver: 10`, docs/COLONY-V10.md): + the Coffee Terrace, Vineyard Dome and Artisan Workshop
-    check(bl.length === 66 + BUILDING_LIST.filter((d) => (d.ver === 7 || d.ver === 8 || d.ver === 9 || d.ver === 10) && !d.retired).length && bl.length === 95 && !bl.some((b) => BUILDING_LIST.find((d) => d.key === b.key)?.retired) && bl.find((b) => b.key === 'road') && bl.find((b) => b.key === 'oremine').why.includes('80') && bl.find((b) => b.key === 'smelter').why === 'Research Smelting.', 'buildable list');
+    // version 15 (`ver: 15`, docs/COLONY-V15.md): + the 9 city-beautification pieces, locked behind Eden's rank
+    check(bl.length === 66 + BUILDING_LIST.filter((d) => (d.ver === 7 || d.ver === 8 || d.ver === 9 || d.ver === 10 || d.ver === 15) && !d.retired).length && bl.length === 104 && !bl.some((b) => BUILDING_LIST.find((d) => d.key === b.key)?.retired) && bl.find((b) => b.key === 'road') && bl.find((b) => b.key === 'oremine').why.includes('80') && bl.find((b) => b.key === 'smelter').why === 'Research Smelting.', 'buildable list');
     const ti = rules.tileInfo(s, cmd.x, cmd.y);
     check(ti.building?.key === 'command' && ti.chamber?.status === 'open', 'tileInfo');
     for (const k of ['park', 'reach', 'power', 'happiness']) check(rules.coverage(s, k).length === w * s.map.h, `coverage ${k}`);

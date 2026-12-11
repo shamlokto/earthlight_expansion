@@ -1642,6 +1642,122 @@ const fallback = (n) => [box([n * 0.9, 0.6, n * 0.9], [0, 0, 0], '#b0b4ba'), box
 // Tailings Dump's heap follows b.fill. `ctx` (optional) is what the view knows of the colony:
 // { noHelium } darkens the Fusion Reactor's torus. view.js puts the same fields in its refresh
 // signature.
+// ---- version 15 (docs/COLONY-V15.md): the city-beautification pieces, unlocked by Eden's rank (js/colony/ranks.js).
+// Pale stone, bronze and gold, white glass; warm lamps and lit water that come into their own at night (GLOW parts).
+const STONE = '#ddd5c6', STONE2 = '#c8bea9', BRONZE = '#a8743a', GOLD = '#e0b54a', LAMP = '#ffe0a0', WATERLIT = '#6fd6ff', GLASS = '#bfe6ff';
+const lampPost = (x, z, h = 0.5) => [cyl([0.04, h, 0.04], [x, 0.04, z], DARK), dome([0.11, 0.1, 0.11], [x, 0.04 + h, z], LAMP, GLOW)];
+const bench = (x, z, rotY = 0) => box([0.26, 0.06, 0.08], [x, 0.08, z], '#8a5a34', { rot: [0, rotY, 0] });
+const fountainAt = (x, z, k = 1) => [
+  cyl([1.0 * k, 0.14, 1.0 * k], [x, 0.05, z], '#efe9dc'), cyl([0.88 * k, 0.03, 0.88 * k], [x, 0.17, z], WATERLIT, GLOW),
+  cyl([0.14 * k, 0.4 * k, 0.14 * k], [x, 0.19, z], '#efe9dc'), cyl([0.5 * k, 0.06, 0.5 * k], [x, 0.19 + 0.4 * k, z], '#efe9dc'),
+  cyl([0.42 * k, 0.02, 0.42 * k], [x, 0.25 + 0.4 * k, z], WATERLIT, GLOW), cyl([0.07 * k, 0.24 * k, 0.07 * k], [x, 0.27 + 0.4 * k, z], '#efe9dc'),
+  dome([0.26 * k, 0.32 * k, 0.26 * k], [x, 0.5 + 0.55 * k, z], '#d8f4ff', { shimmer: true }),
+];
+Object.assign(KITS, {
+  // 1×1, the placement ghost only (view.js draws Boulevards with the roads): pale paving, a tree and a lamp.
+  boulevard: () => [box([1, 0.1, 1], [0, 0, 0], '#4a4f58'), box([1, 0.03, 0.2], [0, 0.1, 0], '#4f9a3a'), ...tree(0.3, 0, 0.9, true), ...lampPost(-0.42, -0.42)],
+  // 2×2: a paved square round a tiered fountain lit from below, benches, four trees and lamps.
+  fountain: () => [
+    box([1.96, 0.05, 1.96], [0, 0, 0], STONE), cyl([1.6, 0.012, 1.6], [0, 0.05, 0], STONE2), cyl([1.3, 0.014, 1.3], [0, 0.05, 0], STONE),
+    ...fountainAt(0, 0, 0.95),
+    ...[[-0.72, -0.72], [0.72, -0.72], [-0.72, 0.72], [0.72, 0.72]].flatMap(([x, z]) => tree(x, z, 1.0, true)),
+    ...[[0, -0.78], [0, 0.78]].map(([x, z]) => bench(x, z)), ...[[-0.78, 0], [0.78, 0]].map(([x, z]) => bench(x, z, HALF_PI)),
+    ...[[-0.9, 0], [0.9, 0], [0, -0.9], [0, 0.9]].flatMap(([x, z]) => lampPost(x * 0.98, z * 0.98, 0.45)),
+  ],
+  // 2×2: the General in bronze on a stepped plinth, greatcoat and raised hand, floodlit from four corners.
+  statue: () => [
+    box([1.96, 0.05, 1.96], [0, 0, 0], STONE2), box([1.5, 0.04, 1.5], [0, 0.05, 0], '#4f9a3a'),
+    box([0.9, 0.2, 0.9], [0, 0.09, 0], STONE), box([0.7, 0.2, 0.7], [0, 0.29, 0], '#e6dfd0'), box([0.52, 0.5, 0.52], [0, 0.49, 0], '#efe9dc'),
+    box([0.3, 0.12, 0.02], [0, 0.66, 0.27], GOLD, GLOW),
+    box([0.12, 0.34, 0.1], [-0.07, 0.99, 0], BRONZE), box([0.12, 0.34, 0.1], [0.07, 0.99, 0], BRONZE),
+    cone([0.42, 0.62, 0.32], [0, 1.05, 0], '#8a5e2e'), box([0.32, 0.36, 0.2], [0, 1.4, 0], BRONZE),
+    box([0.08, 0.36, 0.08], [0.2, 1.62, 0.02], BRONZE, { rot: [0, 0, -0.5] }), box([0.08, 0.3, 0.08], [-0.17, 1.42, 0.03], BRONZE, { rot: [0, 0, 0.25] }),
+    dome([0.17, 0.2, 0.17], [0, 1.76, 0], BRONZE), box([0.2, 0.05, 0.2], [0, 1.9, 0], '#6a4824'),
+    ...[[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]].flatMap(([x, z]) => [box([0.12, 0.08, 0.12], [x, 0.05, z], DARK), dome([0.1, 0.07, 0.1], [x, 0.13, z], '#fff4d0', GLOW)]),
+    ...[[-0.75, 0], [0.75, 0]].flatMap(([x, z]) => [cyl([0.05, 0.12, 0.05], [x, 0.05, z], '#4a3a2a'), cone([0.24, 0.9, 0.24], [x, 0.15, z], '#1f4a2f')]),
+    cyl([0.3, 2.4, 0.3], [0, 0.1, 0], '#fff2c0', { shimmer: true }),
+  ],
+  // 4×4: a city's heart: patterned paving, a colonnade and clock tower, a long reflecting pool, two fountains,
+  // café terraces with striped awnings, rows of trees and lamps.
+  grandplaza: () => [
+    box([3.96, 0.05, 3.96], [0, 0, 0], STONE),
+    ...[-1.2, -0.4, 0.4, 1.2].map((x) => box([0.06, 0.012, 3.6], [x, 0.05, 0.1], STONE2)), ...[-1.2, 0, 1.2].map((z) => box([3.6, 0.012, 0.06], [0, 0.05, z], STONE2)),
+    box([3.2, 0.12, 0.7], [0, 0.05, -1.55], '#e6dfd0'),
+    ...[-1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5].map((x) => cyl([0.12, 0.8, 0.12], [x, 0.17, -1.4], '#f4f0e8')),
+    box([3.4, 0.16, 0.5], [0, 0.97, -1.5], '#e6dfd0'), box([3.42, 0.04, 0.52], [0, 1.13, -1.5], GOLD, GLOW),
+    box([2.9, 0.55, 0.3], [0, 0.17, -1.72], '#efe9dc'), box([2.9, 0.06, 0.02], [0, 0.55, -1.56], '#ffc070', GLOW),
+    box([0.55, 2.4, 0.55], [1.55, 0.05, -1.55], '#efe9dc'), box([0.57, 0.08, 0.57], [1.55, 1.2, -1.55], GOLD),
+    cyl([0.36, 0.36, 0.04], [1.55, 1.95, -1.27], '#fff2c8', { rot: [HALF_PI, 0, 0], glow: true }), box([0.04, 0.14, 0.02], [1.55, 2.06, -1.25], DARK),
+    cone([0.5, 0.7, 0.5], [1.55, 2.45, -1.55], '#7a8a9a'), dome([0.1, 0.12, 0.1], [1.55, 3.15, -1.55], GOLD, GLOW),
+    box([2.2, 0.06, 0.8], [0, 0.05, 0.1], '#bfb3a0'), box([2.1, 0.02, 0.7], [0, 0.1, 0.1], WATERLIT, GLOW),
+    ...fountainAt(-1.45, 0.1, 0.7), ...fountainAt(1.45, 0.1, 0.7),
+    ...[[-1.1, 1.45, '#e85a4a'], [0, 1.5, '#3a9ad8'], [1.1, 1.45, '#f2c14a']].flatMap(([x, z, c]) => [
+      box([0.7, 0.32, 0.5], [x, 0.05, z + 0.15], '#efe9dc'), box([0.72, 0.1, 0.02], [x, 0.18, z - 0.1], '#ffc070', GLOW),
+      box([0.8, 0.04, 0.42], [x, 0.4, z - 0.25], c, { rot: [0.35, 0, 0] }),
+      cyl([0.12, 0.04, 0.12], [x - 0.2, 0.18, z - 0.55], '#f4f0e8'), cyl([0.12, 0.04, 0.12], [x + 0.2, 0.18, z - 0.55], '#f4f0e8')]),
+    ...[-1.75, 1.75].flatMap((x) => [-0.8, 0.1, 1.0].flatMap((z) => tree(x, z, 1.1, true))),
+    ...[[-0.8, -0.65], [0.8, -0.65], [-0.8, 0.85], [0.8, 0.85]].flatMap(([x, z]) => lampPost(x, z, 0.55)),
+  ],
+  // 3×3: a meadow and a stand of trees under a ribbed glass dome that glows at night.
+  parkdome: () => [
+    cyl([2.95, 0.12, 2.95], [0, 0, 0], '#d8d0c0'), cyl([2.97, 0.05, 2.97], [0, 0.12, 0], '#9fe8ff', GLOW),
+    cyl([2.7, 0.06, 2.7], [0, 0.12, 0], '#5aa83a'), cyl([0.9, 0.03, 0.5], [0.4, 0.18, 0.5], WATERLIT, GLOW),
+    ...[[-0.6, -0.5, 1.4, 0], [0.5, -0.7, 1.2, 1], [-0.2, 0.6, 1.3, 0], [-0.9, 0.3, 1.0, 1], [0.8, 0.2, 1.0, 0], [0.1, -0.1, 1.6, 0]].flatMap(([x, z, k, r]) => tree(x, z, k, !!r)),
+    dome([2.8, 2.0, 2.8], [0, 0.17, 0], '#bfeaff', { shimmer: true }),
+    // eight white ribs, each two straight segments following the dome (radius 1.4, height 2), leaning in to the top
+    ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((k) => { const a = k * Math.PI / 4, c = Math.cos(a), sn = Math.sin(a); return [
+      box([0.05, 1.23, 0.05], [1.26 * c, 0.155, 1.26 * sn], '#eef6ff', { rot: [0, -a, 0.23] }),
+      box([0.05, 0.98, 0.05], [0.78 * c, 1.23, 0.78 * sn], '#eef6ff', { rot: [0, -a, 0.77] })]; }),
+    torus([2.5, 0.03, 2.5], [0, 0.95, 0], '#9fe8ff', GLOW),
+    dome([0.4, 0.18, 0.4], [0, 2.12, 0], '#fff4d0', GLOW),
+    ...[[-1.25, 1.25], [1.25, 1.25], [1.25, -1.25], [-1.25, -1.25]].flatMap(([x, z]) => lampPost(x, z, 0.4)),
+  ],
+  // 2×2: steps down to the water, a boardwalk, café awnings and a string of lanterns, a little boat at the pier.
+  waterfront: () => [
+    box([1.96, 0.08, 1.96], [0, 0, 0], STONE), ...[0, 1, 2].map((k) => box([1.96, 0.06, 0.18], [0, 0.08 - k * 0.025, 0.55 + k * 0.17], STONE2)),
+    box([1.96, 0.05, 0.6], [0, 0.08, -0.25], '#9a6a3c'), ...[-0.8, -0.4, 0, 0.4, 0.8].map((x) => box([0.02, 0.052, 0.6], [x, 0.08, -0.25], '#6a4824')),
+    ...[[-0.55, '#3a9ad8'], [0.5, '#e85a4a']].flatMap(([x, c]) => [box([0.6, 0.34, 0.4], [x, 0.08, -0.75], '#efe9dc'), box([0.62, 0.08, 0.02], [x, 0.24, -0.54], '#ffc070', GLOW), box([0.7, 0.04, 0.4], [x, 0.46, -0.45], c, { rot: [0.3, 0, 0] })]),
+    ...[-0.85, 0.85].map((x) => cyl([0.03, 0.62, 0.03], [x, 0.08, 0.15], DARK)),
+    ...[-0.6, -0.3, 0, 0.3, 0.6].map((x) => dome([0.08, 0.08, 0.08], [x, 0.58 + 0.05 * Math.cos(x * 2.6), 0.15], ['#ffb050', '#ffe080', '#ff8a6a'][Math.round((x + 0.6) / 0.3) % 3], GLOW)),
+    box([1.7, 0.012, 0.012], [0, 0.66, 0.15], DARK),
+    box([0.2, 0.06, 0.7], [0.75, 0.02, 0.75], '#9a6a3c'), box([0.5, 0.1, 0.2], [0.35, -0.02, 0.95], '#f4f6f8'), box([0.2, 0.08, 0.12], [0.35, 0.08, 0.95], '#3a9ad8'),
+    ...lampPost(-0.85, 0.45, 0.42),
+  ],
+  // 1×1: a glass lift tower with lit bands; view3d/citylife.js throws glass bridges from it to tall neighbours.
+  skybridge: () => [
+    box([0.9, 0.08, 0.9], [0, 0, 0], STONE), box([0.5, 3.2, 0.5], [0, 0.08, 0], GLASS),
+    ...[0.6, 1.3, 2.0, 2.7].map((y) => box([0.52, 0.05, 0.52], [0, 0.08 + y, 0], WIN, GLOW)),
+    box([0.16, 3.1, 0.16], [0, 0.12, 0], '#f4f6f8'), box([0.1, 0.3, 0.1], [0, 1.1, 0.22], '#fff4d0', GLOW),
+    box([0.6, 0.1, 0.6], [0, 3.28, 0], '#f4f6f8'), dome([0.12, 0.1, 0.12], [0, 3.38, 0], BEACON, GLOW),
+  ],
+  // 2×2: a slender white tower ringed with light bands, a glass lantern on top and a soft beam into the dark.
+  lighttower: () => [
+    box([1.96, 0.08, 1.96], [0, 0, 0], STONE2), box([1.3, 0.3, 1.3], [0, 0.08, 0], '#efe9dc'), box([1.32, 0.05, 1.32], [0, 0.38, 0], GOLD, GLOW),
+    cyl([0.7, 2.6, 0.7], [0, 0.38, 0], '#f8f6f0'), cyl([0.55, 2.6, 0.55], [0, 2.98, 0], '#f8f6f0'),
+    ...[1.0, 1.8, 2.6, 3.4, 4.2, 5.0].map((y, k) => torus([k < 3 ? 0.76 : 0.62, 0.06, k < 3 ? 0.76 : 0.62], [0, y, 0], k % 2 ? '#9fe0ff' : '#ffe0a0', GLOW)),
+    cyl([0.85, 0.1, 0.85], [0, 5.58, 0], GOLD), cyl([0.62, 0.7, 0.62], [0, 5.68, 0], '#fff2c0', GLOW),
+    ...[0, 1, 2, 3].map((k) => box([0.04, 0.7, 0.04], [Math.cos(k * HALF_PI + 0.78) * 0.3, 5.68, Math.sin(k * HALF_PI + 0.78) * 0.3], GOLD)),
+    cone([0.75, 0.6, 0.75], [0, 6.38, 0], GOLD), cyl([0.03, 0.5, 0.03], [0, 6.9, 0], STEEL), dome([0.12, 0.1, 0.12], [0, 7.38, 0], BEACON, GLOW),
+    cyl([0.4, 6.0, 0.4], [0, 6.0, 0], '#fff2b0', { shimmer: true }),
+    ...[[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]].flatMap(([x, z]) => lampPost(x, z, 0.4)),
+  ],
+  // 3×3: the Jewel of Orbit's crown: a podium, a soaring tower of white glass and gold fins under a ring of light,
+  // a crown of golden spikes and a beacon: the tallest thing in Eden.
+  skycrown: () => [
+    box([2.96, 0.1, 2.96], [0, 0, 0], STONE), box([2.4, 0.5, 2.4], [0, 0.1, 0], '#efe9dc'), box([2.42, 0.06, 2.42], [0, 0.6, 0], GOLD, GLOW),
+    ...fountainAt(-1.1, 1.1, 0.4), ...fountainAt(1.1, 1.1, 0.4),
+    box([1.4, 3.4, 1.4], [0, 0.66, 0], GLASS), ...[1.2, 1.9, 2.6, 3.3].map((y) => box([1.42, 0.06, 1.42], [0, y, 0], WIN, GLOW)),
+    box([1.0, 3.0, 1.0], [0, 4.06, 0], '#e8f4ff'), ...[4.6, 5.3, 6.0, 6.7].map((y) => box([1.02, 0.05, 1.02], [0, y, 0], '#fff2c0', GLOW)),
+    ...[0, 1, 2, 3].map((k) => box([0.08, 6.8, 0.3], [Math.cos(k * HALF_PI) * 0.74, 0.66, Math.sin(k * HALF_PI) * 0.74], GOLD, { rot: [0, k * HALF_PI, 0] })),
+    cyl([0.7, 1.6, 0.7], [0, 7.06, 0], '#f8f6f0'),
+    torus([2.0, 0.12, 2.0], [0, 8.0, 0], '#ffe0a0', GLOW), torus([1.6, 0.06, 1.6], [0, 8.35, 0], '#9fe0ff', GLOW),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => cone([0.14, 1.0, 0.14], [Math.cos(k * Math.PI / 4) * 0.55, 8.66, Math.sin(k * Math.PI / 4) * 0.55], GOLD)),
+    cone([0.36, 2.0, 0.36], [0, 8.66, 0], GOLD), dome([0.16, 0.14, 0.16], [0, 10.66, 0], '#fff6c2', GLOW),
+    dome([2.4, 1.4, 2.4], [0, 7.6, 0], '#ffe9a0', { shimmer: true }),
+    ...[[-1.3, -1.3], [1.3, -1.3]].flatMap(([x, z]) => lampPost(x, z, 0.5)),
+  ],
+});
+
 export function kitParts(key, level = 1, mode = null, b = null, ctx = null) {
   const def = BUILDING[key], kit = KITS[key];
   return kit ? kit(level, mode ?? def?.modes?.[0]?.key ?? null, b, ctx) : fallback(def?.size || 1);

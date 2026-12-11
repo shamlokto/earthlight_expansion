@@ -54,7 +54,7 @@ const GOOD_NAME = { food: 'Food', water: 'Water', air: 'Air', parts: 'Parts', or
 // (version 10: the luxuries likewise, once Luxury Goods is researched or any are made)
 const LATE = { alloy: 'smelting', helium: 'plasma', coffee: 'luxuries', wine: 'luxuries', art: 'luxuries' };
 const SELLABLE = ['ore', 'food', 'parts', 'alloy', 'helium', 'coffee', 'wine', 'art'];
-const CAT_COLOR = { core: '#f5c542', power: '#6fd3ff', life: '#5aa8ff', food: '#8fe38a', industry: '#ff9a52', homes: '#ff8fd8', services: '#c3a6ff', defence: '#ff6a5a', landmarks: '#ffd98a', wonders: '#7ff0d0' };
+const CAT_COLOR = { core: '#f5c542', power: '#6fd3ff', life: '#5aa8ff', food: '#8fe38a', industry: '#ff9a52', homes: '#ff8fd8', services: '#c3a6ff', defence: '#ff6a5a', landmarks: '#ffd98a', wonders: '#7ff0d0', beauty: '#ffb4e6' };   // version 15: Beautify
 const BRANCH_COLOR = { life: '#5aa8ff', industry: '#ff9a52', society: '#ff8fd8', logistics: '#f5c542', defence: '#ff6a5a' };
 // Version 3 (docs/COLONY-V3.md): machine classes, the Defence panel's tabs, raid words.
 const CLASS_COLOR = { hu: '#6fd3ff', planes: '#c3a6ff', armour: '#ff9a52', ships: '#f5c542', support: '#8fe38a' };
@@ -77,7 +77,7 @@ const STATUS = {
   open: ['Open', 'Pressurised: build inside.'],
 };
 const OVERLAYS = [[null, 'None'], ['reach', 'Reach'], ['park', 'Parks'], ['power', 'Power'], ['value', 'Value']];   // version 8: land value
-const KIND_LABEL = { reckoning: 'The Reckoning', justice: 'Justice for Eden', garden: 'The Garden of Eden', wildlife: 'Wildlife returns', neighbour: 'Neighbours', district: 'District', victory: 'Eden Restored', goal: 'Goal complete', welcome: 'Landfall', transport: 'Transport', chamber: 'Chamber', unlock: 'Milestone', lost: 'Colony lost', tech: 'Research complete',
+const KIND_LABEL = { rank: 'Eden grows', reckoning: 'The Reckoning', justice: 'Justice for Eden', garden: 'The Garden of Eden', wildlife: 'Wildlife returns', neighbour: 'Neighbours', district: 'District', victory: 'Eden Restored', goal: 'Goal complete', welcome: 'Landfall', transport: 'Transport', chamber: 'Chamber', unlock: 'Milestone', lost: 'Colony lost', tech: 'Research complete',
   raid: 'Raid', raidwarn: 'Raid warning', wanderer: 'Wanderer', raidreport: 'After the raid', report: 'After the raid', commander: 'Commanders', machine: 'Arsenal',
   // version 4, stage 2: the secrets
   discovery: 'Discovery', finalvault: 'The Ninefold vault', drones: 'Sentries', dronefight: 'Sentries', reactor: 'The old core', reactorwarn: 'The old core', reactorfail: 'The old core',
@@ -218,7 +218,7 @@ function cardIcon(b) {
 // The help dialog's sections (colony.html #dHelp). Short sentences, pictures from the card art.
 // diff: the difficulty row (js/colony/difficulty.js) the numbers are quoted for, or null.
 export const HELP_SECTIONS = [['goal', 'The goal'], ['time', 'Time'], ['build', 'Building'], ['res', 'Resources'], ['chambers', 'Chambers'],
-  ['homes', 'Homes & happiness'], ['zoning', 'Zoning and growth'], ['landvalue', 'Land value'], ['roads', 'Roads'], ['market', 'Market & guardians'], ['research', 'Research'], ['defence', 'Defence and raids'], ['decks', 'Decks and lifts'], ['landmarks', 'Landmarks'], ['wonders', 'Wonders'], ['tourism', 'Tourism'], ['ark', 'The Ark'], ['hope', 'The Hope'], ['districts', 'Districts'], ['gardens', 'Eden\'s gardens'], ['luxuries', 'Luxuries'], ['lifesupport', 'Life support at scale'], ['neighbours', 'Neighbours'], ['incidents', 'Incidents'], ['petitions', 'Petitions'], ['secrets', 'Secrets of Eden'], ['reckoning', 'The Reckoning'], ['commanders', 'Commanders'], ['nav', 'Trackpad & keys'], ['photo', 'Photo mode'], ['tips', 'First 10 days']];
+  ['homes', 'Homes & happiness'], ['zoning', 'Zoning and growth'], ['landvalue', 'Land value'], ['roads', 'Roads'], ['market', 'Market & guardians'], ['research', 'Research'], ['defence', 'Defence and raids'], ['decks', 'Decks and lifts'], ['landmarks', 'Landmarks'], ['wonders', 'Wonders'], ['tourism', 'Tourism'], ['ark', 'The Ark'], ['hope', 'The Hope'], ['districts', 'Districts'], ['gardens', 'Eden\'s gardens'], ['luxuries', 'Luxuries'], ['lifesupport', 'Life support at scale'], ['growing', 'Growing Eden'], ['neighbours', 'Neighbours'], ['incidents', 'Incidents'], ['petitions', 'Petitions'], ['secrets', 'Secrets of Eden'], ['reckoning', 'The Reckoning'], ['commanders', 'Commanders'], ['nav', 'Trackpad & keys'], ['photo', 'Photo mode'], ['tips', 'First 10 days']];
 export function helpHtml(art, diff) {
   const pic = (slot, alt = '') => { const u = art?.(slot); return u ? `<img src="${esc(u)}" alt="${esc(alt)}" loading="lazy">` : ''; };
   const card = (key) => { const u = art?.(`card/${key}`); return `<figure class="cl-hfig">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : cardIcon(BUILDING[key])}<figcaption>${esc(BUILDING[key]?.name || key)}</figcaption></figure>`; };
@@ -368,6 +368,16 @@ export function helpHtml(art, diff) {
       <li><b>Spin-Gravity Ring</b> (8×8, in space; 10,000, the Starport; 4 stages): homes for <b>8,000</b>, +5 happiness.</li>
     </ul>
     <p>Every wonder also draws <b>tourists</b>. Its moment comes when the last stage is done.</p>`)}
+  ${sec('growing', 'Growing Eden', card('grandplaza') + card('skycrown'), `
+    <p>As Eden grows it earns a <b>rank</b>, shown beside the day in the top bar (hover it for the way to the next). Each rank comes with a moment, a <b>bonus that is kept for good</b>, and new pieces in the <b>Beautify</b> tab of the build menu: things to place and look at, each with a modest effect. The count is Eden's colonists plus the Hope's on Earth, and a rank once reached is never lost.</p>
+    <ul class="cl-hsteps">
+      <li><b>Settlement</b>: where every colony starts.</li>
+      <li><b>Town</b> (1,000 colonists): <b>one more construction crew</b>. Unlocks the <b>Boulevard</b> (laid like a road, or over one to upgrade it: trees, twin lamps and glowing traffic at night; land value +6 within 2 tiles), the <b>Fountain Square</b> and the <b>Statue of the General</b>.</li>
+      <li><b>City</b> (5,000): <b>tourism +15%</b>. Unlocks the <b>Grand Plaza</b> (happiness within 22 tiles, a park, leisure), the <b>Park Dome</b> (a park under glass, 40 air a day) and the <b>Canal Waterfront</b> (beside the river or a lake).</li>
+      <li><b>Metropolis</b> (10,000): <b>every Market sale fetches 10% more</b>. Unlocks the <b>Glass Sky-bridge</b> (place it between tall buildings: it throws glass bridges across to them) and the <b>Light Tower</b>.</li>
+      <li><b>Jewel of Orbit</b> (20,000): <b>+4 happiness</b> for the whole colony. Unlocks the <b>Skyline Crown</b>, the tallest thing in Eden.</li>
+    </ul>
+    <p>The pieces raise <b>land value</b> around them (all together up to +20), draw <b>tourists</b> ("The city beautiful", up to 40), and the squares and the skyline give homes in reach a little happiness (the best of each kind counts). Liners call at the dock more often as Eden grows, and once the birds are back they wheel over the greenest parks.</p>`)}
   ${sec('tourism', 'Tourism', card('hotel') + card('promenade'), `
     <p>Visitors come to see Eden and <b>pay credits</b> every day they stay. Research <b>Tourism</b> (after Civic Planning) for Hotels, Promenades, Theatres and Casinos. The <b>More</b> menu in the top bar shows today's visitors and earnings; the <b>Market</b> lists what draws them and what holds them back.</p>
     <ul class="cl-hsteps">
@@ -505,7 +515,7 @@ export function createUI(root, api) {
   const S = () => api.state();
   root.innerHTML = `
   <header class="cl-top">
-    <div class="cl-date"><i>Eden</i><b data-h="day">Day 0</b><em class="cl-deckname" data-h="deck" data-deck="main" title="The deck on show (PageUp / PageDown)">Main deck</em></div>
+    <div class="cl-date"><i data-h="rank" title="Eden's rank as a city">Eden</i><b data-h="day">Day 0</b><em class="cl-deckname" data-h="deck" data-deck="main" title="The deck on show (PageUp / PageDown)">Main deck</em></div>
     <div class="cl-speeds" role="group" aria-label="Speed">
       <button type="button" data-speed="0" title="Pause (space)">❚❚</button>
       <button type="button" data-speed="1" title="×1 (1)">×1</button>
@@ -645,6 +655,8 @@ export function createUI(root, api) {
     const bad = !!morePop.querySelector('.cl-stat:not([hidden]).down, .cl-resstat.idle:not([hidden])');
     if (moreDot.hidden === bad) moreDot.hidden = !bad;
   }
+  const rankEl = $('[data-h=rank]');   // version 15: Eden's rank (js/colony/ranks.js)
+  let rankSig = '';
   const dayEl = $('[data-h=day]'), taxEl = $('[data-tax]'), taxFx = $('[data-taxfx]');
   const rciEl = $('[data-rci]');
   const cardsEl = $('[data-cards]'), insp = $('.cl-insp'), inspBody = $('[data-insp]'), tipEl = $('.cl-tip'), toasts = $('.cl-toasts');
@@ -979,6 +991,14 @@ export function createUI(root, api) {
   function hud() {
     const s = S(), m = summary;
     dayEl.textContent = `Day ${s.day}`;
+    try {   // version 15: "Eden · Town", and the way to the next rank in its tooltip
+      const rk = R.rankStatus?.(s), sig = rk ? `${rk.name}|${Math.floor(rk.pop / 50)}` : '';
+      if (rk && sig !== rankSig) {
+        rankSig = sig;
+        rankEl.textContent = `Eden · ${rk.name}`;
+        rankEl.title = `Eden is a ${rk.name}: ${num(rk.pop)} colonists${s.hope?.pop ? ' (the Hope\'s count too)' : ''}.` + (rk.next ? `\nNext: ${rk.next} at ${num(rk.need)} (${Math.round(rk.share * 100)}% of the way). A new rank brings a bonus and new pieces in the Beautify tab.` : '\nThe highest rank of all.');
+      }
+    } catch { }
     for (const g of GOODS) {
       if (LATE[g]) { const on = lateShown(s, g); show(g, on); if (!on) continue; }
       const st = m?.stock?.[g] || { have: s.stock?.[g] ?? 0 };
@@ -1314,6 +1334,8 @@ export function createUI(root, api) {
     const kv = (k, v, cls = '') => `<div class="cl-kv"><span>${k}</span><b class="${cls}">${v}</b></div>`;
     const rows = [];
     rows.push(kv('Level', `${b.level}${d.levels ? ` / ${d.levels.length}` : ''}${lv.name ? ` · ${esc(lv.name)}` : ''}`));
+    if (b.key === 'road' && b.level >= 2) rows.push(kv('Boulevard', 'Land value +6 within 2 tiles, a little tourism', 'good'));   // version 15
+    else if (b.key === 'road' && s.unlocked?.includes('boulevard')) rows.push(kv('Boulevard', 'Lay a Boulevard over it (Beautify tab) to upgrade'));
     if (d.jobs) rows.push(kv('Staffing', `${sp.jobs ?? d.jobs} jobs · ${Math.round(staff * 100)}%`, staff < 1 ? 'bad' : 'good'));
     if (power) rows.push(kv('Power', `${power > 0 ? '+' : ''}${power} MW`, power > 0 ? 'good' : ''));
     if (b.key === 'lab') {
@@ -3073,7 +3095,7 @@ export function createUI(root, api) {
     const pic = eventFace(p.speaker);
     modal.classList.toggle('soft', !api.settings.pauseOnEvents && !raid && !core);
     const expd = p.kind === 'expedition' && p.report;
-    const tone = p.tone ? (p.tone === 'good' ? ' cl-evwon' : p.tone === 'bad' ? ' cl-evraid' : ' cl-evwarn') : p.kind === 'landmark' || p.kind === 'wonder' ? ' cl-evwon' : '';   // version 8 (version 9: wonders)
+    const tone = p.tone ? (p.tone === 'good' ? ' cl-evwon' : p.tone === 'bad' ? ' cl-evraid' : ' cl-evwarn') : p.kind === 'landmark' || p.kind === 'wonder' || p.kind === 'rank' ? ' cl-evwon' : '';   // version 15: a rank; version 8 (version 9: wonders)
     evBox.className = 'cl-win cl-event' + (tone ? tone : expd ? (p.report.recalled ? ' cl-evwarn' : p.report.won ? ' cl-evwon' : ' cl-evraid') : raid || coreBad ? ' cl-evraid' : coreSafe ? ' cl-evwon' : warn || core ? ' cl-evwarn' : disc || p.kind === 'survivors' ? ' cl-evdisc' : drone ? (droneWon ? ' cl-evwon' : ' cl-evraid') : '');
     const jtab = disc ? 'logs' : (core && !coreSafe) || drone ? 'dangers' : p.kind === 'survivors' ? 'survivors' : null;
     const choices = (p.choices?.length ? p.choices : [{ key: 'ok', label: 'Understood' }]).filter((c) => !(p.kind === 'reckoning' && p.step === 'crossroads' && c.key === 'proceed'));   // pressing on launches the battle (reckonButton)
@@ -3081,7 +3103,7 @@ export function createUI(root, api) {
     evBox.innerHTML = `<div class="cl-evkind">${esc(KIND_LABEL[p.kind] || p.kind || 'Event')} · Day ${s.day}${s.pending.length > 1 ? ` · ${s.pending.length - 1} more waiting` : ''}</div>
       <div class="cl-evbody">${pic}
       <div><h2 id="evTitle">${esc(p.title)}</h2>${raid && (rule('raidPreview', s) || p.preview) ? `<p>${esc(raidLine(s, p))}</p>` : `<p>${esc(disc && discoveryItems(s, p).length ? discoveryLead(s, p) : p.text)}</p>`}</div></div>
-      ${p.kind === 'landmark' || p.kind === 'wonder' || p.kind === 'wildlife' ? landmarkBody(s, p) : p.kind === 'reckoning' ? reckoningBody(s, p) : ''}
+      ${p.kind === 'landmark' || p.kind === 'wonder' || p.kind === 'wildlife' || p.kind === 'rank' ? landmarkBody(s, p) : p.kind === 'reckoning' ? reckoningBody(s, p) : ''}
       ${raid ? raidBody(s, p) : warn ? warnBody(s) : disc ? discoveryBody(s, p) : core ? reactorBody(s, p) : drone ? droneEvBody(s, p) : p.kind === 'survivors' ? survivorsEvBody(s, p) : /report|result/.test(p.kind || '') && s.raid?.last ? reportHtml(s, s.raid.last) : wkey ? wandererBody(s, wkey) : ''}
       <div class="cl-evchoices">${choices.map((c, i) => { const cant = raid && c.key === 'tribute' && (rule('raidPreview', s) || p.preview)?.canPay === false;
         return `<button type="button" class="cl-btn${i === 0 ? ' primary' : ''}${raid && c.key === 'fight' ? ' fight' : ''}" data-choice="${esc(c.key)}" ${cant ? 'disabled title="Eden cannot pay what they ask"' : ''}>${choiceLabel(s, p, c)}</button>${raid && c.key === 'fight' ? commandButton() : ''}`; }).join('')}

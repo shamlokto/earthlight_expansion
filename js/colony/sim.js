@@ -16,8 +16,9 @@ import {
   heatTarget, warnLead, raidsPossible, raidInterval, makeRaid, raidPreview, answerRaid, raidName, FACTIONS, FROM,
   basesDay, readyBase, raidsOn, baseName, BASE, BASE_RAIDS, releaseCommander, inviteChance,
   mapOf, deckOf, GROW_KEYS, reserveCap, RESERVE_GOODS,
-  demandOf, quadAdds, QUAD, TRANSIT_KEYS, buy, buyPrice, VALUE_GROW, landValueOf, nearTransit,
+  demandOf, quadAdds, QUAD, TRANSIT_KEYS, buy, buyPrice, VALUE_GROW, landValueOf, nearTransit, ofKind,
 } from './rules.js';
+import { ranksDay, rankHappy } from './ranks.js';   // version 15 (docs/COLONY-V15.md): city ranks
 import { hubLinked, touchesRoad, megaDay, monorailMarket, ROAD, LINE } from './network.js';
 import { colonistNeed } from './lifesupport.js';   // version 14 (docs/COLONY-V14.md)   // version 11 (docs/COLONY-V11.md)
 import { COMMANDER, WANDERERS } from './data/commanders.js';
@@ -458,7 +459,7 @@ export function dayTick(state, rng) {
   // services (version 2): the best of each kind covering a home, averaged over the homes; a
   // service works at its building's rate today (staff, power, a Canteen's food)
   for (const k of SERVICE_KINDS) {
-    const list = state.buildings.filter((b) => b.key === k.key && active(b) && (!k.life || serviceValue(b) > 0));   // version 14: a life-support plant only once merged
+    const list = state.buildings.filter((b) => ofKind(k, b) && active(b) && (!k.life || serviceValue(b) > 0));   // version 15: a kind may list several keys   // version 14: a life-support plant only once merged
     if (!list.length) continue;
     const best = (h) => list.reduce((m, b) => (covers(b, h, state) ? Math.max(m, serviceValue(b) * Math.min(1, rates.get(b) ?? 1)) : m), 0);
     parts.push({ label: k.label, value: Math.round(dwellings.length ? dwellings.reduce((t, h) => t + best(h), 0) / dwellings.length : 0) });
@@ -467,6 +468,7 @@ export function dayTick(state, rng) {
   parts.push(...landmarkHappy(state), ...incidentHappy(state));   // version 8: landmarks, a solar flare
   parts.push(...wonderHappy(state));   // version 9: wonders
   parts.push(...districtHappy(state), ...gardenHappy(state), ...luxuryHappy(state));   // version 10: districts, wildlife, luxuries
+  parts.push(...rankHappy(state));   // version 15: the Jewel of Orbit
   if (ration) parts.push({ label: 'Rationing', value: SIM.rationHappy });
   else if (autoRation) parts.push({ label: 'Rationing (automatic)', value: SIM.autoRationHappy });
   // version 3: a Welfare head (+ charm / 20), raid fear and tribute shame fading over 15 days,
@@ -634,6 +636,8 @@ export function dayTick(state, rng) {
   if (goal) events.push({ kind: 'goal', text: state.log[state.log.length - 1].text, pause: true });
   // 13b version 8: landmarks: requirements earned, the moment one is finished (js/colony/landmarks.js)
   landmarksDay(state, { say, ask });
+  // 13b' version 15: city ranks: Town, City, Metropolis, Jewel of Orbit (js/colony/ranks.js)
+  ranksDay(state, { say, ask });
   // 13c version 8: Council petitions (js/colony/petitions.js)
   petitionsDay(state, { say, ask });
   // 13d version 9: wonders: requirements earned, the moment one is finished, and the Ark's second ending

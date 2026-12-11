@@ -33,6 +33,7 @@ export {
   HAPPY_TARGET, massDrivers, convoyLoad, autoConvoyGood,   // version 6 (docs/COLONY-V6.md)
 } from './victory.js';
 // version 8 (docs/COLONY-V8.md): landmarks (js/colony/landmarks.js) and incidents you can prepare for (js/colony/incidents.js)
+import { ensureRanks, rankCrews, rankTrade, rankWhy } from './ranks.js';   // version 15 (docs/COLONY-V15.md): city ranks
 import { landmarkWhy, landmarkCrews, landmarkCost, landmarkWarn, landmarkImports, ensureLandmarks } from './landmarks.js';
 import { ensureIncidents, flareMult } from './incidents.js';
 import { ensurePetitions } from './petitions.js';
@@ -50,6 +51,7 @@ export {
   wonderHappy, wonderTransport, wonderVisitors, wonderResearch, wonderTourismMul, wonderResearchMul, wonderIncome, wonderNoGrief,
 } from './wonders.js';
 // version 11 (docs/COLONY-V11.md): roads, monorail lines, megastructures (js/colony/network.js)
+export { RANKS, RANK, RK, ensureRanks, rankPop, rankOf, nextRank, hasRank, rankPieces, rankWhy, rankStatus, rankTitle } from './ranks.js';   // version 15 (docs/COLONY-V15.md)
 export { LIFE, LIFE_GOODS, needMults, homeSavings, colonistNeed, lifeInfo } from './lifesupport.js';   // version 14 (docs/COLONY-V14.md)
 export { ROAD, LINE, MEGA, roadNet, touchesRoad, roadLinked, hubLinked, roadInfo, monorailNet, onMonorail, monorailMarket, megaDay, megaInfo, topLevelOf, megaLevelOf } from './network.js';
 export { TOUR, tourismOf, tourismLimitText } from './tourism.js';
@@ -148,7 +150,8 @@ export function upgradeState(state) {
   ensureWonders(state);   // version 9
   ensureGardens(state); ensureLuxuries(state); ensureNeighbours(state);   // version 10
   ensureHope(state);   // version 13: the Hope
-  if (state.unlocked) for (const d of BUILDINGS) if (d.decks && !d.tech && !d.unlock && !d.fixed && !d.retired && !state.unlocked.includes(d.key)) state.unlocked.push(d.key);
+  ensureRanks(state);   // version 15: city ranks
+  if (state.unlocked) for (const d of BUILDINGS) if (d.decks && !d.tech && !d.unlock && !d.rank && !d.fixed && !d.retired && !state.unlocked.includes(d.key)) state.unlocked.push(d.key);
   // version 9: a retired building is never unlocked again (the quads were, briefly; reinstated on 2026-11-07, the loop
   // above puts them back on a version 9 save's menu)
   if (state.unlocked) state.unlocked = state.unlocked.filter((k) => !BUILDING[k]?.retired);
@@ -321,7 +324,7 @@ export const housingOf = (state) => state.buildings.reduce((t, b) => t + (active
 export const jobsOf = (state) => state.buildings.reduce((t, b) => t + (active(b) ? spec(b).jobs || 0 : 0), 0);
 export const staffingOf = (state) => { const j = jobsOf(state); return j ? Math.min(1, state.pop / j) : 1; };
 // Construction crews: the Command Centre's own plus each working Repair Yard's.
-export const crewsOf = (state) => 2 + landmarkCrews(state) + state.buildings.reduce((t, b) => t + (b.key === 'repairyard' && active(b) ? spec(b).crews || 1 : 0), 0);
+export const crewsOf = (state) => 2 + landmarkCrews(state) + rankCrews(state) + state.buildings.reduce((t, b) => t + (b.key === 'repairyard' && active(b) ? spec(b).crews || 1 : 0), 0);
 
 // Power this day before batteries: { supply, demand }. Producers with jobs scale with staffing.
 export function powerOf(state, staffing = staffingOf(state), moneyF = 1) {
@@ -477,6 +480,11 @@ export function placeCheck(state, key, x, y, opts = {}) {
   const deck = opts.deck || 'main', m = mapOf(state, deck);
   if (!m) return 'There is no such deck.';
   if (d.retired && opts.ignore == null) return retiredWhy(d);   // version 9: off the menu (moving an old one is fine)
+  if (key === 'boulevard' && opts.ignore == null) {   // version 15: a Boulevard is a road tile at level 2, new or upgraded
+    if (!state.unlocked.includes(key)) return lockedWhy(d);
+    const p = planRoad(state, x, y, x, y, deck, true)[0];
+    return p.why === 'have' ? 'This is a Boulevard already.' : p.why || (opts.free ? null : afford(state, d.cost, key));
+  }
   if (d.landmark || d.wonder) { const lw = landmarkWhy(state, key, opts.ignore ?? -1); if (lw) return lw; }   // version 8: one of a kind, its requirement met (version 9: wonders too)
   else if (!state.unlocked.includes(key) && !(d.retired && opts.ignore != null)) return lockedWhy(d);
   if (!decksOf(d).includes(deck)) return `A ${d.name} stands only on the ${deckList(decksOf(d))} deck${decksOf(d).length > 1 ? 's' : ''}.`;
@@ -511,13 +519,13 @@ export function placeCheck(state, key, x, y, opts = {}) {
     }
     if (occ[i] && occ[i] !== opts.ignore) return 'Something is already built there.';
   }
-  if (d.adj) {
-    const want = TKEY[d.adj];
+  if (d.adj) {   // version 15: one terrain key or a list of them (the Canal Waterfront: a river or a lake)
+    const wants = [].concat(d.adj).map((k) => TKEY[k]), want = wants[0];
     let found = false;
     for (let k = 0; k < d.size && !found; k++) for (const [ax, ay] of [[x + k, y - 1], [x + k, y + d.size], [x - 1, y + k], [x + d.size, y + k]]) {
-      if (ax >= 0 && ay >= 0 && ax < w && ay < h && t[ay * w + ax] === want) { found = true; break; }
+      if (ax >= 0 && ay >= 0 && ax < w && ay < h && wants.includes(t[ay * w + ax])) { found = true; break; }
     }
-    if (!found) return `A ${d.name} must stand beside the ${TERRAIN[want].name.toLowerCase()}.`;
+    if (!found) return `A ${d.name} must stand beside the ${wants.map((k) => TERRAIN[k].name.toLowerCase()).join(' or a ')}.`;
   }
   if (!opts.free) return afford(state, d.cost, key);
   return null;
@@ -526,7 +534,7 @@ export function placeCheck(state, key, x, y, opts = {}) {
 // Version 9 (docs/COLONY-V9.md): a `retired` building is no longer built (those standing keep working). Nothing carries it
 // now: the quads it was made for were reinstated on 2026-11-07.
 const retiredWhy = (d) => `${d.name}s are no longer built: zoned lots are retired. Build Habitats and Tower Blocks instead (those already standing keep working).`;
-const lockedWhy = (d) => (d.tech && TECH[d.tech] ? `Research ${TECH[d.tech].name}.` : `The ${d.name} unlocks at ${d.unlock?.pop ?? 80} colonists.`);
+const lockedWhy = (d) => (d.rank ? rankWhy(d) : d.tech && TECH[d.tech] ? `Research ${TECH[d.tech].name}.` : `The ${d.name} unlocks at ${d.unlock?.pop ?? 80} colonists.`);
 // A cost as this colony pays it: scaled by difficulty (js/colony/difficulty.js) and, given the
 // building's key, by finished techs' cost effects (Better Seals); rounded up.
 // Version 9: a wonder's stage may also cost alloy, helium-3, food, water or air (scaled the same way).
@@ -584,32 +592,45 @@ export function roadLine(x0, y0, x1, y1) {
 
 // What a road line would do: [{ x, y, why }] (why null = buildable, 'have' = already a road). A
 // finished Lift's shaft counts as road on every deck where its chamber is open (version 4).
-export function planRoad(state, x0, y0, x1, y1, deck = 'main') {
+// Version 15 (docs/COLONY-V15.md): `blvd` plans a Boulevard: a road tile at level 2. A plain road on the line is upgraded
+// ('upgrade'), a boulevard already there is 'have'. A Lift's shaft stays as it is.
+export function planRoad(state, x0, y0, x1, y1, deck = 'main', blvd = false) {
   const m = mapOf(state, deck), w = state.map.w, occ = occupancy(state, -1, deck);
-  const roads = new Set(state.buildings.filter((b) => b.key === 'road' && deckOf(b) === deck).map((b) => b.y * w + b.x));
+  const roads = new Map(state.buildings.filter((b) => b.key === 'road' && deckOf(b) === deck).map((b) => [b.y * w + b.x, b]));
   const lifts = liftTiles(state);
-  const have = (i) => roads.has(i) || (lifts.has(i) && chamberOf(state, m.ch[i])?.status === OPEN);
-  return roadLine(x0, y0, x1, y1).map(([x, y]) => ({ x, y, why: have(y * w + x) ? 'have' : placeCheck(state, 'road', x, y, { occ, free: true, deck }) }));
+  const lift = (i) => lifts.has(i) && chamberOf(state, m.ch[i])?.status === OPEN;
+  const locked = blvd && !state.unlocked.includes('boulevard') ? rankWhy(BUILDING.boulevard) : null;
+  return roadLine(x0, y0, x1, y1).map(([x, y]) => {
+    const i = y * w + x, r = roads.get(i);
+    if (lift(i) || (r && (!blvd || r.level >= 2))) return { x, y, why: 'have' };
+    if (locked) return { x, y, why: locked };
+    if (r) return { x, y, why: null, upgrade: true };
+    return { x, y, why: placeCheck(state, 'road', x, y, { occ, free: true, deck }) };
+  });
 }
+export const isBoulevard = (b) => b?.key === 'road' && b.level >= 2;
 
 // Build every buildable tile of a road line that the colony can pay for; skips the rest.
-export function buildRoad(state, x0, y0, x1, y1, deck = 'main') {
-  const plan = planRoad(state, x0, y0, x1, y1, deck), d = BUILDING.road;
+export function buildRoad(state, x0, y0, x1, y1, deck = 'main', blvd = false) {
+  const plan = planRoad(state, x0, y0, x1, y1, deck, blvd), d = BUILDING[blvd ? 'boulevard' : 'road'];
+  const w = state.map.w, word = blvd ? 'boulevard' : 'road';
   let built = 0, skipped = 0, firstWhy = null;
   for (const p of plan) {
     if (p.why === 'have') continue;
-    if (p.why || afford(state, d.cost)) { skipped++; firstWhy ??= p.why || afford(state, d.cost); continue; }
-    pay(state, d.cost);
-    state.buildings.push({ id: state.nextId++, key: 'road', x: p.x, y: p.y, ...(deck !== 'main' ? { deck } : {}), level: 1, mode: null, build: 0, off: false });
+    if (p.why || afford(state, d.cost, d.key)) { skipped++; firstWhy ??= p.why || afford(state, d.cost, d.key); continue; }
+    pay(state, d.cost, d.key);
+    if (p.upgrade) { const r = state.buildings.find((b) => b.key === 'road' && deckOf(b) === deck && b.y * w + b.x === p.y * w + p.x); if (r) r.level = 2; }
+    else state.buildings.push({ id: state.nextId++, key: 'road', x: p.x, y: p.y, ...(deck !== 'main' ? { deck } : {}), level: blvd ? 2 : 1, mode: null, build: 0, off: false });
     built++;
   }
-  if (!built) return no(firstWhy || 'That road is already built.');
-  log(state, `${built} tiles of road laid.`);
-  return ok(`${built} tiles of road laid${skipped ? `; ${skipped} skipped (${firstWhy})` : ''}.`, { built, skipped });
+  if (!built) return no(firstWhy || `That ${word} is already built.`);
+  log(state, `${built} tiles of ${word} laid.`);
+  return ok(`${built} tiles of ${word} laid${skipped ? `; ${skipped} skipped (${firstWhy})` : ''}.`, { built, skipped });
 }
 
 export function build(state, key, x, y, deck = 'main') {
   deck ||= 'main';
+  if (key === 'boulevard') return buildRoad(state, x, y, x, y, deck, true);   // version 15: a boulevard is a road at level 2
   if (deck === 'earth') return hopeBuild(state, key, x, y);   // version 13
   const why = canBuild(state, key, x, y, deck);
   if (why) return no(why);
@@ -720,7 +741,7 @@ export function buildable(state, deck) {
   return BUILDINGS.filter((d) => !d.fixed && !d.retired).map((d) => {   // version 9: retired buildings are off the menu
     const lw = d.landmark || d.wonder ? landmarkWhy(state, d.key) : null;   // version 8: a landmark waits on its requirement, and stands once (version 9: wonders too)
     const unlocked = d.landmark || d.wonder ? !lw : state.unlocked.includes(d.key), onDeck = !deck || decksOf(d).includes(deck);
-    const why = !onDeck ? deckWhy(d) : lw || (unlocked ? afford(state, d.cost, d.key) : d.tech && TECH[d.tech] ? `Research ${TECH[d.tech].name}.` : `Unlocks at ${d.unlock?.pop ?? 80} colonists.`);
+    const why = !onDeck ? deckWhy(d) : lw || (unlocked ? afford(state, d.cost, d.key) : d.rank ? rankWhy(d) : d.tech && TECH[d.tech] ? `Research ${TECH[d.tech].name}.` : `Unlocks at ${d.unlock?.pop ?? 80} colonists.`);
     return { key: d.key, name: d.name, cat: d.cat, cost: costOf(state, d.cost, d.key), unlocked, why, decks: decksOf(d), onDeck };
   });
 }
@@ -801,7 +822,7 @@ export function sell(state, good, qty) {
   const step = Math.pow(1 - PRICE.drop, 1 / PRICE.lot);
   let f = state.market[good] ?? 1, gain = 0;
   for (let k = 0; k < qty; k++) { gain += BASE_PRICE[good] * f; f = Math.max(PRICE.floor, f * step); }
-  gain = Math.floor(gain * deptMult(state, 'trade') * techEffect(state, 'output', 'market') * neighbourSell(state));   // version 9: Commerce; version 10: Union buyers
+  gain = Math.floor(gain * deptMult(state, 'trade') * techEffect(state, 'output', 'market') * neighbourSell(state) * rankTrade(state));   // version 15: a Metropolis's trade   // version 9: Commerce; version 10: Union buyers
   state.stock[good] -= qty; state.stock.credits += gain; state.market[good] = f;
   state.flags.sold = (state.flags.sold || 0) + gain;
   return ok(`Sold ${qty} ${good} for ${gain} credits.`, { credits: gain });
@@ -1043,7 +1064,11 @@ export const SERVICE_KINDS = [{ key: 'clinic', label: 'Clinic' }, { key: 'cantee
   { key: 'marketquad', label: 'Shopping' }, { key: 'school', label: 'School' }, { key: 'transit', label: 'Transit' }, { key: 'monorail', label: 'Monorail' },   // version 7
   { key: 'promenade', label: 'Promenade' }, { key: 'theatre', label: 'Theatre' }, { key: 'concerthall', label: 'Concert Hall' },   // version 9
   // version 14: the life-support megastructures (only their merged level has a `service`; `life`: sim.js counts them only then)
-  { key: 'vertfarm', label: 'Biosphere Ring', life: true }, { key: 'waterworks', label: 'Hydro Spire', life: true }, { key: 'atmoproc', label: 'Breath of Eden', life: true }];
+  { key: 'vertfarm', label: 'Biosphere Ring', life: true }, { key: 'waterworks', label: 'Hydro Spire', life: true }, { key: 'atmoproc', label: 'Breath of Eden', life: true },
+  // version 15: the beautification pieces, in two kinds (the best of each kind counts, so they do not stack without end)
+  { key: 'fountain', keys: ['fountain', 'statue', 'grandplaza', 'waterfront'], label: 'Squares and statues' }, { key: 'lighttower', keys: ['skybridge', 'lighttower', 'skycrown'], label: 'The skyline' }];
+// A building of this service kind (version 15: a kind may list several keys).
+export const ofKind = (k, b) => (k.keys ? k.keys.includes(b.key) : b.key === k.key);
 // Homes for service averages (version 3: Terrace Homes count beside Habitats; version 6: Tower Blocks and Arcologies).
 export const HOME_KEYS = new Set(['habitat', 'terrace', 'towerblock', 'arcology', 'livingquad']);   // version 7: Living Quads
 // Homes that grow a level by themselves when their needs are met (version 6: Tower Blocks grow like Habitats).

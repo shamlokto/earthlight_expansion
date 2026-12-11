@@ -24,6 +24,9 @@
 //   crews                    machines this building crews (version 3)
 //   decks                    decks it may stand on: 'upper' | 'main' | 'lower' (version 4; absent = main only)
 //   fixed                    cannot be built, moved or demolished by the player
+//   rank                     version 15: the city rank (js/colony/ranks.js) that unlocks it
+//   beauty                   version 15: { value, radius }: land value within radius (landvalue.js, summed, capped)
+//   tour                     version 15: tourism attraction while it works (tourism.js)
 //   retired                  no longer built (off the menu, never unlocked); old saves' copies keep working (version 9)
 //   text                     one line for the build menu
 import { HOPE_BUILDINGS } from './hope.js';
@@ -39,6 +42,7 @@ export const CATEGORIES = [
   { key: 'defence', name: 'Defence' },
   { key: 'landmarks', name: 'Landmarks' },   // version 8 (docs/COLONY-V8.md): one of a kind each
   { key: 'wonders', name: 'Wonders' },       // version 9 (docs/COLONY-V9.md): grander, built in stages
+  { key: 'beauty', name: 'Beautify' },       // version 15 (docs/COLONY-V15.md): city-beautification pieces, unlocked by Eden's rank
 ];
 
 // What one colonist needs a day.
@@ -433,6 +437,28 @@ export const BUILDINGS = [
   { key: 'artisan', name: 'Artisan Workshop', ver: 10, cat: 'services', size: 2, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit', 'hills'], decks: ['upper', 'main', 'lower'], cost: { credits: 800, parts: 50 }, days: 5, jobs: 6, upkeep: 4, power: -4,
     uses: { parts: 2 }, makes: { art: 10 }, tech: 'luxuries',
     text: 'Glass-blowers, painters and potters: 10 art a day from 2 parts, for the well-off\'s walls and for visitors to admire.' },
+  // ---- version 15 (docs/COLONY-V15.md, owner 2026-12-11: "The incentive to grow is reduced"): city ranks (js/colony/ranks.js)
+  // unlock these city-beautification pieces (`rank`), the Beautify tab. Each is something to place and look at, with a
+  // modest effect: land value around it (`beauty`), tourism (`tour`), and some a small service (happiness) or a park.
+  // The Boulevard is not a building of its own: laid like a road, it makes road tiles at level 2 (rules.buildRoad).
+  { key: 'boulevard', name: 'Boulevard', ver: 15, cat: 'beauty', size: 1, zone: 'road', on: ['deck', 'plain', 'fertile', 'poor', 'gate', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 40, parts: 3 }, days: 0, jobs: 0, upkeep: 0, power: 0, rank: 'town',
+    text: 'A grand road with a tree-lined median and lamps on both sides. Laid like a road (or over one, to upgrade it), it is a road in every way, and raises land value along it (+6 within 2 tiles) and tourism a little. Traffic glows along it at night.' },
+  { key: 'fountain', name: 'Fountain Square', ver: 15, cat: 'beauty', size: 2, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 900, parts: 50 }, days: 5, jobs: 2, upkeep: 3, power: -3, radius: 9, service: 3, park: 3, beauty: { value: 6, radius: 6 }, tour: 3, rank: 'town',
+    text: 'A paved square round a tiered fountain lit from below, benches and four trees: happiness for homes within 9 tiles, a little park, land value +6 around it.' },
+  { key: 'statue', name: 'Statue of the General', ver: 15, cat: 'beauty', size: 2, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 1200, parts: 80 }, days: 6, jobs: 0, upkeep: 2, power: -2, radius: 12, service: 3, beauty: { value: 5, radius: 8 }, tour: 5, rank: 'town',
+    text: 'The General in bronze on a stepped plinth, looking down at Earth, floodlit at night. He did not ask for it. Happiness within 12 tiles, land value +5, and visitors come to see him.' },
+  { key: 'grandplaza', name: 'Grand Plaza', ver: 15, cat: 'beauty', size: 4, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 4000, parts: 250 }, days: 10, jobs: 30, upkeep: 14, power: -14, radius: 22, service: 10, park: 8, leisure: 2, beauty: { value: 10, radius: 10 }, tour: 8, rank: 'city',
+    text: 'The heart of a city: a great paved square with a colonnade, a clock tower, a reflecting pool, fountains and café terraces. Happiness for every home within 22 tiles, a park, leisure, land value +10.' },
+  { key: 'parkdome', name: 'Park Dome', ver: 15, cat: 'beauty', size: 3, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 2600, parts: 180 }, days: 8, jobs: 6, upkeep: 8, power: -10, radius: 12, park: 10, makes: { air: 40 }, beauty: { value: 6, radius: 8 }, tour: 6, rank: 'city',
+    text: 'A meadow and a stand of trees under a ribbed glass dome that glows at night: a fine park within 12 tiles, 40 air a day, land value +6.' },
+  { key: 'waterfront', name: 'Canal Waterfront', ver: 15, cat: 'beauty', size: 2, zone: 'interior', adj: ['river', 'lake'], on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 1400, parts: 90 }, days: 6, jobs: 6, upkeep: 5, power: -4, radius: 8, service: 3, leisure: 2, beauty: { value: 8, radius: 6 }, tour: 6, rank: 'city',
+    text: 'A promenade of steps down to the water, a boardwalk, café awnings and lanterns strung along the bank. Beside the river or a lake. Happiness, leisure, land value +8.' },
+  { key: 'skybridge', name: 'Glass Sky-bridge', ver: 15, cat: 'beauty', size: 1, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 1500, parts: 120, alloy: 40 }, days: 6, jobs: 0, upkeep: 4, power: -4, radius: 6, service: 2, beauty: { value: 8, radius: 6 }, tour: 3, rank: 'metropolis',
+    text: 'A glass lift tower that throws glass bridges across to the tall buildings beside it (up to two within 6 tiles): place it between towers. Land value +8 around it, and a little happiness.' },
+  { key: 'lighttower', name: 'Light Tower', ver: 15, cat: 'beauty', size: 2, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 5000, parts: 300, alloy: 150 }, days: 10, jobs: 4, upkeep: 10, power: -20, radius: 18, service: 4, beauty: { value: 8, radius: 14 }, tour: 12, rank: 'metropolis',
+    text: 'A slender white tower ringed with light bands, crowned by a lantern that sweeps the deck at night. Happiness within 18 tiles, land value +8, and a draw for visitors.' },
+  { key: 'skycrown', name: 'Skyline Crown', ver: 15, cat: 'beauty', size: 3, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 12000, parts: 800, alloy: 400 }, days: 16, jobs: 10, upkeep: 20, power: -40, radius: 28, service: 6, beauty: { value: 12, radius: 18 }, tour: 25, rank: 'jewel',
+    text: 'The Jewel of Orbit\'s crown: a soaring tower of glass and gold under a ring of light, the tallest thing in Eden. Happiness within 28 tiles, land value +12 far around, and 25 tourism.' },
 ];
 
 export const BUILDING = Object.fromEntries(BUILDINGS.map((b) => [b.key, b]));

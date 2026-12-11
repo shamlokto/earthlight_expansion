@@ -15,11 +15,13 @@ import { active, spec, techEffect } from './rules.js';   // used inside function
 import { districtTourism } from './districts.js';   // version 10 (docs/COLONY-V10.md)
 import { gardenTourism } from './gardens.js';
 import { luxuryTourism } from './luxuries.js';
+import { rankTourism } from './ranks.js';   // version 15 (docs/COLONY-V15.md)
 
 export const TOUR = {
   landmark: 8,                          // a working landmark
   green: 0.25, greenMax: 30,            // per point of park rating of every park, grove or garden
   leisure: 2, leisureMax: 30,           // per point of leisure (Promenade 1, Theatre 2, Casino 3, Concert Hall 3)
+  beautyMax: 40, boulevard: 0.2,        // version 15: beautification pieces' `tour`, and per Boulevard tile, together capped
   happyFrom: 50, happy: 0.5, happyMax: 25,   // (happiness − 50) × 0.5
   valueFrom: 30, value: 0.5, valueMax: 20,   // (land value at the hotels, on average, − 30) × 0.5
   perPoint: 8,                          // visitors a day who want to come, per point of attraction
@@ -48,6 +50,9 @@ export function tourismOf(state) {
   if (ent) parts.push({ label: 'Entertainment Districts', value: ent });
   if (wild) parts.push({ label: 'Wildlife', value: wild });
   if (art) parts.push({ label: 'Art on show', value: art });
+  // version 15: the city beautiful (the pieces' `tour`, Boulevards)
+  const pretty = on.reduce((t, b) => t + (BUILDING[b.key]?.tour || 0) + (b.key === 'road' && b.level >= 2 ? TOUR.boulevard : 0), 0);
+  if (pretty >= 0.5) parts.push({ label: 'The city beautiful', value: round(clamp(pretty, TOUR.beautyMax)) });
   const hotels = on.filter((b) => HOTELS.has(b.key));
   const beds = hotels.reduce((t, b) => t + (spec(b).beds || 0), 0);
   let lv = 0;
@@ -59,6 +64,8 @@ export function tourismOf(state) {
   // version 11: the Concert Hall doubles all tourism
   const tmul = wonderTourismMul(state), base = parts.reduce((t, p) => t + p.value, 0);
   if (tmul > 1 && base > 0) parts.push({ label: `Wonders draw crowds (×${tmul})`, value: round(base * (tmul - 1)) });
+  const rmul = rankTourism(state), base2 = parts.reduce((t, p) => t + p.value, 0);   // version 15: a City is on the liners' maps
+  if (rmul > 1 && base2 > 0) parts.push({ label: `Eden is a City (×${rmul})`, value: round(base2 * (rmul - 1)) });
   const score = parts.reduce((t, p) => t + p.value, 0);
   const want = round(score * TOUR.perPoint);
   const dock = bs.some((b) => b.key === 'dock' && b.build === 0);
