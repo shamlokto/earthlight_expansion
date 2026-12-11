@@ -1824,5 +1824,28 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   buy(G, 'workshop', 'robot'); G.robots[0].job = 'water'; G.robots[0].charge = 100; G.fields.farm.tiles.forEach((t) => { t.crop = null; }); sleep(G);
   check(g2.tiles[0].wet, 'a watering robot tends the glasshouse too');
 }
+{ // the Eden villa (home level 5): the deck, the weather dome, selling the glass
+  const V = rich(906); V.player.stamina = 10;
+  check(!act(sim.useDeck(V)).ok, 'no deck before the villa');
+  V.flags.home_lv = 5; let r = act(sim.useDeck(V)); check(r.ok && V.player.stamina === 60, `the deck: +50 stamina (${r.msg})`);
+  check(!act(sim.useDeck(V)).ok, 'once a day');
+  // the dome: a summer crop sown outdoors in winter, and it lives through the turn of the season
+  const D = rich(907); setDate(D, 3, 5); addItem(D, 'seed_tomato', 3); wipe(D); tile(D, 0, 0).till = true; select(D, 'seed_tomato');
+  check(!act(useTool(D, 'farm', 0, 0, 0)).ok, 'no dome: no tomatoes outdoors in winter');
+  D.flags.home_lv = 5; select(D, 'seed_tomato'); r = act(useTool(D, 'farm', 0, 0, 0)); check(r.ok && tile(D, 0, 0).crop.id === 'tomato', `under the dome a tomato goes in in winter (${r.msg})`);
+  D.flags.eastfield = true; wipe(D, 'east'); tile(D, 0, 0, 'east').till = true; select(D, 'seed_tomato'); check(act(useTool(D, 'east', 0, 0, 0)).ok, 'the dome covers the East Terrace too');
+  setDate(D, 3, 30); sleep(D); check(D.cal.season === 0 && !tile(D, 0, 0).crop.dead && !tile(D, 0, 0, 'east').crop.dead, 'nothing dies with the season under the dome');
+  // storms: the chargers and the solar yard still work under the dome
+  D.panels = [{ map: 'farm', x: 1, y: 1, slots: ['battery', 'battery'] }]; D.weather = 'storm'; sleep(D);
+  check( D.panels[0].slots.every((b) => b === 'battery_full'), 'a storm: the chargers still charge');
+  // the glass is sold back once the dome is up
+  const S2 = rich(908); S2.flags.greenhouse = true; S2.flags.home_lv = 4; S2.flags.glasshouse2 = true;
+  check(!sim.shopStock(S2, 'workshop').some((d) => d.key === 'sell_greenhouse'), 'no selling before the dome');
+  S2.flags.home_lv = 5; S2.fields.greenhouse.tiles[0].crop = { id: 'turnip', age: CROPS.turnip.days, dead: false }; S2.fields.greenhouse.tiles[1].crop = { id: 'turnip', age: 0, dead: false };
+  const m0 = S2.player.money, t0 = countItem(S2, 'turnip'); r = act(buy(S2, 'workshop', 'sell_greenhouse'));
+  check(r.ok && S2.player.money === m0 + 2000 && countItem(S2, 'turnip') === t0 + 1 && !S2.flags.greenhouse && S2.fields.greenhouse.tiles.every((t) => !t.crop), `sold: half its price back, the ripe turnip in the rucksack (${r.msg})`);
+  check(!sim.shopStock(S2, 'workshop').some((d) => d.key === 'greenhouse' || d.key === 'sell_greenhouse') && sim.goalState(S2).find((g) => g.id === 'c2_greenhouse').done, 'it stays sold, and its goal stays done');
+  r = act(buy(S2, 'workshop', 'sell_glasshouse2')); check(r.ok && !S2.flags.glasshouse2 && S2.player.money === m0 + 8000, `the second glasshouse sells too (${r.msg})`);
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

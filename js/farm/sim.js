@@ -448,7 +448,7 @@ export function useTool(state, fieldId, x, y, dir) {
 function sow(state, fieldId, f, seedId, x, y) {
   const crop = ITEMS[seedId].crop;
   if (!crop) return nothing('Grass seed is for the pasture.');
-  if (!INDOOR_FIELDS.has(fieldId) && !CROPS[crop].seasons.includes(state.cal.season)) return nothing(`${CROPS[crop].name} seeds will not grow outdoors in ${SEASONS[state.cal.season].toLowerCase()}.`);
+  if (!INDOOR_FIELDS.has(fieldId) && !domeOn(state) && !CROPS[crop].seasons.includes(state.cal.season)) return nothing(`${CROPS[crop].name} seeds will not grow outdoors in ${SEASONS[state.cal.season].toLowerCase()}.`);
   const res = { ok: true, cost: 0, changed: [], gained: [], fx: 'sow' };
   for (const [tx, ty] of block(x, y)) {
     if (!inside(f, tx, ty)) continue;
@@ -808,7 +808,7 @@ function shelves(state, shopId) {
     sell('feed', 10); sell('fodder', 20); once('milker', 1200); once('brush', 500);
     if (!petOf(state)) out.push({ key: 'kitten', label: 'Adopt a kitten', desc: 'Corran\'s barn cat had a litter. A ginger kitten for the farmhouse: pet her each day, a fish in her bowl now and then, and she will look after you back.', price: 300, once: true, apply: () => adoptCat(state).msg });
   } else if (shopId === 'workshop') {
-    homeOffer(state, 'workshop', out);
+    homeOffer(state, 'workshop', out); glassSale(state, out);
     for (const tool of UPGRADABLE) {
       const level = p.toolLevel[tool] + 1;
       if (!countItem(state, tool) || level > 3) continue;
@@ -846,7 +846,7 @@ function shelves(state, shopId) {
       out.push({ key: 'kitchen', label: 'Kitchen refit', desc: 'A stove, a sink and a cold-locker fridge for the farmhouse. Cook meals from your own harvest.', price: 2500, lumber: 60, needs: '60 lumber', once: true,
         apply: () => { state.flags.kitchen = true; boxes(state); return 'Ruess refitted your kitchen. The fridge hums like a small engine.'; } });
     }
-    if (!state.flags.greenhouse) {
+    if (!state.flags.greenhouse && !state.flags.gh_sold) {
       out.push({ key: 'greenhouse', label: 'Greenhouse repair', desc: 'Crops grow in the greenhouse in any season.', price: 4000, lumber: 120, needs: '120 lumber', once: true,
         apply: () => { state.flags.greenhouse = true; return 'Ruess repaired the greenhouse. It is yours to plant.'; } });
     }
@@ -2263,7 +2263,8 @@ export function sleep(state, { collapsed = false } = {}) {
     state.ledger.shipped[id] = (state.ledger.shipped[id] || 0) + n;
   }
   state.bin = []; p.money += earned; state.ledger.earned += earned;
-  ensure(state); chargeOvernight(state, state.weather, notes); wallOvernight(state, notes); yardOvernight(state, state.weather, notes); millOvernight(state, notes);
+  ensure(state); const lit = domeOn(state) && state.weather === 'storm' ? 'sun' : state.weather;   // under the weather dome a storm does not hide the sun-line
+  chargeOvernight(state, lit, notes); wallOvernight(state, notes); yardOvernight(state, lit, notes); millOvernight(state, notes);
   for (const h of state.hydro) if (h.crop && own(CROPS, h.crop.id)) h.crop.age = Math.min(CROPS[h.crop.id].days, h.crop.age + 1);
   // The collector's star-plum: so many kinds shipped (it waits in the storage box if the rucksack is full).
   if (!state.flags.plum_collector && Object.keys(state.ledger.shipped).length >= COLLECTOR_KINDS && grantPlum(state, 'collector', { storage: true }).ok) notes.push(`Marrow sends a note: you have shipped ${COLLECTOR_KINDS} kinds of things, a village record. With it, a star-plum from the hall's own tree.`);
@@ -2297,7 +2298,7 @@ export function sleep(state, { collapsed = false } = {}) {
   // 5. Out-of-season crops die outdoors; rain waters the field at dawn; weeds creep back.
   const farm = state.fields.farm, died = new Set(), rain = state.weather === 'rain' || state.weather === 'storm';
   for (const t of farm.tiles) {
-    if (seasonChanged && t.crop && !t.crop.dead && !CROPS[t.crop.id].seasons.includes(cal.season)) { t.crop.dead = true; died.add(t.crop.id); }
+    if (seasonChanged && !domeOn(state) && t.crop && !t.crop.dead && !CROPS[t.crop.id].seasons.includes(cal.season)) { t.crop.dead = true; died.add(t.crop.id); }   // the weather dome: nothing dies with the season
     if (rain && t.till) t.wet = true;
     if (!t.till && !t.crop && !t.obj && cal.season !== 3 && rnd(state) < 0.015) setObj(t, 'weed');
   }
@@ -2546,7 +2547,7 @@ function laneOvernight(state, notes, seasonChanged) {
   machinesOvernight(state, notes);
   const east = state.fields.east, rain = state.weather === 'rain' || state.weather === 'storm', died = new Set();
   if (east && state.flags.eastfield) for (const t of east.tiles) {
-    if (seasonChanged && t.crop && !t.crop.dead && !CROPS[t.crop.id].seasons.includes(state.cal.season)) { t.crop.dead = true; died.add(t.crop.id); }
+    if (seasonChanged && !domeOn(state) && t.crop && !t.crop.dead && !CROPS[t.crop.id].seasons.includes(state.cal.season)) { t.crop.dead = true; died.add(t.crop.id); }
     if (rain && t.till) t.wet = true;
   }
   for (const id of died) notes.push(`On the East Terrace the ${CROPS[id].plural} died with the season.`);
@@ -2987,6 +2988,34 @@ export const homeLevel = (state) => { const v = state.flags && state.flags.home_
 export const homeName = (state) => HOME_LEVELS[homeLevel(state)].name;
 export const domeOn = (state) => homeLevel(state) >= 5;
 export const chapterDone = (state, c) => !!state.flags['chapter_' + c] || GOALS.filter((q) => goalChapter(q) === c).every((q) => GOAL_DONE[q.id](state));
+// Once the weather dome is up Ruess buys the glass back (half its price): ripe crops come out into the rucksack (then the
+// storage box); anything still growing is lost. Sold is sold: the greenhouse is not offered for repair again.
+export const GLASS_REFUND = { greenhouse: 2000, glasshouse2: 6000 };
+function glassSale(state, out) {
+  if (!domeOn(state)) return;
+  for (const [field, flag, sold, name] of [['greenhouse', 'greenhouse', 'gh_sold', 'the old greenhouse'], ['glasshouse2', 'glasshouse2', 'gh2_sold', 'the second glasshouse']]) {
+    if (!state.flags[flag]) continue;
+    out.push({ key: 'sell_' + field, label: `Sell ${name} back to Ruess`, desc: `The dome grows anything in any season, so Ruess will take ${name} down and pay ${GLASS_REFUND[field].toLocaleString('en-GB')} cr for the glass. Ripe crops come out with you; anything still growing is lost.`, price: 0, once: true,
+      apply: () => {
+        const box = boxes(state).storage; let got = 0, lost = 0;
+        for (const t of state.fields[field].tiles) {
+          const c = t.crop; if (c && !c.dead && own(CROPS, c.id) && c.age >= CROPS[c.id].days && ITEMS[c.id]) { if (addItem(state, c.id, 1).ok || boxPut(box, c.id, 1) === 0) got++; else lost++; } else if (c && !c.dead) lost++;
+          Object.assign(t, blankTile());
+        }
+        state.flags[flag] = false; state.flags[sold] = true; state.player.money += GLASS_REFUND[field];
+        return `Ruess's crew takes ${name} down pane by pane. ${GLASS_REFUND[field].toLocaleString('en-GB')} cr for the glass${got ? `, and ${got} ripe crop${got > 1 ? 's' : ''} came out with you` : ''}${lost ? `; ${lost} still growing ${lost > 1 ? 'were' : 'was'} lost` : ''}.`;
+      } });
+  }
+}
+// The observation deck on the villa's roof: once a day, +50 stamina.
+export function useDeck(state) {
+  if (homeLevel(state) < 5) return fail('There is no deck up there yet. It comes with the Eden villa.');
+  const p = state.player, day = absDay(state);
+  if (state.flags.deckDay === day) return fail('You have had your hour on the deck today. Eden will still be there tomorrow.');
+  if (p.stamina >= p.maxStamina) return fail('You are not tired yet. Save the deck for later.');
+  state.flags.deckDay = day; const b = p.stamina; p.stamina = Math.min(p.maxStamina, p.stamina + 50);
+  return { ok: true, msg: `From the deck you can see the whole Upper deck: the fields under the dome, Willowfall, the sun-line and Earth beyond the glass. (+${p.stamina - b} stamina)` };
+}
 // The next home's shop line, at its builder's shop (laneShelves).
 function homeOffer(state, shopId, out) {
   const lv = homeLevel(state) + 1, h = HOME_LEVELS[lv];
