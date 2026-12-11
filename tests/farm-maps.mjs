@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES, propOn, villaFloors, villaPlace, liftLanding, VILLA_FLOORS } from '../js/farm/maps.js';
 import * as story from '../js/farm/story.js';
-import { newGame, enterMine, cityZone, FORAGE_SPOT_COUNT, CITY_PAD, HOME_GROUND, VILLA_RECT, VILLA_BIN } from '../js/farm/sim.js';
+import { newGame, enterMine, cityZone, FORAGE_SPOT_COUNT, CITY_PAD, HOME_GROUND, VILLA_RECT, VILLA_BIN, VILLA_SPARE } from '../js/farm/sim.js';
 
 let failures = 0, checks = 0;
 const check = (cond, what) => { checks++; if (!cond) { failures++; console.log('FAIL', what); } };
@@ -47,11 +47,18 @@ for (const m of Object.values(maps)) {
     EXTRAS.forEach((e, i) => { if (mask & (1 << i)) F[e] = true; }); if (F.cellar_racks && !F.cellar) continue; if (F.kitchen_oven && !F.kitchen) continue;
     if (decor) for (const d of DECOR) F[d] = true; combos++;
     const tag = `stage ${lv} [${EXTRAS.filter((e) => F[e]).join(' ') || 'no extras'}${decor ? ', furnished' : ''}]`, at = {};
+    placeBin(maps.farm, lv >= 5 ? VILLA_BIN : null);   // where the game puts the bin (sim.ensure)
     const homes = HOME.filter((id) => lv >= 5 || !maps[id].villa);   // the villa's own floors exist once it does
     for (const id of homes) {
       const m = maps[id], up = m.props.filter((p) => (p.solid || p.decorSolid) && propOn(p, F) && p.decorSolid !== false || (p.solid && !p.when && !p.unless));
       const solid = (x, y) => m.solid(x, y) || up.some((p) => p.decorSolid && cover(p, x, y));
       const owner = new Map(); for (const p of up) if (p.decorSolid) for (let j = 0; j < p.d; j++) for (let i = 0; i < p.w; i++) { const k = (Math.floor(p.x) + i) + ',' + (Math.floor(p.y) + j); if (owner.has(k) && owner.get(k) !== p) ck(false, `${id}: ${p.kind} and ${owner.get(k).kind} stand on the same tile ${k} at ${tag}`); owner.set(k, p); }
+      for (const p of up) if (p.decorSolid) for (let j = 0; j < p.d; j++) for (let i = 0; i < p.w; i++) {   // on blocked ground, a fixed solid piece or a post (the bin, the well)
+        const x = Math.floor(p.x) + i, y = Math.floor(p.y) + j, inB = m.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.d);
+        const q = m.props.find((r) => r !== p && r.solid && !r.when && !r.unless && cover(r, x, y));
+        const swap = m.props.some((r) => r !== p && r.unless && F[r.unless] && cover(r, x, y));   // it takes the place of a piece now gone (the oven for the lamp)
+        if (q || (m.solid(x, y) && !swap && !(inB && p.kind === 'villa_shell'))) ck(false, `${id}: ${p.kind} stands on ${q ? 'the ' + q.kind : 'blocked ground'} at ${x},${y} at ${tag}`);
+      }
       if (id === 'farm') for (const p of up) if (p.decorSolid && p.kind !== 'villa_shell') for (const b of m.buildings) for (let j = 0; j < p.d; j++) for (let i = 0; i < p.w; i++) if (Math.floor(p.x) + i >= b.x && Math.floor(p.x) + i < b.x + b.w && Math.floor(p.y) + j >= b.y && Math.floor(p.y) + j < b.y + b.d) ck(false, `farm: ${p.kind} stands inside the ${b.kind} at ${tag}`);
       const start = id === 'farm' ? [7.5, 8.4] : m.liftOnly ? liftLanding(m, F).map((v) => v + 0.5) : [m.exitTile[0] + 0.5, m.exitTile[1] - 0.6];
       ck(!solid(start[0], start[1]), `${id}: the way in is free at ${tag}`);
@@ -71,10 +78,12 @@ for (const m of Object.values(maps)) {
       const fl = villaFloors(F); ck(fl.length === 5 && fl.map((f) => f.key).join() === 'B2,B1,1,2,3', `the lift: B2, B1, 1, 2, 3 at ${tag}`);
       for (const f of fl) { ck(f.open === (f.map === 'cellar' ? !!F.cellar : f.map === 'house_back' ? !!F.house_back : true), `floor ${f.key} is open just when it is built at ${tag}`); if (f.open) ck(maps[f.map].props.some((p) => p.act === 'villalift' && propOn(p, F)), `floor ${f.key}: the lift stops there at ${tag}`); ck(!!villaPlace(f.map, F), `floor ${f.key} has a name at ${tag}`); }
       const [bx, by] = VILLA_BIN, [vx, vy, vw, vd] = VILLA_RECT;
-      ck(!(bx >= vx && bx < vx + vw && by >= vy && by < vy + vd) && !maps.farm.solid(bx, by) && near(at.farm.seen, bx, by), `the bin's villa spot is outside the villa and can be reached at ${tag}`);
+      ck(!(bx >= vx && bx < vx + vw && by >= vy && by < vy + vd) && maps.farm.props.some((p) => p.act === 'bin' && p.x === bx && p.y === by) && near(at.farm.seen, bx, by), `the bin's villa spot is outside the villa and can be reached at ${tag}`);
       ck(at.farm.seen.has('6,7'), `the villa's front door (the old farmhouse door) can be reached at ${tag}`);
+      for (const [x, y] of VILLA_SPARE) ck(!maps.farm.solid(x, y) && maps.farm.at(x, y) === 'g' && !maps.farm.props.some((p) => p.when && cover(p, x, y)) && near(at.farm.seen, x, y), `spare tile ${x},${y} is open grass you can reach at ${tag}`);
     } else ck(!homes.some((id) => maps[id].props.some((p) => p.act === 'villalift' && propOn(p, F))), `no lift before the villa at ${tag}`);
   }
+  placeBin(maps.farm, null);
   check(combos >= 300, `the home was built ${combos} ways`);
   const v = maps.farm.props.find((p) => p.kind === 'villa_shell'); check(v && v.w * v.d >= 60 && v.x === VILLA_RECT[0] && v.y === VILLA_RECT[1] && v.decorSolid, `the villa stands on ${v.w}×${v.d} tiles, much more than the farmhouse's 5×4`);
   check(VILLA_FLOORS.every((f) => !!maps[f.map]), 'every villa floor is a real map');

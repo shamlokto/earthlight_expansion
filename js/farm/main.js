@@ -539,6 +539,7 @@ async function rideLift(from) {
 }
 // The villa's lift (2026-12-11, sim HOME_LEVELS stage 5): B2 plant room and spa, B1 cellar, 1 living floor, 2 bedroom suite,
 // 3 sky room and deck (maps.villaFloors). A floor not built yet says who builds it. Arrival is just above that floor's lift.
+let liftCool = 0;
 async function villaLift() {
   if (!S.flags.home_5) return;
   const F = villaFloors(S.flags), here = F.findIndex((f) => f.map === map.id), all = allMaps();
@@ -1337,7 +1338,7 @@ function probe() {                                   // → { label, run } for E
   const b = nearestBeast(1.4); if (b) return { label: `Pet ${S.animals[b.i].name}`, run: () => { const r = sim.petAnimal(S, b.i); ui.toast(r.msg || `${S.animals[b.i].name} seems pleased.`); floatText(b.o.position.x, b.o.position.z, '♥'); } };
   if (map.id === 'hill') for (const f of S.forage || []) { const [x, y] = spotXY(f.spot); if (Math.hypot(x + 0.5 - me.x, y + 0.5 - me.y) < 1.2) return { label: `Pick the ${ITEMS[f.id].name.toLowerCase()}`, run: () => { const r = sim.pickForage(S, f.spot); if (r.ok) { sfx('pick'); pickedToast(r); drawForage(); } else ui.toast(r.msg); refreshHud(); } }; }
   const hd = map.doors.find((q) => q.kind === 'home' && q.x === tx && q.y === ty); if (hd) return homeProbe(hd.home);   // facing someone's front door
-  const d = map.doors.find((q) => q.x === Math.floor(me.x) && q.y === Math.floor(me.y)); if (d && d.kind === 'home') return homeProbe(d.home); if (d) return { label: d.kind === 'orbital_elevator' ? 'Ride the orbital elevator up to the hangar' : d.kind === 'house_back' ? (S.flags.house_back ? 'Go into the back bedroom' : 'Open the back door') : d.kind === 'cellar' ? (S.flags.cellar ? 'Go down to the cellar' : 'Lift the old trapdoor') : 'Go in', run: () => enterDoor(d) };
+  const d = map.doors.find((q) => q.x === Math.floor(me.x) && q.y === Math.floor(me.y)); if (d && d.kind === 'home') return homeProbe(d.home); if (d) return { label: d.kind === 'orbital_elevator' ? 'Ride the orbital elevator up to the hangar' : d.kind === 'house_back' ? (S.flags.home_5 ? (S.flags.house_back ? 'Go up to the bedroom suite' : 'Look up the stairs') : S.flags.house_back ? 'Go into the back bedroom' : 'Open the back door') : d.kind === 'cellar' ? (S.flags.cellar ? 'Go down to the cellar' : 'Lift the old trapdoor') : 'Go in', run: () => enterDoor(d) };
   return null;
 }
 // Homes (§15): a knock opens the door when they are in and awake, it is not late, and Sato is close enough (sim.visitRule).
@@ -1393,7 +1394,7 @@ async function knock(key, walkedIn = false) {
 }
 function enterDoor(d) {
   if (d.kind === 'home') return knock(d.home, true);
-  if (d.lock && !S.flags[d.lock]) return ui.toast({ fold: 'The old stone fold has no roof, and the gate hangs by one hinge. Prof. Ruess could mend it.', duckhouse: 'The duck house is a tumble of planks by the pond. Prof. Ruess could rebuild it.', house_back: 'The door opens on a cupboard full of old crates. Prof. Ruess could build a bedroom out the back.', cellar: 'The trapdoor lifts on a crawlspace of rubble and cold air. Prof. Ruess could dig it out into a cellar.' }[d.lock] || (d.lock === 'glasshouse2' ? 'Empty ground in the corner of the farm. With the hydro home, Ruess builds a second glasshouse here.' : 'The old greenhouse is a wreck of broken frames. Prof. Ruess could repair it.'));
+  if (d.lock && !S.flags[d.lock]) return ui.toast({ fold: 'The old stone fold has no roof, and the gate hangs by one hinge. Prof. Ruess could mend it.', duckhouse: 'The duck house is a tumble of planks by the pond. Prof. Ruess could rebuild it.', house_back: S.flags.home_5 ? 'The stairs climb to a bare second floor: concrete and daylight. Prof. Ruess could fit out a bedroom suite.' : 'The door opens on a cupboard full of old crates. Prof. Ruess could build a bedroom out the back.', cellar: 'The trapdoor lifts on a crawlspace of rubble and cold air. Prof. Ruess could dig it out into a cellar.' }[d.lock] || (d.lock === 'glasshouse2' ? 'Empty ground in the corner of the farm. With the hydro home, Ruess builds a second glasshouse here.' : 'The old greenhouse is a wreck of broken frames. Prof. Ruess could repair it.'));
   sfx('door'); go(doorTarget(d.to.map));
   if (d.kind === 'orbital_elevator') ui.toast(story.ELEVATOR.up, 4200);
 }
@@ -1620,7 +1621,7 @@ function frame(now) {
       const tx = Math.floor(me.x), ty = Math.floor(me.y);
       const ex = map.exits.find((e) => tx >= e.x0 && tx <= e.x1 && ty >= e.y0 && ty <= e.y1);
       if (ex) { go(ex.to); return; }
-      if (map.indoor && Math.abs(tx - map.exitTile[0]) <= 1 && me.y > map.exitTile[1] + 0.45 && wy > 0.3) { if (map.liftOnly) { me.y = map.exitTile[1] + 0.4; villaLift(); return; } sfx('door'); if (map.id === 'hangar') ui.toast(story.ELEVATOR.down, 4200); go(outsideOf(map.id)); return; }
+      if (map.indoor && Math.abs(tx - map.exitTile[0]) <= 1 && me.y > map.exitTile[1] + 0.45 && wy > 0.3) { if (map.liftOnly) { if (performance.now() > liftCool) { me.y = map.exitTile[1] - 0.2; liftCool = performance.now() + 1500; villaLift(); } return; } sfx('door'); if (map.id === 'hangar') ui.toast(story.ELEVATOR.down, 4200); go(outsideOf(map.id)); return; }
       const d = map.doors.find((q) => q.x === tx && q.y === ty);
       if (d && !d.hatch && wy < -0.5 && me.y < d.y + 0.45) { doorHold += dt; if (doorHold > 0.18) { doorHold = 0; enterDoor(d); return; } } else doorHold = 0;
     }
@@ -1717,6 +1718,8 @@ async function begin(state, fresh) {
   mode = 'play';
   const p = S.player, m = p.map === 'ruins' && S.mine && S.mine.mode === 'city' ? 'ruins' : allMaps()[p.map] ? p.map : 'farm';   // a camp save resumes in the city
   await go(fresh || p.x == null ? { map: 'farm' } : { map: m, x: p.x, y: p.y, dir: p.dir });
+  if (me && map && !map.ruins && !canStand(me.x, me.y)) await go(map.id === 'farm' ? { map: 'farm', x: 7.5, y: 8.4, dir: 1 } : map.indoor && map.exitTile ? doorTarget(map.id) : { map: 'farm' });   // saved where something now stands (the bigger villa, 2026-12-11): step out
+  if (S.flags.villaMoved) { ui.toast(`Ruess moved ${S.flags.villaMoved} thing${S.flags.villaMoved > 1 ? 's' : ''} out of the villa's way: beside the coop, or on the grass along the field.`, 5200); delete S.flags.villaMoved; save(); }
   if (fresh) save();
 }
 async function boot() {

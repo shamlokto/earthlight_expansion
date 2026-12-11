@@ -4499,5 +4499,5 @@ HELP.push({
 });
 HELP.push({
   title: 'Home comforts',
-  body: "Cellar: Ruess digs one under the farmhouse; the trapdoor is by the east window. Hold cheese, honey or grape juice and press E at a cask: 7 days makes it aged (about 1.8x), 21 vintage (3x).\n\nCat: adopt a kitten at Corran's ranch and name her. Pet her daily and give her a fish; a loved cat leaves presents and keeps you warm on bad nights.\n\nMail: friends with three hearts write now and then, often with a present; on your birthday they send cards. Check the red mailbox by the path.\n\nHot tub: Ruess builds a cedar tub by the house. From five each evening, one soak gives +40 stamina.",
+  body: "Cellar: Ruess digs one under the farmhouse; the trapdoor is by the east window. Hold cheese, honey or grape juice and press E at a cask: 7 days makes it aged (about 1.8x), 21 vintage (3x).\n\nCat: adopt a kitten at Corran's ranch and name her. Pet her daily and give her a fish; a loved cat leaves presents and keeps you warm on bad nights.\n\nMail: friends with three hearts write now and then, often with a present; on your birthday they send cards. Check the red mailbox by the path.\n\nHot tub: Ruess builds a cedar tub by the house (in the villa, in the spa on B2). From five each evening, one soak gives +40 stamina.",
 });

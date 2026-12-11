@@ -1806,6 +1806,19 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   A = V(); A.flags.binAt = [20, 10]; check(act(buy(A, 'workshop', 'home_5')).ok && String(A.flags.binAt) === '20,10', 'a bin moved out of the way stays where it is');
   const O = rich(906); Object.assign(O.flags, { home_lv: 5, binAt: [10, 6] }); sim.ensure(O); check(String(O.flags.binAt) === String(sim.VILLA_BIN), 'an older villa save: the bin comes out of the wall');
   const L = loadState(saveState(Object.assign(rich(907), { flags: { home_lv: 5 } }))); check(String(L.flags.binAt) === String(sim.VILLA_BIN), 'and on load');
+  { // review: an older villa save had open yard where the bigger villa now stands; what stood there moves out, contents and all
+    const Q = rich(909), box = new Array(sim.CHEST_SIZE).fill(null); box[0] = { id: 'turnip', n: 7 };
+    Object.assign(Q.flags, { home_lv: 5, binAt: [10, 6] });
+    Q.chests.push({ map: 'farm', x: 5, y: 1, items: box }, { map: 'farm', x: 13, y: 6, items: new Array(sim.CHEST_SIZE).fill(null) }, { map: 'farm', x: 12, y: 1, items: new Array(sim.CHEST_SIZE).fill(null) }, { map: 'hill', x: 5, y: 1, items: new Array(sim.CHEST_SIZE).fill(null) });
+    Q.fruitTrees.push({ map: 'farm', x: 2, y: 2, kind: 'apple', age: 30 });
+    const R = loadState(saveState(Q)), [vx, vy, vw, vd] = sim.VILLA_RECT, farmThings = [...R.chests, ...R.fruitTrees].filter((o) => o.map === 'farm');
+    const inV = (o) => o.x >= vx && o.x < vx + vw && o.y >= vy && o.y < vy + vd;
+    check(!farmThings.some(inV) && !farmThings.some((o) => o.x === R.flags.binAt[0] && o.y === R.flags.binAt[1]), 'nothing is left inside the villa or under the bin');
+    check(new Set(farmThings.map((o) => o.x + ',' + o.y)).size === farmThings.length, 'and no two things share a tile');
+    check(R.chests.some((c) => c.map === 'farm' && c.items[0] && c.items[0].n === 7 && sim.VILLA_SPARE.some(([x, y]) => x === c.x && y === c.y)), 'the chest keeps its turnips, on a spare tile');
+    check(R.chests.some((c) => c.map === 'hill' && c.x === 5 && c.y === 1) && R.chests.some((c) => c.map === 'farm' && c.x === 12 && c.y === 1), 'the hill chest and one already outside stay put');
+    check(R.flags.villaMoved === 3, `three things moved (${R.flags.villaMoved})`);
+  }
   // Ruess's extras: the same purchases before and after; after the villa they name its floors
   const W = richer(908); W.flags.kitchen = true; const names = (s) => Object.fromEntries(sim.shopStock(s, 'workshop').map((o) => [o.key, o.label]));
   let n = names(W); check(/Back bedroom/.test(n.house_back) && /cellar/i.test(n.cellar) && /hot tub/i.test(n.hot_tub), 'before the villa: the back bedroom, the cellar, the hot tub');

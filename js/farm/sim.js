@@ -269,7 +269,7 @@ export function ensure(s) {
   if (!s.wall || !Array.isArray(s.wall.slots) || s.wall.slots.length !== WALL_SLOTS) s.wall = { slots: new Array(WALL_SLOTS).fill(null) };   // the battery wall (home level 2)
   s.wall.slots = s.wall.slots.map((b) => (b === 'battery' || b === 'battery_full' ? b : null));
   for (let k = 2; k <= 5; k++) s.flags['home_' + k] = homeLevel(s) >= k;   // the farm map's pieces show by these (maps.js when: 'home_<n>')
-  if (homeLevel(s) >= 5) { const b = s.flags.binAt; if (!Array.isArray(b) || inVilla(b[0], b[1])) s.flags.binAt = [...VILLA_BIN]; }   // the bin stands by the coop once the villa is up (2026-12-11)
+  if (homeLevel(s) >= 5) { const b = s.flags.binAt; if (!Array.isArray(b) || inVilla(b[0], b[1])) s.flags.binAt = [...VILLA_BIN]; villaClear(s); }   // the bin stands by the coop once the villa is up (2026-12-11)
   if (!s.kitchenBot || !Array.isArray(s.kitchenBot.orders)) s.kitchenBot = { orders: [null, null, null] };   // the kitchen robot (home level 3)
   s.kitchenBot.orders = [0, 1, 2].map((i) => { const o = s.kitchenBot.orders[i]; return o && RECIPES.some((r) => r.id === o.id) && Number.isInteger(o.n) && o.n >= 1 && o.n <= COOK_MAX ? { id: o.id, n: o.n } : null; });
   arr(s, 'mill'); arr(s, 'hydro'); obj(s, 'solarYard'); arr(s.solarYard, 'slots'); obj(s, 'stats'); obj(s, 'visits');   // homes visited, by day (§15)
@@ -3025,6 +3025,19 @@ export function useDeck(state) {
 // moves to VILLA_BIN beside the coop: on the build, and for any villa save whose bin stood inside (maps.js VILLA).
 export const VILLA_RECT = [1, 1, 11, 6], VILLA_BIN = [13, 6];
 const inVilla = (x, y) => x >= VILLA_RECT[0] && x < VILLA_RECT[0] + VILLA_RECT[2] && y >= VILLA_RECT[1] && y < VILLA_RECT[1] + VILLA_RECT[3];
+// An older villa save (review, 2026-12-11): the villa grew over open yard, so anything set down there, or on the bin's new
+// tile, moves to the first free spare tile: the strip east of the villa, then the grass between the road and the field.
+export const VILLA_SPARE = [[12, 1], [13, 1], [12, 2], [13, 2], [12, 4], [13, 4], [12, 5], [13, 5], ...Array.from({ length: 20 }, (_, i) => [1 + i, 10])];
+function villaClear(s) {
+  const at = (x, y) => PLACED_LISTS.some(([l]) => (s[l] || []).some((o) => o && o.map === 'farm' && o.x === x && o.y === y)), b = s.flags.binAt;
+  let moved = 0;
+  for (const [l] of PLACED_LISTS) for (const o of s[l] || []) {
+    if (!o || o.map !== 'farm' || !(inVilla(o.x, o.y) || (Array.isArray(b) && o.x === b[0] && o.y === b[1]))) continue;
+    const t = VILLA_SPARE.find(([x, y]) => !at(x, y) && !(Array.isArray(b) && x === b[0] && y === b[1])); if (!t) break;
+    o.x = t[0]; o.y = t[1]; moved++;
+  }
+  if (moved) s.flags.villaMoved = (s.flags.villaMoved || 0) + moved;   // main.js tells the player once, then clears it
+}
 export const HOME_GROUND = { 2: [[12, 3, 2, 1]], 4: [[5, 29, 6, 3], [7, 32, 3, 1]], 5: [VILLA_RECT, [...VILLA_BIN, 1, 1], [18, 3, 3, 3]] };
 function homeGroundBlocked(state, lv) {   // what already stands there: Ruess asks for it to be moved first, so nothing is walled in
   const inside = (x, y) => (HOME_GROUND[lv] || []).some(([gx, gy, w, d]) => x >= gx && x < gx + w && y >= gy && y < gy + d);
