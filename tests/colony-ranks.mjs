@@ -52,8 +52,9 @@ const asks = (s) => { const out = []; return { out, io: { say: (k, t) => out.pus
 {
   const s = colony();
   check(R.rankTitle(s) === 'Eden · Settlement' && rankOf(s).key === 'settlement', 'a new colony is a Settlement');
-  const bl = R.buildable(s).filter((b) => b.cat === 'beauty');
-  check(bl.length === 9 && bl.every((b) => !b.unlocked && /^Unlocks when Eden becomes a /.test(b.why)), 'the pieces are locked, and say which rank opens them');
+  const all = R.buildable(s).filter((b) => b.cat === 'beauty'), bl = all.filter((b) => b.key !== 'thankslantern');   // version 16: + the Lantern of Thanks, a gift
+  check(all.length === 10 && bl.length === 9 && bl.every((b) => !b.unlocked && /^Unlocks when Eden becomes a /.test(b.why)), 'the pieces are locked, and say which rank opens them');
+  check(all.some((b) => b.key === 'thankslantern' && !b.unlocked && /gift/.test(b.why)), 'the Lantern of Thanks is locked until it is given (docs/COLONY-V16.md)');
   check(R.canBuild(s, 'fountain', 0, 0) === 'Unlocks when Eden becomes a Town (1,000 colonists).', 'placing one says why');
   const crews0 = R.crewsOf(s);
   s.pop = 999;

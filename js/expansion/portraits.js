@@ -13,6 +13,11 @@ export const SPEAKERS = {
   vane: { name: 'Commander Lysa Vane', rank: 'Directorate ace', side: 'enemy' },
   moraine: { name: 'Queen Moraine', rank: 'Ashfall Cartel', side: 'cartel' },
   ahriman: { name: 'Ahriman', rank: 'Supreme Commander of Galt', side: 'enemy' },
+  // the colony's distress calls (docs/COLONY-V16.md): people Eden rescues, who may join its commanders
+  r_farrow: { name: 'Lt. Ines Farrow', rank: 'Union fighter pilot', side: 'ally' },
+  r_lund: { name: 'Dr. Keziah Lund', rank: 'Galt botanist', side: 'ally' },
+  r_achter: { name: 'Bo Achterberg', rank: 'Lifeboat bosun', side: 'ally' },
+  r_vel: { name: 'Sister Amaru Vel', rank: 'Relief convoy master', side: 'ally' },
 };
 
 const SKIN = { light: ['#f1d2bf', '#e1b39c', '#a77466', '#c4917f'], warm: ['#e9bf9f', '#d39c7c', '#8f5f4b', '#b98266'], pale: ['#f6e1d6', '#e8c4b4', '#ad8278', '#d0a596'], aged: ['#e4bba2', '#cc9a82', '#8c6150', '#b4846f'] };
@@ -106,6 +111,58 @@ const CAST = {
       <rect x="66" y="58" width="70" height="7" rx="3" fill="#3a2a1c"/>
       <g><circle cx="86" cy="54" r="11" fill="#3a2a1c"/><circle cx="86" cy="54" r="7.5" fill="#7fffd2" opacity=".75"/><circle cx="116" cy="54" r="11" fill="#3a2a1c"/><circle cx="116" cy="54" r="7.5" fill="#7fffd2" opacity=".75"/>
       <circle cx="83" cy="51" r="2" fill="#fff" opacity=".8"/><circle cx="113" cy="51" r="2" fill="#fff" opacity=".8"/></g>`,
+  },
+  // --- the colony's rescued (docs/COLONY-V16.md): the shared face, their own hair, outfits and props
+  // the downed pilot: a sandy bob, a bandage at the temple, a Union-blue flight suit with a neck ring
+  r_farrow: {
+    skin: 'light', iris: '#4a7ab0', bg: ['#10304a', '#07131f'], grid: '#8fc8ff',
+    hair: ['#e6c48a', '#b48a4e', '#5e4222'], coat: ['#2f5fa8', '#0e2448'], trim: ['#9aa6b8', '#e6ecf6'],
+    hairBack: 'M54 90 C46 52 70 22 102 22 C136 22 158 50 150 92 L152 132 C146 138 138 138 132 132 L134 100 L68 100 L68 132 C62 138 54 138 50 132 Z',
+    hairFront: 'M60 94 C54 56 76 24 104 24 C134 24 152 52 146 94 L138 76 C130 66 118 62 104 62 L96 74 L90 62 C76 64 66 76 60 94 Z',
+    brows: '<path d="M73 88 C80 85 90 85 96 88" stroke="#6e4f2a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M106 88 C112 85 122 85 129 88" stroke="#6e4f2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+    mouth: '<path d="M90 139 C96 142 104 142 110 138" stroke="#8a4a48" stroke-width="2" fill="none" stroke-linecap="round"/>',
+    face: '<g transform="translate(128 80) rotate(20)"><rect x="-10" y="-4" width="20" height="8" rx="2" fill="#f2efe6"/><path d="M-6 -4v8M0 -4v8M6 -4v8" stroke="#d8cfbd" stroke-width=".8"/></g>',
+    outfit: `<path d="M64 170 C76 162 124 162 136 170 L138 186 C124 178 76 178 62 186 Z" fill="url(#r_farrowTrim)"/>
+      <path d="M100 186 L100 240" stroke="#e6ecf6" stroke-width="2"/>
+      <g transform="translate(148 214)"><circle r="9" fill="#0e2448"/><path d="M-5 -1 L0 -6 L5 -1 L3 5 L-3 5 Z" fill="#e6ecf6"/></g>`,
+  },
+  // the botanist: dark curls tied back, round spectacles, a green field coat with a sprig in the lapel
+  r_lund: {
+    skin: 'warm', iris: '#4b3420', bg: ['#16351f', '#07140b'], grid: '#9dff8a',
+    hair: ['#4a3426', '#2a1c14', '#120a06'], coat: ['#3f6b3a', '#18301a'], trim: ['#c9b27a', '#f2e6b8'],
+    hairBack: 'M52 96 C40 56 66 20 102 20 C140 20 164 56 150 98 C158 112 152 128 140 132 L136 100 L68 100 L64 132 C50 128 44 112 52 96 Z',
+    hairFront: 'M60 96 C52 60 74 26 104 26 C136 26 154 58 144 96 C140 78 132 66 118 60 C112 70 100 72 90 64 C80 70 66 80 60 96 Z',
+    hairLines: '<path d="M70 52 C76 44 84 40 92 38 M114 38 C124 40 132 46 138 56" stroke="#6a4c38" stroke-width="1.6" fill="none" opacity=".8"/>',
+    brows: '<path d="M73 88 C80 84 90 84 96 87" stroke="#2a1c14" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M106 87 C112 84 122 84 129 88" stroke="#2a1c14" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+    mouth: '<path d="M88 137 C95 143 105 143 112 137" stroke="#7a3a34" stroke-width="2" fill="none" stroke-linecap="round"/>',
+    outfit: `<path d="M70 174 L100 206 L130 174 L136 184 L100 216 L64 184 Z" fill="#f2e6b8"/>
+      <g transform="translate(138 200)"><path d="M0 18 C0 8 2 0 6 -8" stroke="#2f6b2a" stroke-width="2" fill="none"/><path d="M2 4 C-6 0 -8 -6 -6 -10 C0 -8 3 -2 2 4 Z M4 -2 C10 -6 14 -6 16 -2 C12 2 8 2 4 -2 Z" fill="#6fcf5a"/></g>`,
+    props: '<g fill="none" stroke="#c9b27a" stroke-width="2"><circle cx="86" cy="99" r="10"/><circle cx="117" cy="99" r="10"/><path d="M96 98 C100 95 103 95 107 98"/></g>',
+  },
+  // the bosun: weathered, a grey-brown fringe and a short beard, a cable-knit sweater and a bosun's whistle
+  r_achter: {
+    skin: 'aged', iris: '#5a6a4a', bg: ['#2a2a16', '#0f0f07'], grid: '#ffe08a',
+    hair: ['#9c8a74', '#6e5e4c', '#3a3026'], coat: ['#2f5a5a', '#122828'], trim: ['#c0c4c8', '#f4f6f8'],
+    hairBack: 'M56 104 C50 84 54 70 62 64 L64 112 Z M146 104 C152 84 148 70 140 64 L138 112 Z',
+    hairFront: 'M58 106 C52 86 56 66 70 56 C86 46 118 46 132 56 C146 66 150 86 144 106 C140 88 132 76 120 72 C108 68 94 68 82 72 C70 76 62 88 58 106 Z',
+    face: '<path d="M78 124 C82 148 94 164 100 166 C106 164 118 148 122 124 C116 136 108 142 100 142 C92 142 84 136 78 124 Z" fill="url(#r_achterHair)"/>',
+    brows: '<path d="M72 88 C80 84 90 85 96 89" stroke="#5a4c3c" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M106 89 C112 85 122 84 130 88" stroke="#5a4c3c" stroke-width="3.2" fill="none" stroke-linecap="round"/>',
+    mouth: '<path d="M90 136 C96 139 104 139 110 136" stroke="#6a3a30" stroke-width="2" fill="none" stroke-linecap="round"/>',
+    outfit: `<g stroke="#4a8080" stroke-width="2" fill="none" opacity=".8"><path d="M60 196 C64 210 64 226 60 240 M80 190 C84 206 84 224 80 240 M120 190 C116 206 116 224 120 240 M140 196 C136 210 136 226 140 240"/></g>
+      <path d="M72 172 C84 182 116 182 128 172 L130 180 C116 192 84 192 70 180 Z" fill="#244848"/>
+      <path d="M118 186 C126 196 130 206 128 214" stroke="url(#r_achterTrim)" stroke-width="1.6" fill="none"/><rect x="122" y="212" width="12" height="5" rx="2" fill="url(#r_achterTrim)"/>`,
+  },
+  // the convoy master: a grey headscarf, a calm face, a plain grey coat with a white relief band on the arm
+  r_vel: {
+    skin: 'warm', iris: '#3a2a1a', bg: ['#2c2c38', '#0e0e16'], grid: '#ffffff',
+    hair: ['#9aa0aa', '#6a707a', '#3a3e46'], coat: ['#5a5e68', '#24262e'], trim: ['#d8dce4', '#ffffff'],
+    hairBack: 'M50 110 C42 60 66 22 102 22 C138 22 162 60 154 110 L160 170 C140 176 128 172 126 160 L130 104 L72 104 L76 160 C74 172 62 176 42 170 Z',
+    hairFront: 'M60 100 C56 58 78 30 104 30 C132 30 150 58 144 100 C140 74 126 60 104 60 C80 60 64 74 60 100 Z',
+    hairLines: '<path d="M64 84 C70 60 86 46 104 46 C122 46 138 60 142 84" stroke="#b8bec8" stroke-width="1.6" fill="none" opacity=".7"/>',
+    brows: '<path d="M73 89 C80 86 90 86 96 89" stroke="#3a2a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M106 89 C112 86 122 86 129 89" stroke="#3a2a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+    mouth: '<path d="M91 138 C96 141 104 141 109 138" stroke="#7a3a34" stroke-width="2" fill="none" stroke-linecap="round"/>',
+    outfit: `<path d="M74 172 L100 196 L126 172" stroke="#d8dce4" stroke-width="3" fill="none"/>
+      <g transform="translate(152 214) rotate(-12)"><rect x="-14" y="-6" width="28" height="12" rx="2" fill="url(#r_velTrim)"/><path d="M-4 0h8M0 -4v8" stroke="#5a5e68" stroke-width="2.4"/></g>`,
   },
   // Kessrin's ace: long platinum hair, ice-blue eyes, red visor band, black-and-red pilot suit
   vane: {

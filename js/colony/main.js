@@ -211,6 +211,16 @@ function applyRaidResult() {
     ui.toast(rr?.msg || (res.won ? 'Eden holds.' : 'The battle is lost.'), res.won ? 'good' : 'bad');
     return;
   }
+  // version 16: a distress call's battle (js/colony/distress.js)
+  if (res.battle === 'distress') {
+    if (!state.distress?.fighting || typeof M.rules.resolveDistressBattle !== 'function') { drop(); return; }
+    let rr;
+    try { rr = M.rules.resolveDistressBattle(state, res); } catch (e) { console.error(e); ui.toast('The battle\'s result could not be applied: ' + e.message, 'bad'); return; }
+    drop(); save(false);
+    try { view?.setState?.(state); } catch (e) { console.warn('setState', e); }
+    ui.toast(rr?.msg || (res.won ? 'They are safe.' : 'The call ends in grief.'), res.won ? 'good' : 'bad');
+    return;
+  }
   if (!state.raid?.coming?.battle) { drop(); return; }   // stale: that raid was answered some other way
   if (typeof M.rules.resolveRaidBattle !== 'function') { ui.toast('This build cannot apply the battle\'s result yet. It is kept for later.', 'bad'); return; }
   let r;

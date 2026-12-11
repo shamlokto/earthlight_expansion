@@ -1664,6 +1664,17 @@ Object.assign(KITS, {
     ...[[0, -0.78], [0, 0.78]].map(([x, z]) => bench(x, z)), ...[[-0.78, 0], [0.78, 0]].map(([x, z]) => bench(x, z, HALF_PI)),
     ...[[-0.9, 0], [0.9, 0], [0, -0.9], [0, 0.9]].flatMap(([x, z]) => lampPost(x * 0.98, z * 0.98, 0.45)),
   ],
+  // version 16 (docs/COLONY-V16.md), 2×2: the Lantern of Thanks: an open lantern hall, white columns under a bronze roof,
+  // warm lanterns hanging inside at different heights, benches and two trees.
+  thankslantern: () => [
+    box([1.96, 0.05, 1.96], [0, 0, 0], STONE), box([1.3, 0.06, 1.3], [0, 0.05, 0], STONE2),
+    ...[[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55], [0, -0.58], [0, 0.58], [-0.58, 0], [0.58, 0]].map(([x, z]) => cyl([0.07, 0.9, 0.07], [x, 0.11, z], '#f4f1ea')),
+    box([1.4, 0.08, 1.4], [0, 1.0, 0], '#efe9dc'), cone([1.0, 0.36, 1.0], [0, 1.08, 0], BRONZE), dome([0.12, 0.12, 0.12], [0, 1.42, 0], '#ffd98a', GLOW),
+    ...[[-0.3, -0.25, 0.62], [0.25, -0.3, 0.72], [-0.2, 0.3, 0.55], [0.3, 0.22, 0.66], [0, 0, 0.5], [-0.38, 0.05, 0.78], [0.4, -0.02, 0.58]].flatMap(([x, z, y]) => [
+      box([0.012, 1.0 - y - 0.12, 0.012], [x, y + 0.12, z], DARK), dome([0.075, 0.11, 0.075], [x, y, z], '#ffcf7a', GLOW)]),
+    ...[[0, -0.86], [0, 0.86]].map(([x, z]) => bench(x, z)),
+    ...[[-0.8, 0.8], [0.8, -0.8]].flatMap(([x, z]) => tree(x, z, 0.9, true)),
+  ],
   // 2×2: the General in bronze on a stepped plinth, greatcoat and raised hand, floodlit from four corners.
   statue: () => [
     box([1.96, 0.05, 1.96], [0, 0, 0], STONE2), box([1.5, 0.04, 1.5], [0, 0.05, 0], '#4f9a3a'),

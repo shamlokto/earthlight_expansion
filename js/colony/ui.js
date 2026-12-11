@@ -77,7 +77,7 @@ const STATUS = {
   open: ['Open', 'Pressurised: build inside.'],
 };
 const OVERLAYS = [[null, 'None'], ['reach', 'Reach'], ['park', 'Parks'], ['power', 'Power'], ['value', 'Value']];   // version 8: land value
-const KIND_LABEL = { rank: 'Eden grows', reckoning: 'The Reckoning', justice: 'Justice for Eden', garden: 'The Garden of Eden', wildlife: 'Wildlife returns', neighbour: 'Neighbours', district: 'District', victory: 'Eden Restored', goal: 'Goal complete', welcome: 'Landfall', transport: 'Transport', chamber: 'Chamber', unlock: 'Milestone', lost: 'Colony lost', tech: 'Research complete',
+const KIND_LABEL = { distress: 'Distress call', distressresult: 'Distress call', rank: 'Eden grows', reckoning: 'The Reckoning', justice: 'Justice for Eden', garden: 'The Garden of Eden', wildlife: 'Wildlife returns', neighbour: 'Neighbours', district: 'District', victory: 'Eden Restored', goal: 'Goal complete', welcome: 'Landfall', transport: 'Transport', chamber: 'Chamber', unlock: 'Milestone', lost: 'Colony lost', tech: 'Research complete',
   raid: 'Raid', raidwarn: 'Raid warning', wanderer: 'Wanderer', raidreport: 'After the raid', report: 'After the raid', commander: 'Commanders', machine: 'Arsenal',
   // version 4, stage 2: the secrets
   discovery: 'Discovery', finalvault: 'The Ninefold vault', drones: 'Sentries', dronefight: 'Sentries', reactor: 'The old core', reactorwarn: 'The old core', reactorfail: 'The old core',
@@ -218,7 +218,7 @@ function cardIcon(b) {
 // The help dialog's sections (colony.html #dHelp). Short sentences, pictures from the card art.
 // diff: the difficulty row (js/colony/difficulty.js) the numbers are quoted for, or null.
 export const HELP_SECTIONS = [['goal', 'The goal'], ['time', 'Time'], ['build', 'Building'], ['res', 'Resources'], ['chambers', 'Chambers'],
-  ['homes', 'Homes & happiness'], ['zoning', 'Zoning and growth'], ['landvalue', 'Land value'], ['roads', 'Roads'], ['market', 'Market & guardians'], ['research', 'Research'], ['defence', 'Defence and raids'], ['decks', 'Decks and lifts'], ['landmarks', 'Landmarks'], ['wonders', 'Wonders'], ['tourism', 'Tourism'], ['ark', 'The Ark'], ['hope', 'The Hope'], ['districts', 'Districts'], ['gardens', 'Eden\'s gardens'], ['luxuries', 'Luxuries'], ['lifesupport', 'Life support at scale'], ['growing', 'Growing Eden'], ['neighbours', 'Neighbours'], ['incidents', 'Incidents'], ['petitions', 'Petitions'], ['secrets', 'Secrets of Eden'], ['reckoning', 'The Reckoning'], ['commanders', 'Commanders'], ['nav', 'Trackpad & keys'], ['photo', 'Photo mode'], ['tips', 'First 10 days']];
+  ['homes', 'Homes & happiness'], ['zoning', 'Zoning and growth'], ['landvalue', 'Land value'], ['roads', 'Roads'], ['market', 'Market & guardians'], ['research', 'Research'], ['defence', 'Defence and raids'], ['decks', 'Decks and lifts'], ['landmarks', 'Landmarks'], ['wonders', 'Wonders'], ['tourism', 'Tourism'], ['ark', 'The Ark'], ['hope', 'The Hope'], ['districts', 'Districts'], ['gardens', 'Eden\'s gardens'], ['luxuries', 'Luxuries'], ['lifesupport', 'Life support at scale'], ['growing', 'Growing Eden'], ['neighbours', 'Neighbours'], ['incidents', 'Incidents'], ['petitions', 'Petitions'], ['distress', 'Distress calls'], ['secrets', 'Secrets of Eden'], ['reckoning', 'The Reckoning'], ['commanders', 'Commanders'], ['nav', 'Trackpad & keys'], ['photo', 'Photo mode'], ['tips', 'First 10 days']];
 export function helpHtml(art, diff) {
   const pic = (slot, alt = '') => { const u = art?.(slot); return u ? `<img src="${esc(u)}" alt="${esc(alt)}" loading="lazy">` : ''; };
   const card = (key) => { const u = art?.(`card/${key}`); return `<figure class="cl-hfig">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : cardIcon(BUILDING[key])}<figcaption>${esc(BUILDING[key]?.name || key)}</figcaption></figure>`; };
@@ -458,9 +458,21 @@ export function helpHtml(art, diff) {
     <p>Eden's guardians can fly beyond the hull. The <b>Star chart</b> (top bar, or key <b>X</b>) shows the sectors in three rings around Eden, Earth below. The inner ring is charted at the start; visiting a sector charts the ones beyond it.</p>
     <ul class="cl-hsteps">
       <li><b>A squadron</b>: up to six crewed, undamaged guardians, perhaps with a commander. Pick a sector, tick the machines, check the win chance and <b>Launch</b>. The trip takes 4 days per ring each way.</li>
-      <li><b>Away is away</b>: machines on an expedition do not defend Eden from raids or sentries. A squadron can be recalled before it arrives.</li>
-      <li><b>Sites</b>: asteroid belts and comets (ore, water), derelicts (salvage, maybe a machine), Galt bunkers (survivors, blueprints), outposts (trade, wanderers), <b>pirate dens</b> (clear them: heat falls and raids come less often), the Directorate listening post, Earth relief stations, and the wreck of the Babylon.</li>
+      <li><b>Mining routes</b>: asteroid belts and comets are not trips any more. Open a belt or comet, tick one to three machines and <b>Open the route</b>: they stay out there and the route pays by itself every 8, 12 or 16 days (by ring), more with more machines, with no trips and no reports. <b>Call home</b> brings a machine back at once. The first machines on a belt survey it and chart the sectors beyond.</li>
+      <li><b>Away is away</b>: machines on an expedition or a mining route do not defend Eden from raids or sentries. A squadron can be recalled before it arrives.</li>
+      <li><b>Sites</b>: derelicts nobody owns (salvage, maybe a machine), Galt bunkers (survivors, blueprints), outposts (neighbours, trade, wanderers), the Directorate listening post, Earth relief stations, the wreck of the Babylon, and <b>pirate dens</b>. Eden takes nothing from anyone: breaking up a den is self-defence (heat falls and raids come less often), not plunder.</li>
       <li><b>Hazards</b> in the outer rings (debris, radiation) cost hull unless a commander with good wits leads the squadron. The report comes home with them.</li>
+    </ul>`)}
+  ${sec('distress', 'Distress calls', `<figure class="cl-hfig cl-hbook"><span style="font-size:42px;color:#ffb070">✚</span><figcaption>A call for help</figcaption></figure>`, `
+    <p>Eden does not go looking for fights, but now and then someone out on the Star chart needs help. Rarely (every two or three months, once your squadrons have been out), a <b>distress call</b> comes from a charted sector. Only one at a time; <b>Settings › Distress calls</b> turns them off.</p>
+    <ul class="cl-hsteps">
+      <li><b>Answer the call</b> opens the squadron picker: tick any crewed machines at home (<b>Best 12</b>, <b>All</b>, <b>Clear</b>). The General may fly too, but if his machine falls the battle is lost. Then you fight it yourself on the Earth Light hex map (it needs the Earth Light pack). There is no automatic result. <b>Decline</b> costs a little goodwill with whoever called.</li>
+      <li><b>Defend</b>: an outpost or relief station is under raider attack. Hold until the end of the turn shown, while its transports load. The station must stand and enough transports must live.</li>
+      <li><b>Rescue</b>: a downed pilot, survivors sealed in a dead freighter, a scientist held at a raider den. Bring any machine alongside each of them to free them (nobody fires on a prisoner), then get them off the edge you came in by.</li>
+      <li><b>Escort</b>: a convoy of slow, unarmed ships must cross raider space. You move them yourself: keep a screen ahead and on the flanks, and see them off the far edge.</li>
+      <li><b>The people</b> you came for are civilians: they cannot fire, take half damage, and the raiders go for them. The top bar says how many must live.</li>
+      <li><b>Gratitude, not loot</b>: the people saved come to live in Eden, and sometimes one of them joins your commanders (a pilot, a botanist, a bosun, a convoy master). Whoever called remembers (their mood rises a lot, the others' a little), and now and then they send a gift: the blueprint of the <b>Lantern of Thanks</b> (one only), a rare machine given freely, or their survey records for research.</li>
+      <li>About 15 minutes a battle, on small maps with 14 to 22 raiders. Raiders further out are a little tougher; on Easy they are two levels weaker.</li>
     </ul>`)}
   ${sec('victory', 'Winning: Eden Restored', `<figure class="cl-hfig cl-hbook"><span style="font-size:42px;color:#ffd98a">✺</span><figcaption>Eden Restored</figcaption></figure>`, `
     <p>The Council declares Eden restored when four things are true at once. It is a long road: the goals walk you there, and the Market shows how far along you are.</p>
@@ -744,20 +756,23 @@ export function createUI(root, api) {
   const xy = (r, a) => [+(Math.cos(a) * r).toFixed(1), +(Math.sin(a) * r).toFixed(1)];
   const xReady = (s, g) => { const crew = crewSet(s); return !g.away && hpOf(g) >= maxHp(g) && (!crew || crew.has(g.id)); };
   function xDefaultPick(s) {
+    const sec = xSel && (s.expeditions?.sectors || []).find((v) => v.id === xSel);
+    if (sec && R.SITES?.[sec.site]?.route) { xPick = new Set(); return; }   // version 16: a mining route starts with nothing chosen
     xPick = new Set((s.guardians || []).filter((g) => xReady(s, g)).sort((a, b) => gPower(s, b) - gPower(s, a)).slice(0, 4).map((g) => g.id));
   }
   function renderChart(force) {
     if (xEl.hidden) return;
     const s = S(), st = rule('expeditionStatus', s);
     if (!st) { xSide.innerHTML = note('Expeditions are not ready in this build yet.'); return; }
-    const sig = JSON.stringify([s.day, xSel, [...xPick], xCmd, st.away.map((e) => [e.id, e.left, e.report ? 1 : 0]), st.sectors.map((x) => `${+x.known}${+x.visited}${+x.cleared}`).join(''),
+    const sig = JSON.stringify([s.day, xSel, [...xPick], xCmd, st.away.map((e) => [e.id, e.left, e.report ? 1 : 0]), (st.routes?.routes || []).map((r) => `${r.id}:${r.guardians.join('.')}`).join(), st.sectors.map((x) => `${+x.known}${+x.visited}${+x.cleared}`).join(''),
       (s.guardians || []).map((g) => `${g.id}:${g.hp}:${g.away || ''}:${g.commander || ''}`).join(), (s.commanders || []).map((c) => `${c.key}${c.injured > 0 ? 'i' : ''}`).join()]);
     if (!force && sig === xSig) return;
     xSig = sig;
     const known = st.sectors.filter((x) => x.known).length;
     xStats.innerHTML = `<span class="cl-rst" title="Sectors charted / all"><i>Charted</i><b>${known}<small>/${st.sectors.length}</small></b><em>${st.sectors.filter((x) => x.visited).length} visited</em></span>
       <span class="cl-rst" title="Squadrons away from Eden: their machines do not defend it"><i>Away</i><b>${st.away.length}</b><em>${(s.guardians || []).filter((g) => g.away).length} machines</em></span>
-      <span class="cl-rst" title="Pirate dens cleared: heat lower, raids rarer"><i>Dens</i><b>${st.dens}</b><em>cleared</em></span>`;
+      <span class="cl-rst" title="Pirate dens broken up: heat lower, raids rarer"><i>Dens</i><b>${st.dens}</b><em>broken up</em></span>
+      ${st.routes ? `<span class="cl-rst" title="Mining routes: belts and comets that pay by themselves"><i>Routes</i><b>${st.routes.routes.length}</b><em>${st.routes.machines} machines</em></span>` : ''}`;
     xMap.innerHTML = chartSvg(s, st);
     xSide.innerHTML = xSel ? sectorCard(s, st.sectors.find((x) => x.id === xSel)) : chartHome(s, st);
   }
@@ -783,9 +798,38 @@ export function createUI(root, api) {
     return `<div class="cl-dsec"><h4>Squadrons away</h4>${st.away.map((e) => `<div class="cl-xaway"><b>${esc(e.name)}</b><small>${plural(e.guardians.length, 'machine')}${e.commander ? ` · ${esc(CMDR[e.commander]?.name || e.commander)}` : ''} · ${e.outbound ? `arrives in ${e.arrive - s.day} d` : 'on the way home'}, back in ${e.left} d</small>
       ${e.outbound ? `<button type="button" class="cl-btn xs" data-xrecall="${e.id}">Recall</button>` : ''}</div>`).join('')}</div>`;
   }
+  // version 16: the mining routes (js/colony/expeditions.js): what runs, what pays, and the belts and comets free
+  const routeGoods = (g) => Object.entries(g || {}).map(([k, v]) => `${num(v)} ${k}`).join(' and ') || 'nothing';
+  function routesList(s, st) {
+    const r = st.routes;
+    if (!r || (!r.routes.length && !r.open.length)) return '';
+    return `<div class="cl-dsec"><h4>Mining routes <small class="cl-dim">no trips, no reports: they pay by themselves</small></h4>
+      ${r.routes.map((x) => `<div class="cl-xaway"><b>${esc(x.name)}</b><small>${esc(R.SITES?.[x.site]?.name || x.site)} · ${plural(x.guardians.length, 'machine')} · ${esc(routeGoods(x.yield))} every ${x.every} d · next in ${x.days} d${x.cycles ? ` · ${x.cycles} paid` : ''}</small>
+        <button type="button" class="cl-btn xs" data-xsec="${x.sector}">Manage</button></div>`).join('')}
+      ${r.open.length ? `<p class="cl-dim" style="margin:6px 0 0">Free to mine: ${r.open.map((x) => `<button type="button" class="cl-linkbtn" data-xsec="${x.id}">${esc(x.name)}</button> (${esc(routeGoods(x.full))} / ${x.every} d)`).join(', ')}</p>` : ''}</div>`;
+  }
+  function routeCard(s, x, head) {
+    const st = rule('routeStatus', s), r = st?.routes.find((v) => v.sector === x.id), max = R.ROUTE?.max || 3, crew = crewSet(s), gs = s.guardians || [];
+    const on = r ? r.guardians.map((id) => gs.find((g) => g.id === id)).filter(Boolean) : [];
+    const room = max - on.length, ids = [...xPick].filter((id) => gs.some((g) => g.id === id && !g.away)).slice(0, room);
+    const rows = gs.filter((g) => !g.away).map((g) => {
+      const m = mInfo(g.type), why = crew && !crew.has(g.id) ? 'no crew' : g.commander === 'general' ? 'stays with Eden' : '';
+      return `<label class="cl-xg${why ? ' off' : ''}"><input type="checkbox" data-xg="${g.id}" ${xPick.has(g.id) && !why ? 'checked' : ''} ${why || (!xPick.has(g.id) && ids.length >= room) ? 'disabled' : ''}><b>${esc(m.name)}</b><small>${why || `L${g.level || 0}`}</small><span>${num(gPower(s, g))}</span><em>${num(hpOf(g))}/${num(maxHp(g))} HP</em></label>`;
+    }).join('');
+    const after = (n) => routeGoods(rule('routeYield', s, x, n));
+    return `${head}${banner(`site/${x.site}`, x.siteName || x.name)}<p>${esc(R.SITES?.[x.site]?.text || '')}</p>
+      <div class="cl-kv"><span>Pays every</span><b>${R.ROUTE?.every?.[x.ring - 1] ?? '?'} days</b></div>
+      <div class="cl-kv"><span>With 1 / 2 / 3 machines</span><b>${esc(after(1))} · ${esc(after(2))} · ${esc(after(3))}</b></div>
+      ${r ? `<div class="cl-dsec"><h4>On the route <small class="cl-dim">${on.length}/${max} · ${esc(routeGoods(r.yield))} every ${r.every} d · next in ${r.days} d${r.cycles ? ` · paid ${r.cycles}×: ${esc(routeGoods(r.paid))}` : ''}</small></h4>
+        ${on.map((g) => `<div class="cl-xaway"><b>${esc(mInfo(g.type).name)}</b><small>L${g.level || 0} · away: does not defend Eden</small><button type="button" class="cl-btn xs" data-runassign="${r.id}:${g.id}">Call home</button></div>`).join('')}
+        <div class="cl-row"><button type="button" class="cl-btn sm" data-runassign="${r.id}">Close the route</button></div></div>` : ''}
+      ${room > 0 ? `<div class="cl-dsec"><h4>${r ? 'Add machines' : 'Assign machines'} <small class="cl-dim">${ids.length} chosen · up to ${room} more</small></h4><div class="cl-xglist">${rows || note('No machines at home.')}</div>
+        <div class="cl-row"><button type="button" class="cl-btn primary" data-rassign ${ids.length ? '' : 'disabled title="Choose a machine or two"'}>${r ? 'Add to the route' : 'Open the route'}</button><small class="cl-dim">They stay out there and do not defend Eden; call them home any time.</small></div></div>` : ''}`;
+  }
   function chartHome(s, st) {
     const last = st.log.slice(-4).reverse();
-    return `${note('Click a sector to see what is known of it and send a squadron. The inner ring is charted; a visit charts the sectors beyond it. Machines away do not defend Eden.')}
+    return `${note('Click a sector to see what is known of it and send a squadron. The inner ring is charted; a visit charts the sectors beyond it. Belts and comets are mining routes: assign a few machines and they pay by themselves. Machines away do not defend Eden.')}
+      ${routesList(s, st)}
       ${awayList(s, st)}
       ${last.length ? `<div class="cl-dsec"><h4>Reports</h4>${last.map((r) => `<p class="cl-xrep"><b>${esc(r.name)}</b> <small class="cl-dim">day ${r.back ?? r.day}</small><br>${r.recalled ? 'Recalled before it arrived.' : `${r.won ? 'Success' : 'Beaten off'}${r.lost?.length ? `, lost ${r.lost.length}` : ''}${r.got?.length ? `: ${esc(r.got.join('; '))}` : '.'}`}</p>`).join('')}</div>` : ''}`;
   }
@@ -795,6 +839,7 @@ export function createUI(root, api) {
       <h3 class="cl-xname" style="--sc:${x.known ? SITE_COLOR[x.site] : '#8890a8'}"><span>${x.known ? SITE_GLYPH[x.site] : '?'}</span>${esc(x.known ? x.name : 'Uncharted sector')}</h3>
       <p class="cl-dim">Ring ${x.ring} · ${x.days} days each way${x.known ? ` · ${esc(x.siteName)}${x.cleared ? ' · cleared' : x.visited ? ' · visited' : ''}` : ''}</p>`;
     if (!x.known) return `${head}${note('Nobody has been out this far yet. Visit the sector next to it, nearer Eden, to chart it.')}`;
+    if (R.SITES?.[x.site]?.route) return routeCard(s, x, head);   // version 16: belts and comets are mining routes
     const pic = banner(`site/${x.site}`, x.siteName || x.name);
     const site = R.SITES?.[x.site] || {}, gs = s.guardians || [], crew = crewSet(s);
     const ids = [...xPick].filter((id) => gs.some((g) => g.id === id));
@@ -823,7 +868,9 @@ export function createUI(root, api) {
     if (sec) { xSel = sec.dataset.xsec; xCmd = ''; xDefaultPick(s); renderChart(true); return; }
     if (t.closest('[data-xback]')) { xSel = null; renderChart(true); return; }
     const b = t.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.xlaunch != null) { const r = result(rule('launchExpedition', s, xSel, [...xPick], xCmd || null) ?? notReady('Expeditions')); if (r?.ok !== false) { xSel = null; xPick.clear(); } }
+    if (b.dataset.rassign != null) { const room = (R.ROUTE?.max || 3) - ((rule('routeStatus', s)?.routes.find((v) => v.sector === xSel)?.guardians.length) || 0); const r = result(rule('assignRoute', s, xSel, [...xPick].filter((id) => s.guardians.some((g) => g.id === id && !g.away)).slice(0, room)) ?? notReady('Mining routes')); if (r?.ok !== false) xPick.clear(); }
+    else if (b.dataset.runassign) { const [rid, gid] = b.dataset.runassign.split(':').map(Number); result(rule('unassignRoute', s, rid, Number.isFinite(gid) ? gid : null) ?? notReady('Mining routes')); }
+    else if (b.dataset.xlaunch != null) { const r = result(rule('launchExpedition', s, xSel, [...xPick], xCmd || null) ?? notReady('Expeditions')); if (r?.ok !== false) { xSel = null; xPick.clear(); } }
     else if (b.dataset.xrecall) result(rule('recallExpedition', s, +b.dataset.xrecall) ?? notReady('Recalling'));
     else return;
     renderChart(true);
@@ -1598,6 +1645,7 @@ export function createUI(root, api) {
       ${raidToggleHtml(S())}
       ${incidentToggleHtml(S())}
       ${petitionToggleHtml(S())}
+      ${distressToggleHtml(S())}
       ${neighbourToggleHtml(S())}
       <p class="cl-dim">The colony autosaves every 10 days in this browser. Keys: space pause · 1 / 2 / 3 speed · R build again · T research · G defence · M music · WASD / arrows pan · Q / E rotate · PgUp / PgDn deck · Esc cancel · F1 or ? how to play.</p>`;
     for (const c of pops.settings.querySelectorAll('[data-set]')) c.onchange = () => { api.setSetting(c.dataset.set, c.checked); helpersShown(); };
@@ -1613,6 +1661,8 @@ export function createUI(root, api) {
     if (nbt) nbt.onchange = () => { result(R.setNeighbours(S(), nbt.checked)); renderSettings(); };
     const pet = pops.settings.querySelector('[data-petitions]');
     if (pet) pet.onchange = () => { result(R.setPetitions(S(), pet.checked)); renderSettings(); };
+    const dst = pops.settings.querySelector('[data-distress]');   // version 16
+    if (dst) dst.onchange = () => { result(R.setDistress(S(), dst.checked)); renderSettings(); };
     if (setup) setup.onclick = () => { setup.disabled = true; api.audio.setUp().then(() => { renderSettings(); toast('Earth Light music is ready.', 'good'); }).catch((e) => { setup.disabled = false; toast(e.message || 'No ROM chosen.', 'bad'); }); };
   }
   // Music (js/colony/audio.js): Lanternfall's soundtrack (default, no setup) or Earth Light's own
@@ -1642,6 +1692,12 @@ export function createUI(root, api) {
     if (!s || typeof R.setPetitions !== 'function') return '';
     const on = s.options?.petitions !== false;
     return `<label class="cl-check"><input type="checkbox" data-petitions ${on ? 'checked' : ''}><span></span><em>Petitions<small>${on ? 'Now and then a group asks the Council for a building it can have, with a generous deadline and a reward.' : 'Off: no petitions. Turn them on again whenever you like.'}</small></em></label>`;
+  }
+  // version 16: distress calls on or off (docs/COLONY-V16.md)
+  function distressToggleHtml(s) {
+    if (!s || typeof R.setDistress !== 'function') return '';
+    const on = s.options?.distress !== false;
+    return `<label class="cl-check"><input type="checkbox" data-distress ${on ? 'checked' : ''}><span></span><em>Distress calls<small>${on ? 'Rarely (every two or three months, once your squadrons have been out on the Star chart), someone calls for help: a battle on the hex map to defend, rescue or escort them.' : 'Off: nobody calls for help. Turn them on again whenever you like.'}</small></em></label>`;
   }
   function raidToggleHtml(s) {
     if (!s || typeof R.setRaids !== 'function') return '';
@@ -1938,7 +1994,7 @@ export function createUI(root, api) {
       return `<option value="${esc(c.key)}" ${g.commander === c.key ? 'selected' : ''} ${c.injured > 0 ? 'disabled' : ''}>${esc(C.name || c.key)}${c.injured > 0 ? ' (injured)' : other ? ` (in ${esc(mInfo(other.type).name)})` : ''}</option>`; }).join('')}`;
     const rows = gs.map((g, i) => {
       const m = mInfo(g.type), mh = maxHp(g), hp = hpOf(g), crew = isCrewed(s, g, i), up = upkeepOf(g), sale = salePrice(s, g);
-      const status = g.away ? '<b class="warn" title="On an expedition (Star chart, X)">Away</b>' : hp <= 0 ? '<b class="bad">Wrecked</b>' : !crew ? '<b class="bad">No crew</b>' : hp < mh ? (yard ? '<b class="warn">Repairing</b>' : '<b class="warn">Damaged</b>') : '<b class="good">Ready</b>';
+      const status = g.away ? (String(g.away).startsWith('r') ? '<b class="warn" title="On a mining route (Star chart, X): does not defend Eden">Mining</b>' : '<b class="warn" title="On an expedition (Star chart, X)">Away</b>') : hp <= 0 ? '<b class="bad">Wrecked</b>' : !crew ? '<b class="bad">No crew</b>' : hp < mh ? (yard ? '<b class="warn">Repairing</b>' : '<b class="warn">Damaged</b>') : '<b class="good">Ready</b>';
       const lv = Math.max(0, Math.min(9, g.level || 0));
       return `<article class="cl-grow${crew ? '' : ' nocrew'}${hp < mh ? ' hurt' : ''}" style="--mc:${CLASS_COLOR[m.cls] || '#9aa'}">
         <span class="cl-gicon">${machineIcon(m.cls)}</span>
@@ -3072,6 +3128,7 @@ export function createUI(root, api) {
     return esc(c.label);
   }
   function renderEvent() {
+    if ($('.cl-spickm')?.hidden === false) return;   // a squadron picker is open (the strike, a distress call)
     const s = S(), p = s.pending?.[0];
     if (!p) {
       if (localEv) { if (evId !== localEv.id || modal.hidden) showLocal(); return; }
@@ -3103,10 +3160,10 @@ export function createUI(root, api) {
     evBox.innerHTML = `<div class="cl-evkind">${esc(KIND_LABEL[p.kind] || p.kind || 'Event')} · Day ${s.day}${s.pending.length > 1 ? ` · ${s.pending.length - 1} more waiting` : ''}</div>
       <div class="cl-evbody">${pic}
       <div><h2 id="evTitle">${esc(p.title)}</h2>${raid && (rule('raidPreview', s) || p.preview) ? `<p>${esc(raidLine(s, p))}</p>` : `<p>${esc(disc && discoveryItems(s, p).length ? discoveryLead(s, p) : p.text)}</p>`}</div></div>
-      ${p.kind === 'landmark' || p.kind === 'wonder' || p.kind === 'wildlife' || p.kind === 'rank' ? landmarkBody(s, p) : p.kind === 'reckoning' ? reckoningBody(s, p) : ''}
+      ${p.kind === 'landmark' || p.kind === 'wonder' || p.kind === 'wildlife' || p.kind === 'rank' ? landmarkBody(s, p) : p.kind === 'reckoning' ? reckoningBody(s, p) : p.kind === 'distress' ? distressBody(s, p) : p.kind === 'distressresult' ? distressResultBody(s, p) : ''}
       ${raid ? raidBody(s, p) : warn ? warnBody(s) : disc ? discoveryBody(s, p) : core ? reactorBody(s, p) : drone ? droneEvBody(s, p) : p.kind === 'survivors' ? survivorsEvBody(s, p) : /report|result/.test(p.kind || '') && s.raid?.last ? reportHtml(s, s.raid.last) : wkey ? wandererBody(s, wkey) : ''}
-      <div class="cl-evchoices">${choices.map((c, i) => { const cant = raid && c.key === 'tribute' && (rule('raidPreview', s) || p.preview)?.canPay === false;
-        return `<button type="button" class="cl-btn${i === 0 ? ' primary' : ''}${raid && c.key === 'fight' ? ' fight' : ''}" data-choice="${esc(c.key)}" ${cant ? 'disabled title="Eden cannot pay what they ask"' : ''}>${choiceLabel(s, p, c)}</button>${raid && c.key === 'fight' ? commandButton() : ''}`; }).join('')}
+      <div class="cl-evchoices">${p.kind === 'distress' ? distressButton() : ''}${choices.map((c, i) => { const cant = raid && c.key === 'tribute' && (rule('raidPreview', s) || p.preview)?.canPay === false;
+        return `<button type="button" class="cl-btn${i === 0 && p.kind !== 'distress' ? ' primary' : ''}${raid && c.key === 'fight' ? ' fight' : ''}" data-choice="${esc(c.key)}" ${cant ? 'disabled title="Eden cannot pay what they ask"' : ''}>${choiceLabel(s, p, c)}</button>${raid && c.key === 'fight' ? commandButton() : ''}`; }).join('')}
         ${p.kind === 'reckoning' && (p.step === 'siege' || p.step === 'hideout' || p.step === 'counterwon') ? reckonButton(p.step === 'siege' ? (p.battle === 'counter' ? 'counter' : 'siege') : 'strike') : p.kind === 'reckoning' && p.step === 'crossroads' ? reckonButton('stronghold', 'proceed') : ''}
         ${p.show && choices.length === 1 ? `<button type="button" class="cl-btn" data-evshow title="Answer and show me">${p.kind === 'landmark' || p.kind === 'wonder' || p.kind === 'petition' || p.kind === 'wildlife' ? 'Show me' : 'Show me what helps'}</button>` : ''}
         ${tab && choices.length === 1 ? `<button type="button" class="cl-btn" data-evdef="${tab}" title="Answer and open the Defence panel">${tab === 'raids' ? 'Check the defences' : tab === 'neighbours' ? 'Neighbours' : 'Meet them'}</button>` : ''}
@@ -3116,7 +3173,7 @@ export function createUI(root, api) {
       ${api.settings.pauseOnEvents || raid ? '<p class="cl-dim cl-evpause">❚❚ The clock waits for your answer.</p>' : ''}`;
     modal.hidden = false;
     evBox.querySelector('[data-choice]')?.focus({ preventScroll: true });
-    if (raid || p.kind === 'reckoning') checkCommand();
+    if (raid || p.kind === 'reckoning' || p.kind === 'distress') checkCommand();
   }
   // version 8: a landmark's moment: the speaker's line, and the Hall of Names' registry once the Ninefold vault is open
   // version 12: the Reckoning's events (js/colony/reckoning.js): the speaker's line, and the names
@@ -3153,16 +3210,30 @@ export function createUI(root, api) {
   // The strike picker (owner, 2026-11-16; no cap since 2026-11-18): the machines that may fly (js/colony/battle.js
   // strikeCandidates), any number ticked, the General's machine locked in; Best 40 / All / Clear; Launch with the ids.
   const spModal = $('.cl-spickm'), spEl = $('[data-spick]');
-  let spPick = null;
+  let spPick = null, spMode = 'strike';   // version 16: 'distress' (a distress call's squadron)
   function openStrikePick() {
     const gen = rule('generalReady', S());
     if (gen && gen.ok === false) { toast(gen.msg, 'bad'); return; }
+    spMode = 'strike';
     spPick = new Set(battleMod.strikeBest(S()));
     spModal.hidden = false; renderStrikePick();
     spEl.querySelector('[data-splaunch]')?.focus();
   }
-  function closeStrikePick() { if (spModal.hidden) return false; spModal.hidden = true; spPick = null; return true; }
+  function closeStrikePick() { if (spModal.hidden) return false; spModal.hidden = true; spPick = null; if (spMode === 'distress') { evId = null; renderEvent(); } return true; }
+  // version 16: a distress call's squadron: any crewed machines at home with HP left (not rail guns), the General optional
+  function openDistressPick() {
+    const go = () => {
+      spMode = 'distress'; spPick = new Set(battleMod.distressBest(S()));
+      evId = null; modal.hidden = true;
+      spModal.hidden = false; renderStrikePick();
+      spEl.querySelector('[data-splaunch]')?.focus();
+    };
+    if (battleMod?.distressCandidates) go(); else import('./battle.js').then((m) => { battleMod = m; go(); });
+  }
+  const spList = (s) => (spMode === 'distress' ? battleMod.distressCandidates(s) : battleMod.strikeCandidates(s));
+  const spSel = (s) => (spMode === 'distress' ? battleMod.distressSelection(s, [...spPick]) : battleMod.strikeSelection(s, [...spPick]));
   function renderStrikePick() {
+    if (spMode === 'distress') { renderDistressPick(); return; }
     const s = S(), cap = battleMod.RECKONING_CAP || 40, list = battleMod.strikeCandidates(s);
     for (const id of [...spPick]) if (!list.some((c) => c.g.id === id)) spPick.delete(id);
     for (const c of list) if (c.general) spPick.add(c.g.id);
@@ -3188,9 +3259,9 @@ export function createUI(root, api) {
     refreshStrikePick();   // in place: the list keeps its scroll and the focus
   });
   function refreshStrikePick() {
-    const s = S(), list = battleMod.strikeCandidates(s);
-    const chosen = list.filter((c) => spPick.has(c.g.id)), sel = battleMod.strikeSelection(s, [...spPick]);
-    const lock = new Set(list.filter((c) => c.general).map((c) => c.g.id));
+    const s = S(), list = spList(s);
+    const chosen = list.filter((c) => spPick.has(c.g.id)), sel = spSel(s);
+    const lock = new Set(spMode === 'distress' ? [] : list.filter((c) => c.general).map((c) => c.g.id));
     for (const cb of spEl.querySelectorAll('[data-spg]')) cb.disabled = lock.has(+cb.dataset.spg);
     const n = spEl.querySelector('[data-spcount]'); if (n) n.textContent = `${chosen.length} of ${list.length} · power ${num(chosen.reduce((t, c) => t + c.power, 0))}`;
     const go = spEl.querySelector('[data-splaunch]');
@@ -3198,13 +3269,71 @@ export function createUI(root, api) {
   }
   spEl.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled || !spPick) return;
-    if (b.dataset.spbest != null) { spPick = new Set(battleMod.strikeBest(S())); renderStrikePick(); }
-    else if (b.dataset.spall != null) { spPick = new Set(battleMod.strikeAll(S())); renderStrikePick(); }
+    const dm = spMode === 'distress';
+    if (b.dataset.spbest != null) { spPick = new Set(dm ? battleMod.distressBest(S()) : battleMod.strikeBest(S())); renderStrikePick(); }
+    else if (b.dataset.spall != null) { spPick = new Set((dm ? battleMod.distressCandidates(S()) : battleMod.strikeCandidates(S())).map((c) => c.g.id)); renderStrikePick(); }
     else if (b.dataset.spclear != null) { spPick.clear(); renderStrikePick(); }
     else if (b.dataset.spcancel != null) closeStrikePick();
+    else if (b.dataset.splaunch != null && dm) {
+      const ids = [...spPick]; spModal.hidden = true; spPick = null;
+      battleMod.commandDistress(S(), () => api.save(), null, ids).then((r) => { if (r?.ok === false) { toast(r.msg, 'bad'); evId = null; renderEvent(); } });
+    }
     else if (b.dataset.splaunch != null) { const ids = [...spPick]; closeStrikePick(); reckonGo('strike', ids); }
   });
   spModal.addEventListener('click', (e) => { if (e.target === spModal) closeStrikePick(); });
+  function renderDistressPick() {
+    const s = S(), list = battleMod.distressCandidates(s), call = s.distress?.open;
+    for (const id of [...spPick]) if (!list.some((c) => c.g.id === id)) spPick.delete(id);
+    const chosen = list.filter((c) => spPick.has(c.g.id)), sel = battleMod.distressSelection(s, [...spPick]);
+    const total = chosen.reduce((t, c) => t + c.power, 0);
+    const rows = list.map(({ g, general, power }) => {
+      const m = mInfo(g.type), who = g.commander ? esc(CMDR[g.commander]?.name || g.commander) : '';
+      return `<label class="cl-xg"${general ? ' title="The General\'s machine: if it flies and falls, the battle is lost"' : ''}><input type="checkbox" data-spg="${g.id}" ${spPick.has(g.id) ? 'checked' : ''}><b>${esc(m.name)}${general ? ' ★' : ''}</b><small>L${g.level || 0}${who ? ` · ${who}` : ''}</small><span>${num(power)}</span><em>${num(hpOf(g))}/${num(maxHp(g))} HP</em></label>`;
+    }).join('');
+    spEl.innerHTML = `<div class="cl-evkind">Distress call · ${esc(R.DISTRESS_KINDS?.[call?.kind] || '')}${call ? ` · ${esc(call.sectorName)}` : ''}</div>
+      <h2 id="spTitle">Who answers the call?</h2>
+      <p class="cl-dim">Crewed machines at home: take as many as you like. The General may fly too (if his machine falls, the battle is lost). Machines on mining routes or expeditions stay where they are.</p>
+      <div class="cl-dsec"><h4>Chosen <small class="cl-dim" data-spcount>${chosen.length} of ${list.length} · power ${num(total)}</small></h4><div class="cl-xglist cl-spglist">${rows || note('No crewed machine at home.')}</div></div>
+      <div class="cl-row"><button type="button" class="cl-btn sm" data-spbest>Best 12</button><button type="button" class="cl-btn sm" data-spall>All <small>${list.length}</small></button><button type="button" class="cl-btn sm" data-spclear>Clear</button><span style="flex:1"></span>
+        <button type="button" class="cl-btn sm" data-spcancel>Back</button><button type="button" class="cl-btn fight" data-splaunch ${sel.ok ? '' : `disabled title="${esc(sel.msg)}"`}>Launch <small>${chosen.length}</small></button></div>`;
+  }
+  // version 16: a distress call's event (the call: what, where, who) and its result (the people saved, with faces)
+  function distressButton() {
+    const s = S(), n = battleMod?.distressCandidates ? battleMod.distressCandidates(s).length : (s.guardians || []).length;
+    const why = !packReady ? COMMAND_WHY[packReady] : !n ? 'No crewed machine at home with HP left.' : '';
+    return `<button type="button" class="cl-btn fight" data-command data-distress ${why ? `disabled title="${esc(why)}"` : 'title="Choose the squadron, then fight it yourself on the Earth Light hex map"'}>Answer the call</button>`;
+  }
+  // a named commander's bust, else a drawn monogram: a person's initials, a family's name letter under a little roof
+  const personFace = (p, i) => {
+    if (p.key && CMDR[p.key]) return face(p.key, `dp${i}`);
+    const fam = /family/.test(p.name || ''), words = String(p.name || '?').replace(/^the\s+/i, '').replace(/\s+family$/i, '').split(/\s+/);
+    const ini = (fam ? words[0][0] : words.map((w) => w[0]).join('').slice(0, 2)).toUpperCase();
+    let h = 11; for (const ch of String(p.name)) h = (h * 31 + ch.charCodeAt(0)) % 360;
+    const col = `hsl(${h} 70% 72%)`;
+    return `<svg viewBox="0 0 100 120" role="img" aria-label="${esc(p.name)}"><rect width="100" height="120" fill="hsl(${h} 35% 14%)"/>
+      ${fam ? `<path d="M22 58 L50 30 L78 58" fill="none" stroke="${col}" stroke-width="4" stroke-linejoin="round" opacity=".7"/>` : `<circle cx="50" cy="50" r="34" fill="none" stroke="${col}" stroke-opacity=".35" stroke-dasharray="3 4"/>`}
+      <path d="M14 120 C18 98 32 88 50 88 C68 88 82 98 86 120 Z" fill="${col}" fill-opacity=".22"/>${fam ? `<path d="M2 120 C4 104 12 98 22 98 C32 98 38 104 40 120 Z M60 120 C62 104 68 98 78 98 C88 98 96 104 98 120 Z" fill="${col}" fill-opacity=".14"/>` : ''}
+      <text x="50" y="${fam ? 82 : 62}" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="${fam ? 28 : 30}" fill="${col}">${esc(ini)}</text></svg>`;
+  };
+  function distressPeople(list, saved = false) {
+    return `<div class="cl-dpeople" style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px">${list.map((p, i) => `<figure style="margin:0;width:92px;text-align:center${saved && !p.saved ? ';opacity:.45;filter:grayscale(1)' : ''}"><span style="display:block;width:72px;height:86px;margin:0 auto;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.18)">${personFace(p, i)}</span><figcaption style="font-size:12px;line-height:1.25;margin-top:4px"><b>${esc(p.name)}</b><br><small class="cl-dim">${esc(p.role || '')}${saved ? (p.saved ? ' · safe' : ' · lost') : ''}</small></figcaption></figure>`).join('')}</div>`;
+  }
+  function distressBody(s, p) {
+    const call = s.distress?.open && s.distress.open.id === p.call ? s.distress.open : null;
+    if (!call) return '';
+    const C = R.CALLS?.[call.scenario] || {}, nb = R.NEIGHBOURS?.[call.who];
+    return `<div class="cl-rnote cl-dnote"><p><b>${esc(R.DISTRESS_KINDS?.[call.kind] || '')}</b> · ${esc(call.sectorName)} (ring ${call.ring}) · from ${esc(nb?.name || call.who)}</p>
+      <p class="cl-dim">${call.kind === 'defend' ? 'Hold until the transports can launch.' : call.kind === 'rescue' ? 'Reach them (a machine alongside frees them), then bring them out.' : 'See the convoy off the far edge.'} A battle on the hex map, about 15 minutes. Declining costs a little goodwill with ${esc(nb?.short || 'them')}.${C.pop ? ` The people saved may come to live in Eden.` : ''}</p></div>
+      ${distressPeople(call.people)}`;
+  }
+  function distressResultBody(s, p) {
+    const r = p.result;
+    if (!r) return '';
+    const joined = r.commander && CMDR[r.commander.key];
+    return `${distressPeople(r.people, true)}
+      ${joined ? `<div class="cl-rnote cl-dnote" style="display:flex;gap:10px;align-items:flex-start"><span style="flex:0 0 60px;height:72px;border-radius:8px;overflow:hidden">${face(r.commander.key, 'djoin')}</span><p><b>${esc(joined.name)}</b>, ${esc(joined.title)}${r.commander.joined ? ' joins Eden\'s commanders.' : ' waits at the Lodge for a post.'}<br><small class="cl-dim">${esc(joined.text || '')}</small></p></div>` : ''}
+      ${r.got?.length ? `<ul class="cl-dim" style="margin:8px 0 0;padding-left:18px">${r.got.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}`;
+  }
   // The Defence panel's Raids tab: where the arc stands, and its buttons
   function reckoningCard(s) {
     const st = rule('reckoningStatus', s);
@@ -3245,6 +3374,7 @@ export function createUI(root, api) {
       packReady = !!ok;
       const b = evBox.querySelector('[data-command]');
       if (b?.dataset.reckon) b.outerHTML = reckonButton(b.dataset.reckon, b.dataset.rkey || '');   // the Reckoning's: also needs the General (the strike)
+      else if (b && b.dataset.distress != null) { const go = () => { const c = evBox.querySelector('[data-distress]'); if (c) c.outerHTML = distressButton(); }; if (battleMod?.distressCandidates) go(); else import('./battle.js').then((m) => { battleMod = m; go(); }); }   // version 16
       else if (b) { b.disabled = !ok; b.title = ok ? 'Fight them yourself, turn by turn, on the Earth Light hex map' : COMMAND_WHY.false; }
     });
   }
@@ -3298,6 +3428,8 @@ export function createUI(root, api) {
     }
     const ok = e.target.closest('[data-repok]');
     if (ok) { repSeen = reportSig(S()); evId = null; modal.hidden = true; if (ok.dataset.repok) openDefence(ok.dataset.repok); renderEvent(); return; }
+    const dc = e.target.closest('[data-distress]');
+    if (dc) { if (!dc.disabled) openDistressPick(); return; }   // version 16: a distress call: the squadron picker, then the battle
     const rk = e.target.closest('[data-reckon]');
     if (rk) {   // version 12: the Reckoning's battle; the event is answered first (it stays in the Raids tab)
       if (rk.disabled) return;

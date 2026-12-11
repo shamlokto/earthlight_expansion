@@ -50,7 +50,9 @@ const SLOTS = {
     // version 14 (docs/COLONY-V14.md): life support at scale, the upgraded levels and the megastructures (ui.js levelCard; prompts written; pictures not made yet)
     'lvl-deep-tray-farm', 'lvl-agri-spire', 'lvl-biosphere-ring', 'lvl-reclamation-plant', 'lvl-aquifer-tower', 'lvl-hydro-spire', 'lvl-electrolysis-hall', 'lvl-sky-lung', 'lvl-breath-of-eden',
     // version 15 (docs/COLONY-V15.md): the city-beautification pieces unlocked by Eden's rank (prompts written; pictures not made yet)
-    'boulevard', 'fountain', 'statue', 'grandplaza', 'parkdome', 'waterfront', 'skybridge', 'lighttower', 'skycrown'],
+    'boulevard', 'fountain', 'statue', 'grandplaza', 'parkdome', 'waterfront', 'skybridge', 'lighttower', 'skycrown',
+    // version 16 (docs/COLONY-V16.md): the distress calls' gift (prompt written; picture not made yet)
+    'thankslantern'],
   title: ['rebuild'],
   sky: ['earth-below'],
   terrain: ['void', 'asteroid', 'magnetic', 'atmosphere', 'hull', 'deck', 'plain', 'fertile', 'river', 'rubble', 'breach',

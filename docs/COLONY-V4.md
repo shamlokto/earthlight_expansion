@@ -275,7 +275,8 @@ One agent, game side and interface; unit tests plus one browser check (owner: be
 - The Babylon wreck's story goes into the Discoveries journal ("From the expeditions").
 - The Star chart opens from the top-bar button or with X.
 - New goals come after the first vault: "Send out a squadron" and "Clear a pirate den". Their "Show me" opens the chart at the nearest fitting sector (`show: { chart }`).
-- Tests: tests/colony-expeditions.mjs (227 checks).
+- Tests: tests/colony-expeditions.mjs (227 checks; 201 since version 16).
+- Version 16 (docs/COLONY-V16.md): belts and comets became automatic mining routes (no trips), a den gives nothing (breaking it up is defence), and distress calls turn some expeditions into hand-made battles.
 
 ### Stage 4 as built: Eden Restored
 - `js/colony/victory.js` is pure and re-exported by rules.js.

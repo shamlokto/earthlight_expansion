@@ -25,6 +25,7 @@ export { landValue, landValueGrid, landValueParts, valueOf as landValueOf, LV } 
 export {
   ensureExpeditions, launchExpedition, expeditionPreview, recallExpedition, expeditionStatus, makeSectors, sectorOf, densCleared,
   lootPlan, lootText, siteName, travelDays, strengthOf, isAway, SITES, HAZARD, EXP,
+  ROUTE, assignRoute, unassignRoute, routeStatus, routeYield, routeKey,   // version 16: mining routes
 } from './expeditions.js';
 // version 4, stage 4: relief convoys to Earth and the win, Eden Restored (js/colony/victory.js), re-exported likewise
 export {
@@ -67,6 +68,12 @@ export { HOPE, HOPE_BEATS, HOPE_ENDING, HOPE_ENDING_TEXT, HOPE_UNLOCK, generateH
   setArkAuto, sendDown, dropper, arkLoad, tripDays } from './hope.js';
 import { ensureLuxuries, luxuriesMet, luxuriesHold, LUX_GOODS, luxCap } from './luxuries.js';
 import { ensureNeighbours, answerNeighbour, neighbourSell, neighbourBuy, neighbourTribute, neighbourTruce } from './neighbours.js';
+// version 16 (docs/COLONY-V16.md): distress calls (js/colony/distress.js)
+import { ensureDistress, answerDistress } from './distress.js';
+export {
+  DISTRESS, CALLS, DISTRESS_KINDS, RESCUED, RESCUED_COMMANDERS, distressOn, ensureDistress, makeCall, distressDay, startDistress, distressOpen,
+  resolveDistressBattle, setDistress, distressStatus,
+} from './distress.js';
 export {
   DISTRICT, THEMES, THEME_KEYS, fitsTheme, districtFill, districtStatus, setDistrict, districtsOf, districtHappy, tierText,
 } from './districts.js';
@@ -151,7 +158,8 @@ export function upgradeState(state) {
   ensureGardens(state); ensureLuxuries(state); ensureNeighbours(state);   // version 10
   ensureHope(state);   // version 13: the Hope
   ensureRanks(state);   // version 15: city ranks
-  if (state.unlocked) for (const d of BUILDINGS) if (d.decks && !d.tech && !d.unlock && !d.rank && !d.fixed && !d.retired && !state.unlocked.includes(d.key)) state.unlocked.push(d.key);
+  ensureDistress(state);   // version 16: distress calls
+  if (state.unlocked) for (const d of BUILDINGS) if (d.decks && !d.tech && !d.unlock && !d.rank && !d.gift && !d.fixed && !d.retired && !state.unlocked.includes(d.key)) state.unlocked.push(d.key);
   // version 9: a retired building is never unlocked again (the quads were, briefly; reinstated on 2026-11-07, the loop
   // above puts them back on a version 9 save's menu)
   if (state.unlocked) state.unlocked = state.unlocked.filter((k) => !BUILDING[k]?.retired);
@@ -485,6 +493,7 @@ export function placeCheck(state, key, x, y, opts = {}) {
     const p = planRoad(state, x, y, x, y, deck, true)[0];
     return p.why === 'have' ? 'This is a Boulevard already.' : p.why || (opts.free ? null : afford(state, d.cost, key));
   }
+  if (d.one && state.buildings.some((b) => b.key === key && b.id !== opts.ignore)) return `Eden has its ${d.name} already: there is only one.`;   // version 16: a gift
   if (d.landmark || d.wonder) { const lw = landmarkWhy(state, key, opts.ignore ?? -1); if (lw) return lw; }   // version 8: one of a kind, its requirement met (version 9: wonders too)
   else if (!state.unlocked.includes(key) && !(d.retired && opts.ignore != null)) return lockedWhy(d);
   if (!decksOf(d).includes(deck)) return `A ${d.name} stands only on the ${deckList(decksOf(d))} deck${decksOf(d).length > 1 ? 's' : ''}.`;
@@ -534,7 +543,7 @@ export function placeCheck(state, key, x, y, opts = {}) {
 // Version 9 (docs/COLONY-V9.md): a `retired` building is no longer built (those standing keep working). Nothing carries it
 // now: the quads it was made for were reinstated on 2026-11-07.
 const retiredWhy = (d) => `${d.name}s are no longer built: zoned lots are retired. Build Habitats and Tower Blocks instead (those already standing keep working).`;
-const lockedWhy = (d) => (d.rank ? rankWhy(d) : d.tech && TECH[d.tech] ? `Research ${TECH[d.tech].name}.` : `The ${d.name} unlocks at ${d.unlock?.pop ?? 80} colonists.`);
+const lockedWhy = (d) => (d.gift ? `The ${d.name} comes as a gift: its blueprint is given in thanks for answering a distress call.` : d.rank ? rankWhy(d) : d.tech && TECH[d.tech] ? `Research ${TECH[d.tech].name}.` : `The ${d.name} unlocks at ${d.unlock?.pop ?? 80} colonists.`);
 // A cost as this colony pays it: scaled by difficulty (js/colony/difficulty.js) and, given the
 // building's key, by finished techs' cost effects (Better Seals); rounded up.
 // Version 9: a wonder's stage may also cost alloy, helium-3, food, water or air (scaled the same way).
@@ -741,7 +750,7 @@ export function buildable(state, deck) {
   return BUILDINGS.filter((d) => !d.fixed && !d.retired).map((d) => {   // version 9: retired buildings are off the menu
     const lw = d.landmark || d.wonder ? landmarkWhy(state, d.key) : null;   // version 8: a landmark waits on its requirement, and stands once (version 9: wonders too)
     const unlocked = d.landmark || d.wonder ? !lw : state.unlocked.includes(d.key), onDeck = !deck || decksOf(d).includes(deck);
-    const why = !onDeck ? deckWhy(d) : lw || (unlocked ? afford(state, d.cost, d.key) : d.rank ? rankWhy(d) : d.tech && TECH[d.tech] ? `Research ${TECH[d.tech].name}.` : `Unlocks at ${d.unlock?.pop ?? 80} colonists.`);
+    const why = !onDeck ? deckWhy(d) : lw || (unlocked ? (d.one && state.buildings.some((b) => b.key === d.key) ? `Eden has its ${d.name} already: there is only one.` : afford(state, d.cost, d.key)) : d.gift || d.rank ? lockedWhy(d) : d.tech && TECH[d.tech] ? `Research ${TECH[d.tech].name}.` : `Unlocks at ${d.unlock?.pop ?? 80} colonists.`);
     return { key: d.key, name: d.name, cat: d.cat, cost: costOf(state, d.cost, d.key), unlocked, why, decks: decksOf(d), onDeck };
   });
 }
@@ -897,6 +906,8 @@ export function answer(state, pendingId, choiceKey) {
   }
   // version 12: the Reckoning's events (the broadcast, the clues, the siege at the gates)
   if (p.kind === 'reckoning') return answerReckoning(state, p, choiceKey);
+  // version 16: a distress call (declined here; answering is the squadron picker, then the battle)
+  if (p.kind === 'distress') return answerDistress(state, p, choiceKey);
   // version 10: a neighbour's offer or request
   if (p.kind === 'neighbour') {
     const r = answerNeighbour(state, p, choiceKey);

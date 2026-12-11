@@ -60,6 +60,22 @@ export const WANDERERS = [
   { key: 'w_hale', name: 'Ivo Hale', title: 'Old Galt Ace', might: 82, wits: 62, charm: 50, grades: { hu: 'A', planes: 'A', armour: 'C', ships: 'D', support: 'D' }, style: 'beam', perk: 'ace', wage: 11, loyalty: 50, flaw: 'Expensive: the best pilot here knows it.' },
 ];
 for (const w of WANDERERS) w.portrait = `portrait/${w.key}`;
-export const COMMANDER = Object.fromEntries([GENERAL, ...STARTERS, ...WANDERERS].map((c) => [c.key, c]));
+// Version 16 (docs/COLONY-V16.md): the four people a distress call's rescue can bring to Eden's commanders (js/colony/
+// distress.js), drawn as the expansion's SVG busts (js/expansion/portraits.js, `svg`). Never wanderers by chance.
+export const RESCUED_COMMANDERS = [
+  { rescued: true, key: 'r_farrow', obj: 'her', name: 'Lt. Ines Farrow', title: 'Union Fighter Pilot', might: 76, wits: 60, charm: 58, grades: { hu: 'C', planes: 'S', armour: 'D', ships: 'C', support: 'C' },
+    style: 'gunner', perk: 'ace', wage: 7, loyalty: 85, svg: 'r_farrow',
+    text: 'Flew Union patrol for nine years. Went down covering a convoy, and spent three days in a dead cockpit counting her air before Eden came.' },
+  { rescued: true, key: 'r_lund', obj: 'her', name: 'Dr. Keziah Lund', title: 'Galt Botanist', might: 28, wits: 94, charm: 70, grades: { hu: 'D', planes: 'D', armour: 'D', ships: 'C', support: 'A' },
+    style: null, perk: 'quartermaster', wage: 6, loyalty: 90, svg: 'r_lund',
+    text: 'Bred the moss that keeps the Galt bunkers breathing. Held for ransom at a raider den, she spent her captivity teaching the guards to grow tomatoes.' },
+  { rescued: true, key: 'r_achter', obj: 'him', name: 'Bo Achterberg', title: 'Lifeboat Bosun', might: 58, wits: 70, charm: 86, grades: { hu: 'B', planes: 'D', armour: 'B', ships: 'C', support: 'B' },
+    style: 'melee', perk: 'steady', wage: 5, loyalty: 95, svg: 'r_achter',
+    text: 'Kept forty people alive in three lifeboats on a dead freighter for six years, by rationing, singing and sheer stubbornness.' },
+  { rescued: true, key: 'r_vel', obj: 'her', name: 'Sister Amaru Vel', title: 'Relief Convoy Master', might: 40, wits: 72, charm: 92, grades: { hu: 'D', planes: 'C', armour: 'D', ships: 'A', support: 'B' },
+    style: null, perk: 'mechanic', wage: 4, loyalty: 90, svg: 'r_vel',
+    text: 'Has run relief convoys through raider space since the war, unarmed. Says she has never paid a toll and never will.' },
+];
+export const COMMANDER = Object.fromEntries([GENERAL, ...STARTERS, ...WANDERERS, ...RESCUED_COMMANDERS].map((c) => [c.key, c]));
 // Commanders the colony can keep: the General and Sato, plus two per Officers' Quarters.
 export const BASE_COMMANDERS = 2, PER_QUARTERS = 2;

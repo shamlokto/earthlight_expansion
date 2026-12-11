@@ -142,6 +142,8 @@ class Brain {
     if (b.info.custom) for (const e of foes) {
       if (e.army === NEUTRAL && b.type(e).category === DOCK_CAT) prio.set(e, Math.max(prio.get(e), 0xC0));
       if (e.general) prio.set(e, 255);
+      // the colony's distress calls: raiders go for the people Eden came to save (not while they are trapped)
+      else if (e.vip && !e.trapped) prio.set(e, Math.max(prio.get(e), 0xA0));
       // a unit marked as a prime target (units.json `aiTarget`, the Hephaestus repair ship): just after the general
       else if (b.type(e).aiTarget) prio.set(e, Math.max(prio.get(e), b.type(e).aiTarget));
     }
@@ -487,7 +489,7 @@ class Brain {
         const huntsGeneral = u.chase === 'general' || b.type(u).hunts === 'general' || (b.info.chaseGeneral && b.type(u).category !== CARRIER_CAT);
         const prey = u.chase === 'carriers' ? b.alive().filter((e) => e.army !== this.army && b.type(e).category === CARRIER_CAT).map((e) => ({ prio: 255, x: e.x, y: e.y }))
           : huntsGeneral ? this.generalAt() : [];
-        const f = this.field(u, mp0), list = prey.length ? prey : goals || b.alive().filter((e) => e.army !== this.army).map((e) => ({ prio: (this.prio.get(e) ?? 0) + 1, x: e.x, y: e.y }));
+        const f = this.field(u, mp0), list = prey.length ? prey : goals || b.alive().filter((e) => e.army !== this.army && !e.trapped).map((e) => ({ prio: (this.prio.get(e) ?? 0) + 1, x: e.x, y: e.y }));   // (the colony's distress calls: a prisoner is nobody's goal)
         let gp = 1, gv = 0;
         for (const g of list) {
           const v = f.val[K(g.x, g.y)];

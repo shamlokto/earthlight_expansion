@@ -9,9 +9,14 @@
 //   recallExpedition(state, id)              turns a squadron round before it arrives
 //   expeditionsDay(state, { rng, say, ask }) the sim's part: arrivals (one event per site) and returns
 //   densCleared(state)                      pirate dens cleared (heat and the raid clock read it)
+//   assignRoute(state, sectorId, guardianIds) / unassignRoute(state, routeId)   version 16: belts and comets are
+//                                           automatic mining routes (ROUTE): no trips, no reports, a yield every N days
+//   routeStatus(state)                      the Mining routes panel's read-out
 // state.expeditions = { sectors: [{ id, name, ring, angle, site, faction?, parent, known, visited, cleared }],
-//   away: [{ id, sector, guardians, commander, leave, arrive, back, report, recalled }], log: [reports], next }
-// A guardian away carries `away: expeditionId`: raids, the drone fights and repairs skip it.
+//   away: [{ id, sector, guardians, commander, leave, arrive, back, report, recalled }], log: [reports], next,
+//   routes: [{ id, sector, guardians, since, next, paid: { good: n }, cycles }], nextRoute }   (version 16)
+// A guardian away carries `away: expeditionId` (a route's machines: `away: 'r<routeId>'`): raids, the drone fights
+// and repairs skip it.
 import { MACHINES } from './data/machines.js';
 import { TECHS } from './data/tech.js';
 import { BASE_PRICE } from './data/buildings.js';
@@ -28,15 +33,19 @@ export const EXP = {
   heatCut: 20, denHeat: 5, raidSlow: 0.15,     // a den cleared: heat −20 at once, −5 on the heat target and raids 15% rarer for good
   easy: 0.6,                            // Easy's sites are weaker, as its raiders are
 };
+// Version 16 (docs/COLONY-V16.md): belts and comets are mining routes. Machines assigned stay out there (away: they
+// do not defend Eden) and the route pays every `every[ring - 1]` days by itself: the belt's or comet's old run's
+// haul × `share[n]` for n machines (1 to `max`). Assigning the first time surveys the sector (charts the ring beyond).
+export const ROUTE = { max: 3, every: [8, 12, 16], share: [0, 0.5, 0.8, 1] };
 // Site types: fight strength by ring (0: no fight), hazard, whether the loot comes again on every visit.
 export const SITES = {
-  belt: { name: 'Asteroid belt', text: 'Ore and ice for the taking; mining runs can be repeated.', fight: [0, 0, 0], hazard: 'debris', repeat: true },
-  comet: { name: 'Comet', text: 'A comet\'s head of water ice; runs can be repeated.', fight: [0, 0, 0], hazard: 'debris', repeat: true },
-  derelict: { name: 'Derelict warship', text: 'Salvage (parts, credits, sometimes a machine), still guarded by its drones.', fight: [100, 300, 650], hazard: 'debris' },
+  belt: { name: 'Asteroid belt', text: 'Ore and ice nobody owns. A mining route: assign a few machines and it pays by itself every few days.', fight: [0, 0, 0], hazard: 'debris', repeat: true, route: true },
+  comet: { name: 'Comet', text: 'A comet\'s head of water ice. A mining route: assign a few machines and it pays by itself every few days.', fight: [0, 0, 0], hazard: 'debris', repeat: true, route: true },
+  derelict: { name: 'Derelict warship', text: 'A wreck nobody owns: salvage (parts, credits, sometimes a machine), still guarded by its own drones.', fight: [100, 300, 650], hazard: 'debris' },
   babylon: { name: 'The Babylon wreck', text: 'Where Babylon sank: deep salvage, a great machine and her story.', fight: [0, 0, 750], hazard: 'debris' },
   bunker: { name: 'Galt bunker', text: 'Survivors and Galt blueprints behind automated guns.', fight: [120, 250, 550], hazard: 'radiation' },
-  den: { name: 'Pirate den', text: 'Clear it: heat falls and raids come less often.', fight: [150, 400, 800], hazard: null },
-  outpost: { name: 'Outpost', text: 'Traders: goods each visit, and a wanderer who wants work.', fight: [0, 0, 0], hazard: null, repeat: true },
+  den: { name: 'Pirate den', text: 'Where the raiders who hit Eden and its neighbours fly from. Breaking it up is self-defence, not plunder: nothing is taken, but heat falls and raids come less often.', fight: [150, 400, 800], hazard: null },
+  outpost: { name: 'Outpost', text: 'Neighbours and traders: a visit brings trade goods, and a wanderer who wants work.', fight: [0, 0, 0], hazard: null, repeat: true },
   listening: { name: 'Directorate listening post', text: 'Its records: a large research haul and the whole chart. Its guard still answers.', fight: [0, 0, 1100], hazard: 'radiation' },
   relief: { name: 'Earth relief station', text: 'Where relief convoys for Earth will dock.', fight: [0, 0, 0], hazard: null },
 };
@@ -92,6 +101,7 @@ export function ensureExpeditions(state) {
   if (!state.expeditions) state.expeditions = { sectors: makeSectors(state.seed ?? 1), away: [], log: [], next: 1 };
   const e = state.expeditions;
   e.sectors ??= makeSectors(state.seed ?? 1); e.away ??= []; e.log ??= []; e.next ??= 1;
+  e.routes ??= []; e.nextRoute ??= 1;   // version 16
   return e;
 }
 const expOf = (state) => ensureExpeditions(state);
@@ -120,7 +130,7 @@ export function lootPlan(state, s) {
     case 'derelict': g.parts = 40 * r; g.credits = 250 * r; L.machine = [0.35, 0.5, 0.75][r - 1]; break;
     case 'babylon': g.parts = 250; g.credits = 2500; L.research = 300; L.machine = 1; L.story = 'babylon'; break;
     case 'bunker': L.pop = 8 * r; L.research = 120 * r; L.blueprint = true; break;
-    case 'den': g.credits = 400 * r; g.parts = 30 * r; L.heat = EXP.heatCut; break;
+    case 'den': L.heat = EXP.heatCut; break;   // version 16: breaking up a den is defence, not plunder: nothing is taken
     case 'outpost': g.food = 60 * r; g.parts = 20 * r; g.credits = 150 * r; L.wanderer = !s.visited; break;
     case 'listening': L.research = 800; L.story = 'listening'; break;
     case 'relief': g.helium = 20 * r; break;
@@ -134,7 +144,7 @@ export function lootText(L) {
   if (L.pop) out.push(`${L.pop} survivors`);
   if (L.machine) out.push(L.machine >= 1 ? 'a machine' : `a machine (${Math.round(L.machine * 100)}%)`);
   if (L.wanderer) out.push('a wanderer for the Lodge');
-  if (L.heat) out.push(`heat −${L.heat}, fewer raids`);
+  if (L.heat) out.push(`heat −${L.heat}, fewer raids (nothing is taken)`);
   if (L.story) out.push('a story');
   if (L.reveal) out.push(`${plural(L.reveal, 'sector')} charted`);
   return out;
@@ -151,6 +161,7 @@ function leaderOf(state, gs, key) {
 function squadWhy(state, s, ids, key) {
   if (!s) return 'There is no such sector.';
   if (!s.known) return 'That sector is not charted yet: visit the sector next to it, nearer Eden.';
+  if (SITES[s.site]?.route) return `${s.name} is a mining route now: assign machines to it in the Star chart's Mining routes, and it pays by itself.`;
   if (expOf(state).away.some((e) => e.sector === s.id)) return 'A squadron is already on its way there.';
   if (!ids?.length) return 'Choose guardians for the squadron.';
   if (ids.length > EXP.max) return `A squadron is at most ${EXP.max} machines.`;
@@ -347,10 +358,95 @@ function comeHome(state, e, ask) {
 
 export function expeditionsDay(state, { rng = stateRng(state), ask = null } = {}) {
   const ex = expOf(state);
+  routesDay(state);   // version 16
   for (const e of [...ex.away]) {
     if (!e.report && !e.recalled && e.arrive != null && state.day >= e.arrive) arrive(state, e, rng);
     if (state.day >= e.back) comeHome(state, e, ask);
   }
+}
+
+// ---------------------------------------------------------------- version 16: mining routes (belts and comets)
+// A route: machines assigned to a charted belt or comet stay out there (`away: 'r<id>'`: they do not defend Eden, are
+// not repaired, sold or sent anywhere else) and the route pays by itself every ROUTE.every[ring - 1] days: the old
+// run's haul × ROUTE.share[n]. No trips, no reports. Unassigning brings them home at once.
+const routeOf = (state, id) => expOf(state).routes.find((r) => r.id === id) || null;
+export const routeKey = (id) => `r${id}`;
+export function routeYield(state, s, n) {
+  const g = lootPlan(state, { ...s, cleared: false }).goods, f = ROUTE.share[Math.max(0, Math.min(ROUTE.max, n))] || 0;
+  return Object.fromEntries(Object.entries(g).map(([k, v]) => [k, Math.round(v * f)]).filter(([, v]) => v > 0));
+}
+function routeWhy(state, s, ids) {
+  if (!s) return 'There is no such sector.';
+  if (!s.known) return 'That sector is not charted yet: visit the sector next to it, nearer Eden.';
+  if (!SITES[s.site]?.route) return 'Only asteroid belts and comets can be mined.';
+  if (!ids?.length) return 'Choose machines for the route.';
+  const r = expOf(state).routes.find((x) => x.sector === s.id);
+  if ((r ? r.guardians.length : 0) + ids.length > ROUTE.max) return `A route takes at most ${ROUTE.max} machines.`;
+  const crew = crewed(state);
+  for (const id of ids) {
+    const g = state.guardians.find((x) => x.id === id);
+    if (!g) return 'That machine is not in the guard.';
+    const n = machineOf(state, g.type).name;
+    if (g.away) return `The ${n} is away already.`;
+    if (!crew.has(g.id)) return `The ${n} has no crew: Guardian Barracks crew more machines.`;
+    if (g.commander === 'general') return 'The General stays with Eden: choose other machines.';
+  }
+  return null;
+}
+// Assign machines to a belt's or comet's route (a new route, or more machines for one already running).
+export function assignRoute(state, sectorId, guardianIds = []) {
+  const s = sectorOf(state, sectorId), why = routeWhy(state, s, guardianIds);
+  if (why) return no(why);
+  const ex = expOf(state);
+  let r = ex.routes.find((x) => x.sector === s.id), fresh = false;
+  if (!r) { r = { id: ex.nextRoute++, sector: s.id, guardians: [], since: state.day, next: state.day + ROUTE.every[s.ring - 1], paid: {}, cycles: 0 }; ex.routes.push(r); fresh = true; }
+  for (const id of guardianIds) { const g = state.guardians.find((x) => x.id === id); g.away = routeKey(r.id); r.guardians.push(id); }
+  let charted = 0;
+  if (!s.visited) {   // the first survey charts the ring beyond, as a visit did
+    s.visited = true;
+    for (const x of ex.sectors) if (!x.known && x.parent === s.id) { x.known = true; charted++; }
+  }
+  const y = routeYield(state, s, r.guardians.length);
+  const msg = `${fresh ? 'A mining route opens at' : 'More machines join the route at'} ${s.name} (${siteName(s)}): ${plural(r.guardians.length, 'machine')}, ${Object.entries(y).map(([k, v]) => `${v} ${k}`).join(' and ')} every ${ROUTE.every[s.ring - 1]} days.${charted ? ` The survey charts ${plural(charted, 'new sector')}.` : ''}`;
+  log(state, msg);
+  return ok(msg, { route: r, charted });
+}
+// Bring a route's machines home (all of them, or one by guardianId); the route closes with its last machine.
+export function unassignRoute(state, routeId, guardianId = null) {
+  const ex = expOf(state), r = routeOf(state, routeId);
+  if (!r) return no('No such route.');
+  const going = guardianId == null ? [...r.guardians] : r.guardians.filter((id) => id === guardianId);
+  if (!going.length) return no('That machine is not on this route.');
+  for (const id of going) { const g = state.guardians.find((x) => x.id === id); if (g && g.away === routeKey(r.id)) delete g.away; }
+  r.guardians = r.guardians.filter((id) => !going.includes(id));
+  const s = sectorOf(state, r.sector);
+  if (!r.guardians.length) ex.routes.splice(ex.routes.indexOf(r), 1);
+  const msg = `${plural(going.length, 'machine')} back from the ${s?.name || 'mining'} route${r.guardians.length ? '' : ': the route closes'}.`;
+  log(state, msg);
+  return ok(msg);
+}
+// The sim's part: each route pays on its day (machines lost or sold meanwhile are dropped first).
+function routesDay(state) {
+  const ex = expOf(state);
+  for (const r of [...ex.routes]) {
+    r.guardians = r.guardians.filter((id) => state.guardians.some((g) => g.id === id && g.away === routeKey(r.id)));
+    const s = sectorOf(state, r.sector);
+    if (!r.guardians.length || !s) { ex.routes.splice(ex.routes.indexOf(r), 1); continue; }
+    if (state.day < r.next) continue;
+    const y = routeYield(state, s, r.guardians.length);
+    addGoods(state, y);
+    for (const [k, v] of Object.entries(y)) r.paid[k] = (r.paid[k] || 0) + v;
+    r.cycles++; r.next = state.day + ROUTE.every[s.ring - 1];
+  }
+}
+// The Mining routes panel: the routes running, and the belts and comets charted with none.
+export function routeStatus(state) {
+  const ex = expOf(state);
+  return {
+    routes: ex.routes.map((r) => { const s = sectorOf(state, r.sector); return { ...r, name: s.name, site: s.site, ring: s.ring, every: ROUTE.every[s.ring - 1], days: Math.max(0, r.next - state.day), yield: routeYield(state, s, r.guardians.length), full: routeYield(state, s, ROUTE.max) }; }),
+    open: ex.sectors.filter((s) => s.known && SITES[s.site]?.route && !ex.routes.some((r) => r.sector === s.id)).map((s) => ({ id: s.id, name: s.name, site: s.site, ring: s.ring, every: ROUTE.every[s.ring - 1], full: routeYield(state, s, ROUTE.max) })),
+    machines: state.guardians.filter((g) => typeof g.away === 'string' && g.away.startsWith('r')).length,
+  };
 }
 
 // The chart's read-out: the sectors with what is known, the squadrons away (with days left and where they are).
@@ -364,6 +460,6 @@ export function expeditionStatus(state) {
         : (e.back - state.day) / Math.max(1, e.back - (e.arrive ?? e.leave));
       return { ...e, name: s.name, ring: s.ring, angle: s.angle, outbound: out, left: Math.max(0, e.back - state.day), pos: Math.max(0, Math.min(1, pos)) };
     }),
-    log: ex.log.slice(), dens: densCleared(state),
+    log: ex.log.slice(), dens: densCleared(state), routes: routeStatus(state),
   };
 }

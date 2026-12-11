@@ -26,6 +26,7 @@ import { diffOf } from './difficulty.js';
 import { updateGoals } from './goals.js';
 import { dangerWork, secretsDay, floodedHere, SECRET } from './secrets.js';
 import { expeditionsDay } from './expeditions.js';
+import { distressDay } from './distress.js';   // version 16 (docs/COLONY-V16.md)
 import { victoryDay } from './victory.js';
 import { incidentsDay, sickShare, incidentHappy } from './incidents.js';   // version 8 (docs/COLONY-V8.md)
 import { landmarksDay, landmarkHappy, landmarkTransport, landmarkFade } from './landmarks.js';
@@ -227,6 +228,7 @@ export function dayTick(state, rng) {
   secretsDay(state, { rng, say, ask });
   // version 4 stage 3: squadrons arriving at their sectors, and coming home with their reports
   expeditionsDay(state, { rng, say, ask });
+  distressDay(state, { ask });   // version 16: a distress call now and then (its own dice: js/colony/distress.js)
   // version 8: incidents you can prepare for (their own dice: js/colony/incidents.js)
   incidentsDay(state, { say, ask });
   // version 10: each district's fill and tier, before the day's work (js/colony/districts.js)

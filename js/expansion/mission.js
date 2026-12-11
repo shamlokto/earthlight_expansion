@@ -8,7 +8,9 @@
 //   pairs                 [[graphic, terrainId], ...] up to 80; a cell value indexes this list
 //   grid                  rows 0..rows+1 of values for columns 0..cols+1 (the cells around the playfield included)
 //   units                 [{ type, army, x, y, neutral?, cargo?: [type, ...], hp? }] (cargo = inside a dock/carrier;
-//                         hp: starting HP below the type's full HP, the colony's damaged guardians)
+//                         hp: starting HP below the type's full HP, the colony's damaged guardians; the colony's
+//                         distress calls: vip (people to save), civil (cannot fire), trapped (cannot move until
+//                         one of its side comes alongside; nobody fires on it meanwhile))
 //   arrivals              [{ turn, army, units: [{ type, x, y, cargo?: [...] }] }]
 //   objective             { kind, ... } (see campaign rules), bonus, turnLimit, cap, briefing
 import { MAP_COUNT, mapInfo } from '../maps.js';
@@ -75,7 +77,7 @@ export function romView(rom, mission) {
 export function deployList(mission) {
   const out = [];
   for (const u of mission.units) {
-    const host = { type: u.type, army: u.army, x: u.x, y: u.y, flag40: !!u.neutral, level: u.level, rosterId: u.rosterId, hold: u.hold, wakes: !!u.wakes, hp: u.hp, name: u.name, gun: u.gun };
+    const host = { type: u.type, army: u.army, x: u.x, y: u.y, flag40: !!u.neutral, level: u.level, rosterId: u.rosterId, hold: u.hold, wakes: !!u.wakes, hp: u.hp, name: u.name, gun: u.gun, vip: u.vip, civil: u.civil, trapped: u.trapped, pinned: u.pinned };
     out.push(host);
     // cargo: unit types, or campaign machines { type, level, rosterId } (campaign.applyRoster)
     for (const c of u.cargo || []) out.push(typeof c === 'number' ? { type: c, army: u.army, x: u.x, y: u.y, carrier: host }
