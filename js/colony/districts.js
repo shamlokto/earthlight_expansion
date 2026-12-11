@@ -22,7 +22,7 @@ const WORKS = ['warehouse', 'granary', 'depot', 'reserve', 'repairyard', 'freigh
 export const THEMES = {
   garden: { name: 'Garden District', icon: '❀', color: '#7fd36a', fits: [...GREEN, ...HOMES, 'gallery', 'lodge', 'hotel'],
     per: { happy: 1, air: 20, value: 4, greenery: 10 }, text: 'Parks, groves, gardens and the homes among them.',
-    bonusText: (t) => `+${t} happiness for everyone, ${t * 20} air a day, land value +${t * 4} in the chamber, greenery +${t * 10}` },
+    bonusText: (t) => `+${t} happiness for everyone, ${t * 20} air a day, land value +${t * 4} in the chamber, greenery +${t * 10}${t >= 3 ? ', and its homes need a fifth less air' : ''}` },   // version 14: tier 3 (lifesupport.js)
   industry: { name: 'Industrial Quarter', icon: '⚙', color: '#ff9a52', fits: WORKS, cats: ['industry', 'power'],
     per: { output: 0.05 }, text: 'Smelters, fabricators, plants, stores and workshops (homes do not fit).',
     bonusText: (t) => `the chamber's buildings make ${t * 5}% more` },

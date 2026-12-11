@@ -218,7 +218,7 @@ function cardIcon(b) {
 // The help dialog's sections (colony.html #dHelp). Short sentences, pictures from the card art.
 // diff: the difficulty row (js/colony/difficulty.js) the numbers are quoted for, or null.
 export const HELP_SECTIONS = [['goal', 'The goal'], ['time', 'Time'], ['build', 'Building'], ['res', 'Resources'], ['chambers', 'Chambers'],
-  ['homes', 'Homes & happiness'], ['zoning', 'Zoning and growth'], ['landvalue', 'Land value'], ['roads', 'Roads'], ['market', 'Market & guardians'], ['research', 'Research'], ['defence', 'Defence and raids'], ['decks', 'Decks and lifts'], ['landmarks', 'Landmarks'], ['wonders', 'Wonders'], ['tourism', 'Tourism'], ['ark', 'The Ark'], ['hope', 'The Hope'], ['districts', 'Districts'], ['gardens', 'Eden\'s gardens'], ['luxuries', 'Luxuries'], ['neighbours', 'Neighbours'], ['incidents', 'Incidents'], ['petitions', 'Petitions'], ['secrets', 'Secrets of Eden'], ['reckoning', 'The Reckoning'], ['commanders', 'Commanders'], ['nav', 'Trackpad & keys'], ['photo', 'Photo mode'], ['tips', 'First 10 days']];
+  ['homes', 'Homes & happiness'], ['zoning', 'Zoning and growth'], ['landvalue', 'Land value'], ['roads', 'Roads'], ['market', 'Market & guardians'], ['research', 'Research'], ['defence', 'Defence and raids'], ['decks', 'Decks and lifts'], ['landmarks', 'Landmarks'], ['wonders', 'Wonders'], ['tourism', 'Tourism'], ['ark', 'The Ark'], ['hope', 'The Hope'], ['districts', 'Districts'], ['gardens', 'Eden\'s gardens'], ['luxuries', 'Luxuries'], ['lifesupport', 'Life support at scale'], ['neighbours', 'Neighbours'], ['incidents', 'Incidents'], ['petitions', 'Petitions'], ['secrets', 'Secrets of Eden'], ['reckoning', 'The Reckoning'], ['commanders', 'Commanders'], ['nav', 'Trackpad & keys'], ['photo', 'Photo mode'], ['tips', 'First 10 days']];
 export function helpHtml(art, diff) {
   const pic = (slot, alt = '') => { const u = art?.(slot); return u ? `<img src="${esc(u)}" alt="${esc(alt)}" loading="lazy">` : ''; };
   const card = (key) => { const u = art?.(`card/${key}`); return `<figure class="cl-hfig">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : cardIcon(BUILDING[key])}<figcaption>${esc(BUILDING[key]?.name || key)}</figcaption></figure>`; };
@@ -280,6 +280,15 @@ export function helpHtml(art, diff) {
     <p>Click a quad to see <b>To grow into …</b>: every condition with a ✓ or ✗, such as a park in reach, a Clinic, a School, shops, happiness, or a tech to research.</p>
     <p>The <b>R C I</b> bars at the top of the build menu show <b>demand</b>. There is always some, even in a small colony, so the first lots grow at once. <b>R</b> counts the next two transports and free jobs, less half the free homes. <b>C</b> grows with the residents and falls as Market Quads serve them. <b>I</b> grows with the colonists and the jobless, and when parts run low. A quad grows only while its bar is up, and each one that grows uses up half of what it adds, so several grow together.</p>
     <p>Research <b>Schools</b>, <b>Commerce</b>, <b>Light Industry</b>, <b>Urban Planning</b>, <b>Skyscrapers</b> and <b>Automation</b> for the upper levels. Quads are a cheap, quick way to grow a town; Habitats and Tower Blocks are placed where you want them and need no demand.</p>`)}
+  ${sec('lifesupport', 'Life support at scale', card('vertfarm') + card('waterworks') + card('atmoproc'), `
+    <p>Every colonist eats, drinks and breathes <b>1</b> of food, water and air a day. A city of 20,000 needs 20,000 of each: do not build a sea of farms, build <b>up</b>.</p>
+    <ul class="cl-hsteps">
+      <li><b>Upgrade in place.</b> With <b>Stacked Life Support</b> a Vertical Farm, Water Works or Atmosphere Processor upgrades from its panel to <b>twice</b> its output (Deep-Tray Farm 1,600 food, Reclamation Plant 3,600 water, Electrolysis Hall 3,600 air); with <b>Eden-scale Life Support</b> to <b>three times</b> (Agri-Spire 2,400, Aquifer Tower 5,400, Sky Lung 5,400), on the same 3×3 floor. Upgrades cost credits, parts and alloy.</li>
+      <li><b>Merge four.</b> Four top-level plants of the same kind in a <b>square</b> (a 6×6 block, edges touching) join by themselves into a megastructure: a <b>Biosphere Ring</b> (14,400 food a day), a <b>Hydro Spire</b> (32,400 water) or the <b>Breath of Eden</b> (32,400 air). That is half as much again as the four, for the same water, and homes within 14 tiles are happier (+4) and worth more. Moving or demolishing one splits it back into four.</li>
+      <li><b>Close the loops.</b> <b>Closed-loop Kitchens</b> (food −15%), <b>Total Water Recovery</b> (water −12%) and <b>Bioregenerative Air</b> (air −12%) cut what every colonist needs. They multiply together.</li>
+      <li><b>Live in recycling homes.</b> People in an <b>Arcology</b> need a fifth less water and air, and in the <b>Spin-Gravity Ring</b> a quarter less. A <b>Garden District</b> at tier 3 (75% built to fit) cuts the air of the homes in its chamber by a fifth.</li>
+    </ul>
+    <p>All told, 20,000 colonists on Normal live on <b>one Biosphere Ring and two Agri-Spires, one Hydro Spire and one Breath of Eden</b>: 14 plants instead of about 50.</p>`)}
   ${sec('landvalue', 'Land value', '', `
     <p><b>Land value</b> says how much people want to live and shop on a tile, from 0 to 100. Press <b>Value</b> in the overlay bar to see it as a heat map: <b>blue</b> is low, <b>green</b> middling, <b>yellow</b> high. Click any tile and the inspector shows its value and the main reasons.</p>
     <ul class="cl-hsteps">
@@ -887,7 +896,7 @@ export function createUI(root, api) {
     const bits = [];
     if (g === 'food' || g === 'water' || g === 'air') {
       const nm = api.diff?.(s)?.need ?? 1;
-      let need = s.pop * (NEEDS[g] || 0) * nm, chamberAir = 0;
+      let need = (R.colonistNeed ? R.colonistNeed(s)[g] : s.pop * (NEEDS[g] || 0)) * nm, chamberAir = 0;   // version 14: after the closed loops
       if (g === 'air') for (const c of s.chambers) if (c.status === 'open') chamberAir += (c.tiles / 100) * CHAMBER_AIR_PER_100 * nm;
       const people = Math.min(co, need), rest = Math.max(0, co - people - chamberAir);
       bits.push(`${num(s.pop)} colonists ${{ food: 'eat', water: 'drink', air: 'breathe' }[g]} ${num(people)}`);
@@ -1305,7 +1314,7 @@ export function createUI(root, api) {
     const kv = (k, v, cls = '') => `<div class="cl-kv"><span>${k}</span><b class="${cls}">${v}</b></div>`;
     const rows = [];
     rows.push(kv('Level', `${b.level}${d.levels ? ` / ${d.levels.length}` : ''}${lv.name ? ` · ${esc(lv.name)}` : ''}`));
-    if (d.jobs) rows.push(kv('Staffing', `${d.jobs} jobs · ${Math.round(staff * 100)}%`, staff < 1 ? 'bad' : 'good'));
+    if (d.jobs) rows.push(kv('Staffing', `${sp.jobs ?? d.jobs} jobs · ${Math.round(staff * 100)}%`, staff < 1 ? 'bad' : 'good'));
     if (power) rows.push(kv('Power', `${power > 0 ? '+' : ''}${power} MW`, power > 0 ? 'good' : ''));
     if (b.key === 'lab') {
       const li = labInfo(s), out = isActive(b) ? (sp.makes?.research || 0) * (staff ?? 1) * Math.min(1, s.stats?.last?.power?.factor ?? 1) : 0;
@@ -1376,6 +1385,16 @@ export function createUI(root, api) {
       const mi = R.megaInfo(s, b);
       if (mi) rows.push(kv('Megastructure', `${esc(mi.name)}: ${mi.n} quads merged${mi.failing ? ` · a need failing, ${mi.failing} of ${R.MEGA.splitDays} days` : ''}`, mi.failing ? 'bad' : 'good'));
       else if (b.level === R.topLevelOf(b.key)) rows.push(kv('Top level', 'Two of these side by side, or four in a square, merge into a megastructure', 'good'));
+    }
+    // version 14 (docs/COLONY-V14.md): life support at scale
+    if (R.lifeInfo && !d.quad) {
+      try {
+        const li = R.lifeInfo(s, b);
+        if (li?.merged) rows.push(kv('Megastructure', `${esc(li.name)}: four towers joined · output ×1.5, +4 happiness for homes in range${li.failing ? ` · a tower out of action, ${li.failing} of ${R.MEGA.splitDays} days` : ''}`, li.failing ? 'bad' : 'good'));
+        else if (li?.atTop) rows.push(kv('Top level', `Four ${esc(li.topName)}s in a square (a 6×6 block) join into ${/^Breath/.test(li.name) ? 'the' : 'a'} ${esc(li.name)}: half as much again`, 'good'));
+        else if (li && next?.upTech && !s.research?.done?.includes(next.upTech)) rows.push(kv('Next level', `${esc(next.name)} (${flows(next.makes || {})} /day): research ${esc(TECH[next.upTech]?.name || next.upTech)}`));
+        else if (li && next?.cost) rows.push(kv('Next level', `${esc(next.name)}: ${flows(next.makes || {})} /day on the same floor`, 'good'));
+      } catch { }
     }
     if (grows && b.build === 0 && b.grow) rows.push(kv(b.grow > 0 ? 'Growing' : 'Declining', b.grow > 0 ? `${b.grow} day${b.grow === 1 ? '' : 's'} so far` : `${-b.grow} of 10 days: a need is failing`, b.grow > 0 ? 'good' : 'bad'));
     if (b.key === 'reserve' && R.reserveCap) { const rv = s.reserve || {}, cap = R.reserveCap(s); rows.push(kv('Held back', ['food', 'water', 'air'].map((g) => `${num(Math.floor(rv[g] || 0))} ${g}`).join(' · ') + ` <small>of ${num(cap)} each</small>`)); }

@@ -50,6 +50,7 @@ export {
   wonderHappy, wonderTransport, wonderVisitors, wonderResearch, wonderTourismMul, wonderResearchMul, wonderIncome, wonderNoGrief,
 } from './wonders.js';
 // version 11 (docs/COLONY-V11.md): roads, monorail lines, megastructures (js/colony/network.js)
+export { LIFE, LIFE_GOODS, needMults, homeSavings, colonistNeed, lifeInfo } from './lifesupport.js';   // version 14 (docs/COLONY-V14.md)
 export { ROAD, LINE, MEGA, roadNet, touchesRoad, roadLinked, hubLinked, roadInfo, monorailNet, onMonorail, monorailMarket, megaDay, megaInfo, topLevelOf, megaLevelOf } from './network.js';
 export { TOUR, tourismOf, tourismLimitText } from './tourism.js';
 // version 10 (docs/COLONY-V10.md): districts, Eden's gardens, luxuries and the neighbours
@@ -687,6 +688,8 @@ export function upgrade(state, id) {
   const d = BUILDING[b.key], next = d.levels?.[b.level];
   if (!d.levels) return no(`A ${d.name} has no upgrades.`);
   if (!next) return no(`This ${d.name} is at its top level.`);
+  if (next.mega && !d.quad) return no(`This is as tall as a ${d.levels[b.level - 1].name} grows: four side by side in a square join into ${/^Breath/.test(next.name) ? 'the' : 'a'} ${next.name}.`);   // version 14
+  if (next.upTech && !state.research.done.includes(next.upTech)) return no(`Research ${TECH[next.upTech]?.name || next.upTech} first.`);   // version 14: life support at scale
   if (!next.cost) return no(`${d.name}s grow by themselves when their needs are met: see the panel for what is missing.`);
   if (b.build > 0) return no('Finish building it first.');
   const poor = afford(state, next.cost, b.key);
@@ -1038,7 +1041,9 @@ export function quadAdds(b) {
 export const SERVICE_KINDS = [{ key: 'clinic', label: 'Clinic' }, { key: 'canteen', label: 'Canteen' }, { key: 'safetypost', label: 'Safety' }, { key: 'terrace', label: 'Terraces' },
   { key: 'gallery', label: 'Gallery' }, { key: 'plaza', label: 'Civic Plaza' },   // version 6: the Gallery counts at last; Civic Plazas
   { key: 'marketquad', label: 'Shopping' }, { key: 'school', label: 'School' }, { key: 'transit', label: 'Transit' }, { key: 'monorail', label: 'Monorail' },   // version 7
-  { key: 'promenade', label: 'Promenade' }, { key: 'theatre', label: 'Theatre' }, { key: 'concerthall', label: 'Concert Hall' }];   // version 9
+  { key: 'promenade', label: 'Promenade' }, { key: 'theatre', label: 'Theatre' }, { key: 'concerthall', label: 'Concert Hall' },   // version 9
+  // version 14: the life-support megastructures (only their merged level has a `service`; `life`: sim.js counts them only then)
+  { key: 'vertfarm', label: 'Biosphere Ring', life: true }, { key: 'waterworks', label: 'Hydro Spire', life: true }, { key: 'atmoproc', label: 'Breath of Eden', life: true }];
 // Homes for service averages (version 3: Terrace Homes count beside Habitats; version 6: Tower Blocks and Arcologies).
 export const HOME_KEYS = new Set(['habitat', 'terrace', 'towerblock', 'arcology', 'livingquad']);   // version 7: Living Quads
 // Homes that grow a level by themselves when their needs are met (version 6: Tower Blocks grow like Habitats).

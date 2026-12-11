@@ -18,7 +18,8 @@ import {
   mapOf, deckOf, GROW_KEYS, reserveCap, RESERVE_GOODS,
   demandOf, quadAdds, QUAD, TRANSIT_KEYS, buy, buyPrice, VALUE_GROW, landValueOf, nearTransit,
 } from './rules.js';
-import { hubLinked, touchesRoad, megaDay, monorailMarket, ROAD, LINE } from './network.js';   // version 11 (docs/COLONY-V11.md)
+import { hubLinked, touchesRoad, megaDay, monorailMarket, ROAD, LINE } from './network.js';
+import { colonistNeed } from './lifesupport.js';   // version 14 (docs/COLONY-V14.md)   // version 11 (docs/COLONY-V11.md)
 import { COMMANDER, WANDERERS } from './data/commanders.js';
 import { diffOf } from './difficulty.js';
 import { updateGoals } from './goals.js';
@@ -392,12 +393,14 @@ export function dayTick(state, rng) {
   // version 6: Food Security rations by itself while the food in store (and the Emergency Stores) would last
   // under three days and today's harvest falls short; a Canteen on rationing takes precedence
   const rv = state.reserve ??= { food: 0, water: 0, air: 0 }, rcap = reserveCap(state);
-  const foodNeed = pop * NEEDS.food * nm;
+  // version 14 (docs/COLONY-V14.md): the closed-loop techs, Arcology and Spin Ring recycling, full Garden Districts
+  const cn = colonistNeed(state, pop);
+  const foodNeed = cn.food * nm;
   const autoRation = !ration && state.research.done.includes('foodsec') && foodNeed > 0
     && st.food + (rv.food || 0) < foodNeed * SIM.autoRationDays && (produced.food || 0) < foodNeed;
   if (autoRation && !f.autoRation) say('ration', 'Food is running low: the colony rations itself (a sixth less food) until the stores recover.');
   f.autoRation = autoRation;
-  const need = { food: foodNeed * (ration ? SIM.ration : autoRation ? SIM.autoRation : 1), water: pop * NEEDS.water * nm, air: (pop * NEEDS.air + chamberAir) * nm };
+  const need = { food: foodNeed * (ration ? SIM.ration : autoRation ? SIM.autoRation : 1), water: cn.water * nm, air: (cn.air + chamberAir) * nm };
   const got = {}, drawn = [];
   // version 8, Easy: emergency imports. When the stores and the Emergency Stores cannot cover today's need, the
   // quartermaster buys a few days of it from the traders at the dock (import prices), keeping some credits back:
@@ -455,7 +458,7 @@ export function dayTick(state, rng) {
   // services (version 2): the best of each kind covering a home, averaged over the homes; a
   // service works at its building's rate today (staff, power, a Canteen's food)
   for (const k of SERVICE_KINDS) {
-    const list = state.buildings.filter((b) => b.key === k.key && active(b));
+    const list = state.buildings.filter((b) => b.key === k.key && active(b) && (!k.life || serviceValue(b) > 0));   // version 14: a life-support plant only once merged
     if (!list.length) continue;
     const best = (h) => list.reduce((m, b) => (covers(b, h, state) ? Math.max(m, serviceValue(b) * Math.min(1, rates.get(b) ?? 1)) : m), 0);
     parts.push({ label: k.label, value: Math.round(dwellings.length ? dwellings.reduce((t, h) => t + best(h), 0) / dwellings.length : 0) });

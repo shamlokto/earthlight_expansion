@@ -22,7 +22,8 @@ import { liftTiles, deckOf, active, centre, spec, habitatNeeds, finished, ROAD_G
 
 export const ROAD = { reach: 4, upkeep: 0.9, buildEvery: 4, growFaster: 1 };
 export const LINE = { tech: 'skyscrapers', marketLevel: 5, range: 24, links: 2, corridor: 3, stationReach: 6, marketBonus: 1.25 };
-export const MEGA = { splitDays: 30, keys: ['livingquad', 'marketquad', 'workshopquad'] };
+export const MEGA = { splitDays: 30, keys: ['livingquad', 'marketquad', 'workshopquad'],
+  life: ['vertfarm', 'waterworks', 'atmoproc'] };   // version 14 (docs/COLONY-V14.md): four top-level life-support plants in a square merge too
 
 // ---------------------------------------------------------------- the road networks
 // Cached per state until the day, the number of buildings, nextId or a move changes (rules.move calls netMoved).
@@ -188,10 +189,14 @@ function split(state, members) {
   const top = topLevelOf(members[0].key);
   for (const m of members) { m.level = top; m.grow = 0; delete m.mega; delete m.megaFail; }
 }
+const sizeOf = (key) => BUILDING[key].size || 2;   // quads are 2×2; the life-support plants 3×3 (version 14)
+const isLife = (key) => MEGA.life.includes(key);
+// What a life-support megastructure makes, for its announcement: "food for about 14,000 a day".
+const lifeWhat = (key, n) => Object.entries(BUILDING[key].levels[megaLevelOf(key, n) - 1].makes || {}).map(([g, v]) => `${Math.round(v * n).toLocaleString('en-US')} ${g} a day`).join(', ');
 function merge(members, n) {
   members.sort((a, b) => a.y - b.y || a.x - b.x);
-  const lead = members[0], x = Math.min(...members.map((m) => m.x)), y = Math.min(...members.map((m) => m.y));
-  const w = Math.max(...members.map((m) => m.x)) + 2 - x, h = Math.max(...members.map((m) => m.y)) + 2 - y, lv = megaLevelOf(lead.key, n);
+  const lead = members[0], x = Math.min(...members.map((m) => m.x)), y = Math.min(...members.map((m) => m.y)), z = sizeOf(lead.key);
+  const w = Math.max(...members.map((m) => m.x)) + z - x, h = Math.max(...members.map((m) => m.y)) + z - y, lv = megaLevelOf(lead.key, n);
   for (const m of members) { m.level = lv; m.grow = 0; m.mega = { lead: lead.id, n, x, y, w, h }; delete m.megaFail; }
   return lead;
 }
@@ -201,16 +206,16 @@ export function megaDay(state, say = () => {}) {
   const groups = new Map();
   for (const b of state.buildings) if (b.mega) { const g = groups.get(b.mega.lead) || []; g.push(b); groups.set(b.mega.lead, g); }
   for (const [lead, members] of groups) {
-    const m0 = members[0], d = BUILDING[m0.key], meg = m0.mega, L = d.levels[megaLevelOf(m0.key, meg.n) - 1];
-    const ok = members.length === meg.n && members.every((m) => m.key === m0.key && m.mega.lead === lead && deckOf(m) === deckOf(m0) && m.x >= meg.x && m.y >= meg.y && m.x + 2 <= meg.x + meg.w && m.y + 2 <= meg.y + meg.h && m.level === megaLevelOf(m.key, meg.n));
-    if (!ok) { split(state, members); say('mega', `The ${L.name} split back into ${plural(d.levels[topLevelOf(m0.key) - 1].name)}: one of its quads was moved or demolished.`); continue; }
+    const m0 = members[0], d = BUILDING[m0.key], meg = m0.mega, L = d.levels[megaLevelOf(m0.key, meg.n) - 1], z = sizeOf(m0.key);
+    const ok = members.length === meg.n && members.every((m) => m.key === m0.key && m.mega.lead === lead && deckOf(m) === deckOf(m0) && m.x >= meg.x && m.y >= meg.y && m.x + z <= meg.x + meg.w && m.y + z <= meg.y + meg.h && m.level === megaLevelOf(m.key, meg.n));
+    if (!ok) { split(state, members); say('mega', `The ${L.name} split back into ${plural(d.levels[topLevelOf(m0.key) - 1].name)}: one of its ${isLife(m0.key) ? 'towers' : 'quads'} was moved or demolished.`); continue; }
     const head = members.find((m) => m.id === lead) || m0;
     const fails = members.some((m) => !active(m) || !holdsTop(state, m));
     head.megaFail = fails ? (head.megaFail || 0) + 1 : 0;
-    if (head.megaFail >= MEGA.splitDays) { split(state, members); say('mega', `The ${L.name} split back into ${plural(d.levels[topLevelOf(m0.key) - 1].name)}: its needs went unmet for ${MEGA.splitDays} days (each quad's panel says what is missing).`, true); }
+    if (head.megaFail >= MEGA.splitDays) { split(state, members); say('mega', isLife(m0.key) ? `The ${L.name} split back into ${plural(d.levels[topLevelOf(m0.key) - 1].name)}: one of its towers was out of action for ${MEGA.splitDays} days.` : `The ${L.name} split back into ${plural(d.levels[topLevelOf(m0.key) - 1].name)}: its needs went unmet for ${MEGA.splitDays} days (each quad's panel says what is missing).`, true); }
   }
-  for (const key of MEGA.keys) {
-    const top = topLevelOf(key), two = megaLevelOf(key, 2), names = BUILDING[key].levels;
+  for (const key of [...MEGA.keys, ...MEGA.life]) {
+    const top = topLevelOf(key), two = megaLevelOf(key, 2), names = BUILDING[key].levels, z = sizeOf(key), life = isLife(key);
     const at = new Map(), used = new Set();
     const cands = state.buildings.filter((b) => b.key === key && (b.level === top || (b.level === two && b.mega)) && active(b) && holdsTop(state, b)).sort((a, b) => a.y - b.y || a.x - b.x);
     if (cands.length < 2) continue;
@@ -219,18 +224,20 @@ export function megaDay(state, say = () => {}) {
     // four in a square first (two pairs that now make a square merge too)
     for (const b of cands) {
       if (used.has(b.id)) continue;
-      const block = [b, get(b, 2, 0), get(b, 0, 2), get(b, 2, 2)];
+      const block = [b, get(b, z, 0), get(b, 0, z), get(b, z, z)];
       if (block.some((m) => !m)) continue;
       const ids = new Set(block.map((m) => m.id));
       if (block.some((m) => m.mega && state.buildings.some((o) => o.mega?.lead === m.mega.lead && !ids.has(o.id)))) continue;
       for (const m of block) used.add(m.id);
       merge(block, 4);
-      say('mega', `Four ${plural(names[top - 1].name)} have grown into ${an(names[megaLevelOf(key, 4) - 1].name)} ${names[megaLevelOf(key, 4) - 1].name}.`, true);
+      const mn = names[megaLevelOf(key, 4) - 1].name;
+      say('mega', life ? `Four ${plural(names[top - 1].name)} have joined into ${/^Breath/.test(mn) ? 'the' : an(mn)} ${mn}: ${lifeWhat(key, 4)}, and the homes around it are glad of it.` : `Four ${plural(names[top - 1].name)} have grown into ${an(mn)} ${mn}.`, true);
     }
+    if (life) continue;   // the life-support plants merge only four at a time
     // then pairs
     for (const b of cands) {
       if (used.has(b.id) || b.level !== top) continue;
-      const o = [get(b, 2, 0), get(b, 0, 2)].find((m) => m && m.level === top);
+      const o = [get(b, z, 0), get(b, 0, z)].find((m) => m && m.level === top);
       if (!o) continue;
       used.add(b.id); used.add(o.id);
       merge([b, o], 2);

@@ -50,6 +50,22 @@ export const DOCK_REACH = 24;
 // Wanderers of the market: base sale price in credits per unit (rules.sell moves it).
 export const BASE_PRICE = { ore: 3, food: 3, parts: 10, water: 1, air: 2, alloy: 12, helium: 30, coffee: 4, wine: 5, art: 9 };   // version 10: the luxuries
 
+// Version 14 (docs/COLONY-V14.md, owner 2026-12-11: "i kept building tonnes of big farms and air and water facilities"):
+// life support that scales. The Vertical Farm, Water Works and Atmosphere Processor upgrade in place twice (×2 and ×3
+// output on the same 3×3; Stacked Life Support, then Eden-scale Life Support), and four at the top level in a square
+// merge into a megastructure (`mega: 4`, never upgraded into; js/colony/network.js megaDay): each member makes its top
+// level ×1.5 (LIFE_MEGA) for the same water, and gives homes near it a little happiness (`service`, and so land value).
+export const LIFE_MEGA = 1.5;
+const scaleGoods = (g, k) => (g ? Object.fromEntries(Object.entries(g).map(([n, v]) => [n, Math.round(v * k)])) : undefined);
+function LS_LEVELS(makes, uses, power, jobs, upkeep, names) {
+  const lv = (k, more) => ({ name: names[k - 1], makes: scaleGoods(makes, k), ...(uses ? { uses: scaleGoods(uses, k) } : {}), ...more });
+  return [{ name: names[0] },
+    lv(2, { power: Math.round(power * 1.75), jobs: Math.round(jobs * 1.5), upkeep: Math.round(upkeep * 1.6), upTech: 'stackedls', cost: { credits: 4000, parts: 300, alloy: 120 }, days: 12 }),
+    lv(3, { power: Math.round(power * 2.5), jobs: Math.round(jobs * 2), upkeep: Math.round(upkeep * 2.2), upTech: 'edenls', cost: { credits: 7000, parts: 500, alloy: 300 }, days: 14 }),
+    { name: names[3], mega: 4, makes: scaleGoods(makes, 3 * LIFE_MEGA), ...(uses ? { uses: scaleGoods(uses, 3) } : {}),
+      power: Math.round(power * 2.5), jobs: Math.round(jobs * 2), upkeep: Math.round(upkeep * 2.2), service: 4, radius: 14 }];
+}
+
 export const BUILDINGS = [
   { key: 'command', name: 'Command Centre', cat: 'core', size: 3, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor'], fixed: true,
     cost: { credits: 0, parts: 0 }, days: 0, jobs: 0, upkeep: 0, power: 20, makes: { air: 60, water: 10, parts: 2, food: 15 }, housing: 20,
@@ -205,11 +221,14 @@ export const BUILDINGS = [
   // ---------------------------------------------------------------- version 6 (docs/COLONY-V6.md): the big city
   // `reserve`: emergency food, water and air held back (each), drawn only when the stores run dry (sim.js needs).
   { key: 'vertfarm', name: 'Vertical Farm', cat: 'food', size: 3, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 2400, parts: 160 }, days: 10, jobs: 30, upkeep: 14, power: -40, uses: { water: 120 }, makes: { food: 800 }, tech: 'vertfarm',
-    text: 'Forty storeys of lit trays: 800 food a day on any floor, for power and water. Feeds a city.' },
+    levels: LS_LEVELS({ food: 800 }, { water: 120 }, -40, 30, 14, ['Vertical Farm', 'Deep-Tray Farm', 'Agri-Spire', 'Biosphere Ring']),
+    text: 'Forty storeys of lit trays: 800 food a day on any floor, for power and water. Feeds a city. Upgrades to 1,600 and 2,400 on the same floor; four Agri-Spires in a square join into a Biosphere Ring.' },
   { key: 'waterworks', name: 'Water Works', cat: 'life', size: 3, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 2000, parts: 140 }, days: 10, jobs: 16, upkeep: 12, power: -45, makes: { water: 1800 }, tech: 'waterworks',
-    text: 'Condensers, filters and the colony\'s whole grey-water loop in one plant: 1,800 water a day.' },
+    levels: LS_LEVELS({ water: 1800 }, null, -45, 16, 12, ['Water Works', 'Reclamation Plant', 'Aquifer Tower', 'Hydro Spire']),
+    text: 'Condensers, filters and the colony\'s whole grey-water loop in one plant: 1,800 water a day. Upgrades to 3,600 and 5,400; four Aquifer Towers in a square join into a Hydro Spire.' },
   { key: 'atmoproc', name: 'Atmosphere Processor', cat: 'life', size: 3, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 2200, parts: 150 }, days: 10, jobs: 16, upkeep: 12, power: -50, uses: { water: 150 }, makes: { air: 1800 }, tech: 'atmoproc',
-    text: 'A cathedral of electrolysis stacks and scrubbers: 1,800 air a day, enough for a city and its chambers.' },
+    levels: LS_LEVELS({ air: 1800 }, { water: 150 }, -50, 16, 12, ['Atmosphere Processor', 'Electrolysis Hall', 'Sky Lung', 'Breath of Eden']),
+    text: 'A cathedral of electrolysis stacks and scrubbers: 1,800 air a day, enough for a city and its chambers. Upgrades to 3,600 and 5,400; four Sky Lungs in a square join into the Breath of Eden.' },
   { key: 'sunmirror', name: 'Sun Mirror', cat: 'power', size: 2, zone: 'space', on: ['void'], cost: { credits: 1600, parts: 120 }, days: 8, jobs: 4, upkeep: 10, power: 350, tech: 'mirrors',
     text: 'A great foil mirror in open space focusing sunlight on a boiler: 350 power with no fuel. Near a dock or a Tether Mast.' },
   { key: 'towerblock', name: 'Tower Block', cat: 'homes', size: 2, zone: 'interior', on: ['deck', 'plain', 'fertile', 'poor', 'rock', 'conduit'], decks: ['upper', 'main', 'lower'], cost: { credits: 700, parts: 50 }, days: 6, jobs: 0, upkeep: 6, power: -10, housing: 150, tech: 'highrise',
