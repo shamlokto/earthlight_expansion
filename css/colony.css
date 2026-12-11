@@ -1367,3 +1367,46 @@ button.cl-jslot:hover { border-color: var(--gold); }
 .cl-decks [data-hope-ark] { border-color: rgba(200, 180, 106, .5); }
 @media (max-width: 760px) { .cl-hopewin { right: 16px; left: 16px; width: auto; top: 60px; } }
 .cl-decks [data-deck].locked { opacity: .55; filter: grayscale(.6); }
+
+/* version 17 (docs/COLONY-V17.md): the Colony Overview (O) */
+.cl-ovw { --br: var(--accent, #6fd3ff); --glass: rgba(6, 10, 30, .96); grid-row: 2; grid-column: 1 / -1; justify-self: center; align-self: start; width: min(1180px, 100%); max-height: 100%; min-height: 0;
+  display: flex; flex-direction: column; position: relative; z-index: 6; animation: toast-in .2s var(--ease); }
+.cl-ovwbody { overflow-y: auto; min-height: 0; padding: 10px 14px 16px; scrollbar-width: thin; }
+.cl-ui:has(.cl-ovw:not([hidden])) .cl-decks, .cl-ui:has(.cl-ovw:not([hidden])) .cl-ovl { visibility: hidden; }
+.cl-ovgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.cl-ovcard { padding: 9px 11px 10px; border: 1px solid rgba(111, 211, 255, .18); border-radius: 2px; background: rgba(4, 8, 30, .55); min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.cl-ovcard h4 { margin: 0; font: 600 10px var(--f-display); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
+.cl-ovwide { grid-column: span 2; }
+.cl-ovbig { font: 700 24px var(--f-display); color: #ffcf6a; line-height: 1.1; }
+.cl-ovbig.bad { color: var(--bad); } .cl-ovbig.good { color: var(--good, #8fe38a); }
+.cl-ovtable { overflow-x: auto; }
+.cl-ovtable table { width: 100%; border-collapse: collapse; font: 500 12.5px var(--f-data); }
+.cl-ovtable th, .cl-ovtable td { padding: 4px 6px; text-align: right; border-bottom: 1px solid rgba(111, 211, 255, .08); white-space: nowrap; }
+.cl-ovtable th:first-child, .cl-ovtable td:last-child { text-align: left; }
+.cl-ovtable thead th { font: 600 9.5px var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.cl-ovtable tr.short th { color: var(--bad); }
+.cl-ovtable small { color: var(--dim); }
+.cl-ovtable .bad { color: var(--bad); } .cl-ovtable .warn { color: #ffcf6a; }
+.cl-ovup { color: var(--good, #8fe38a); } .cl-ovdown { color: var(--bad); } .cl-ovflat { color: var(--dim); }
+.cl-ovauto { font: 700 9.5px var(--f-display); letter-spacing: .12em; text-transform: uppercase; padding: 1px 5px; border-radius: 2px; color: #04140f; background: #8fe6cf; }
+.cl-ovlist, .cl-ovitems { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cl-ovlist li { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+.cl-ovitems li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 4px 0; border-bottom: 1px solid rgba(111, 211, 255, .08); font-size: 12.5px; }
+.cl-ovitems li.dim { opacity: .6; }
+.cl-ovitems li b { flex: 1 1 140px; min-width: 0; }
+.cl-ovitems li small { flex: 1 1 100%; color: var(--dim); order: 3; }
+.cl-ovitems li .cl-btn { order: 2; }
+.cl-ovkind { font: 600 9px var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.cl-ovnew { font: 700 9px var(--f-display); letter-spacing: .12em; padding: 1px 4px; border-radius: 2px; color: #050818; background: #ffcf6a; }
+.cl-ovswitch { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 600; }
+.cl-ovswitch small { color: var(--dim); font-weight: 400; }
+.cl-ovcard .cl-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+.cl-autogoods { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: -4px 0 8px 34px; font-size: 12.5px; }
+.cl-autog { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+@media (max-width: 900px) { .cl-ovgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .cl-ovw { position: fixed; inset: 0; width: 100%; max-height: none; z-index: 8; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); align-self: stretch; justify-self: stretch; }
+  .cl-ovgrid { grid-template-columns: minmax(0, 1fr); }
+  .cl-ovwide { grid-column: auto; }
+  .cl-ovwhead .cl-rtitle small { display: none; }
+}

@@ -39,7 +39,8 @@ import { gardensDay, gardenHappy, gardenOutput } from './gardens.js';
 import { luxuriesDay, luxuryHappy } from './luxuries.js';
 import { neighboursDay } from './neighbours.js';
 import { reckoningDay } from './reckoning.js';   // version 12: story arc The Reckoning
-import { hopeDay } from './hope.js';   // version 13 (docs/COLONY-V13.md): story arc 2, The Hope
+import { hopeDay } from './hope.js';
+import { autoSupplyDay } from './autosupply.js';   // version 17 (docs/COLONY-V17.md): the planners' auto-supply   // version 13 (docs/COLONY-V13.md): story arc 2, The Hope
 
 export { habitatNeeds, stateRng };
 
@@ -633,6 +634,8 @@ export function dayTick(state, rng) {
   }
 
   state.stats.last = { produced, consumed, met, staffing, jobs, power: { supply, demand, factor: pf }, tax, upkeep, research: researchMade, machines, wages: f.wagesUnpaid ? 0 : wages, tourism };
+  // 12b version 17: auto-supply (Settings, off by default): the planners upgrade or build life support ahead of a shortage
+  autoSupplyDay(state, { say });
   // 13 guided goals: a finished goal pays the Council grant and names the next (js/colony/goals.js)
   const goal = updateGoals(state);
   if (goal) events.push({ kind: 'goal', text: state.log[state.log.length - 1].text, pause: true });

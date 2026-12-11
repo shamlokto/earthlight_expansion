@@ -389,7 +389,7 @@ function save(announce) {
 }
 
 // ---------------------------------------------------------------- "Show me" (goals and advisor)
-// show: { build: key } | { chamber: id } | { tile: { x, y } } | { market: true } | { roads: true }
+// show: { build: key } | { earth: true } | { chamber: id } | { tile: { x, y } } | { market: true } | { roads: true }
 //       | { research: true | techKey } (the Research panel, at that tech or the first one to study)
 //       | { defence: 'guardians' | 'production' | 'commanders' | 'raids' | true } (the Defence panel on that tab)
 //       | { journal: 'logs' | 'vaults' | 'survivors' | 'dangers' | true, ref? } (the Discoveries journal there;
@@ -397,6 +397,7 @@ function save(announce) {
 function doShow(sh) {
   if (!sh || !state) return;
   ui.closePops();
+  if (sh.earth) { setPlacing(null); setDeck('earth'); return; }   // version 17: the Overview's Hope line
   if (sh.research) {
     setPlacing(null);
     ui.openResearch(typeof sh.research === 'string' ? sh.research : ui.firstAvailableTech?.() || null);
@@ -662,10 +663,11 @@ function onKey(e) {
     case '3': setSpeed(4); break;
     case 'm': case 'M': if (!e.ctrlKey && !e.metaKey) { audio.setMuted(!audio.muted); ui.toast(audio.available ? (audio.muted ? 'Music off.' : 'Music on.') : audio.why, audio.available ? 'good' : 'bad'); } break;
     case 'r': case 'R': if (!e.ctrlKey && !e.metaKey && lastKey) api.pick(lastKey); break;
-    case 't': case 'T': if (!e.ctrlKey && !e.metaKey && !e.altKey) ui.toggleResearch(); break;
-    case 'g': case 'G': if (!e.ctrlKey && !e.metaKey && !e.altKey) ui.toggleDefence?.(); break;
-    case 'j': case 'J': if (!e.ctrlKey && !e.metaKey && !e.altKey) ui.toggleJournal?.(); break;
-    case 'x': case 'X': if (!e.ctrlKey && !e.metaKey && !e.altKey) ui.toggleChart?.(); break;
+    case 't': case 'T': if (!e.ctrlKey && !e.metaKey && !e.altKey) { ui.closeOverview?.(); ui.toggleResearch(); } break;
+    case 'g': case 'G': if (!e.ctrlKey && !e.metaKey && !e.altKey) { ui.closeOverview?.(); ui.toggleDefence?.(); } break;
+    case 'j': case 'J': if (!e.ctrlKey && !e.metaKey && !e.altKey) { ui.closeOverview?.(); ui.toggleJournal?.(); } break;
+    case 'x': case 'X': if (!e.ctrlKey && !e.metaKey && !e.altKey) { ui.closeOverview?.(); ui.toggleChart?.(); } break;
+    case 'o': case 'O': if (!e.ctrlKey && !e.metaKey && !e.altKey) ui.toggleOverview?.(); break;   // version 17: the Colony Overview
     case 'Escape':
       if (placing?.roadStart) { placing.roadStart = null; applyOverlay(); if (hover) ghostAt(hover.x, hover.y); }
       else if (placing) setPlacing(null);

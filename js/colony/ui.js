@@ -37,7 +37,9 @@ import { BRANCHES, TECHS, TECH } from './data/tech.js';
 import { MACHINES, MACHINE, MACHINE_COST } from './data/machines.js';
 import { CLASSES, CLASS_NAME, STYLES, PERKS, DEPARTMENTS, COMMANDER, GENERAL, BASE_COMMANDERS, PER_QUARTERS } from './data/commanders.js';
 import { LOGS, VAULTS, SURVIVORS, SURVIVOR_COMMANDERS, DANGERS, FINAL_CODE_PARTS } from './data/secrets.js';
-import { hopeCards, hopeInspector, mountHope, HOPE_HELP } from './hopeui.js';   // version 13 (docs/COLONY-V13.md): the Hope
+import { hopeCards, hopeInspector, mountHope, HOPE_HELP } from './hopeui.js';
+import { overview as overviewOf } from './overview.js';   // version 17 (docs/COLONY-V17.md): the Colony Overview
+import { setAutoSupply, setAutoGood, AUTO, AUTO_GOODS } from './autosupply.js';   // version 17: auto-supply   // version 13 (docs/COLONY-V13.md): the Hope
 
 // The expansion's SVG busts (story characters) for commanders without a painted portrait; loaded
 // lazily so the colony still runs if the expansion's files are missing.
@@ -218,7 +220,7 @@ function cardIcon(b) {
 // The help dialog's sections (colony.html #dHelp). Short sentences, pictures from the card art.
 // diff: the difficulty row (js/colony/difficulty.js) the numbers are quoted for, or null.
 export const HELP_SECTIONS = [['goal', 'The goal'], ['time', 'Time'], ['build', 'Building'], ['res', 'Resources'], ['chambers', 'Chambers'],
-  ['homes', 'Homes & happiness'], ['zoning', 'Zoning and growth'], ['landvalue', 'Land value'], ['roads', 'Roads'], ['market', 'Market & guardians'], ['research', 'Research'], ['defence', 'Defence and raids'], ['decks', 'Decks and lifts'], ['landmarks', 'Landmarks'], ['wonders', 'Wonders'], ['tourism', 'Tourism'], ['ark', 'The Ark'], ['hope', 'The Hope'], ['districts', 'Districts'], ['gardens', 'Eden\'s gardens'], ['luxuries', 'Luxuries'], ['lifesupport', 'Life support at scale'], ['growing', 'Growing Eden'], ['neighbours', 'Neighbours'], ['incidents', 'Incidents'], ['petitions', 'Petitions'], ['distress', 'Distress calls'], ['secrets', 'Secrets of Eden'], ['reckoning', 'The Reckoning'], ['commanders', 'Commanders'], ['nav', 'Trackpad & keys'], ['photo', 'Photo mode'], ['tips', 'First 10 days']];
+  ['homes', 'Homes & happiness'], ['zoning', 'Zoning and growth'], ['landvalue', 'Land value'], ['roads', 'Roads'], ['market', 'Market & guardians'], ['research', 'Research'], ['defence', 'Defence and raids'], ['decks', 'Decks and lifts'], ['landmarks', 'Landmarks'], ['wonders', 'Wonders'], ['tourism', 'Tourism'], ['ark', 'The Ark'], ['hope', 'The Hope'], ['districts', 'Districts'], ['gardens', 'Eden\'s gardens'], ['luxuries', 'Luxuries'], ['lifesupport', 'Life support at scale'], ['growing', 'Growing Eden'], ['auto', 'Auto-supply and the Overview'], ['neighbours', 'Neighbours'], ['incidents', 'Incidents'], ['petitions', 'Petitions'], ['distress', 'Distress calls'], ['secrets', 'Secrets of Eden'], ['reckoning', 'The Reckoning'], ['commanders', 'Commanders'], ['nav', 'Trackpad & keys'], ['photo', 'Photo mode'], ['tips', 'First 10 days']];
 export function helpHtml(art, diff) {
   const pic = (slot, alt = '') => { const u = art?.(slot); return u ? `<img src="${esc(u)}" alt="${esc(alt)}" loading="lazy">` : ''; };
   const card = (key) => { const u = art?.(`card/${key}`); return `<figure class="cl-hfig">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : cardIcon(BUILDING[key])}<figcaption>${esc(BUILDING[key]?.name || key)}</figcaption></figure>`; };
@@ -378,6 +380,16 @@ export function helpHtml(art, diff) {
       <li><b>Jewel of Orbit</b> (20,000): <b>+4 happiness</b> for the whole colony. Unlocks the <b>Skyline Crown</b>, the tallest thing in Eden.</li>
     </ul>
     <p>The pieces raise <b>land value</b> around them (all together up to +20), draw <b>tourists</b> ("The city beautiful", up to 40), and the squares and the skyline give homes in reach a little happiness (the best of each kind counts). Liners call at the dock more often as Eden grows, and once the birds are back they wheel over the greenest parks.</p>`)}
+  ${sec('auto', 'Auto-supply and the Overview', card('vertfarm') + card('atmoproc'), `
+    <p>Late in the game Eden should be about designing the city, not about building one more farm. Two things help.</p>
+    <p><b>Auto-supply</b> (<b>Settings › Auto-supply life support</b>, off until you turn it on; food, water, air and power can each be left out). When the advisor forecasts that a good will run short within ${AUTO.horizon} days, or its stores are thin with nothing to spare, the colony's planners act by themselves, at normal cost, at most once every ${AUTO.every} days for each good:</p>
+    <ul class="cl-hsteps">
+      <li>First they <b>upgrade</b> a plant that is already standing (the best value for what it adds, its tech known), but only if the stores can carry its output while the crews work on it. A plant that is part of a forming square is upgraded first.</li>
+      <li>Otherwise they <b>build</b> the best producer they can: the cheapest one that covers the gap, never one far too big for the colony. It goes in an open chamber near homes and roads, farms on fertile soil, and <b>beside a plant of the same kind</b> where four could make a megastructure. They never demolish anything and never build over an undiscovered site.</li>
+      <li>They always keep <b>${AUTO.reserve.credits.toLocaleString('en-US')} credits and ${AUTO.reserve.parts} parts</b> in reserve. When they cannot afford anything, the advisor says so.</li>
+      <li>Every action is logged ("Planners: Vertical Farm upgrading to Deep-Tray Farm (food short in 9 days)") and listed in the Overview, where <b>Undo</b> demolishes what they built under the normal rules (half back).</li>
+    </ul>
+    <p>The <b>Colony Overview</b> (<b>O</b>, or the <b>Overview</b> button in the top bar) is one page: Eden's rank and the way to the next; colonists, homes and jobs; food, water and air made against what is used, with days of stock and a trend arrow; power; happiness and what weighs on it most; what is <b>ready now</b> (Beautify pieces, upgrades you can afford, wonders and landmarks whose requirement is met, research); the stories under way (the Reckoning, the Hope, distress calls, petitions); and what the planners did. Everything has a <b>Show me</b>; what is new since you last looked is marked <b>NEW</b>.</p>`)}
   ${sec('tourism', 'Tourism', card('hotel') + card('promenade'), `
     <p>Visitors come to see Eden and <b>pay credits</b> every day they stay. Research <b>Tourism</b> (after Civic Planning) for Hotels, Promenades, Theatres and Casinos. The <b>More</b> menu in the top bar shows today's visitors and earnings; the <b>Market</b> lists what draws them and what holds them back.</p>
     <ul class="cl-hsteps">
@@ -514,7 +526,7 @@ export function helpHtml(art, diff) {
       <li>Short of credits? Sell some food at the Market, or set a farm to cash crops.</li>
     </ol>
     ${diff?.relief ? `<p>On <b>${esc(name)}</b>, if the treasury runs dry or colonists go hungry, the Council sends <b>${num(diff.relief.credits)} credits</b> and <b>${num(diff.relief.food)} food</b> (at most once every ${diff.relief.every} days).</p>` : ''}
-    <p class="cl-dim">Keys: space pause · 1 / 2 / 3 speed · R build again · T research · G defence · J discoveries · PgUp / PgDn deck · Esc cancel · F1 or ? this guide.</p>`)}
+    <p class="cl-dim">Keys: space pause · 1 / 2 / 3 speed · R build again · T research · G defence · J discoveries · O overview · PgUp / PgDn deck · Esc cancel · F1 or ? this guide.</p>`)}
   </div>`;
 }
 
@@ -554,6 +566,7 @@ export function createUI(root, api) {
       </div>
     </div>
     <div class="cl-tools">
+      <button type="button" class="cl-btn sm cl-ovwbtn" data-tool="overview" title="Colony overview: everything at a glance (O)"><span class="cl-ico">▤</span><span class="cl-lbl">Overview</span></button>
       <button type="button" class="cl-btn sm cl-resbtn" data-tool="research" title="Research: the tech tree (T)"><span class="cl-ico">⚗</span><span class="cl-lbl">Research</span></button>
       <button type="button" class="cl-btn sm cl-defbtn" data-tool="defence" title="Defence: guardians, production, commanders and raids (G)"><span class="cl-ico">⛨</span><span class="cl-lbl">Defence</span></button>
       <button type="button" class="cl-btn sm cl-xbtn" data-tool="chart" title="Star chart: expeditions to the sectors around Eden (X)"><span class="cl-ico">✦</span><span class="cl-lbl">Star chart</span></button>
@@ -635,6 +648,13 @@ export function createUI(root, api) {
     <div class="cl-jkeys" data-jkeys></div>
     <div class="cl-dtabs cl-jtabs" role="tablist">${J_TABS.map(([k, n]) => `<button type="button" role="tab" data-jtab="${k}" aria-selected="false">${n}<span data-jtabn="${k}"></span></button>`).join('')}</div>
     <div class="cl-jbody" data-jbody></div>
+  </section>
+  <section class="cl-ovw cl-win" hidden role="dialog" aria-label="Colony overview">
+    <header class="cl-rhead cl-ovwhead">
+      <div class="cl-rtitle"><h3>Colony overview</h3><small>Eden at a glance · O</small></div>
+      <button type="button" class="cl-x" data-close="overview" title="Close (Esc or O)" aria-label="Close">×</button>
+    </header>
+    <div class="cl-ovwbody" data-ovwbody></div>
   </section>
   <section class="cl-chart cl-win" hidden role="dialog" aria-label="Star chart">
     <header class="cl-rhead cl-xhead">
@@ -884,7 +904,7 @@ export function createUI(root, api) {
   });
   function openChart(sectorId) {
     for (const p of Object.values(pops)) p.hidden = true;
-    closeResearch(); closeDefence(); closeJournal();
+    closeResearch(); closeDefence(); closeJournal(); closeOverview();
     $('.cl-build')?.classList.remove('open');
     if (sectorId) { xSel = sectorId; xDefaultPick(S()); }
     xEl.hidden = false;
@@ -906,7 +926,9 @@ export function createUI(root, api) {
   statEls.tourism?.el.addEventListener('click', () => { moreOpen(false); openPop('market'); });   // version 9
   $('.cl-tools').addEventListener('click', (e) => {
     const t = e.target.closest('[data-tool]')?.dataset.tool;
-    if (t === 'research') toggleResearch();
+    if (t && t !== 'overview') closeOverview();
+    if (t === 'overview') toggleOverview();
+    else if (t === 'research') toggleResearch();
     else if (t === 'defence') toggleDefence();
     else if (t === 'journal') toggleJournal();
     else if (t === 'chart') toggleChart();
@@ -1532,13 +1554,13 @@ export function createUI(root, api) {
   // ---------------------------------------------------------------- pop-up panels
   function openPop(name) {
     for (const [k, p] of Object.entries(pops)) p.hidden = k !== name;
-    closeResearch(); closeDefence(); closeJournal(); closeChart();
+    closeResearch(); closeDefence(); closeJournal(); closeChart(); closeOverview();
     if (name === 'happy') { happySig = ''; renderHappy(); }
     if (name === 'market') { marketSig = ''; renderMarket(); }
     if (name === 'settings') renderSettings();
   }
   function togglePop(name) { if (pops[name].hidden) openPop(name); else pops[name].hidden = true; }
-  function closePops() { if (closeStrikePick()) return true; let any = closeResearch(); any = closeDefence() || any; any = closeJournal() || any; any = closeChart() || any; for (const p of Object.values(pops)) { any ||= !p.hidden; p.hidden = true; } return any; }
+  function closePops() { if (closeStrikePick()) return true; let any = closeResearch(); any = closeDefence() || any; any = closeJournal() || any; any = closeChart() || any; any = closeOverview() || any; for (const p of Object.values(pops)) { any ||= !p.hidden; p.hidden = true; } return any; }
   for (const p of Object.values(pops)) p.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) p.hidden = true; });
 
   function renderHappy() {
@@ -1647,7 +1669,8 @@ export function createUI(root, api) {
       ${petitionToggleHtml(S())}
       ${distressToggleHtml(S())}
       ${neighbourToggleHtml(S())}
-      <p class="cl-dim">The colony autosaves every 10 days in this browser. Keys: space pause · 1 / 2 / 3 speed · R build again · T research · G defence · M music · WASD / arrows pan · Q / E rotate · PgUp / PgDn deck · Esc cancel · F1 or ? how to play.</p>`;
+      ${autoToggleHtml(S())}
+      <p class="cl-dim">The colony autosaves every 10 days in this browser. Keys: space pause · 1 / 2 / 3 speed · R build again · T research · G defence · O overview · M music · WASD / arrows pan · Q / E rotate · PgUp / PgDn deck · Esc cancel · F1 or ? how to play.</p>`;
     for (const c of pops.settings.querySelectorAll('[data-set]')) c.onchange = () => { api.setSetting(c.dataset.set, c.checked); helpersShown(); };
     for (const c of pops.settings.querySelectorAll('[data-setsel]')) c.onchange = () => api.setSetting(c.dataset.setsel, c.value);
     const mus = pops.settings.querySelector('[data-music]'), setup = pops.settings.querySelector('[data-musicsetup]');
@@ -1663,6 +1686,9 @@ export function createUI(root, api) {
     if (pet) pet.onchange = () => { result(R.setPetitions(S(), pet.checked)); renderSettings(); };
     const dst = pops.settings.querySelector('[data-distress]');   // version 16
     if (dst) dst.onchange = () => { result(R.setDistress(S(), dst.checked)); renderSettings(); };
+    const aut = pops.settings.querySelector('[data-autosupply]');   // version 17
+    if (aut) aut.onchange = () => { result(setAutoSupply(S(), aut.checked)); renderSettings(); };
+    for (const c of pops.settings.querySelectorAll('[data-autogood]')) c.onchange = () => { result(setAutoGood(S(), c.dataset.autogood, c.checked)); };
     if (setup) setup.onclick = () => { setup.disabled = true; api.audio.setUp().then(() => { renderSettings(); toast('Earth Light music is ready.', 'good'); }).catch((e) => { setup.disabled = false; toast(e.message || 'No ROM chosen.', 'bad'); }); };
   }
   // Music (js/colony/audio.js): Lanternfall's soundtrack (default, no setup) or Earth Light's own
@@ -1692,6 +1718,13 @@ export function createUI(root, api) {
     if (!s || typeof R.setPetitions !== 'function') return '';
     const on = s.options?.petitions !== false;
     return `<label class="cl-check"><input type="checkbox" data-petitions ${on ? 'checked' : ''}><span></span><em>Petitions<small>${on ? 'Now and then a group asks the Council for a building it can have, with a generous deadline and a reward.' : 'Off: no petitions. Turn them on again whenever you like.'}</small></em></label>`;
+  }
+  // version 17: auto-supply (docs/COLONY-V17.md): the switch and a toggle per good
+  function autoToggleHtml(s) {
+    if (!s) return '';
+    const on = s.options?.autoSupply === true;
+    const goods = on ? `<span class="cl-seg cl-autogoods">${AUTO_GOODS.map((g) => `<label class="cl-autog"><input type="checkbox" data-autogood="${g}" ${s.options?.autoGoods?.[g] !== false ? 'checked' : ''}> ${g[0].toUpperCase() + g.slice(1)}</label>`).join('')}</span>` : '';
+    return `<label class="cl-check"><input type="checkbox" data-autosupply ${on ? 'checked' : ''}><span></span><em>Auto-supply life support<small>${on ? `The planners upgrade or build food, water, air and power when a shortage is forecast, at normal cost, keeping ${AUTO.reserve.credits.toLocaleString('en-US')} credits and ${AUTO.reserve.parts} parts back. Their actions are in the log and the Overview (O).` : 'Off: you build life support yourself. On: the planners upgrade or build it when a shortage is forecast.'}</small></em></label>${goods}`;
   }
   // version 16: distress calls on or off (docs/COLONY-V16.md)
   function distressToggleHtml(s) {
@@ -1800,7 +1833,7 @@ export function createUI(root, api) {
   }
   function openResearch(key) {
     for (const p of Object.values(pops)) p.hidden = true;
-    closeDefence(); closeJournal(); closeChart();
+    closeDefence(); closeJournal(); closeChart(); closeOverview();
     resFlash = key || null;
     resEl.hidden = false;
     $('.cl-build')?.classList.remove('open');
@@ -2317,7 +2350,7 @@ export function createUI(root, api) {
   function openDefence(tab) {
     if (tab && DEF_TABS.some(([k]) => k === tab)) { defTab = tab; defPrefs.tab = tab; storeDef(); }
     for (const p of Object.values(pops)) p.hidden = true;
-    closeResearch(); closeJournal(); closeChart();
+    closeResearch(); closeJournal(); closeChart(); closeOverview();
     $('.cl-build')?.classList.remove('open');
     const was = defEl.hidden;
     defEl.hidden = false;
@@ -2658,7 +2691,7 @@ export function createUI(root, api) {
       else jFocus = ref;
     } else jFocus = null;
     for (const p of Object.values(pops)) p.hidden = true;
-    closeResearch(); closeDefence(); closeChart();
+    closeResearch(); closeDefence(); closeChart(); closeOverview();
     $('.cl-build')?.classList.remove('open');
     const was = jEl.hidden;
     jEl.hidden = false;
@@ -3571,6 +3604,77 @@ export function createUI(root, api) {
   }
 
   // ---------------------------------------------------------------- update
+  // ---------------------------------------------------------------- version 17: the Colony Overview (O; docs/COLONY-V17.md)
+  const ovEl = $('.cl-ovw'), ovBody = $('[data-ovwbody]');
+  let ovSig = '', ovSeen = null, ovDay = -1;
+  const OV_FIX = { food: 'vertfarm', water: 'waterworks', air: 'atmoproc', power: 'solar' };
+  const OV_FALLBACK = { food: 'farm', water: 'riverpump', air: 'airplant', power: 'solar' };
+  const arrow = (t) => (t === 'up' ? '<b class="cl-ovup" title="rising">▲</b>' : t === 'down' ? '<b class="cl-ovdown" title="falling">▼</b>' : '<b class="cl-ovflat" title="steady">▶</b>');
+  const ovBtn = (show, label = 'Show me') => (show ? `<button type="button" class="cl-btn xs" data-ovshow="${showAttr(show)}">${esc(label)}</button>` : '');
+  function ovHtml(s, o) {
+    const r = o.rank, p = o.people, ux = (k) => (s.unlocked?.includes(OV_FIX[k]) ? OV_FIX[k] : OV_FALLBACK[k]);
+    const rankCard = `<section class="cl-ovcard cl-ovrank"><h4>Rank</h4><div class="cl-ovbig">${esc(r.name)}</div>
+      ${r.next ? `<span class="cl-wbar"><span style="width:${Math.round(r.share * 100)}%"></span></span><small>${esc(r.pop.toLocaleString('en-US'))} / ${esc(r.need.toLocaleString('en-US'))} colonists to <b>${esc(r.next)}</b>: ${esc(r.ranks.find((x) => x.name === r.next)?.bonus || '')}</small>` : '<small>The highest rank: Eden shines over Earth.</small>'}</section>`;
+    const peopleCard = `<section class="cl-ovcard"><h4>People</h4>
+      <div class="cl-kv"><span>Colonists</span><b>${num(p.pop)}</b></div>
+      <div class="cl-kv"><span>Homes</span><b class="${p.free ? '' : 'bad'}">${num(p.housing)} <small>(${num(p.free)} free)</small></b></div>
+      <div class="cl-kv"><span>Jobs</span><b class="${p.jobs > p.pop ? 'warn' : ''}">${num(p.jobs)} <small>${p.jobs > p.pop ? `${num(p.jobs - p.pop)} unfilled` : `${num(p.idle)} without work`}</small></b></div>
+      <div class="cl-acts">${ovBtn({ build: s.unlocked?.includes('arcology') ? 'arcology' : s.unlocked?.includes('towerblock') ? 'towerblock' : 'habitat' }, 'More homes')}</div></section>`;
+    const row = (g) => `<tr class="${g.short ? 'short' : ''}"><th>${esc(g.good[0].toUpperCase() + g.good.slice(1))}</th><td>${num(g.made)}</td><td>${num(g.used)}</td>
+      <td>${num(g.have)}<small>/${num(g.cap)}</small></td><td>${g.days != null ? `<b class="${g.days < 5 ? 'bad' : g.days < 15 ? 'warn' : ''}">${num(g.days)} d</b>` : '<small>steady</small>'} ${arrow(g.trend)}</td>
+      <td>${g.auto ? `<span class="cl-ovauto" title="Auto-supply covers this">auto</span>${g.plan ? ` <small>next: ${esc(g.plan)}</small>` : ''}` : ovBtn({ build: ux(g.good) })}</td></tr>`;
+    const pw = o.power;
+    const lifeCard = `<section class="cl-ovcard cl-ovwide"><h4>Life support</h4><div class="cl-ovtable"><table><thead><tr><th></th><th>Made</th><th>Used</th><th>Stock</th><th>Lasts</th><th></th></tr></thead><tbody>${o.goods.map(row).join('')}
+      <tr class="${pw.demand > pw.supply ? 'short' : ''}"><th>Power</th><td>${num(pw.supply)}</td><td>${num(pw.demand)}</td><td>${pw.cap ? `${num(pw.battery)}<small>/${num(pw.cap)}</small>` : '<small>no battery</small>'}</td><td>${Math.round(pw.share * 100)}% used ${arrow(pw.trend)}</td>
+      <td>${pw.auto ? `<span class="cl-ovauto">auto</span>${pw.plan ? ` <small>next: ${esc(pw.plan)}</small>` : ''}` : ovBtn({ build: 'solar' })}</td></tr></tbody></table></div></section>`;
+    const h = o.happy;
+    const happyCard = `<section class="cl-ovcard"><h4>Happiness</h4><div class="cl-ovbig ${h.value < h.ships ? 'bad' : 'good'}">${num(h.value)}</div>
+      <small>${h.value < h.ships ? `below ${h.ships}: ships will not dock` : `ships dock above ${h.ships}`}</small>
+      ${h.worst.length ? `<ul class="cl-ovlist">${h.worst.map((x) => `<li><span>${esc(x.label)}</span><b class="bad">${num(x.value)}</b></li>`).join('')}</ul>` : '<p class="cl-dim">Nothing weighs on Eden.</p>'}
+      <div class="cl-acts"><button type="button" class="cl-btn xs" data-ovhappy>Breakdown</button></div></section>`;
+    const readyCard = `<section class="cl-ovcard cl-ovwide"><h4>Ready now</h4>${o.ready.length ? `<ul class="cl-ovitems">${o.ready.map((x) => `<li class="${x.can ? '' : 'dim'}"><span class="cl-ovkind">${esc(x.kind)}</span>${x.isNew ? '<span class="cl-ovnew">NEW</span>' : ''}<b>${esc(x.name)}</b><small>${esc(x.text || '')}</small>${ovBtn(x.show)}</li>`).join('')}</ul>` : '<p class="cl-dim">Nothing new to place or buy right now. Ranks, research and wonders bring more.</p>'}</section>`;
+    const storyCard = `<section class="cl-ovcard"><h4>Stories</h4>${o.stories.length ? `<ul class="cl-ovitems">${o.stories.map((x) => `<li><b>${esc(x.title)}</b><small>${esc(x.text)}${x.extra ? ` · ${esc(x.extra)}` : ''}</small>${ovBtn(x.show)}</li>`).join('')}</ul>` : '<p class="cl-dim">No story under way: Eden\'s secrets, the Star chart and the Council bring them.</p>'}</section>`;
+    const a = o.auto;
+    const autoCard = `<section class="cl-ovcard"><h4>Planners (auto-supply)</h4>
+      <label class="cl-ovswitch"><input type="checkbox" data-ovauto ${a.on ? 'checked' : ''}> ${a.on ? 'On' : 'Off'}<small> ${a.on ? `keeping ${a.reserve.credits.toLocaleString('en-US')} credits and ${a.reserve.parts} parts back` : 'Settings › Auto-supply life support'}</small></label>
+      ${a.notes.map((n) => `<p class="cl-why">${esc(n.text)}</p>`).join('')}
+      ${a.actions.length ? `<ul class="cl-ovitems">${a.actions.map((x) => `<li><small>Day ${x.day}</small><b>${esc(x.text.replace(/^Planners: /, ''))}</b>${x.standing ? ovBtn({ tile: { x: x.x, y: x.y, deck: x.deck } }) : '<small>gone</small>'}${x.kind === 'build' && x.standing ? `<button type="button" class="cl-btn xs ghost" data-ovundo="${x.id}" title="Demolish it (half the cost back, the normal rule)">Undo</button>` : ''}</li>`).join('')}</ul>` : `<p class="cl-dim">${a.on ? 'Nothing done yet: Eden is supplied.' : 'Turn it on and the planners keep food, water, air and power ahead of the colony.'}</p>`}</section>`;
+    return `<div class="cl-ovgrid">${rankCard}${peopleCard}${happyCard}${lifeCard}${storyCard}${readyCard}${autoCard}</div>`;
+  }
+  function renderOverview(force) {
+    if (!ovEl || ovEl.hidden) return;
+    const s = S();
+    let o;
+    try { o = overviewOf(s, ovSeen); } catch (e) { console.warn('overview failed', e); ovBody.innerHTML = `<p class="cl-why">The overview could not be drawn: ${esc(e.message)}</p>`; return; }
+    const html = ovHtml(s, o);
+    if (!force && html === ovSig) return;
+    ovSig = html; ovBody.innerHTML = html;
+  }
+  function openOverview() {
+    for (const p of Object.values(pops)) p.hidden = true;
+    closeResearch(); closeDefence(); closeJournal(); closeChart();
+    $('.cl-build')?.classList.remove('open');
+    const s = S();
+    s.flags ??= {};
+    ovSeen = s.flags.ovSeen || [];
+    ovEl.hidden = false;
+    renderOverview(true);
+    try { s.flags.ovSeen = overviewOf(s).ready.map((x) => x.id); } catch { }
+    ovBody.scrollTop = 0;
+  }
+  function closeOverview() { if (!ovEl || ovEl.hidden) return false; ovEl.hidden = true; return true; }
+  function toggleOverview() { if (ovEl.hidden) openOverview(); else closeOverview(); }
+  ovEl?.addEventListener('click', (e) => {
+    const t = e.target;
+    if (t.closest('[data-close=overview]')) { closeOverview(); return; }
+    const sh = t.closest('[data-ovshow]');
+    if (sh) { let show = null; try { show = JSON.parse(sh.dataset.ovshow); } catch { } if (show) { closeOverview(); api.show?.(show); } return; }
+    if (t.closest('[data-ovhappy]')) { closeOverview(); openPop('happy'); return; }
+    const un = t.closest('[data-ovundo]');
+    if (un) { result(R.demolish(S(), +un.dataset.ovundo)); renderOverview(true); return; }
+  });
+  ovEl?.addEventListener('change', (e) => { if (e.target.matches('[data-ovauto]')) { result(setAutoSupply(S(), e.target.checked)); renderOverview(true); } });
+
   function update(force) {
     const s = S();
     try { summary = R.summary(s); } catch (e) { summary = null; console.warn('summary failed', e); }
@@ -3589,6 +3693,7 @@ export function createUI(root, api) {
     renderDefence();
     renderJournal();
     renderChart();
+    if (ovEl && !ovEl.hidden && (force || S().day !== ovDay)) { ovDay = S().day; renderOverview(); }
     renderLog();
     renderEvent();
   }
@@ -3598,6 +3703,7 @@ export function createUI(root, api) {
     openDefence, toggleDefence, closeDefence,
     openJournal, toggleJournal, closeJournal,
     openChart, toggleChart, closeChart, chartOpen: () => !xEl.hidden,
+    openOverview, toggleOverview, closeOverview, overviewOpen: () => !ovEl.hidden,   // version 17
     journalOpen: () => !jEl.hidden,
     researchOpen: () => !resEl.hidden,
     defenceOpen: () => !defEl.hidden,
