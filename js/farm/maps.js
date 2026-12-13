@@ -35,9 +35,10 @@ class MapDef {
     this.block = new Uint8Array(w * h);            // 1 = a building or solid prop stands here
     this.posts = [];                                // [x, y, r, propIndex] round obstacles
   }
-  at(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? 'x' : this.g[y * this.w + x]; }
+  // `liveW` (the farmhouse, 2026-12-13): the room is built at its biggest, and only the first liveW columns are open (fitHome).
+  at(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h || (this.liveW && x >= this.liveW) ? 'x' : this.g[y * this.w + x]; }
   fill(x0, y0, x1, y1, c) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.g[y * this.w + x] = c; return this; }
-  solid(x, y) { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= this.w || y >= this.h) return true; return SOLID_GROUND.has(this.g[y * this.w + x]) || this.block[y * this.w + x] === 1; }
+  solid(x, y) { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= this.w || y >= this.h || (this.liveW && x >= this.liveW)) return true; return SOLID_GROUND.has(this.g[y * this.w + x]) || this.block[y * this.w + x] === 1; }
   // A building: footprint x..x+w-1, y..y+d-1; its door tile is the tile in front of the middle.
   building(kind, x, y, w, d, o = {}) {
     const b = { kind, x, y, w, d, height: 3, ...o }; this.buildings.push(b);
@@ -560,6 +561,23 @@ function interiors() {
   m.prop('cat_bed', 3, 1, { solid: false, when: 'pet_cat' });   // the cat's bed by the hearth (2026-11-22; flag pet_cat)
   // the cellar (2026-11-22): a trapdoor by the east window, shut until Ruess digs it out (flag cellar); E only, not walked into
   m.prop('cellar_hatch', 10, 6, { solid: false, label: 'Cellar trapdoor' }); m.doors.push({ x: 10, y: 6, to: { map: 'cellar' }, kind: 'cellar', lock: 'cellar', hatch: true });
+  // The room grows east with each home stage (2026-12-13: "the inner of home should change and expand when the house is upgraded"):
+  // built at its widest, opened up to HOUSE_W[stage] columns by fitHome; every old piece keeps its tile. Each wing brings a cabinet
+  // (and from the kitchen on, a fridge) that opens the one shared store (sim.storageSize / fridgeSize).
+  m.grow(HOUSE_W[5], 8, 'b'); m.liveW = HOUSE_W[1];
+  const wing = (lv, kind, x, y, o = {}) => m.prop(kind, x, y, { solid: false, decorSolid: o.walk ? undefined : true, when: 'home_' + lv, wing: lv, ...o });
+  // stage 2, the reading nook
+  wing(2, 'shelf', 12, 0, { model: 'bookshelf' }); wing(2, 'storage_box', 14, 0, { act: 'storage', label: 'Storage cabinet' }); wing(2, 'lamp', 13, 0);
+  wing(2, 'rug', 12, 3, { w: 2, d: 2, walk: true }); wing(2, 'armchair_big', 13, 3, { rot: -Math.PI / 2 }); wing(2, 'big_plant', 14, 6);
+  // stage 3, the kitchen wing: a second range, a fridge, a pantry cabinet and an island
+  wing(3, 'kitchen', 15, 0, { w: 2, act: 'kitchen' }); wing(3, 'fridge', 17, 0, { act: 'fridge', label: 'Fridge' }); wing(3, 'counter', 16, 3, { w: 2 });
+  wing(3, 'storage_box', 17, 6, { act: 'storage', label: 'Pantry cabinet', rot: -Math.PI / 2 });
+  // stage 4, dining and lounge
+  wing(4, 'table', 18, 3, { w: 2 }); wing(4, 'chair', 18, 4, { walk: true }); wing(4, 'chair', 19, 4, { walk: true }); wing(4, 'storage_box', 18, 0, { act: 'storage', label: 'Linen cabinet' });
+  wing(4, 'fridge', 20, 0, { act: 'fridge', label: 'Drinks fridge' }); wing(4, 'sofa', 20, 5, { rot: -Math.PI / 2 }); wing(4, 'wall_frames', 19, 0, { w: 1, tint: '#7a4f2a', pics: 'sato', walk: true });
+  // stage 5, the villa's open-plan ground floor
+  wing(5, 'sofa', 22, 3, { w: 2, rot: Math.PI }); wing(5, 'tv', 22, 0, { act: 'radio', w: 2 }); wing(5, 'storage_box', 21, 0, { act: 'storage', label: 'Smart cabinet' });
+  wing(5, 'fridge', 24, 0, { act: 'fridge', label: 'Smart fridge' }); wing(5, 'big_plant', 24, 6); wing(5, 'rug', 21, 5, { w: 2, d: 2, walk: true });
   out.house = m;
   m = room('house_back', 9, 7, 'Back bedroom'); m.exitTile = [1, 6];
   m.prop('quilt_bed', 6, 0, { d: 2, tint: 0xc98a9a }); m.prop('wardrobe', 4, 0, {}); m.prop('lamp', 8, 0, {}); m.prop('dresser', 0, 0, {}); m.prop('rug', 4, 3, { solid: false, w: 2, d: 2 });
@@ -980,6 +998,10 @@ export function allMaps() {
   return cache;
 }
 // Where a door leads: inside, just above the room's exit tile; and back out to the door tile.
+// The farmhouse's width at each home stage (index = stage), and the call that opens the room up to it (main.go, the tests).
+export const HOUSE_W = [12, 12, 15, 18, 21, 25];
+export const homeStage = (flags) => (flags ? [5, 4, 3, 2].find((k) => flags['home_' + k]) || 1 : 1);
+export function fitHome(flags) { const h = allMaps().house; h.liveW = HOUSE_W[homeStage(flags)]; return h; }
 export function doorTarget(map) { const m = allMaps()[map]; return { map, x: m.exitTile[0] + 0.5, y: m.exitTile[1] - 0.6, dir: 1 }; }
 export function outsideOf(interior) {
   const r = allMaps()[interior]; if (r && r.backTo) return { ...r.backTo };   // rooms behind a shop open back into it

@@ -1,7 +1,7 @@
 // Sato's Harvest maps (js/farm/maps.js): every spot the story uses exists and can be stood on, and
 // every door, exit, spot and working prop can be walked to.   node tests/farm-maps.mjs
 import { readFileSync } from 'node:fs';
-import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES, propOn, villaFloors, villaPlace, liftLanding, VILLA_FLOORS } from '../js/farm/maps.js';
+import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES, propOn, villaFloors, villaPlace, liftLanding, VILLA_FLOORS, fitHome, HOUSE_W, homeStage } from '../js/farm/maps.js';
 import * as story from '../js/farm/story.js';
 import { newGame, enterMine, cityZone, FORAGE_SPOT_COUNT, CITY_PAD, HOME_GROUND, VILLA_RECT, VILLA_BIN, VILLA_SPARE } from '../js/farm/sim.js';
 
@@ -28,6 +28,7 @@ for (const s of story.SPOTS || []) check(!!findSpot(s), `spot ${s} is on a map`)
 // can still be walked to (2026-12-06: the dresser sealed the farmhouse back door into its corner)
 for (const m of Object.values(maps)) {
   const ALL = Object.fromEntries(m.props.filter((p) => p.when && p.when !== 'home_5').map((p) => [p.when, true]));   // everything bought, before the villa (the sweep below does the villa)
+  if (m.id === 'house') fitHome(ALL);   // as wide as the stage those flags build
   const deco = m.props.filter((p) => p.decorSolid && propOn(p, ALL)); if (!deco.length || !m.exitTile || m.liftOnly) continue;
   const full = { solid: (x, y) => m.solid(x, y) || deco.some((p) => x >= Math.floor(p.x) && x < Math.floor(p.x) + p.w && y >= Math.floor(p.y) && y < Math.floor(p.y) + p.d) };
   const seen = reach(full, m.exitTile[0] + 0.5, m.exitTile[1] - 0.6);
@@ -47,7 +48,7 @@ for (const m of Object.values(maps)) {
     EXTRAS.forEach((e, i) => { if (mask & (1 << i)) F[e] = true; }); if (F.cellar_racks && !F.cellar) continue; if (F.kitchen_oven && !F.kitchen) continue;
     if (decor) for (const d of DECOR) F[d] = true; combos++;
     const tag = `stage ${lv} [${EXTRAS.filter((e) => F[e]).join(' ') || 'no extras'}${decor ? ', furnished' : ''}]`, at = {};
-    placeBin(maps.farm, lv >= 5 ? VILLA_BIN : null);   // where the game puts the bin (sim.ensure)
+    placeBin(maps.farm, lv >= 5 ? VILLA_BIN : null); fitHome(F);   // where the game puts the bin (sim.ensure); the farmhouse as wide as the stage
     const homes = HOME.filter((id) => lv >= 5 || !maps[id].villa);   // the villa's own floors exist once it does
     for (const id of homes) {
       const m = maps[id], up = m.props.filter((p) => (p.solid || p.decorSolid) && propOn(p, F) && p.decorSolid !== false || (p.solid && !p.when && !p.unless));
@@ -84,6 +85,17 @@ for (const m of Object.values(maps)) {
     } else ck(!homes.some((id) => maps[id].props.some((p) => p.act === 'villalift' && propOn(p, F))), `no lift before the villa at ${tag}`);
   }
   placeBin(maps.farm, null);
+  { // the farmhouse grows with each stage (2026-12-13): each wing inside its stage's walls, and one more cabinet (and fridge) a stage
+    const H = maps.house, cnt = (F, act) => H.props.filter((p) => p.act === act && propOn(p, F)).length; let wide = 0;
+    for (let lv = 1; lv <= 5; lv++) { const F = { home_lv: lv }; for (let k = 2; k <= 5; k++) F['home_' + k] = lv >= k; const h = fitHome(F);
+      check(homeStage(F) === lv && h.liveW === HOUSE_W[lv] && h.liveW > wide, `stage ${lv}: the room is ${h.liveW} wide`); wide = h.liveW;
+      check(h.at(h.liveW, 3) === 'x' && h.solid(h.liveW, 3) && !h.solid(h.liveW - 1, 7), `stage ${lv}: the east wall is at ${h.liveW}`);
+      check(cnt(F, 'storage') === lv && cnt(F, 'fridge') === (lv >= 3 ? lv - 1 : 1), `stage ${lv}: ${cnt(F, 'storage')} cabinets, ${cnt(F, 'fridge')} fridges`);
+      for (const p of H.props) if (propOn(p, F) && p.kind !== 'nothing') check(Math.floor(p.x) + p.w <= h.liveW, `stage ${lv}: ${p.kind} at ${p.x},${p.y} is inside the walls`);
+      for (const p of H.props) if (p.wing) check(p.wing > 1 && Math.floor(p.x) >= HOUSE_W[p.wing - 1], `${p.kind} at ${p.x} stands in its own stage's wing`);
+    }
+  }
+  fitHome({ home_5: true, home_4: true, home_3: true, home_2: true });   // the checks below look at every piece, so the room at its widest
   check(combos >= 300, `the home was built ${combos} ways`);
   const v = maps.farm.props.find((p) => p.kind === 'villa_shell'); check(v && v.w * v.d >= 60 && v.x === VILLA_RECT[0] && v.y === VILLA_RECT[1] && v.decorSolid, `the villa stands on ${v.w}×${v.d} tiles, much more than the farmhouse's 5×4`);
   check(VILLA_FLOORS.every((f) => !!maps[f.map]), 'every villa floor is a real map');

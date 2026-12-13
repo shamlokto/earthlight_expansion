@@ -978,7 +978,7 @@ export class World {
     freeGeometry(this.root); for (const m of this.waterMats || []) if (m.map && m.map.userData.ownWater) m.map.dispose(); this.root.clear(); this.facers.length = 0; this.spriteMats.length = 0; this.anims.length = 0; this.tileObjs.clear();
     for (const a of this.actors.values()) a.dispose && a.dispose(); this.actors.clear();
     this.lamps = []; this.waterCells = null; for (const q of this.ripples || []) this.scene.remove(q.m); this.ripples = []; this.waterMats = []; this.tallProps = []; this.steam = []; this.windowGlass = null; this.flies = null;
-    const R = this.root, W = map.w, H = map.h;
+    const R = this.root, W = map.liveW || map.w, H = map.h;   // liveW: the farmhouse as wide as its stage (maps.fitHome)
     // ground, one merged mesh per kind
     const byKind = {};
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = map.at(x, y); (byKind[c] ||= []).push(x, y); }
