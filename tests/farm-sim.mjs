@@ -2000,5 +2000,30 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   const cb = sim.crewBatteries(M); check(cb.miners.length === 3, 'the crew list shows every mining unit');
   check(walk(M, 'M', []).length === 0, 'no NaN or undefined after a night of mining');
 }
+
+{ // ---------------------------------------------------------------- the press and the wheel indoors (2026-12-13)
+  const Q = rich(1219); addItem(Q, 'cheese_press', 1); addItem(Q, 'spinning_wheel', 1); addItem(Q, 'beehive', 1);
+  Q.player.sel = slotOf(Q, 'cheese_press'); let r = act(sim.placeItem(Q, 'barn', 1, 7)); check(r.ok && Q.machines.some((m) => m.map === 'barn' && m.kind === 'cheese_press'), `a cheese press in the barn (${r.msg})`);
+  Q.player.sel = slotOf(Q, 'spinning_wheel'); r = act(sim.placeItem(Q, 'house', 3, 5)); check(!r.ok && /barn|fold/.test(r.msg), `not in the farmhouse: "${r.msg}"`);
+  r = act(sim.placeItem(Q, 'fold', 1, 7)); check(r.ok, 'a spinning wheel in the fold');
+  Q.player.sel = slotOf(Q, 'beehive'); check(!act(sim.placeItem(Q, 'barn', 3, 7)).ok, 'the bees stay outdoors');
+  const pi = Q.machines.findIndex((m) => m.map === 'barn'); addItem(Q, 'milk_s', 1); Q.player.sel = slotOf(Q, 'milk_s'); r = act(sim.useMachine(Q, pi));
+  check(r.ok && Q.machines[pi].item, `milk goes into the barn press (${r.msg})`); sleep(Q); r = act(sim.useMachine(Q, pi));
+  check(r.ok && countItem(Q, 'cheese') >= 1, 'and it is cheese by morning');
+  check(act(sim.movePlaced(Q, 'barn', 1, 7, 2, 7)).ok && Q.machines[pi].x === 2, 'it can be moved in the barn');
+  select(Q, 'axe'); check(act(sim.pickUpPlaced(Q, 'barn', 2, 7)).ok && !Q.machines.some((m) => m.map === 'barn'), 'and taken back up with the axe');
+}
+
+{ // ---------------------------------------------------------------- a shorn sheep looks it (2026-12-13)
+  const H = rich(1220); H.animals = [{ kind: 'sheep', name: 'Wisp', love: 10, fed: true, fleece: 0 }]; addItem(H, 'clippers', 1); const a = H.animals[0];
+  check(sim.woolShown(a) === 3, 'a new sheep arrives in full fleece');
+  a.fleece = 3; check(act(sim.shear(H, 0)).ok && a.shorn && sim.woolShown(a) === 0, 'just shorn: no wool showing');
+  const feed = () => { a.fed = true; sleep(H); };
+  feed(); check(sim.woolShown(a) === 1, 'one fed night: a little back'); feed(); check(sim.woolShown(a) === 2, 'two');
+  sleep(H); check(sim.woolShown(a) === 2, 'a hungry night grows nothing');
+  feed(); check(sim.woolShown(a) === 3 && !a.shorn, 'three fed nights: a full fleece, and she is ready again');
+  const L = loadState(saveState(H)); check(sim.woolShown(L.animals[0]) === 3, 'the look survives a save');
+  check(sim.woolShown({ kind: 'goat', shorn: true, fleece: 0 }) === 3 && sim.woolShown(null) === 3, 'only sheep go bare');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

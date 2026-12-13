@@ -1815,7 +1815,7 @@ export function placeItem(state, map, x, y) {
   const s = selected(state);
   if (!s || !own(PLACE_MAPS, s.id)) return fail('Hold a field chest or a solar charger to set it down.');
   if (!int(x) || !int(y) || x < 0 || y < 0 || x > 99 || y > 99) return fail('There is no room there.');
-  if (!PLACE_MAPS[s.id].includes(map)) return fail(s.id === 'solar_panel' ? 'The charger goes on your farm.' : YARD[s.id] ? 'That is for your own farm.' : 'Field chests go on the farm or the hill.');
+  if (!PLACE_MAPS[s.id].includes(map)) return fail(s.id === 'solar_panel' ? 'The charger goes on your farm.' : YARD[s.id] || s.id === 'beehive' ? 'That is for your own farm.' : INDOOR_MACHINES.includes(s.id) ? `The ${lower(s.id)} goes on the farm, in the barn or in the fold.` : 'Field chests go on the farm or the hill.');
   if (occupied(state, map, x, y)) return fail('Something is already standing there.');
   if (MACHINES[s.id]) return placeMachine(state, s.id, map, x, y);
   if (YARD[s.id]) { const id = s.id; takeFromSlot(state, state.player.sel, 1); state.yard.push({ map, x, y, kind: id }); return { ok: true, msg: `${ITEMS[id].name} set down. X moves it; the axe takes it back up.`, kind: 'yard', index: state.yard.length - 1 }; }
@@ -2462,7 +2462,8 @@ Object.assign(SHOPS, {
   garage: { id: 'garage', name: "Brandt's Garage", keeper: 'tika' },
   radio: { id: 'radio', name: 'Radio Willowfall', keeper: 'vesna' },
 });
-Object.assign(PLACE_MAPS, { cheese_press: ['farm'], spinning_wheel: ['farm'], beehive: ['farm'] });
+Object.assign(PLACE_MAPS, { cheese_press: ['farm', 'barn', 'fold'], spinning_wheel: ['farm', 'barn', 'fold'], beehive: ['farm'] });   // the press and the wheel work indoors too (2026-12-13); the bees need the flowers
+export const INDOOR_MACHINES = ['cheese_press', 'spinning_wheel'];
 FORAGE[0].push(['wild_violet', 2]); FORAGE[1].push(['elderflower', 2]); FORAGE[2].push(['rosehip', 2]); FORAGE[3].push(['snowdrop', 2]);
 VEG.push('cabbage', 'snap_pea', 'bell_pepper', 'beet', 'kale', 'frost_leek'); FRUITS.push('cranberry', 'rosehip'); MILK.push('goat_milk', 'goat_milk_l');
 for (const id of ['honey_toast', 'honeyed_nuts', 'founders_cake']) RECIPES.find((r) => r.id === id).needs.find((s) => s.includes('honeycomb')).push('honey');
@@ -2557,9 +2558,11 @@ export function shear(state, index) {
   if (!a.fed) return no(`${a.name} is hungry. Feed her first; nobody likes a haircut on an empty stomach.`);
   const id = a.love >= 67 ? 'fine_wool' : 'wool';
   if (!addItem(state, id, 1).ok) return no(FULL);
-  a.fleece = 0; bump(a, 1);
+  a.fleece = 0; a.shorn = true; bump(a, 1);   // shorn: she looks it until the fleece is back (main.sheepLook)
   return { ok: true, msg: `${a.name} stands still for the clippers and comes out half her size.`, gained: [{ id, n: 1 }] };
 }
+// How much wool a sheep shows, 0 (just shorn) to 3 (a full fleece). New sheep arrive in full fleece whatever their timer says.
+export const woolShown = (a) => (a && a.kind === 'sheep' && a.shorn ? clamp(int(a.fleece) ? a.fleece : 0, 0, 3) : 3);
 export function collectDuckEggs(state) {
   const nest = ensure(state).duckNest, gained = [];
   if (nest.eggs < 1 && nest.feathers < 1) return fail('The nest box is empty today.', { gained });
@@ -2569,7 +2572,7 @@ export function collectDuckEggs(state) {
 }
 // What a fed goat, sheep or duck does in the night (called before the day's flags are cleared).
 function foldNight(state, a) {
-  if (a.kind === 'sheep') a.fleece = Math.min(3, (a.fleece || 0) + 1);
+  if (a.kind === 'sheep') { a.fleece = Math.min(3, (a.fleece || 0) + 1); if (a.fleece >= 3) delete a.shorn; }
   if (a.kind === 'duck') {
     state.duckNest.eggs++;
     if (a.love >= 50 && rnd(state) < 0.25) state.duckNest.feathers++;

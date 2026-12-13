@@ -4501,3 +4501,16 @@ HELP.push({
   title: 'Home comforts',
   body: "Cellar: Ruess digs one under the farmhouse; the trapdoor is by the east window. Hold cheese, honey or grape juice and press E at a cask: 7 days makes it aged (about 1.8x), 21 vintage (3x).\n\nCat: adopt a kitten at Corran's ranch and name her. Pet her daily and give her a fish; a loved cat leaves presents and keeps you warm on bad nights.\n\nMail: friends with three hearts write now and then, often with a present; on your birthday they send cards. Check the red mailbox by the path.\n\nHot tub: Ruess builds a cedar tub by the house (in the villa, in the spa on B2). From five each evening, one soak gives +40 stamina.",
 });
+// What came with the 2026-12-13 round: sorting, a growing home, the bedroom, the bigger robot crew, machines indoors.
+HELP.push({
+  title: 'Sorting and storage',
+  body: "Every container has Sort buttons: the rucksack (Journal, Rucksack tab), the storage box, the fridge and field chests. Type groups things by kind, Value puts the dearest first, and Recent puts what last went in first. Like stacks join up, and in the rucksack your tools stay at the front for the number keys.\n\nEach home stage adds a cabinet, and from the kitchen on a fridge: storage grows 40, 60, 80, 100, 120 and the fridge 30, 30, 45, 60, 80. All the cabinets open one shared store and all the fridges another.",
+});
+HELP.push({
+  title: 'A growing farmhouse and the back bedroom',
+  body: "The farmhouse gets wider with every stage: a reading nook, then a kitchen wing, then dining and a lounge, then the villa's open-plan floor.\n\nIn the back bedroom: the suite bed (wake up there; with a partner, +2 love a night), the wardrobe (work clothes: tools cost 1 less; smart clothes: 5% off in shops; rain gear: tools cost 2 less in rain or a storm; for the day), the alarm clock (up at 5 for more day and 10 less rest, or a lie-in to 7 for 10 more) and the writing desk (a letter a day to someone you have met, +3 love).",
+});
+HELP.push({
+  title: 'The robot crew and indoor machines',
+  body: "Ruess leases up to ten Field-units and three mining units. In the Journal's Robots tab, give a mining unit a standing order: a sector you have reached, and anything or one ore. Each night it flies out, drills the belt and puts the ore in the storage box. A trip costs 20% plus the sector number in charge; under 50% it comes home early with half a load. A battery keeper tops the mining units up too.\n\nThe cheese press and the spinning wheel can also stand indoors in the barn or the fold, outside the pen. A shorn sheep looks slimmer and pink until her fleece grows back, and a tree with ripe fruit shows it and has a marker over it, and a red dot on the map.",
+});

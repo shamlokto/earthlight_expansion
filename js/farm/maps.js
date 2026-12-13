@@ -999,6 +999,20 @@ export function allMaps() {
   return cache;
 }
 // Where a door leads: inside, just above the room's exit tile; and back out to the door tile.
+// Where a cheese press or a spinning wheel can stand indoors (2026-12-13: "cheese press, yarn machines should be placed indoor"):
+// the barn and the fold, on the straw floor, outside the pen, off the trough row and the two rows by the door, with nothing
+// already there. Returns why not, or null. tests/farm-maps.mjs fills every allowed tile and walks the room.
+export const MACHINE_ROOMS = ['barn', 'fold'];
+export function machineSpotWhy(m, x, y) {
+  if (!m || !MACHINE_ROOMS.includes(m.id)) return 'Set it down outdoors, or in the barn or the fold.';
+  if (m.at(x, y) !== 'h' || m.solid(x, y)) return 'There is no room there.';
+  const [px, py, pw, ph] = m.pen ? [m.pen[0], m.pen[1], m.pen[2] - m.pen[0] + 1, m.pen[3] - m.pen[1] + 1] : [0, 0, 0, 0];
+  if (x >= px && x < px + pw && y >= py && y < py + ph) return 'Not in the pen: the animals need the room.';
+  if (y <= 1) return 'Keep the trough clear.';
+  if (Math.abs(x - m.exitTile[0]) <= 1 && y >= m.exitTile[1] - 1) return 'Keep the way clear.';
+  if (m.props.some((p) => p.kind !== 'nothing' && x >= Math.floor(p.x) && x < Math.floor(p.x) + p.w && y >= Math.floor(p.y) && y < Math.floor(p.y) + p.d)) return 'Something is in the way.';
+  return null;
+}
 // The farmhouse's width at each home stage (index = stage), and the call that opens the room up to it (main.go, the tests).
 export const HOUSE_W = [12, 12, 15, 18, 21, 25];
 export const homeStage = (flags) => (flags ? [5, 4, 3, 2].find((k) => flags['home_' + k]) || 1 : 1);

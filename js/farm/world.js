@@ -156,7 +156,28 @@ const BUILDING = {
 };
 // Market Lane, the fold and the hives (2026-11-19): built stand-ins in laneworld.js until their models arrive.
 Object.assign(PROPS, LANE_PROPS, HOME_PROPS, CITY_PROPS); Object.assign(BUILDING, LANE_BUILDINGS); Object.assign(CROP_COLOR, LANE_CROP_COLOR); Object.assign(CROP_H, LANE_CROP_H);
-const FRUIT_COLOR = { apple: 0xd8362a, peach: 0xffa48a, cherry: 0xc8102e, persimmon: 0xf07a1a };
+// A shorn sheep (2026-12-13: "sheep when wool cut should look different"): the model is one mesh, so the fleece cannot come off
+// by itself; she goes slimmer and pink-grey (her skin through the stubble), and fills out again over the three fed nights.
+const SKIN = new THREE.Color(0xb87a6e);
+function shornLook(m, wool) {
+  const f = Math.max(0, Math.min(3, wool)) / 3; if (f >= 1) return;
+  m.scale.set(m.scale.x * (0.7 + 0.3 * f), m.scale.y * (0.84 + 0.16 * f), m.scale.z * (0.8 + 0.2 * f));
+  m.traverse((q) => { if (!q.isMesh || !q.material) return; const one = (mt) => { const c = mt.clone(); if (c.color) c.color.lerp(SKIN, 0.9 * (1 - f)); return c; }; q.material = Array.isArray(q.material) ? q.material.map(one) : one(q.material); q.userData.ownMat = true; });
+}
+export const FRUIT_COLOR = { apple: 0xd8362a, peach: 0xffa48a, cherry: 0xc8102e, persimmon: 0xf07a1a };
+export const WILD_FRUIT_COLOR = { plum: 0x7a2f6a, loquat: 0xf0a830, mulberry: 0x6a2a68, wild_apple: 0xc8402a, chestnut: 0x9a6a3a, yuzu: 0xf2d23a };
+// Ripe fruit you can see from the game camera (2026-12-13: "trees with fruits should be more explicit"): big, slightly glowing
+// fruit on the outside of the canopy, and a fruit-coloured marker with a soft halo floating over the tree. `top` is the tree's
+// height, `wide` its canopy radius; shared geometry, one material a colour.
+const RIPE_GEO = new THREE.SphereGeometry(1, 10, 8), RIPE_MAT = new Map(); RIPE_GEO.userData.keep = true;   // shared: never freed with a map
+function ripeMat(col, glow) { const k = col + ':' + glow; if (!RIPE_MAT.has(k)) RIPE_MAT.set(k, glow ? new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.32, depthWrite: false }) : new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, roughness: 0.45 })); return RIPE_MAT.get(k); }
+export function ripeFruit(col, top, wide, seed = 0) {
+  const g = new THREE.Group(), m = ripeMat(col, false), n = 9;
+  for (let i = 0; i < n; i++) { const a = i * 2.39996 + seed, y = top * (0.5 + 0.28 * ((i * 7) % 5) / 4), r = wide * (0.92 + 0.1 * (i % 2)) * Math.sqrt(1 - Math.pow((y - top * 0.64) / (top * 0.42), 2) * 0.6), f = new THREE.Mesh(RIPE_GEO, m); f.scale.setScalar(0.12 + 0.02 * (i % 3)); f.position.set(Math.cos(a) * r, y, Math.sin(a) * r); f.castShadow = false; g.add(f); }
+  const mark = new THREE.Group(), core = new THREE.Mesh(RIPE_GEO, ripeMat(col, false)), halo = new THREE.Mesh(RIPE_GEO, ripeMat(col, true)); core.scale.setScalar(0.17); halo.scale.setScalar(0.34); mark.add(core, halo);
+  mark.position.y = top + 0.55; g.add(mark); g.userData.mark = mark;
+  return g;
+}
 const BLOSSOM = { apple: 0xfbe3ea, peach: 0xf7a8c0, cherry: 0xffc6d9, persimmon: 0xf3f0d6 };
 
 const col = (c) => new THREE.Color(c);
@@ -784,7 +805,7 @@ export class World {
     const slot = def.sprite ? def.sprite(this) : null, p = slot && art.pic(slot);
     const mname = o.model && art.hasModel(o.model) ? o.model : typeof def.model === 'function' ? def.model(this) : def.model;
     holder.userData.is3d = !!(mname && art.hasModel(mname)) || !p;
-    const fallback = () => { if (p) holder.add(this.billboard(p, h, def)); else { const m = this.proc(kind, o); if (o.scale) m.scale.setScalar(o.scale); if ((fw > 1 || fd > 1) && !COLONY_KINDS.has(kind)) m.position.set(-(fw - 1) / 2, 0, -(fd - 1) / 2); holder.add(m); } };
+    const fallback = () => { if (p) holder.add(this.billboard(p, h, def)); else { const m = this.proc(kind, o); if (o.scale) m.scale.setScalar(o.scale); if (o.wool != null) shornLook(m, o.wool); if ((fw > 1 || fd > 1) && !COLONY_KINDS.has(kind)) m.position.set(-(fw - 1) / 2, 0, -(fd - 1) / 2); holder.add(m); } };
     if (mname && art.hasModel(mname)) {
       art.model(mname).then((m) => {
         if (!m) return fallback();
@@ -801,6 +822,7 @@ export class World {
         else m.scale.setScalar(Math.min(h / (s[1] || 1), (def.maxW || 99) * (o.scale || 1) / Math.max(s[0], s[2])));
         if (def.hover) m.position.y = def.hover * 0.5;
         if (def.soft) m.traverse((q) => { if (q.isMesh) q.castShadow = false; });
+        if (o.wool != null) shornLook(m, o.wool);
         holder.add(m);
       });
       if (def.lamp) { const pl = new THREE.PointLight(0xffc878, 0, 9, 1.6); pl.position.y = def.lamp; holder.add(pl); holder.userData.lamp = pl; }
@@ -1053,9 +1075,7 @@ export class World {
       if (o.userData.turn) o.rotation.y = Math.PI / 2;
       R.add(o); p.obj = o; if (kind === 'tree' || kind === 'pine' || kind === 'bush' || kind === 'ruin_tower') this.tallProps.push(o);   // city towers fade too
       if (kind === 'tree' && p.fruit && this.wildFruitShown && this.wildFruitShown(map, p)) {     // a fruiting wild tree: fruit in the canopy
-        const col = { plum: 0x7a2f6a, loquat: 0xf0a830, mulberry: 0x3a1838, wild_apple: 0xc8402a, chestnut: 0x8a5a2a, yuzu: 0xf2d23a }[p.fruit] || 0xd04030;
-        const fg = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }), geo = new THREE.SphereGeometry(0.11, 8, 6), sc = p.scale || 1;
-        for (let i = 0; i < 9; i++) { const a = i * 2.4 + p.x, r = 0.8 + (i % 3) * 0.25, f = new THREE.Mesh(geo, mat); f.position.set(Math.cos(a) * r * sc, (2.1 + (i % 4) * 0.35) * sc, Math.sin(a) * r * sc); fg.add(f); }
+        const sc = p.scale || 1, fg = ripeFruit(WILD_FRUIT_COLOR[p.fruit] || 0xd04030, 4.1 * sc, 1.45 * sc, p.x);   // on the outside of the canopy, and a marker over it
         o.add(fg); o.userData.fruits = fg;
       }
       const lampL = o.userData.lamp || (o.children[0] && o.children[0].userData.lamp); if (lampL) this.lamps.push(lampL);

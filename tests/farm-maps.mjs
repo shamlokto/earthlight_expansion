@@ -1,7 +1,7 @@
 // Sato's Harvest maps (js/farm/maps.js): every spot the story uses exists and can be stood on, and
 // every door, exit, spot and working prop can be walked to.   node tests/farm-maps.mjs
 import { readFileSync } from 'node:fs';
-import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES, propOn, villaFloors, villaPlace, liftLanding, VILLA_FLOORS, fitHome, HOUSE_W, homeStage } from '../js/farm/maps.js';
+import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES, propOn, villaFloors, villaPlace, liftLanding, VILLA_FLOORS, fitHome, HOUSE_W, homeStage, MACHINE_ROOMS, machineSpotWhy } from '../js/farm/maps.js';
 import * as story from '../js/farm/story.js';
 import { newGame, enterMine, cityZone, FORAGE_SPOT_COUNT, CITY_PAD, HOME_GROUND, VILLA_RECT, VILLA_BIN, VILLA_SPARE } from '../js/farm/sim.js';
 
@@ -118,6 +118,16 @@ for (const p of maps.farm.props) {   // each solid future-home piece stands on g
   const k = p.when === 'glasshouse2' ? 4 : /^home_\d$/.test(p.when || '') ? +p.when.slice(5) : 0; if (!k || p.decorSolid === false || p.kind === 'weather_dome') continue;
   let inside = true; for (let x = p.x; x < p.x + (p.w || 1); x++) for (let y = p.y; y < p.y + (p.d || 1); y++) inside = inside && (HOME_GROUND[k] || []).some(([gx, gy, w, d]) => x >= gx && x < gx + w && y >= gy && y < gy + d);
   check(inside, `${p.kind} at ${p.x},${p.y} is on stage ${k}'s home ground`);
+}
+
+for (const id of MACHINE_ROOMS) { // presses and wheels on every tile they are allowed indoors (2026-12-13): the trough, the pen and the door stay reachable
+  const m = maps[id], ok = []; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (!machineSpotWhy(m, x, y)) ok.push(x + ',' + y);
+  check(ok.length >= 6, `${id}: room for machines (${ok.length} tiles)`);
+  const full = { solid: (x, y) => m.solid(x, y) || ok.includes(x + ',' + y) }, seen = reach(full, m.exitTile[0] + 0.5, m.exitTile[1] - 0.6);
+  for (const p of m.props) if (p.act) check(near(seen, p.x + (p.w - 1) / 2, p.y + (p.d - 1) / 2, Math.max(p.w, p.d)), `${id} full of machines: ${p.kind} (${p.act}) can be reached`);
+  check(seen.has(m.pen[0] + ',' + m.pen[1]) && seen.has(m.pen[2] + ',' + m.pen[3]), `${id} full of machines: the pen can be walked into`);
+  check(!ok.some((k) => { const [x, y] = k.split(',').map(Number); return x >= m.pen[0] && x <= m.pen[2] && y >= m.pen[1] && y <= m.pen[3]; }), `${id}: nothing in the pen`);
+  check(machineSpotWhy(maps.house, 3, 5) && machineSpotWhy(maps.coop, 3, 5), 'not in the farmhouse or the coop');
 }
 for (const [x, y] of FORAGE_SPOTS) check(!maps.hill.solid(x, y) && near(reach(maps.hill, 1.6, 13), x, y), `forage spot ${x},${y} can be reached`);
 check(FORAGE_SPOTS.length === FORAGE_SPOT_COUNT && new Set(FORAGE_SPOTS.map((p) => p.join())).size === FORAGE_SPOTS.length, `${FORAGE_SPOTS.length} different forage spots, as many as the sim rolls`);
