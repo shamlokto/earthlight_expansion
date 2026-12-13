@@ -9,6 +9,7 @@ import { lowerProp } from './lowerworld.js';
 import { laneProp, laneBuilding, flowerHead, LANE_PROPS, LANE_BUILDINGS, LANE_CROP_COLOR, LANE_CROP_H } from './laneworld.js';
 import { homeProp, HOME_PROPS } from './homeworld.js';
 import { futureProp } from './futurehome.js';
+import { villaStyle, villaShell, villaProp } from './villainterior.js';
 import { cityProp, CITY_PROPS } from './cityworld.js';
 import { ColonySky, buildSurroundings, colonyProp, buildingExtras, COLONY_KINDS, Bots, mergeStatic, lightPools, setColonyTime, U as HAZE } from './colony.js';
 
@@ -801,6 +802,8 @@ export class World {
   // Build a prop: 3D model if there is one, else its picture, else the stand-in.
   makeProp(kind, o = {}) {
     const def = PROPS[kind] || {}, holder = new THREE.Group();
+    const vp = this.villa && villaProp(kind, o, this.villa);
+    if (vp) { holder.add(vp); holder.userData.is3d = true; if (vp.userData.lamp) holder.userData.lamp = vp.userData.lamp; if (kind === 'hot_tub') { const sc = this.steamCloud(1.4, 1.4); sc.position.set(0, 0.4, 0); holder.add(sc); } return holder; }   // the villa's own furniture
     const h = (o.hgt || def.h || 1) * (o.scale || 1), fw = o.w || 1, fd = o.d || 1;   // o.hgt: a city tower's own height
     const slot = def.sprite ? def.sprite(this) : null, p = slot && art.pic(slot);
     const mname = o.model && art.hasModel(o.model) ? o.model : typeof def.model === 'function' ? def.model(this) : def.model;
@@ -997,6 +1000,7 @@ export class World {
   // ------------------------------------------------------------ the map
   setMap(map, state) {
     this.map = map; this.state = state; this.season = state.cal.season; this.flags = state.flags || {};
+    this.villa = map.indoor ? villaStyle(map.id, this.flags) : null;   // the Eden villa's floors wear its own look inside (villainterior.js)
     freeGeometry(this.root); for (const m of this.waterMats || []) if (m.map && m.map.userData.ownWater) m.map.dispose(); this.root.clear(); this.facers.length = 0; this.spriteMats.length = 0; this.anims.length = 0; this.tileObjs.clear();
     for (const a of this.actors.values()) a.dispose && a.dispose(); this.actors.clear();
     this.lamps = []; this.waterCells = null; for (const q of this.ripples || []) this.scene.remove(q.m); this.ripples = []; this.waterMats = []; this.tallProps = []; this.steam = []; this.windowGlass = null; this.flies = null;
@@ -1038,6 +1042,10 @@ export class World {
       const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), std({ map: t })); far.rotation.x = -Math.PI / 2; far.position.set(W / 2, -0.04, H / 2); far.receiveShadow = true; R.add(far);
       if (false) for (let i = 0; i < 70; i++) { const a = i * 2.399, d = Math.max(W, H) * 0.62 + (i % 7) * 4; const x = W / 2 + Math.cos(a) * d, z = H / 2 + Math.sin(a) * d * 0.9; if (x > -2 && x < W + 2 && z > -2 && z < H + 2) continue; if (z > H && Math.abs(x - W / 2) < 16) continue; const p = this.makeProp(i % 3 ? 'tree' : 'pine', { scale: 1 + (i % 5) * 0.12 }); p.position.set(x, 0, z); R.add(p); }
       else for (let i = 0; i < 26; i++) { const a = i * 2.399, d = map.city ? Math.max(W, H) * 0.62 + (i % 6) * 5 : 14 + (i % 6) * 5; const h = 3 + (i % 5) * 2.2; const t2 = box(2 + (i % 3), h, 2 + (i % 2), std({ map: art.tex(i % 2 ? 'concrete_ruin' : 'brick_ruin', { repeat: 0.25 }) })); t2.position.set(W / 2 + Math.cos(a) * d, h / 2, H / 2 + Math.sin(a) * d - 6); if (t2.position.z > H - 1) continue; t2.rotation.z = (i % 4 - 1.5) * 0.03; R.add(t2); }
+    } else if (this.villa) {                             // a villa floor: glass, alloy, stone and light lines to match the outside
+      const sh = villaShell(this.villa, W, H, this); R.add(sh);
+      const em = sh.children.find((c) => c.userData.exitMat); if (em) em.position.set(map.exitTile[0] + 0.5, 0.012, map.exitTile[1] + 0.6);
+      const lamp = new THREE.PointLight(0xfff4e6, this.villa === 'cellar' ? 10 : 8, 30, 1.6); lamp.position.set(W / 2, 3.4, H / 2); R.add(lamp);
     } else {                                             // room walls: back and sides, open to the camera
       const wm = map.colonyRoom ? std({ color: map.colonyRoom === 'warm' ? 0xf4ecdc : 0xe9eef0, roughness: 0.7 }) : map.glass ? new THREE.MeshStandardMaterial({ color: 0xcfeaf0, transparent: true, opacity: 0.3, roughness: 0.1 }) : std({ map: art.tex(map.id === 'barn' || map.id === 'ranch' ? 'barn_red' : map.id === 'coop' || map.id === 'house' || map.id === 'workshop' ? 'plank_wall' : map.id === 'cafe' ? 'metal_hull' : map.cellar ? 'cliff_rock' : 'plaster_wall', { repeat: 0.5 }), color: map.id === 'house' && this.flags && this.flags.house_paint ? (HOUSE_PAINT_TINT[this.flags.house_paint] || 0xffffff) : 0xffffff });
       const hh = map.id === 'church' ? 3.9 : 2.9; R.add(box(W, hh, 0.2, wm, W / 2, 0, -0.1), box(0.2, hh, H, wm, -0.1, 0, H / 2), box(0.2, hh, H, wm, W + 0.1, 0, H / 2));
