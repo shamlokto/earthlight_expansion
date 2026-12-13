@@ -32,7 +32,7 @@ export const STORAGE_SIZE = 40, FRIDGE_SIZE = 30;
 const FRIDGE_KINDS = new Set(['crop', 'animal', 'fish', 'forage', 'food', 'fruit']);
 // The basket takes farm produce: crops, forage, fruit, eggs and milk.
 const PRODUCE = new Set(['crop', 'forage', 'fruit', 'animal']);
-export const BASKET_CAP = 30, CHEST_SIZE = 20, MAX_ROBOTS = 7, FORAGE_SPOT_COUNT = 14, ONSEN_PRICE = 100;
+export const BASKET_CAP = 30, CHEST_SIZE = 20, MAX_ROBOTS = 10, FORAGE_SPOT_COUNT = 14, ONSEN_PRICE = 100;
 export const MAX_STAMINA_CAP = 200, STAR_SPOT = 99, COLLECTOR_KINDS = 75, HYDRO_TOWERS = 8, HYDRO_MAX = 4, YARD_SLOTS = 6, YARD_PRICE = 30, MILL_DAY = 20, YARD_SLOTS_BIG = 10, MILL_DAY_FAST = 40, DRILL_BONUS = 0.3;
 // The ten one-time star-plum sources (flags plum_<id>).
 export const STAR_PLUM_SOURCES = ['hill', 'ruins10', 'ruins20', 'harvest', 'lantern', 'seln7', 'marrow7', 'moraine', 'mori', 'collector'];
@@ -276,8 +276,10 @@ export function ensure(s) {
   obj(s, 'memories'); syncMemories(s, false);   // scenes seen (Memories); an old save's are found from its flags, date unknown
   for (const n of Object.values(s.npc || {})) if (n && typeof n === 'object') { delete n.giftsWeek; delete n.weekGifts; }   // an old weekly gift count, no longer used
   if (!s.miner || typeof s.miner !== 'object' || !Number.isFinite(s.miner.charge)) s.miner = null;
-  if (!Array.isArray(s.storage)) s.storage = new Array(STORAGE_SIZE).fill(null);
-  if (!Array.isArray(s.fridge)) s.fridge = new Array(FRIDGE_SIZE).fill(null);
+  s.minerCrew = (Array.isArray(s.minerCrew) ? s.minerCrew : []).filter((u) => u && typeof u === 'object' && typeof u.name === 'string' && Number.isFinite(u.charge)).slice(0, MAX_MINERS - 1);   // the extra mining units (2026-12-13)
+  if (!s.miner && s.minerCrew.length) s.miner = s.minerCrew.shift();   // the first unit is the one that goes out with Sato
+  for (const u of allMiners(s)) { u.charge = clamp(Math.round(u.charge), 0, 100); const o = u.order; u.order = o && typeof o === 'object' && int(o.sector) && o.sector >= 1 && o.sector <= BELT_SECTORS && (o.ore === 'any' || BELT_ORES.some(([id]) => id === o.ore)) ? { sector: o.sector, ore: o.ore } : null; }
+  boxes(s);   // the storage box and the fridge, grown to the home's size (never shrunk)
   laneEnsure(s);
   // The Old World used to be levels you went down (state.mine mode 'earth'); now it is one city map a trip. A trip saved
   // mid-way in the old style is dropped, and Sato is back at the space dock.
@@ -323,9 +325,9 @@ export function addItem(state, id, n = 1) {
   if (!def || !int(n) || n < 1) return fail('There is nothing to take.');
   if (STOCK.includes(id)) { state.stock[id] += n; return { ok: true, msg: `${def.name} added to the stores.` }; }
   if (room(state, id) < n) return fail(FULL);
-  const inv = state.player.inv, each = def.kind === 'tool' ? 1 : STACK;
-  for (const s of inv) if (s && s.id === id && s.n < each && n > 0) { const k = Math.min(n, each - s.n); s.n += k; n -= k; }
-  for (let i = 0; i < inv.length && n > 0; i++) if (!inv[i]) { const k = Math.min(n, each); inv[i] = { id, n: k }; n -= k; }
+  const inv = state.player.inv, each = def.kind === 'tool' ? 1 : STACK, t = stamp(state);
+  for (const s of inv) if (s && s.id === id && s.n < each && n > 0) { const k = Math.min(n, each - s.n); s.n += k; n -= k; s.t = t; }
+  for (let i = 0; i < inv.length && n > 0; i++) if (!inv[i]) { const k = Math.min(n, each); inv[i] = { id, n: k, t }; n -= k; }
   return { ok: true, msg: `Got ${def.name}.` };
 }
 export const countItem = (state, id) => state.player.inv.reduce((a, s) => a + (s && s.id === id ? s.n : 0), 0);
@@ -341,6 +343,51 @@ export function removeItem(state, id, n = 1) {
   return true;
 }
 export const selected = (state) => state.player.inv[state.player.sel] || null;
+// ---------------------------------------------------------------- sorting (2026-12-13: "All storage should be able to sort by types, value, and recent")
+// Every stack remembers when it last took items in (`t`, from a counter that only goes up); stacks from older saves have none and count as oldest.
+export function stamp(state) { state.clock = (int(state.clock) && state.clock > 0 ? state.clock : 0) + 1; return state.clock; }
+export const SORT_MODES = { type: 'Type', value: 'Value', recent: 'Recent' };
+export const KIND_ORDER = ['tool', 'seed', 'sapling', 'crop', 'fruit', 'forage', 'fish', 'animal', 'food', 'craft', 'stock', 'placeable', 'part', 'ore', 'relic', 'valuable', 'keepsake'];
+const kindRank = (k) => { const i = KIND_ORDER.indexOf(k); return i < 0 ? KIND_ORDER.length : i; };
+const def0 = (id) => ITEMS[id] || { name: String(id), kind: '' };   // an id from an older build still sorts (last), and is never dropped
+const byName = (a, b) => (def0(a.id).name < def0(b.id).name ? -1 : def0(a.id).name > def0(b.id).name ? 1 : 0);
+const SORTERS = {
+  type: (a, b) => kindRank(def0(a.id).kind) - kindRank(def0(b.id).kind) || byName(a, b) || b.n - a.n,
+  value: (a, b) => (def0(b.id).sell || 0) - (def0(a.id).sell || 0) || byName(a, b) || b.n - a.n,
+  recent: (a, b) => (b.t || 0) - (a.t || 0) || byName(a, b) || b.n - a.n,
+};
+// Sort a list of slots in place: like stacks merge (never past a full stack; tools never stack), empty slots go to the end.
+// `pinTools` keeps the tools at the front in their own order (the rucksack: the 1–0 keys reach the first ten slots).
+// Returns the old index of each stack's new place, so callers can follow a held item.
+function sortSlots(arr, mode, pinTools) {
+  const cmp = SORTERS[mode]; if (!cmp) return null;
+  const live = arr.map((s, i) => (s ? { s, i } : null)).filter(Boolean);
+  const merged = [];
+  for (const e of live) {
+    const tool = def0(e.s.id).kind === 'tool';
+    let left = e.s.n;
+    if (!tool && ITEMS[e.s.id]) for (const m of merged) if (m.s.id === e.s.id && m.s.n < STACK && left) { const k = Math.min(left, STACK - m.s.n); m.s.n += k; left -= k; m.s.t = Math.max(m.s.t || 0, e.s.t || 0) || undefined; if (!m.s.t) delete m.s.t; }
+    if (left) { const c = { id: e.s.id, n: left }; if (e.s.t) c.t = e.s.t; merged.push({ s: c, i: e.i, tool }); }
+  }
+  const tools = pinTools ? merged.filter((m) => m.tool) : [];
+  const rest = (pinTools ? merged.filter((m) => !m.tool) : merged.slice()).sort((a, b) => cmp(a.s, b.s) || a.i - b.i);
+  const order = tools.concat(rest), from = [];
+  for (let i = 0; i < arr.length; i++) { arr[i] = order[i] ? order[i].s : null; from[i] = order[i] ? order[i].i : -1; }
+  return from;
+}
+// Sort the rucksack ('inv') or any box ('storage', 'fridge', 'chest:<i>') by type, value or how recently each stack grew.
+export function sortBox(state, where, mode) {
+  if (!SORTERS[mode]) return fail('Sort by type, value or recent.');
+  if (where === 'inv') {
+    const p = state.player, held = p.inv[p.sel] ? p.inv[p.sel].id : null;
+    sortSlots(p.inv, mode, true);
+    if (held) { const i = p.inv.findIndex((s) => s && s.id === held); if (i >= 0) p.sel = i; } else { const i = p.inv.indexOf(null); if (i >= 0) p.sel = i; }   // empty hands stay empty
+    return { ok: true, msg: `Rucksack sorted by ${SORT_MODES[mode].toLowerCase()}.` };
+  }
+  const box = boxOf(state, where); if (!box) return fail('There is nowhere like that.');
+  sortSlots(box, mode, false);
+  return { ok: true, msg: `${boxName(where).replace(/^t/, 'T')} sorted by ${SORT_MODES[mode].toLowerCase()}.` };
+}
 const slotItem = (state, slot) => (int(slot) && state.player.inv[slot]) || null;
 function takeFromSlot(state, slot, n) {
   const s = state.player.inv[slot];
@@ -349,7 +396,8 @@ function takeFromSlot(state, slot, n) {
 }
 // A soak at the onsen makes every tool cost one stamina less (never below 1) for the rest of that day.
 export const onsenBuff = (state) => !!state.flags && state.flags.onsenDay === absDay(state);
-export const toolCost = (state, n) => { if (state.flags && state.flags.works_grips && n >= 4) n--; return onsenBuff(state) ? Math.max(1, n - 1) : n; };   // the Works' balanced grips take one off the heavy swings
+export const toolCost = (state, n) => { if (state.flags && state.flags.works_grips && n >= 4) n--; if (onsenBuff(state)) n = Math.max(1, n - 1); const o = outfitToday(state), wet = state.weather === 'rain' || state.weather === 'storm';   // the Works' balanced grips take one off the heavy swings
+  if (o === 'work') n = Math.max(1, n - 1); else if (o === 'rain' && wet) n = Math.max(1, n - 2); return n; };   // what Sato put on in the bedroom   // the Works' balanced grips take one off the heavy swings
 // Stamina never goes below 0; at 0 Sato faints (the UI then puts her to bed).
 function spend(state, n, res) {
   const r = Math.min(n, state.player.rested > 0 ? state.player.rested : 0); if (r) { state.player.rested -= r; n -= r; }   // a rested morning goes first (home comfort)
@@ -612,9 +660,15 @@ export function eat(state, slot) {
 }
 
 // ---------------------------------------------------------------- storage box, fridge and kitchen
+// Each home stage adds cabinets and fridges (2026-12-13: "the home can have more storage cabinet and refrigerator when upgraded").
+// All the cabinets open the one store, all the fridges the other, so cooking and the kitchen robot reach every one.
+export const STORAGE_BY_LEVEL = [0, 40, 60, 80, 100, 120], FRIDGE_BY_LEVEL = [0, 30, 30, 45, 60, 80];
+export const storageSize = (state) => STORAGE_BY_LEVEL[homeLevel(state)];
+export const fridgeSize = (state) => FRIDGE_BY_LEVEL[homeLevel(state)];
 function boxes(state) {
-  if (!Array.isArray(state.storage)) state.storage = new Array(STORAGE_SIZE).fill(null);
-  if (!Array.isArray(state.fridge)) state.fridge = new Array(FRIDGE_SIZE).fill(null);
+  if (!Array.isArray(state.storage)) state.storage = [];
+  if (!Array.isArray(state.fridge)) state.fridge = [];
+  for (const [k, n] of [['storage', storageSize(state)], ['fridge', fridgeSize(state)]]) while (state[k].length < n) state[k].push(null);
   return { storage: state.storage, fridge: state.fridge };
 }
 // A box: 'storage', 'fridge' or 'chest:<index>' (a field chest).
@@ -637,9 +691,9 @@ export function storeItem(state, where, slot, n) {
   if (n === undefined || n === null) n = s.n;
   if (!int(n) || n < 1) return fail('Choose how many.');
   n = Math.min(n, s.n);
-  let left = n;
-  for (const b of box) if (b && b.id === s.id && left) { const k = Math.min(left, STACK - b.n); b.n += k; left -= k; }
-  for (let i = 0; i < box.length && left; i++) if (!box[i]) { const k = Math.min(left, STACK); box[i] = { id: s.id, n: k }; left -= k; }
+  let left = n; const t = stamp(state);
+  for (const b of box) if (b && b.id === s.id && left && b.n < STACK) { const k = Math.min(left, STACK - b.n); b.n += k; left -= k; b.t = t; }
+  for (let i = 0; i < box.length && left; i++) if (!box[i]) { const k = Math.min(left, STACK); box[i] = { id: s.id, n: k, t }; left -= k; }
   const put = n - left;
   if (!put) return fail(where === 'fridge' ? 'The fridge is full.' : where === 'storage' ? 'The storage box is full.' : 'The field chest is full.');
   takeFromSlot(state, slot, put);
@@ -722,9 +776,9 @@ export function setBotOrder(state, i, id, n) {
   return { ok: true, msg: `Every night the robot will cook up to ${n} × ${r.name.toLowerCase()} from the fridge.` };
 }
 const boxRoom = (box, id) => box.reduce((a, b) => a + (!b ? STACK : b.id === id ? STACK - b.n : 0), 0);
-function boxPut(box, id, n) {
-  for (const b of box) if (b && b.id === id && n) { const k = Math.min(n, STACK - b.n); b.n += k; n -= k; }
-  for (let i = 0; i < box.length && n; i++) if (!box[i]) { const k = Math.min(n, STACK); box[i] = { id, n: k }; n -= k; }
+function boxPut(box, id, n, t) {
+  for (const b of box) if (b && b.id === id && n && b.n < STACK) { const k = Math.min(n, STACK - b.n); b.n += k; n -= k; if (t) b.t = t; }
+  for (let i = 0; i < box.length && n; i++) if (!box[i]) { const k = Math.min(n, STACK); box[i] = t ? { id, n: k, t } : { id, n: k }; n -= k; }
   return n;
 }
 function botOvernight(state, notes) {
@@ -737,7 +791,7 @@ function botOvernight(state, notes) {
     const inv = state.player.inv; state.player.inv = new Array(Math.ceil(cap / STACK) + 1).fill(null);   // its own hands: never Sato's rucksack
     const r = cook(state, o.id, cap), got = r.ok ? r.made : 0; state.player.inv = inv;
     if (!got) { idle.push(name); continue; }
-    const left = boxPut(fridge, o.id, got); boxPut(storage, o.id, left);
+    const t = stamp(state), left = boxPut(fridge, o.id, got, t); boxPut(storage, o.id, left, t);
     made.push(`${got} × ${name}`);
   }
   if (made.length) notes.push(`The kitchen robot made ${made.join(', ')}, in the fridge.`);
@@ -776,7 +830,12 @@ export function pickBush(state, key) {
 }
 
 // What a shop sells today. Private fields: give (item id), once, req [[id, n]], lumber, stop(n) -> why, apply(n).
-function shelves(state, shopId) {
+function shelves(state, shopId) {   // smart clothes from the bedroom wardrobe: 5% off everything with a price, for the day
+  const out = shelvesOf(state, shopId);
+  if (outfitToday(state) === 'smart') for (const d of out) if (d.price > 0) d.price = Math.ceil(d.price * 0.95);
+  return out;
+}
+function shelvesOf(state, shopId) {
   const p = state.player, out = [];
   const sell = (id, price, more) => out.push({ key: id, label: ITEMS[id].name, desc: ITEMS[id].desc, price, give: id, ...more });
   const once = (id, price) => { if (!countItem(state, id)) sell(id, price, { once: true }); };
@@ -823,7 +882,7 @@ function shelves(state, shopId) {
     sell('field_chest', 1200, { lumber: 20, needs: '20 lumber' });
     const robots = ensure(state).robots.length;
     out.push({ key: 'robot', label: 'Lease a Field-unit', desc: `A little farm robot (${robots}/${MAX_ROBOTS}). It waters, harvests or tends animals each morning on a battery. Talk to it on the farm to give it a job.`, price: 1000, once: true,
-      stop: () => (robots >= MAX_ROBOTS ? 'Ruess has no more Field-units to spare. Seven is a whole crew, he says.' : null),
+      stop: () => (robots >= MAX_ROBOTS ? 'Ruess has no more Field-units to spare. Ten is a whole crew, he says.' : null),
       apply: () => { const name = ROBOT_NAMES.find((n) => !state.robots.some((r) => r.name === n)) || `Unit ${state.robots.length + 1}`; state.robots.push({ name, job: 'water', days: 0, charge: 100, mood: 'happy', done: 0 }); ensure(state); return `${name} rolls out of the workshop, fully charged, and follows you home.`; } });
     sell('solar_panel', 1500, { lumber: 10, needs: '10 lumber' });
     if (!state.flags.filters) out.push({ key: 'up_filters', label: 'Pallas air filters', desc: 'Ruess fits the Pallas with scrubbers: toxic and radioactive haze on Earth costs you nothing.', price: 2000, req: [['alloy', 3], ['star_metal', 1]], needs: '3 alloy, 1 star-metal', once: true,
@@ -838,8 +897,10 @@ function shelves(state, shopId) {
       apply: () => { state.flags.yard_big = true; return 'Ruess glazes four new racks in the solar yard. "Belt glass. Better than anything we pour up here."'; } });
     if (state.flags.feed_mill && !state.flags.mill_rollers) out.push({ key: 'mill_rollers', label: 'Titanium mill rollers', desc: 'Steel-and-titanium rollers for your feed mill: it grinds forty crops a night instead of twenty.', price: 800, req: [['titanium', 2]], needs: '2 titanium ore', once: true,
       apply: () => { state.flags.mill_rollers = true; return 'Ruess fits the new rollers. The mill sounds less like it is complaining.'; } });
-    if (!state.miner) out.push({ key: 'miner', label: 'Lease a mining unit', desc: `A stubby belt robot with a drill arm. Take it out with you: F sets it down and it breaks the small rocks, ice and medium boulders around it, ${MINER_RUN} charge a rock (double for a medium one), on charged batteries from your rucksack. The large and huge boulders it leaves to you.`, price: MINER_PRICE, once: true,
-      apply: () => { state.miner = { name: 'Gravel', charge: 100 }; return 'Ruess pats a squat orange robot with a drill for an arm. "Gravel. It is not clever, but it is very sincere."'; } });
+    if (allMiners(state).length < MAX_MINERS) out.push({ key: 'miner', label: state.miner ? `Lease another mining unit (${allMiners(state).length}/${MAX_MINERS})` : 'Lease a mining unit', desc: `A stubby belt robot with a drill arm. Take it out with you: F sets it down and it breaks the small rocks, ice and medium boulders around it, ${MINER_RUN} charge a rock (double for a medium one), on charged batteries from your rucksack. The large and huge boulders it leaves to you.`, price: MINER_PRICE, once: true,
+      apply: () => { const name = MINER_NAMES.find((n) => !allMiners(state).some((u) => u.name === n)) || `Driller ${allMiners(state).length + 1}`;
+        if (!state.miner) { state.miner = { name, charge: 100 }; return `Ruess pats a squat orange robot with a drill for an arm. "${name}. It is not clever, but it is very sincere."`; }
+        state.minerCrew.push({ name, charge: 100, order: null }); return `${name} rolls out of the workshop. Give it a standing order in the journal's Robots tab and it mines the belt by night on its own.`; } });
     if (!state.flags.tank) out.push({ key: 'up_tank', label: 'Big suit air tank', desc: `A titanium-lined tank for your space suit: ${AIR_TANK_BIG} air instead of ${AIR_TANK}, so you can fly half as far again.`, price: 1800, req: [['titanium', 2], ['silica', 2]], needs: '2 titanium ore, 2 silica', once: true,
       apply: () => { state.flags.tank = true; return 'Ruess swaps the tank on your suit. "Breathe as much as you like. Within reason."'; } });
     if (!state.flags.drill) out.push({ key: 'up_drill', label: 'Rock-splitter hammer head', desc: 'A titanium wedge with a platinum tip for your hammer: now and then a belt rock gives up a second ore.', price: 2500, req: [['titanium', 3], ['copper', 2], ['platinum', 1]], needs: '3 titanium ore, 2 copper ore, 1 platinum nugget', once: true,
@@ -1435,6 +1496,7 @@ function beltOf(state) {
   if (!int(b.reached) || b.reached < 1) b.reached = clamp(int(s.stats.deepestBelt) ? s.stats.deepestBelt : 1, 1, BELT_SECTORS);   // old layered saves keep their record
   return b;
 }
+export const beltReached = (state) => beltOf(state).reached;   // the deepest sector Sato has reached: as far as a mining order can go
 export const beltAirMax = (state) => (state.flags.tank ? AIR_TANK_BIG : AIR_TANK);
 // Where the launch cradle can start a trip: sector 1, and every fifth sector she has reached.
 export const beltStarts = (state) => { const top = beltOf(state).reached; return [1, ...[5, 10, 15, 20].filter((s) => s <= top)]; };
@@ -1549,9 +1611,47 @@ export function minerRecall(state) {
   m.miner = null; res.ok = true; res.msg = `${state.miner.name} folds up and clamps onto your pack. Charge ${state.miner.charge}%.`;
   return res;
 }
-// A charged battery for the mining unit at home (+60, the flat one comes back).
-export function chargeMiner(state) {
-  const u = ensure(state).miner; if (!u) return fail('You have no mining unit.');
+// ---------------------------------------------------------------- the mining crew (2026-12-13: "mining robots can go by themselves upon Sato order")
+// Up to three units: state.miner goes out with Sato (F in the belt), state.minerCrew are the others. Any of them can be given a
+// standing order (a sector Sato has reached, and any ore or one she wants); each night every unit with an order flies out, drills
+// MINE_ROCKS rocks (more further out), spends MINE_COST + the sector in charge, and the haul goes to the storage box.
+// A unit under MINE_LOW charge comes home early with half a load; under the trip's cost it stays home.
+export const MAX_MINERS = 3, MINER_NAMES = ['Gravel', 'Flint', 'Shale'], MINE_COST = 20, MINE_ROCKS = 4, MINE_LOW = 50, MINE_FOCUS = 0.6;
+export const allMiners = (state) => [state.miner, ...(Array.isArray(state.minerCrew) ? state.minerCrew : [])].filter(Boolean);
+export const mineTripCost = (sector) => MINE_COST + sector;
+export const mineRocks = (sector) => MINE_ROCKS + Math.floor(sector / 5);
+// The ores a unit can be told to look for in a sector (any, or one that turns up there).
+export const minerOres = (sector) => ['any', ...BELT_ORES.filter(([, from]) => sector >= from).map(([id]) => id)];
+export function setMinerOrder(state, i, sector, ore = 'any') {
+  const u = allMiners(ensure(state))[i]; if (!u) return fail('There is no mining unit like that.');
+  if (sector === null || sector === 0) { u.order = null; return { ok: true, msg: `${u.name} will stay home tonight.` }; }
+  const top = beltOf(state).reached;
+  if (!int(sector) || sector < 1 || sector > top) return fail(`${u.name} can only go where you have been: sectors 1 to ${top}.`);
+  if (!minerOres(sector).includes(ore)) return fail(`There is no ${lower(ore)} that far in. Try further out.`);
+  u.order = { sector, ore };
+  return { ok: true, msg: `${u.name} will mine sector ${sector} every night${ore === 'any' ? '' : `, looking for ${lower(ore)}`}. ${mineTripCost(sector)}% charge a trip.` };
+}
+function minersOvernight(state, notes) {
+  const out = [];
+  for (const u of allMiners(state)) {
+    const o = u.order; if (!o) continue;
+    const cost = mineTripCost(o.sector), rec = { name: u.name, sector: o.sector, got: [], short: false, home: false, lost: 0 };
+    if (u.charge < cost) { rec.home = true; notes.push(`${u.name} stayed home: ${u.charge}% is not enough for sector ${o.sector} (${cost}%). A battery keeper, or a charged battery from you, sorts that.`); out.push(rec); continue; }
+    rec.short = u.charge < MINE_LOW; u.charge -= cost;
+    const odds = beltOdds(o.sector), n = rec.short ? Math.ceil(mineRocks(o.sector) / 2) : mineRocks(o.sector), got = {};
+    for (let k = 0; k < n; k++) { const id = o.ore !== 'any' && rnd(state) < MINE_FOCUS ? o.ore : roll(state, odds); if (id) got[id] = (got[id] || 0) + 1; }
+    const t = stamp(state);
+    for (const [id, k] of Object.entries(got)) { const left = boxPut(boxes(state).storage, id, k, t); rec.lost += left; if (k - left) rec.got.push({ id, n: k - left }); }
+    const list = rec.got.map((g) => `${g.n} ${lower(g.id)}`).join(', ');
+    notes.push(`${u.name} mined sector ${o.sector}${rec.short ? ' but came home early on a low battery' : ''}: ${list || 'nothing but bare rock'}. Battery ${u.charge}%.${rec.lost ? ` The storage box was full, so ${rec.lost} stayed in the belt.` : ''}`);
+    state.stats.minerHauls = (state.stats.minerHauls || 0) + rec.got.reduce((a, g) => a + g.n, 0);
+    out.push(rec);
+  }
+  return out;
+}
+// A charged battery for a mining unit at home (+60, the flat one comes back). `i` picks the unit (0, the one that goes out with Sato).
+export function chargeMiner(state, i = 0) {
+  const u = allMiners(ensure(state))[int(i) ? i : 0]; if (!u) return fail('You have no mining unit.');
   if (!countItem(state, 'battery_full')) return fail('You need a charged battery.');
   if (u.charge >= 100) return fail(`${u.name} is fully charged already.`);
   removeItem(state, 'battery_full', 1); addItem(state, 'battery', 1); u.charge = Math.min(100, u.charge + 60);
@@ -1715,7 +1815,7 @@ export function placeItem(state, map, x, y) {
   const s = selected(state);
   if (!s || !own(PLACE_MAPS, s.id)) return fail('Hold a field chest or a solar charger to set it down.');
   if (!int(x) || !int(y) || x < 0 || y < 0 || x > 99 || y > 99) return fail('There is no room there.');
-  if (!PLACE_MAPS[s.id].includes(map)) return fail(s.id === 'solar_panel' ? 'The charger goes on your farm.' : YARD[s.id] ? 'That is for your own farm.' : 'Field chests go on the farm or the hill.');
+  if (!PLACE_MAPS[s.id].includes(map)) return fail(s.id === 'solar_panel' ? 'The charger goes on your farm.' : YARD[s.id] || s.id === 'beehive' ? 'That is for your own farm.' : INDOOR_MACHINES.includes(s.id) ? `The ${lower(s.id)} goes on the farm, in the barn or in the fold.` : 'Field chests go on the farm or the hill.');
   if (occupied(state, map, x, y)) return fail('Something is already standing there.');
   if (MACHINES[s.id]) return placeMachine(state, s.id, map, x, y);
   if (YARD[s.id]) { const id = s.id; takeFromSlot(state, state.player.sel, 1); state.yard.push({ map, x, y, kind: id }); return { ok: true, msg: `${ITEMS[id].name} set down. X moves it; the axe takes it back up.`, kind: 'yard', index: state.yard.length - 1 }; }
@@ -1973,7 +2073,7 @@ function keeperWork(state, r, rec, notes) {
   if (r.charge <= KEEP_BELOW && swapBattery(state)) { r.charge = Math.min(100, r.charge + CELL(r)); rec.self = true; }
   if (r.charge <= 0) { r.mood = 'flat'; r.done = 0; rec.short = true; notes.push(`${r.name} has a flat battery and found no charged one to swap in. Leave charged batteries in a solar charger or the storage box.`); return; }
   const full = robotReach(r), cap = r.charge >= cost ? full : Math.max(1, Math.floor(full * r.charge / cost));
-  const crew = [...state.robots.filter((x) => x !== r && x.charge <= KEEP_BELOW).map((x) => ({ u: x, name: x.name })), ...(state.miner && state.miner.charge <= KEEP_BELOW ? [{ u: state.miner, name: `the mining unit ${state.miner.name}` }] : [])].sort((a, b) => a.u.charge - b.u.charge);
+  const crew = [...state.robots.filter((x) => x !== r && x.charge <= KEEP_BELOW).map((x) => ({ u: x, name: x.name })), ...allMiners(state).filter((u) => u.charge <= KEEP_BELOW).map((u) => ({ u, name: `the mining unit ${u.name}` }))].sort((a, b) => a.u.charge - b.u.charge);
   let dry = false;
   for (const c of crew) { if (served.length >= cap) break; if (!swapBattery(state)) { dry = true; break; } c.u.charge = Math.min(100, c.u.charge + CELL(c.u)); if (c.u.mood === 'tired' || c.u.mood === 'flat') c.u.mood = 'happy'; served.push(c.name); }
   const loaded = loadChargers(state), done = served.length;
@@ -1998,7 +2098,7 @@ export function crewBatteries(state) {
     empty: inv('battery') + box('battery') + chests.filter((s) => s.id === 'battery').reduce((a, s) => a + s.n, 0),
     charging: panels.filter((b) => b === 'battery').length + yard.filter((b) => b === 'battery').length,
     keepers: keepers.length, cover: keepers.reduce((a, r) => a + robotReach(r), 0), reachable: state.panels.filter((p) => p.map === 'farm').flatMap((p) => p.slots).filter((b) => b === 'battery_full').length + box('battery_full'),
-    miner: state.miner ? state.miner.charge : null,
+    miner: state.miner ? state.miner.charge : null, miners: allMiners(state).map((u) => u.charge),
   };
 }
 // The morning's work, in order of the robots: [{ name, job, done, used, charge, short, levelUp }]. The battery
@@ -2289,7 +2389,7 @@ export function sleep(state, { collapsed = false } = {}) {
   if (hungry) notes.push(hungry === 1 ? 'One of your animals went hungry yesterday.' : `${hungry} of your animals went hungry yesterday.`);
   // 4. The date, and the weather that was forecast.
   const next = dayAfter(cal), seasonChanged = next.season !== cal.season, newYear = next.year !== cal.year;
-  Object.assign(cal, next, { minute: DAY_START });
+  Object.assign(cal, next, { minute: wakeAt(state) });   // the bedroom alarm clock: 5, 6 or 7 o'clock
   state.weather = state.weatherTomorrow;
   const after = dayAfter(cal);
   state.weatherTomorrow = rollWeather(state, after.season, after.day);
@@ -2326,7 +2426,7 @@ export function sleep(state, { collapsed = false } = {}) {
     } else notes.push(`Ruess finished your ${name}, but your rucksack is full. He will keep it until you have room.`);
   }
   // 7b. The Field-units do their morning work (after the rain and the deliveries).
-  const robots = robotsWork(state, notes);
+  const robots = robotsWork(state, notes), mining = minersOvernight(state, notes);   // the mining crew's night in the belt, after the keepers' battery round
   lowerOvernight(state, notes);
   laneOvernight(state, notes, seasonChanged);
   // 8. A fresh day.
@@ -2339,7 +2439,7 @@ export function sleep(state, { collapsed = false } = {}) {
   petOvernight(state, notes, collapsed);
   mailOvernight(state, notes);
   state.stats.days++;
-  return { ok: true, earned, shipped, notes, seasonChanged, newYear, robots };
+  return { ok: true, earned, shipped, notes, seasonChanged, newYear, robots, mining };
 }
 
 // ---------------------------------------------------------------- the fold, the duck house, the hives and Market Lane (2026-11-19)
@@ -2362,7 +2462,8 @@ Object.assign(SHOPS, {
   garage: { id: 'garage', name: "Brandt's Garage", keeper: 'tika' },
   radio: { id: 'radio', name: 'Radio Willowfall', keeper: 'vesna' },
 });
-Object.assign(PLACE_MAPS, { cheese_press: ['farm'], spinning_wheel: ['farm'], beehive: ['farm'] });
+Object.assign(PLACE_MAPS, { cheese_press: ['farm', 'barn', 'fold'], spinning_wheel: ['farm', 'barn', 'fold'], beehive: ['farm'] });   // the press and the wheel work indoors too (2026-12-13); the bees need the flowers
+export const INDOOR_MACHINES = ['cheese_press', 'spinning_wheel'];
 FORAGE[0].push(['wild_violet', 2]); FORAGE[1].push(['elderflower', 2]); FORAGE[2].push(['rosehip', 2]); FORAGE[3].push(['snowdrop', 2]);
 VEG.push('cabbage', 'snap_pea', 'bell_pepper', 'beet', 'kale', 'frost_leek'); FRUITS.push('cranberry', 'rosehip'); MILK.push('goat_milk', 'goat_milk_l');
 for (const id of ['honey_toast', 'honeyed_nuts', 'founders_cake']) RECIPES.find((r) => r.id === id).needs.find((s) => s.includes('honeycomb')).push('honey');
@@ -2457,9 +2558,11 @@ export function shear(state, index) {
   if (!a.fed) return no(`${a.name} is hungry. Feed her first; nobody likes a haircut on an empty stomach.`);
   const id = a.love >= 67 ? 'fine_wool' : 'wool';
   if (!addItem(state, id, 1).ok) return no(FULL);
-  a.fleece = 0; bump(a, 1);
+  a.fleece = 0; a.shorn = true; bump(a, 1);   // shorn: she looks it until the fleece is back (main.sheepLook)
   return { ok: true, msg: `${a.name} stands still for the clippers and comes out half her size.`, gained: [{ id, n: 1 }] };
 }
+// How much wool a sheep shows, 0 (just shorn) to 3 (a full fleece). New sheep arrive in full fleece whatever their timer says.
+export const woolShown = (a) => (a && a.kind === 'sheep' && a.shorn ? clamp(int(a.fleece) ? a.fleece : 0, 0, 3) : 3);
 export function collectDuckEggs(state) {
   const nest = ensure(state).duckNest, gained = [];
   if (nest.eggs < 1 && nest.feathers < 1) return fail('The nest box is empty today.', { gained });
@@ -2469,7 +2572,7 @@ export function collectDuckEggs(state) {
 }
 // What a fed goat, sheep or duck does in the night (called before the day's flags are cleared).
 function foldNight(state, a) {
-  if (a.kind === 'sheep') a.fleece = Math.min(3, (a.fleece || 0) + 1);
+  if (a.kind === 'sheep') { a.fleece = Math.min(3, (a.fleece || 0) + 1); if (a.fleece >= 3) delete a.shorn; }
   if (a.kind === 'duck') {
     state.duckNest.eggs++;
     if (a.love >= 50 && rnd(state) < 0.25) state.duckNest.feathers++;
@@ -3002,7 +3105,7 @@ function glassSale(state, out) {
       apply: () => {
         const box = boxes(state).storage; let got = 0, lost = 0;
         for (const t of state.fields[field].tiles) {
-          const c = t.crop; if (c && !c.dead && own(CROPS, c.id) && c.age >= CROPS[c.id].days && ITEMS[c.id]) { if (addItem(state, c.id, 1).ok || boxPut(box, c.id, 1) === 0) got++; else lost++; } else if (c && !c.dead) lost++;
+          const c = t.crop; if (c && !c.dead && own(CROPS, c.id) && c.age >= CROPS[c.id].days && ITEMS[c.id]) { if (addItem(state, c.id, 1).ok || boxPut(box, c.id, 1, stamp(state)) === 0) got++; else lost++; } else if (c && !c.dead) lost++;
           Object.assign(t, blankTile());
         }
         state.flags[flag] = false; state.flags[sold] = true; state.player.money += GLASS_REFUND[field];
@@ -3115,12 +3218,55 @@ export const dressedToday = (state) => !!(state.flags.decorDay && state.flags.de
 // Overnight: rested, the plant's seed packet on Mondays, a Sunday visitor from Homely on.
 function homeOvernight(state, collapsed, notes) {
   const p = state.player, f = state.flags; p.rested = collapsed ? 0 : restedFor(state);
+  if (!collapsed) p.rested = Math.max(0, p.rested + (wakeAt(state) - DAY_START) / 6);   // up at 5: 10 less rest; a lie-in to 7: 10 more
+  if (f.suiteNight) { delete f.suiteNight; if (!collapsed && f.partner && state.npc[f.partner]) { state.npc[f.partner].love = clamp(state.npc[f.partner].love + 2, 0, 100); notes.push(`You woke up in the bedroom suite next to ${npcName(f.partner)}. (+2 love)`); } }
   if (f.decor_plant && weekday(state) === 0) { const kinds = Object.values(CROPS).filter((c) => c.seasons.includes(state.cal.season) && ITEMS['seed_' + c.id]); if (kinds.length) { const id = 'seed_' + kinds[rint(state, kinds.length)].id; if (addItem(state, id, 1).ok) notes.push(`Noor's plant has dropped a seed pod: one ${ITEMS[id].name.toLowerCase()}, in your rucksack.`); } }
   const t = comfortTier(state);
   if (t >= 2 && weekday(state) === 6) {
     const met = Object.keys(state.npc).filter((id) => state.npc[id] && state.npc[id].met && id !== f.partner);
     for (let k = 0; k < (t >= 4 ? 2 : 1) && met.length; k++) { const id = met.splice(rint(state, met.length), 1)[0]; state.npc[id].love = clamp(state.npc[id].love + 3, 0, 100); notes.push(`${npcName(id)} dropped by the farmhouse for tea. They like what you have done with the place.`); }
   }
+}
+// ---------------------------------------------------------------- the back bedroom (2026-12-13: "more functions inside the inner bedroom")
+// The game already has plenty of ways to get stamina back, so these do other things: what Sato wears for the day, when she gets up,
+// where she sleeps, and a letter a day.
+export const OUTFITS = {
+  everyday: { name: 'Everyday clothes', desc: 'Nothing special about them, and that is the point.' },
+  work: { name: 'Work clothes', desc: 'Every tool costs 1 less stamina today.' },
+  smart: { name: 'Smart clothes', desc: '5% off in every shop today.' },
+  rain: { name: 'Rain gear', desc: 'In rain or a storm, every tool costs 2 less stamina today.' },
+};
+export const outfitToday = (state) => { const o = state.flags && state.flags.outfit; return o && typeof o === 'object' && o.day === absDay(state) && own(OUTFITS, o.k) ? o.k : 'everyday'; };
+export function wearOutfit(state, k) {
+  if (!state.flags.house_back) return fail('The wardrobe is in the back bedroom, and that is not built yet.');
+  if (!own(OUTFITS, k)) return fail('There is nothing like that in the wardrobe.');
+  if (outfitToday(state) === k) return fail(`You are already in your ${OUTFITS[k].name.toLowerCase()}.`);
+  state.flags.outfit = { k, day: absDay(state) };
+  return { ok: true, msg: `You change into your ${OUTFITS[k].name.toLowerCase()}. ${OUTFITS[k].desc}` };
+}
+export const WAKE_TIMES = [300, 360, 420];
+export const wakeAt = (state) => (state.flags && state.flags.house_back && WAKE_TIMES.includes(state.flags.wake) ? state.flags.wake : DAY_START);
+export function setAlarm(state, minute) {
+  if (!state.flags.house_back) return fail('The alarm clock is in the back bedroom, and that is not built yet.');
+  if (!WAKE_TIMES.includes(minute)) return fail('The clock can be set for 5, 6 or 7 o\'clock.');
+  state.flags.wake = minute;
+  return { ok: true, msg: minute < DAY_START ? 'Alarm set for 5:00. More of the day, but a little less rest.' : minute > DAY_START ? 'Alarm set for 7:00. A lie-in: more rest, less day.' : 'Alarm set for 6:00, as usual.' };
+}
+// Sleeping in the suite's bed: Sato wakes there, and with a partner beside her it is +2 love (homeOvernight).
+export function suiteSleep(state) {
+  if (!state.flags.house_back) return fail('The back bedroom is not built yet.');
+  state.flags.suiteNight = true; return { ok: true };
+}
+// The writing desk: one letter a day to someone Sato has met, +3 love, delivered by the morning post.
+export const pen = (state) => Object.keys(state.npc || {}).filter((id) => state.npc[id] && state.npc[id].met && id !== 'sato').sort((a, b) => state.npc[b].love - state.npc[a].love);
+export function writeLetter(state, id) {
+  if (!state.flags.house_back) return fail('The writing desk is in the back bedroom, and that is not built yet.');
+  const day = absDay(state);
+  if (state.flags.letterDay === day) return fail('You have written your letter for today. The ink can wait until tomorrow.');
+  const n = typeof id === 'string' && own(state.npc, id) ? state.npc[id] : null;
+  if (!n || !n.met || id === 'sato') return fail('You can only write to someone you have met.');
+  state.flags.letterDay = day; n.love = clamp(n.love + 3, 0, 100);
+  return { ok: true, msg: `You write a letter to ${npcName(id)} and leave it for the morning post. (+3 love)` };
 }
 // The telescope: a look at Earth through the farmhouse window, once a night (after 19:00), +10 stamina.
 export function useTelescope(state) {

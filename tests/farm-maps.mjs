@@ -1,7 +1,7 @@
 // Sato's Harvest maps (js/farm/maps.js): every spot the story uses exists and can be stood on, and
 // every door, exit, spot and working prop can be walked to.   node tests/farm-maps.mjs
 import { readFileSync } from 'node:fs';
-import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES, propOn, villaFloors, villaPlace, liftLanding, VILLA_FLOORS } from '../js/farm/maps.js';
+import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES, propOn, villaFloors, villaPlace, liftLanding, VILLA_FLOORS, fitHome, HOUSE_W, homeStage, MACHINE_ROOMS, machineSpotWhy } from '../js/farm/maps.js';
 import * as story from '../js/farm/story.js';
 import { newGame, enterMine, cityZone, FORAGE_SPOT_COUNT, CITY_PAD, HOME_GROUND, VILLA_RECT, VILLA_BIN, VILLA_SPARE } from '../js/farm/sim.js';
 
@@ -28,6 +28,7 @@ for (const s of story.SPOTS || []) check(!!findSpot(s), `spot ${s} is on a map`)
 // can still be walked to (2026-12-06: the dresser sealed the farmhouse back door into its corner)
 for (const m of Object.values(maps)) {
   const ALL = Object.fromEntries(m.props.filter((p) => p.when && p.when !== 'home_5').map((p) => [p.when, true]));   // everything bought, before the villa (the sweep below does the villa)
+  if (m.id === 'house') fitHome(ALL);   // as wide as the stage those flags build
   const deco = m.props.filter((p) => p.decorSolid && propOn(p, ALL)); if (!deco.length || !m.exitTile || m.liftOnly) continue;
   const full = { solid: (x, y) => m.solid(x, y) || deco.some((p) => x >= Math.floor(p.x) && x < Math.floor(p.x) + p.w && y >= Math.floor(p.y) && y < Math.floor(p.y) + p.d) };
   const seen = reach(full, m.exitTile[0] + 0.5, m.exitTile[1] - 0.6);
@@ -47,7 +48,7 @@ for (const m of Object.values(maps)) {
     EXTRAS.forEach((e, i) => { if (mask & (1 << i)) F[e] = true; }); if (F.cellar_racks && !F.cellar) continue; if (F.kitchen_oven && !F.kitchen) continue;
     if (decor) for (const d of DECOR) F[d] = true; combos++;
     const tag = `stage ${lv} [${EXTRAS.filter((e) => F[e]).join(' ') || 'no extras'}${decor ? ', furnished' : ''}]`, at = {};
-    placeBin(maps.farm, lv >= 5 ? VILLA_BIN : null);   // where the game puts the bin (sim.ensure)
+    placeBin(maps.farm, lv >= 5 ? VILLA_BIN : null); fitHome(F);   // where the game puts the bin (sim.ensure); the farmhouse as wide as the stage
     const homes = HOME.filter((id) => lv >= 5 || !maps[id].villa);   // the villa's own floors exist once it does
     for (const id of homes) {
       const m = maps[id], up = m.props.filter((p) => (p.solid || p.decorSolid) && propOn(p, F) && p.decorSolid !== false || (p.solid && !p.when && !p.unless));
@@ -84,6 +85,20 @@ for (const m of Object.values(maps)) {
     } else ck(!homes.some((id) => maps[id].props.some((p) => p.act === 'villalift' && propOn(p, F))), `no lift before the villa at ${tag}`);
   }
   placeBin(maps.farm, null);
+  { // the farmhouse grows with each stage (2026-12-13): each wing inside its stage's walls, and one more cabinet (and fridge) a stage
+    const H = maps.house, cnt = (F, act) => H.props.filter((p) => p.act === act && propOn(p, F)).length; let wide = 0;
+    for (let lv = 1; lv <= 5; lv++) { const F = { home_lv: lv }; for (let k = 2; k <= 5; k++) F['home_' + k] = lv >= k; const h = fitHome(F);
+      check(homeStage(F) === lv && h.liveW === HOUSE_W[lv] && h.liveW > wide, `stage ${lv}: the room is ${h.liveW} wide`); wide = h.liveW;
+      check(h.at(h.liveW, 3) === 'x' && h.solid(h.liveW, 3) && !h.solid(h.liveW - 1, 7), `stage ${lv}: the east wall is at ${h.liveW}`);
+      check(cnt(F, 'storage') === lv && cnt(F, 'fridge') === (lv >= 3 ? lv - 1 : 1), `stage ${lv}: ${cnt(F, 'storage')} cabinets, ${cnt(F, 'fridge')} fridges`);
+      for (const p of H.props) if (propOn(p, F) && p.kind !== 'nothing') check(Math.floor(p.x) + p.w <= h.liveW, `stage ${lv}: ${p.kind} at ${p.x},${p.y} is inside the walls`);
+      for (const p of H.props) if (p.wing) check(p.wing > 1 && Math.floor(p.x) >= HOUSE_W[p.wing - 1], `${p.kind} at ${p.x} stands in its own stage's wing`);
+      for (const p of H.props) if (['shelf', 'aquarium', 'fish_trophy', 'decor_shelf', 'telescope'].includes(p.kind) && !p.wing) { check(p.x === h.liveW - 1, `stage ${lv}: the ${p.kind} stands on the east wall (${p.x})`);   // the shelf, aquarium etc. move out with the wall
+        const ALL = { ...F }; for (const q of H.props) if (q.when && !q.when.startsWith('home_')) ALL[q.when] = true;
+        for (const q of H.props) if (q !== p && propOn(q, ALL) && q.y === p.y && p.x >= Math.floor(q.x) && p.x < Math.floor(q.x) + q.w) check(false, `stage ${lv}: the ${q.kind} is in the ${p.kind}'s spot on the east wall`); }
+    }
+  }
+  fitHome({ home_5: true, home_4: true, home_3: true, home_2: true });   // the checks below look at every piece, so the room at its widest
   check(combos >= 300, `the home was built ${combos} ways`);
   const v = maps.farm.props.find((p) => p.kind === 'villa_shell'); check(v && v.w * v.d >= 60 && v.x === VILLA_RECT[0] && v.y === VILLA_RECT[1] && v.decorSolid, `the villa stands on ${v.w}×${v.d} tiles, much more than the farmhouse's 5×4`);
   check(VILLA_FLOORS.every((f) => !!maps[f.map]), 'every villa floor is a real map');
@@ -106,6 +121,16 @@ for (const p of maps.farm.props) {   // each solid future-home piece stands on g
   const k = p.when === 'glasshouse2' ? 4 : /^home_\d$/.test(p.when || '') ? +p.when.slice(5) : 0; if (!k || p.decorSolid === false || p.kind === 'weather_dome') continue;
   let inside = true; for (let x = p.x; x < p.x + (p.w || 1); x++) for (let y = p.y; y < p.y + (p.d || 1); y++) inside = inside && (HOME_GROUND[k] || []).some(([gx, gy, w, d]) => x >= gx && x < gx + w && y >= gy && y < gy + d);
   check(inside, `${p.kind} at ${p.x},${p.y} is on stage ${k}'s home ground`);
+}
+
+for (const id of MACHINE_ROOMS) { // presses and wheels on every tile they are allowed indoors (2026-12-13): the trough, the pen and the door stay reachable
+  const m = maps[id], ok = []; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (!machineSpotWhy(m, x, y)) ok.push(x + ',' + y);
+  check(ok.length >= 6, `${id}: room for machines (${ok.length} tiles)`);
+  const full = { solid: (x, y) => m.solid(x, y) || ok.includes(x + ',' + y) }, seen = reach(full, m.exitTile[0] + 0.5, m.exitTile[1] - 0.6);
+  for (const p of m.props) if (p.act) check(near(seen, p.x + (p.w - 1) / 2, p.y + (p.d - 1) / 2, Math.max(p.w, p.d)), `${id} full of machines: ${p.kind} (${p.act}) can be reached`);
+  check(seen.has(m.pen[0] + ',' + m.pen[1]) && seen.has(m.pen[2] + ',' + m.pen[3]), `${id} full of machines: the pen can be walked into`);
+  check(!ok.some((k) => { const [x, y] = k.split(',').map(Number); return x >= m.pen[0] && x <= m.pen[2] && y >= m.pen[1] && y <= m.pen[3]; }), `${id}: nothing in the pen`);
+  check(machineSpotWhy(maps.house, 3, 5) && machineSpotWhy(maps.coop, 3, 5), 'not in the farmhouse or the coop');
 }
 for (const [x, y] of FORAGE_SPOTS) check(!maps.hill.solid(x, y) && near(reach(maps.hill, 1.6, 13), x, y), `forage spot ${x},${y} can be reached`);
 check(FORAGE_SPOTS.length === FORAGE_SPOT_COUNT && new Set(FORAGE_SPOTS.map((p) => p.join())).size === FORAGE_SPOTS.length, `${FORAGE_SPOTS.length} different forage spots, as many as the sim rolls`);

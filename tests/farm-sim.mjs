@@ -1043,8 +1043,8 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   const R = rich(61); wipe(R);
   check(shopStock(R, 'workshop').find((e) => e.key === 'robot').price === 1000, 'a Field-unit costs 1000');
   for (let i = 0; i < sim.MAX_ROBOTS; i++) check(buy(R, 'workshop', 'robot').ok, `lease robot ${i + 1}`);
-  check(sim.MAX_ROBOTS === 7 && R.robots.length === 7 && new Set(R.robots.map((x) => x.name)).size === 7 && R.robots.every((x) => x.charge === 100 && x.job === 'water'), 'seven robots, named, charged');
-  check(!shopStock(R, 'workshop').find((e) => e.key === 'robot').can && !act(buy(R, 'workshop', 'robot')).ok, 'no more than seven');
+  check(sim.MAX_ROBOTS === 10 && R.robots.length === 10 && new Set(R.robots.map((x) => x.name)).size === 10 && !R.robots.some((x) => /^Unit /.test(x.name)) && R.robots.every((x) => x.charge === 100 && x.job === 'water'), 'ten robots (2026-12-13: three more), each with a real name, charged');
+  check(!shopStock(R, 'workshop').find((e) => e.key === 'robot').can && !act(buy(R, 'workshop', 'robot')).ok, 'no more than ten');
   R.robots.length = 3;                                       // the checks below follow three of them
   for (let i = 0; i < 40; i++) { const t = R.fields.farm.tiles[i]; Object.assign(t, { till: true, crop: { id: 'turnip', age: i < 20 ? 4 : 1, dead: false } }); }
   check(sim.setRobotJob(R, 0, 'harvest').ok && sim.setRobotJob(R, 1, 'water').ok && sim.setRobotJob(R, 2, 'animals').ok && !act(sim.setRobotJob(R, 0, 'dance')).ok, 'set jobs');
@@ -1315,7 +1315,8 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   const old = JSON.parse(saveState(newGame({ seed: 503 }))); delete old.belt; delete old.miner; old.stats.deepestBelt = 11;
   const O = loadState(JSON.stringify(old)); check(O && JSON.stringify(sim.beltStarts(O)) === '[1,5,10]' && O.miner === null, 'an old save that reached sector 11 can start at 5 and 10');
   // the mining unit
-  const M = rich(504); check(shopStock(M, 'workshop').find((e) => e.key === 'miner').price === sim.MINER_PRICE && buy(M, 'workshop', 'miner').ok && M.miner && M.miner.charge === 100 && !shopStock(M, 'workshop').find((e) => e.key === 'miner'), 'Ruess leases one mining unit');
+  const M = rich(504); check(shopStock(M, 'workshop').find((e) => e.key === 'miner').price === sim.MINER_PRICE && buy(M, 'workshop', 'miner').ok && M.miner && M.miner.charge === 100 && M.miner.name === 'Gravel' && shopStock(M, 'workshop').find((e) => e.key === 'miner'), 'Ruess leases a mining unit, and has more');
+  check(buy(M, 'workshop', 'miner').ok && buy(M, 'workshop', 'miner').ok && sim.allMiners(M).map((u) => u.name).join() === 'Gravel,Flint,Shale' && !shopStock(M, 'workshop').find((e) => e.key === 'miner') && !buy(M, 'workshop', 'miner').ok, 'three mining units at most (2026-12-13)');
   check(!act(sim.minerDeploy(M, 5, 5)).ok, 'it only works in the belt');
   sim.enterBelt(M, 1); const MM = M.mine; let spot = null;
   for (let yy = sectorTop(3); yy < sectorTop(1) + SECTOR_H && !spot; yy++) for (let x = 2; x < BELT_W - 2 && !spot; x++) { if (MM.cells[yy * BELT_W + x]) continue; let n = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (Math.hypot(i, j) <= 3.5 && (MM.cells[(yy + j) * BELT_W + x + i] === 1 || MM.cells[(yy + j) * BELT_W + x + i] === 4)) n++; if (n >= 15) spot = [x, yy]; }
@@ -1851,7 +1852,7 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   check(rep.notes.some((n) => /kitchen robot made 3 × berry jam/i.test(n)), 'the morning note says what it made');
   K.fridge = new Array(30).fill(null); const rep2 = sleep(K); check(rep2.notes.some((n) => /kitchen robot/i.test(n) && /nothing|no ingredients|could not/i.test(n)), 'out of ingredients: the note says so');
   // a full fridge and storage box: it only cooks what it can put away
-  K.fridge = new Array(30).fill(null).map((_, i) => (i === 0 ? { id: 'berry', n: 30 } : { id: 'egg', n: 99 })); K.storage = new Array(40).fill({ id: 'egg', n: 99 }).map((b) => ({ ...b }));
+  K.fridge = new Array(sim.fridgeSize(K)).fill(null).map((_, i) => (i === 0 ? { id: 'berry', n: 30 } : { id: 'egg', n: 99 })); K.storage = new Array(sim.storageSize(K)).fill({ id: 'egg', n: 99 }).map((b) => ({ ...b }));
   K.fridge[1] = { id: 'berry_jam', n: 97 }; sleep(K); check(K.fridge[1].n === 99 && K.fridge[0].n === 24, 'it stops when the fridge and storage box are full');
   r = act(sim.setBotOrder(K, 0, null, 0)); check(r.ok && !sim.botOrders(K)[0], 'clear an order');
   const L = loadState(saveState(K)); check(Array.isArray(L.kitchenBot.orders), 'the orders survive a save');
@@ -1889,6 +1890,141 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   check(r.ok && S2.player.money === m0 + 2000 && countItem(S2, 'turnip') === t0 + 1 && !S2.flags.greenhouse && S2.fields.greenhouse.tiles.every((t) => !t.crop), `sold: half its price back, the ripe turnip in the rucksack (${r.msg})`);
   check(!sim.shopStock(S2, 'workshop').some((d) => d.key === 'greenhouse' || d.key === 'sell_greenhouse') && sim.goalState(S2).find((g) => g.id === 'c2_greenhouse').done, 'it stays sold, and its goal stays done');
   r = act(buy(S2, 'workshop', 'sell_glasshouse2')); check(r.ok && !S2.flags.glasshouse2 && S2.player.money === m0 + 8000, `the second glasshouse sells too (${r.msg})`);
+}
+
+{ // ---------------------------------------------------------------- sorting every container (2026-12-13)
+  const S = rich(1213); S.flags.kitchen = true;
+  S.player.inv = S.player.inv.map(() => null); S.player.inv[0] = { id: 'hoe', n: 1 }; S.player.inv[3] = { id: 'can', n: 1 };
+  addItem(S, 'turnip', 5); addItem(S, 'herb', 2); addItem(S, 'turnip', 1);
+  S.player.inv[10] = { id: 'turnip', n: 98 };   // an old stack with no stamp: it merges into the first
+  S.player.sel = S.player.inv.findIndex((x) => x && x.id === 'herb');
+  let r = sim.sortBox(S, 'inv', 'type'); const ids = S.player.inv.filter(Boolean).map((x) => x.id);
+  check(r.ok && ids[0] === 'hoe' && ids[1] === 'can', `tools stay in front in their own order (${ids})`);
+  check(S.player.inv.indexOf(null) === ids.length && S.player.inv.slice(ids.length).every((x) => x === null), 'empty slots go to the end');
+  check(countItem(S, 'turnip') === 104 && S.player.inv.filter((x) => x && x.id === 'turnip').length === 2 && S.player.inv.every((x) => !x || x.n <= 99), 'like stacks merge, never past 99, nothing lost');
+  check(S.player.inv[S.player.sel] && S.player.inv[S.player.sel].id === 'herb', 'the held item stays in hand');
+  check(S.player.inv.length === S.player.slots, 'the rucksack keeps its size');
+  check(ids.indexOf('turnip') < ids.indexOf('herb'), 'type: crops before forage');
+  r = sim.sortBox(S, 'inv', 'value'); const v = S.player.inv.filter(Boolean).filter((x) => ITEMS[x.id].kind !== 'tool').map((x) => ITEMS[x.id].sell || 0);
+  check(r.ok && v.every((x, i) => !i || v[i - 1] >= x), `value: dearest first (${v})`);
+  addItem(S, 'herb', 1); r = sim.sortBox(S, 'inv', 'recent'); const first = S.player.inv.filter(Boolean).find((x) => ITEMS[x.id].kind !== 'tool');
+  check(r.ok && first.id === 'herb', 'recent: the stack that last took items in comes first');
+  check(!sim.sortBox(S, 'inv', 'colour').ok && !sim.sortBox(S, 'nowhere', 'type').ok, 'unknown modes and boxes refuse');
+  { const I = S.player.inv, k = I.findIndex(Boolean), e = I.lastIndexOf(null); I[e] = I[k]; I[k] = null; S.player.sel = k; sim.sortBox(S, 'inv', 'value'); check(S.player.inv[S.player.sel] === null, `empty hands stay empty after a sort (slot ${S.player.sel})`); }
+  // boxes: storage, fridge and a field chest
+  S.storage[5] = { id: 'herb', n: 3 }; S.storage[20] = { id: 'turnip', n: 4 }; S.storage[30] = { id: 'fish_admiral', n: 1 }; S.storage[33] = { id: 'retired_item', n: 2 };
+  r = sim.sortBox(S, 'storage', 'value'); check(r.ok && S.storage[0].id === 'fish_admiral' && S.storage.some((x) => x && x.id === 'retired_item' && x.n === 2) && S.storage.length === sim.STORAGE_SIZE && S.storage[4] === null, `storage sorts, empties to the end (${r.msg})`);
+  sim.addItem(S, 'herb', 1); const hs = S.player.inv.findIndex((x) => x && x.id === 'herb'); sim.storeItem(S, 'storage', hs, 1);
+  r = sim.sortBox(S, 'storage', 'recent'); check(S.storage[0].id === 'herb', 'storage recent: what went in last is first');
+  S.fridge[9] = { id: 'egg', n: 2 }; S.fridge[2] = { id: 'turnip', n: 1 }; check(sim.sortBox(S, 'fridge', 'type').ok && S.fridge[0].id === 'turnip' && S.fridge[1].id === 'egg', 'the fridge sorts');
+  S.chests = [{ map: 'farm', x: 1, y: 1, items: Array(sim.CHEST_SIZE).fill(null) }]; S.chests[0].items[7] = { id: 'herb', n: 1 };
+  check(sim.sortBox(S, 'chest:0', 'type').ok && S.chests[0].items[0].id === 'herb', 'field chests sort');
+  check(sim.takeItem(S, 'chest:0', 0, 1).ok, 'and you can take from a field chest');
+  const L = loadState(saveState(S)); check(L.clock === S.clock && L.storage[0].t === S.storage[0].t, 'stamps survive a save');
+  S.storage = S.storage.map((x) => (x && !ITEMS[x.id] ? null : x)); check(walk(S, 'S', []).length === 0, 'no NaN or undefined after sorting');
+}
+
+{ // ---------------------------------------------------------------- storage and fridges grow with the home (2026-12-13)
+  const S = rich(1214); const sizes = [];
+  for (let lv = 1; lv <= 5; lv++) { S.flags.home_lv = lv; const L = loadState(saveState(S)); sizes.push(`${L.storage.length}/${L.fridge.length}`); }
+  check(sizes.join(' ') === '40/30 60/30 80/45 100/60 120/80', `each stage adds room: ${sizes.join(' ')}`);
+  sim.boxOf(S, 'storage'); S.storage[99] = { id: 'egg', n: 5 }; S.flags.home_lv = 1; const L1 = loadState(saveState(S));
+  check(L1.storage.length === 120 && L1.storage[99].n === 5, 'a bigger store is never cut back, and nothing in it moves');
+  const O = rich(1215); O.storage = new Array(40).fill(null); O.flags.home_lv = 3; O.storage[0] = { id: 'egg', n: 2 };
+  const L3 = loadState(saveState(O)); check(L3.storage.length === 80 && L3.fridge.length === 45 && L3.storage[0].n === 2, 'an old save at stage 3 opens with its new cabinets');
+  O.flags.home_lv = 4; check(sim.boxOf(O, 'storage').length === 100 && sim.boxOf(O, 'fridge').length === 60, 'the boxes grow the moment the stage is built');
+  check(sim.STORAGE_BY_LEVEL[1] === sim.STORAGE_SIZE && sim.FRIDGE_BY_LEVEL[1] === sim.FRIDGE_SIZE, 'stage 1 is the old size');
+}
+
+{ // ---------------------------------------------------------------- the back bedroom (2026-12-13)
+  const B = rich(1216); B.weather = 'sun';
+  check(!sim.wearOutfit(B, 'work').ok && !sim.setAlarm(B, 300).ok && !sim.writeLetter(B, 'ruess').ok && !sim.suiteSleep(B).ok, 'nothing in the bedroom works before it is built');
+  B.flags.house_back = true;
+  check(sim.toolCost(B, 2) === 2 && sim.outfitToday(B) === 'everyday', 'everyday clothes: tools cost as usual');
+  let r = act(sim.wearOutfit(B, 'work')); check(r.ok && sim.toolCost(B, 2) === 1 && sim.toolCost(B, 1) === 1, `work clothes: 1 less, never below 1 (${r.msg})`);
+  check(!sim.wearOutfit(B, 'work').ok && !sim.wearOutfit(B, 'cape').ok, 'the same outfit twice, or one that does not exist, is refused');
+  sim.wearOutfit(B, 'rain'); check(sim.toolCost(B, 3) === 3, 'rain gear in the sun: no help'); B.weather = 'rain'; check(sim.toolCost(B, 3) === 1, 'rain gear in the rain: 2 less');
+  const robot = () => sim.shopStock(B, 'workshop').find((d) => d.key === 'robot');
+  const full = robot() && robot().price; sim.wearOutfit(B, 'smart'); check(full && robot().price === Math.ceil(full * 0.95), `smart clothes: 5% off (${full} → ${robot() && robot().price})`);
+  const m0 = B.player.money; act(buy(B, 'workshop', 'robot')); check(B.player.money === m0 - Math.ceil(full * 0.95), 'and you pay the smart price');
+  sleep(B); check(sim.outfitToday(B) === 'everyday' && robot().price === full, 'outfits last the day');
+  // the alarm clock
+  check(!sim.setAlarm(B, 330).ok, 'only 5, 6 or 7');
+  const restAt = (m) => { const T = loadState(saveState(B)); sim.setAlarm(T, m); sleep(T); return [T.cal.minute, T.player.rested]; };
+  const [m5, r5] = restAt(300), [m6, r6] = restAt(360), [m7, r7] = restAt(420);
+  check(m5 === 300 && m6 === 360 && m7 === 420, `the day starts when the alarm says (${m5}, ${m6}, ${m7})`);
+  check(r5 === Math.max(0, r6 - 10) && r7 === r6 + 10, `5:00 costs 10 rest, 7:00 adds 10 (${r5}/${r6}/${r7})`);
+  const C = loadState(saveState(B)); sim.setAlarm(C, 300); sleep(C, { collapsed: true }); check(C.player.rested === 0, 'a collapse still leaves no rest');
+  // the suite bed with a partner
+  const P = loadState(saveState(B)); P.flags.partner = 'ruess'; P.npc.ruess.met = true; const l0 = P.npc.ruess.love;
+  check(act(sim.suiteSleep(P)).ok, 'sleep in the suite'); let rep = sleep(P);
+  check(P.npc.ruess.love === Math.min(100, l0 + 2) && rep.notes.some((n) => /bedroom suite/.test(n)) && !P.flags.suiteNight, `+2 love with your partner, once (${l0} → ${P.npc.ruess.love})`);
+  const l1 = P.npc.ruess.love; sleep(P); check(P.npc.ruess.love === l1, 'the farmhouse bed: no bonus');
+  // a letter a day
+  B.npc.ruess.met = true; const lv0 = B.npc.ruess.love; r = act(sim.writeLetter(B, 'ruess'));
+  check(r.ok && B.npc.ruess.love === Math.min(100, lv0 + 3), `a letter: +3 love (${r.msg})`);
+  check(!sim.writeLetter(B, 'ruess').ok, 'one letter a day');
+  const ghost = Object.keys(B.npc).find((id) => !B.npc[id].met); sleep(B); check(!ghost || !sim.writeLetter(B, ghost).ok, 'only to people you have met');
+  check(sim.writeLetter(B, 'ruess').ok, 'a new day, a new letter');
+  check(sim.pen(B).includes('ruess') && !sim.pen(B).includes('sato'), 'the desk lists the people you have met');
+  check(walk(B, 'B', []).length === 0, 'no NaN or undefined after the bedroom');
+}
+
+{ // ---------------------------------------------------------------- the mining crew's standing orders (2026-12-13)
+  const M = rich(1217); for (let k = 0; k < 3; k++) buy(M, 'workshop', 'miner'); M.belt = null;
+  check(!act(sim.setMinerOrder(M, 0, 5)).ok, 'no orders for a sector Sato has not reached');
+  M.stats.deepestBelt = 12; M.belt = null;
+  let r = act(sim.setMinerOrder(M, 0, 10, 'crystal')); check(r.ok && sim.allMiners(M)[0].order.ore === 'crystal', `an order: sector 10, crystal (${r.msg})`);
+  check(!act(sim.setMinerOrder(M, 1, 3, 'crystal')).ok && act(sim.setMinerOrder(M, 1, 3, 'any')).ok, 'crystal is not in sector 3; anything is');
+  check(!act(sim.setMinerOrder(M, 2, 13)).ok && !act(sim.setMinerOrder(M, 7, 1)).ok, 'too deep, or no such unit, is refused');
+  M.storage = M.storage.map(() => null); const before = sim.allMiners(M).map((u) => u.charge);
+  let rep = sleep(M); const st = (id) => M.storage.reduce((a, b) => a + (b && b.id === id ? b.n : 0), 0);
+  const ore = M.storage.filter(Boolean).reduce((a, b) => a + b.n, 0);
+  check(rep.mining.length === 2 && rep.mining.every((x) => !x.home), `two units with orders went out (${rep.mining.map((x) => x.name)})`);
+  check(sim.allMiners(M)[0].charge === before[0] - sim.mineTripCost(10) && sim.allMiners(M)[1].charge === before[1] - sim.mineTripCost(3) && sim.allMiners(M)[2].charge === before[2], 'each trip costs its charge; the unit with no order stays put');
+  check(ore > 0 && ore <= sim.mineRocks(10) + sim.mineRocks(3) && st('crystal') >= 1, `the haul is in the storage box (${ore} pieces, ${st('crystal')} crystal)`);
+  check(rep.notes.some((n) => /mined sector 10/.test(n)), 'the morning notes say what they brought');
+  // a low battery: half a load; too low: stays home
+  const u0 = sim.allMiners(M)[0]; u0.charge = 40; M.storage = M.storage.map(() => null); rep = sleep(M);
+  check(rep.mining[0].short && rep.mining[0].got.reduce((a, g) => a + g.n, 0) <= Math.ceil(sim.mineRocks(10) / 2) && u0.charge === 40 - sim.mineTripCost(10), 'under 50%: home early with half a load');
+  u0.charge = 10; rep = sleep(M); check(rep.mining[0].home && u0.charge === 10 && rep.notes.some((n) => /stayed home/.test(n)), 'under the trip cost: it stays home');
+  // a full storage box: what does not fit stays in the belt
+  u0.charge = 100; M.storage = M.storage.map(() => ({ id: 'egg', n: 99 })); rep = sleep(M); check(rep.mining[0].lost > 0 && rep.notes.some((n) => /stayed in the belt/.test(n)), 'a full storage box: the rest stays in the belt');
+  // the battery keeper serves every mining unit
+  check(act(sim.chargeMiner(M, 2)).ok || sim.allMiners(M)[2].charge >= 100, 'a battery for the third unit');
+  check(act(sim.setMinerOrder(M, 0, 0)).ok && !sim.allMiners(M)[0].order, 'an order can be cancelled');
+  // saves: the crew and orders survive; junk is cleaned up
+  const L = loadState(saveState(M)); check(sim.allMiners(L).length === 3 && sim.allMiners(L)[1].order.sector === 3, 'the crew and orders survive a save');
+  const J = loadState(saveState(M)); J.minerCrew.push({ name: 'x', charge: 5 }, null, 'junk'); J.minerCrew[0].order = { sector: 99, ore: 'gold' }; const K = loadState(saveState(J));
+  check(K.minerCrew.length === 2 && K.minerCrew[0].order === null, 'too many units, junk, and a bad order are cleaned up');
+  const O = rich(1218); O.miner = null; O.minerCrew = [{ name: 'Flint', charge: 50 }]; const P = loadState(saveState(O)); check(P.miner && P.miner.name === 'Flint' && !P.minerCrew.length, 'a crew with no lead unit: the first one leads');
+  const cb = sim.crewBatteries(M); check(cb.miners.length === 3, 'the crew list shows every mining unit');
+  check(walk(M, 'M', []).length === 0, 'no NaN or undefined after a night of mining');
+}
+
+{ // ---------------------------------------------------------------- the press and the wheel indoors (2026-12-13)
+  const Q = rich(1219); addItem(Q, 'cheese_press', 1); addItem(Q, 'spinning_wheel', 1); addItem(Q, 'beehive', 1);
+  Q.player.sel = slotOf(Q, 'cheese_press'); let r = act(sim.placeItem(Q, 'barn', 1, 7)); check(r.ok && Q.machines.some((m) => m.map === 'barn' && m.kind === 'cheese_press'), `a cheese press in the barn (${r.msg})`);
+  Q.player.sel = slotOf(Q, 'spinning_wheel'); r = act(sim.placeItem(Q, 'house', 3, 5)); check(!r.ok && /barn|fold/.test(r.msg), `not in the farmhouse: "${r.msg}"`);
+  r = act(sim.placeItem(Q, 'fold', 1, 7)); check(r.ok, 'a spinning wheel in the fold');
+  Q.player.sel = slotOf(Q, 'beehive'); check(!act(sim.placeItem(Q, 'barn', 3, 7)).ok, 'the bees stay outdoors');
+  const pi = Q.machines.findIndex((m) => m.map === 'barn'); addItem(Q, 'milk_s', 1); Q.player.sel = slotOf(Q, 'milk_s'); r = act(sim.useMachine(Q, pi));
+  check(r.ok && Q.machines[pi].item, `milk goes into the barn press (${r.msg})`); sleep(Q); r = act(sim.useMachine(Q, pi));
+  check(r.ok && countItem(Q, 'cheese') >= 1, 'and it is cheese by morning');
+  check(act(sim.movePlaced(Q, 'barn', 1, 7, 2, 7)).ok && Q.machines[pi].x === 2, 'it can be moved in the barn');
+  select(Q, 'axe'); check(act(sim.pickUpPlaced(Q, 'barn', 2, 7)).ok && !Q.machines.some((m) => m.map === 'barn'), 'and taken back up with the axe');
+}
+
+{ // ---------------------------------------------------------------- a shorn sheep looks it (2026-12-13)
+  const H = rich(1220); H.animals = [{ kind: 'sheep', name: 'Wisp', love: 10, fed: true, fleece: 0 }]; addItem(H, 'clippers', 1); const a = H.animals[0];
+  check(sim.woolShown(a) === 3, 'a new sheep arrives in full fleece');
+  a.fleece = 3; check(act(sim.shear(H, 0)).ok && a.shorn && sim.woolShown(a) === 0, 'just shorn: no wool showing');
+  const feed = () => { a.fed = true; sleep(H); };
+  feed(); check(sim.woolShown(a) === 1, 'one fed night: a little back'); feed(); check(sim.woolShown(a) === 2, 'two');
+  sleep(H); check(sim.woolShown(a) === 2, 'a hungry night grows nothing');
+  feed(); check(sim.woolShown(a) === 3 && !a.shorn, 'three fed nights: a full fleece, and she is ready again');
+  const L = loadState(saveState(H)); check(sim.woolShown(L.animals[0]) === 3, 'the look survives a save');
+  check(sim.woolShown({ kind: 'goat', shorn: true, fleece: 0 }) === 3 && sim.woolShown(null) === 3, 'only sheep go bare');
 }
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

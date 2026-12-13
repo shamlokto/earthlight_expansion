@@ -1985,11 +1985,11 @@ export const SIGNS = {
 export const HELP = [
   {
     title: 'Helpers and gear',
-    body: 'Seln sells a harvest basket: hold it while you pick and the crops and forage go in it (30 in all); E at the bin ships the lot. Ruess builds field chests to set down on the farm or the hill, and leases Field-units: little robots that water, harvest or feed the animals each morning. They run on batteries; charge empty ones overnight in a solar charger. The Terrace Onsen on the hill restores you and lightens your tools for the day. The journal (Esc) shows today on the farm, your goals and your collections.',
+    body: 'Seln sells a harvest basket: hold it while you pick and the crops and forage go in it (30 in all); E at the bin ships the lot. Ruess builds field chests to set down on the farm or the hill, and leases up to ten Field-units, robots that water, harvest or feed the animals, and three miners that mine the belt by night on your orders. They run on batteries; charge empty ones overnight in a solar charger. The Terrace Onsen on the hill restores you and lightens your tools for the day. The journal (Esc) shows today on the farm, your goals and your collections.',
   },
   {
     title: 'Controls',
-    body: 'Move: W A S D or the arrow keys. Hold Shift to run.\nUse the held tool or item: Space or left click.\nTalk, interact, harvest, enter a door: E.\nChoose a rucksack slot: keys 1 to 0, or the mouse wheel.\nEat the food you are holding: R.\nMove something you set down, or the shipping bin: X, then X where it goes.\nThe journal, everything in one window: Esc or ☰ (Tab: rucksack, P: today, F1: this guide).\nThe town map: M, or click the little map.\nDrag with the mouse, or press Q and C, to turn the camera.\n\nTouch screens: a stick on the left to move, buttons on the right; drag elsewhere to turn the camera.',
+    body: 'Move: W A S D or the arrow keys. Hold Shift to run.\nUse the held tool or item: Space or left click.\nTalk, interact, harvest, enter a door: E.\nChoose a rucksack slot: keys 1 to 0, or the mouse wheel.\nEat the food you are holding: R.\nMove something you set down, or the shipping bin: X, then X where it goes.\nSort a container (type, value or newest first): the Sort buttons over it.\nThe journal, everything in one window: Esc or ☰ (Tab: rucksack, P: today, F1: this guide).\nThe town map: M, or click the little map.\nDrag with the mouse, or press Q and C, to turn the camera.\n\nTouch screens: a stick on the left to move, buttons on the right; drag elsewhere to turn the camera.',
   },
   {
     title: 'The day',
@@ -3304,7 +3304,7 @@ Object.assign(SIGNS, {
 });
 HELP.push({
   title: 'Market Lane, the fold and the hives',
-  body: "Willowfall's Market Lane lies east of the lift plaza: the Sunrise Oven (Lark, bread and cakes), Varga's Mend & Make (Pia spins wool and knits scarves), the Seedhouse (Noor sells Earth seeds, among them winter kale, frost leeks and snowbells, plus beehives and bouquets), Brandt's Garage (Tika builds the cheese press and spinning wheel) and Radio Willowfall (Vesna; one song request a week).\n\nOn the farm, Ruess clears the East Terrace field and mends the fold and the duck house. Corran then sells goats (milk), sheep (shear with clippers for wool) and ducks. Set machines and hives down on the farm like chests; flowers near a hive make honey faster.",
+  body: "Willowfall's Market Lane lies east of the lift plaza: the Sunrise Oven (Lark, bread and cakes), Varga's Mend & Make (Pia spins wool and knits scarves), the Seedhouse (Noor sells Earth seeds, among them winter kale, frost leeks and snowbells, plus beehives and bouquets), Brandt's Garage (Tika builds the cheese press and spinning wheel) and Radio Willowfall (Vesna; one song request a week).\n\nOn the farm, Ruess clears the East Terrace field and mends the fold and the duck house. Corran then sells goats (milk), sheep (shear with clippers for wool) and ducks. Hives go on the farm (flowers near one make honey faster); the press and the wheel on the farm, or in the barn or fold.",
 });
 {
   const pg = (t) => HELP.find((p) => p.title === t);
@@ -4444,7 +4444,7 @@ export const FESTIVAL_LOVE = {
 // ------------------------------------------------------------------ the farmhouse page of the help (2026-11-22)
 HELP.push({
   title: 'Your farmhouse',
-  body: "The village's makers sell furniture for the farmhouse: Tika (rocking chair, dresser, telescope, porch lanterns), Noor (a big plant, a vase, a front garden), Pia (a double bed, an armchair), Lark (a kitchen shelf), Seln (a fish tank, and a trophy once you land a legendary), Ruess (a stone fireplace) and Vesna (a little grand piano). Each is in its place the next time you go home.\n\nThe telescope gives +10 stamina once a night after seven. Pia repaints the walls and Tika refinishes the floor, as often as you like.\n\nRuess can build a back bedroom (8,000 cr and 120 lumber): a door in the back-left corner.",
+  body: "The village's makers sell furniture for the farmhouse: Tika (rocking chair, dresser, telescope, porch lanterns), Noor (a big plant, a vase, a front garden), Pia (a double bed, an armchair), Lark (a kitchen shelf), Seln (a fish tank, and a trophy once you land a legendary), Ruess (a stone fireplace) and Vesna (a little grand piano). Each is in its place the next time you go home.\n\nPia repaints the walls and Tika redoes the floor, as often as you like.\n\nEach home stage widens the room with a new wing, a cabinet and (from the kitchen) a fridge; they share one store.\n\nRuess's back bedroom (8,000 cr): the suite bed, outfits for the day, an alarm (5, 6 or 7) and a desk for a daily letter.",
 });
 
 // ------------------------------------------------------------------ the Pallas refit gantry (2026-11-22)

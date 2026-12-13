@@ -7,6 +7,8 @@ import { allMaps, outsideOf, findSpot } from './maps.js';
 import { lowerState } from './maps.js';
 import * as story from './story.js';
 import * as art from './art.js';
+import { fruitReady, treeStage } from './sim.js';
+import { ITEMS, FRUIT_TREES } from './data.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -142,6 +144,8 @@ function drawScreen(t) {
   for (const e of m.exits) { const to = allMaps()[e.to.map], x = ((e.x0 + e.x1) / 2 + 0.5) * s, y = ((e.y0 + e.y1) / 2 + 0.5) * s; const nm = '➜ ' + (to ? to.name.split(' · ')[0] : e.to.map); label(nm, Math.min(cw - 50, Math.max(50, x)), Math.min(ch - 10, Math.max(10, y + (e.y0 === 0 ? s * 0.9 : e.y0 >= m.h - 1 ? -s * 0.9 : 0))), `700 ${Math.max(10, s * 0.85)}px "Chakra Petch", sans-serif`, '#7a5410'); }
   open.dots = [];
   for (const v of villagers(open.tab)) { const x = v.x * s, y = v.y * s; g.fillStyle = colourOf(v.id); g.strokeStyle = '#2b2118'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, Math.max(4, s * 0.38), 0, 7); g.fill(); g.stroke(); open.dots.push({ x, y, text: nameOf(v.id) }); }
+  { const S = hooks.get().S;   // ripe fruit trees, so you can see where to pick (2026-12-13)
+    if (S) for (const tr of S.fruitTrees || []) if (tr.map === open.tab && treeStage(S, tr) === 2 && fruitReady(S, tr)) { const x = (tr.x + 0.5) * s, y = (tr.y + 0.5) * s, d = FRUIT_TREES[tr.kind]; g.fillStyle = '#e0503a'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, Math.max(4, s * 0.36), 0, 7); g.fill(); g.stroke(); open.dots.push({ x, y, text: `Ripe ${d ? ITEMS[d.fruit].name.toLowerCase() : 'fruit'}: ready to pick` }); } }
   { const q = hooks.get().quest && hooks.get().quest();   // the favour's asker, pinned in gold (a shop or home: its door)
     if (q && q.map === open.tab) { const x = q.x * s, y = q.y * s, p = (t / 1100) % 1; g.fillStyle = `rgba(242,201,76,${0.5 * (1 - p)})`; g.beginPath(); g.arc(x, y, s * (0.6 + p * 1.8), 0, 7); g.fill(); g.fillStyle = '#f2c94c'; g.strokeStyle = '#2b2118'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, Math.max(5, s * 0.5), 0, 7); g.fill(); g.stroke(); label(`★ ${q.name} (favour)`, x, y - s * 1.3, `700 ${Math.max(10, s * 0.85)}px "Chakra Petch", sans-serif`, '#8a6210'); } }
   const me = whereAmI();

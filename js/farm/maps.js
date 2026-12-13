@@ -35,9 +35,10 @@ class MapDef {
     this.block = new Uint8Array(w * h);            // 1 = a building or solid prop stands here
     this.posts = [];                                // [x, y, r, propIndex] round obstacles
   }
-  at(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? 'x' : this.g[y * this.w + x]; }
+  // `liveW` (the farmhouse, 2026-12-13): the room is built at its biggest, and only the first liveW columns are open (fitHome).
+  at(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h || (this.liveW && x >= this.liveW) ? 'x' : this.g[y * this.w + x]; }
   fill(x0, y0, x1, y1, c) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.g[y * this.w + x] = c; return this; }
-  solid(x, y) { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= this.w || y >= this.h) return true; return SOLID_GROUND.has(this.g[y * this.w + x]) || this.block[y * this.w + x] === 1; }
+  solid(x, y) { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= this.w || y >= this.h || (this.liveW && x >= this.liveW)) return true; return SOLID_GROUND.has(this.g[y * this.w + x]) || this.block[y * this.w + x] === 1; }
   // A building: footprint x..x+w-1, y..y+d-1; its door tile is the tile in front of the middle.
   building(kind, x, y, w, d, o = {}) {
     const b = { kind, x, y, w, d, height: 3, ...o }; this.buildings.push(b);
@@ -538,18 +539,18 @@ function interiors() {
   let m = room('house', 12, 8, 'Farmhouse');
   m.prop('bed', 1, 0, { d: 2, act: 'bed' }); m.prop('tv', 3, 0, { act: 'radio' }); m.prop('wardrobe', 4, 0, {});
   m.prop('storage_box', 0, 4, { act: 'storage' }); m.prop('calendar_board', 5, 0, { act: 'calendar' });
-  m.prop('kitchen', 8, 0, { w: 2, act: 'kitchen' }); m.prop('fridge', 10, 0, { act: 'fridge' }); m.prop('shelf', 11, 2, { d: 1 });
+  m.prop('kitchen', 8, 0, { w: 2, act: 'kitchen' }); m.prop('fridge', 10, 0, { act: 'fridge' }); m.prop('shelf', 11, 2, { d: 1, solid: false, decorSolid: true, eastWall: true });
   m.prop('table', 8, 4, { w: 2 }); m.prop('chair', 8, 5, { solid: false }); m.prop('rug', 3, 3, { solid: false, w: 2, d: 2 }); m.prop('lamp', 6, 0, { unless: 'kitchen_oven' }); m.prop('oven', 6, 0, { solid: false, decorSolid: true, when: 'kitchen_oven' });   // the stone oven takes the lamp's corner (2026-11-22)
   m.spot('house.partner', 6.5, 2.4);   // where Sato's partner spends the evening (story.whereIs)
   // decor from the Works (2026-11-19, flags decor_<id>): drawn only once made
   m.prop('decor_lantern', 9, 4, { solid: false, when: 'decor_lantern' }); m.prop('decor_clock', 7, 0, { solid: false, when: 'decor_clock' });
-  m.prop('decor_model', 0, 1, { solid: false, when: 'decor_model' }); m.prop('decor_shelf', 11, 5, { solid: false, when: 'decor_shelf' });
+  m.prop('decor_model', 0, 1, { solid: false, when: 'decor_model' }); m.prop('decor_shelf', 11, 5, { solid: false, when: 'decor_shelf', eastWall: true });
   // home decor from the village (2026-11-22, sim.HOME_DECOR: flag decor_<id>); the double bed replaces the cot
   m.props.find((p) => p.kind === 'bed').unless = 'decor_bed'; m.prop('double_bed', 1, 0, { d: 2, act: 'bed', solid: false, when: 'decor_bed' });
   m.prop('fireplace', 2.3, 0, { solid: false, decorSolid: true, when: 'decor_fireplace' }); m.prop('piano', 11, 0, { solid: false, decorSolid: true, when: 'decor_piano', act: 'piano' });
   m.prop('dresser', 0, 5, { solid: false, decorSolid: true, when: 'decor_dresser', rot: Math.PI / 2, act: 'dresser' });   // by the plant, not beside the bed: at 0,2 it shut the back door in (2026-12-06) m.prop('wall_shelf_jars', 0, 3, { solid: false, when: 'decor_jars', rot: Math.PI / 2 });
-  m.prop('big_plant', 0, 6, { solid: false, decorSolid: true, when: 'decor_plant' }); m.prop('aquarium', 11, 3, { solid: false, decorSolid: true, when: 'decor_aquarium', act: 'aquarium', rot: -Math.PI / 2 });
-  m.prop('fish_trophy', 11, 4, { solid: false, when: 'decor_trophy', rot: -Math.PI / 2 }); m.prop('telescope', 11, 6, { solid: false, decorSolid: true, when: 'decor_telescope', act: 'telescope', rot: -Math.PI / 2 });
+  m.prop('big_plant', 0, 6, { solid: false, decorSolid: true, when: 'decor_plant' }); m.prop('aquarium', 11, 3, { solid: false, decorSolid: true, when: 'decor_aquarium', act: 'aquarium', rot: -Math.PI / 2, eastWall: true });
+  m.prop('fish_trophy', 11, 4, { solid: false, when: 'decor_trophy', rot: -Math.PI / 2, eastWall: true }); m.prop('telescope', 11, 6, { solid: false, decorSolid: true, when: 'decor_telescope', act: 'telescope', rot: -Math.PI / 2, eastWall: true });
   m.prop('rocking_chair', 5, 3, { solid: false, when: 'decor_rocker', rot: Math.PI, act: 'rocker' }); m.prop('armchair_big', 2, 3, { solid: false, when: 'decor_armchair', rot: Math.PI / 2, act: 'armchair' });
   m.prop('flower_vase', 10, 4, { solid: false, when: 'decor_vase', act: 'vase' });
   // the back bedroom (2026-11-22): a door in the back-left corner, shut until Ruess builds the extension (flag house_back)
@@ -560,10 +561,28 @@ function interiors() {
   m.prop('cat_bed', 3, 1, { solid: false, when: 'pet_cat' });   // the cat's bed by the hearth (2026-11-22; flag pet_cat)
   // the cellar (2026-11-22): a trapdoor by the east window, shut until Ruess digs it out (flag cellar); E only, not walked into
   m.prop('cellar_hatch', 10, 6, { solid: false, label: 'Cellar trapdoor' }); m.doors.push({ x: 10, y: 6, to: { map: 'cellar' }, kind: 'cellar', lock: 'cellar', hatch: true });
+  // The room grows east with each home stage (2026-12-13: "the inner of home should change and expand when the house is upgraded"):
+  // built at its widest, opened up to HOUSE_W[stage] columns by fitHome; every old piece keeps its tile. Each wing brings a cabinet
+  // (and from the kitchen on, a fridge) that opens the one shared store (sim.storageSize / fridgeSize).
+  m.grow(HOUSE_W[5], 8, 'b'); m.liveW = HOUSE_W[1];
+  const wing = (lv, kind, x, y, o = {}) => m.prop(kind, x, y, { solid: false, decorSolid: o.walk ? undefined : true, when: 'home_' + lv, wing: lv, ...o });
+  // stage 2, the reading nook
+  wing(2, 'shelf', 12, 0, { model: 'bookshelf' }); wing(2, 'storage_box', 14, 0, { act: 'storage', label: 'Storage cabinet' }); wing(2, 'lamp', 13, 0);
+  wing(2, 'rug', 12, 3, { w: 2, d: 2, walk: true }); wing(2, 'armchair_big', 13, 3, { rot: -Math.PI / 2 }); wing(2, 'big_plant', 12, 6);
+  // stage 3, the kitchen wing: a second range, a fridge, a pantry cabinet and an island
+  wing(3, 'kitchen', 15, 0, { w: 2, act: 'kitchen' }); wing(3, 'fridge', 17, 0, { act: 'fridge', label: 'Fridge' }); wing(3, 'counter', 15, 3, { w: 2 });
+  wing(3, 'storage_box', 15, 6, { act: 'storage', label: 'Pantry cabinet', rot: -Math.PI / 2 });
+  // stage 4, dining and lounge
+  wing(4, 'table', 18, 3, { w: 2 }); wing(4, 'chair', 18, 4, { walk: true }); wing(4, 'chair', 19, 4, { walk: true }); wing(4, 'storage_box', 18, 0, { act: 'storage', label: 'Linen cabinet' });
+  wing(4, 'fridge', 20, 0, { act: 'fridge', label: 'Drinks fridge' }); wing(4, 'sofa', 19, 6, { rot: -Math.PI / 2 }); wing(4, 'wall_frames', 19, 0, { w: 1, tint: '#7a4f2a', pics: 'sato', walk: true });
+  // stage 5, the villa's open-plan ground floor
+  wing(5, 'sofa', 22, 3, { w: 2, rot: Math.PI }); wing(5, 'tv', 22, 0, { act: 'radio', w: 2 }); wing(5, 'storage_box', 21, 0, { act: 'storage', label: 'Smart cabinet' });
+  wing(5, 'fridge', 24, 0, { act: 'fridge', label: 'Smart fridge' }); wing(5, 'big_plant', 23, 6); wing(5, 'rug', 21, 5, { w: 2, d: 2, walk: true });
   out.house = m;
   m = room('house_back', 9, 7, 'Back bedroom'); m.exitTile = [1, 6];
-  m.prop('quilt_bed', 6, 0, { d: 2, tint: 0xc98a9a }); m.prop('wardrobe', 4, 0, {}); m.prop('lamp', 8, 0, {}); m.prop('dresser', 0, 0, {}); m.prop('rug', 4, 3, { solid: false, w: 2, d: 2 });
-  m.prop('big_plant', 8, 5, {}); m.prop('side_table', 8, 2, { solid: false }); m.prop('armchair_big', 1, 3, { solid: false, rot: Math.PI / 2 }); m.prop('hanging_plant', 0, 4, { solid: false });
+  // what the bedroom does (2026-12-13): the bed (wake here; +2 love with a partner), the wardrobe (an outfit for the day), the alarm clock, the writing desk
+  m.prop('quilt_bed', 6, 0, { d: 2, tint: 0xc98a9a, act: 'suitebed', label: 'Suite bed' }); m.prop('wardrobe', 4, 0, { act: 'outfit', label: 'Wardrobe' }); m.prop('lamp', 8, 0, {}); m.prop('desk', 0, 0, { act: 'letter', label: 'Writing desk', rot: Math.PI / 2 }); m.prop('rug', 4, 3, { solid: false, w: 2, d: 2 });
+  m.prop('big_plant', 8, 5, {}); m.prop('side_table', 8, 2, { solid: false, act: 'alarm', label: 'Alarm clock' }); m.prop('armchair_big', 1, 3, { solid: false, rot: Math.PI / 2 }); m.prop('hanging_plant', 0, 4, { solid: false });
   m.prop('shelf', 2, 0, { model: 'bookshelf' }); m.prop('coat_rack', 0, 6, { solid: false, rot: Math.PI / 2 });
   m.prop('villa_lift', 8, 6, { solid: false, decorSolid: true, when: 'home_5', act: 'villalift', label: 'Lift', rot: -Math.PI / 2 });
   out.house_back = m;
@@ -980,6 +999,28 @@ export function allMaps() {
   return cache;
 }
 // Where a door leads: inside, just above the room's exit tile; and back out to the door tile.
+// Where a cheese press or a spinning wheel can stand indoors (2026-12-13: "cheese press, yarn machines should be placed indoor"):
+// the barn and the fold, on the straw floor, outside the pen, off the trough row and the two rows by the door, with nothing
+// already there. Returns why not, or null. tests/farm-maps.mjs fills every allowed tile and walks the room.
+export const MACHINE_ROOMS = ['barn', 'fold'];
+export function machineSpotWhy(m, x, y) {
+  if (!m || !MACHINE_ROOMS.includes(m.id)) return 'Set it down outdoors, or in the barn or the fold.';
+  if (m.at(x, y) !== 'h' || m.solid(x, y)) return 'There is no room there.';
+  const [px, py, pw, ph] = m.pen ? [m.pen[0], m.pen[1], m.pen[2] - m.pen[0] + 1, m.pen[3] - m.pen[1] + 1] : [0, 0, 0, 0];
+  if (x >= px && x < px + pw && y >= py && y < py + ph) return 'Not in the pen: the animals need the room.';
+  if (y <= 1) return 'Keep the trough clear.';
+  if (Math.abs(x - m.exitTile[0]) <= 1 && y >= m.exitTile[1] - 1) return 'Keep the way clear.';
+  if (m.props.some((p) => p.kind !== 'nothing' && x >= Math.floor(p.x) && x < Math.floor(p.x) + p.w && y >= Math.floor(p.y) && y < Math.floor(p.y) + p.d)) return 'Something is in the way.';
+  return null;
+}
+// The farmhouse's width at each home stage (index = stage), and the call that opens the room up to it (main.go, the tests).
+export const HOUSE_W = [12, 12, 15, 18, 21, 25];
+export const homeStage = (flags) => (flags ? [5, 4, 3, 2].find((k) => flags['home_' + k]) || 1 : 1);
+export function fitHome(flags) {   // eastWall pieces (shelf, aquarium, trophy, decor shelf, telescope) follow the east wall out as the house widens
+  const h = allMaps().house; h.liveW = HOUSE_W[homeStage(flags)];
+  for (const p of h.props) if (p.eastWall) p.x = h.liveW - 1;
+  return h;
+}
 export function doorTarget(map) { const m = allMaps()[map]; return { map, x: m.exitTile[0] + 0.5, y: m.exitTile[1] - 0.6, dir: 1 }; }
 export function outsideOf(interior) {
   const r = allMaps()[interior]; if (r && r.backTo) return { ...r.backTo };   // rooms behind a shop open back into it

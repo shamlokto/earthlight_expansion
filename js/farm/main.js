@@ -9,10 +9,10 @@ import * as story from './story.js';
 import { NPCS } from './story.js';
 import * as art from './art.js';
 import { allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, STAR_SPOT_XY, CENTRAL_HOUSES } from './maps.js';
-import { lowerState, waterPlace, homeAt, placeBin, propOn, villaFloors, villaPlace, liftLanding } from './maps.js';
+import { lowerState, waterPlace, homeAt, placeBin, propOn, fitHome, MACHINE_ROOMS, machineSpotWhy, villaFloors, villaPlace, liftLanding } from './maps.js';
 import * as paths from './paths.js';
 import { GIFT_FACE, loadPortraits } from './expressions.js';
-import { World } from './world.js';
+import { World, ripeFruit, FRUIT_COLOR as FRUIT_TINT } from './world.js';
 import { pallasFold } from './cityworld.js';
 import { initMap, toggleMap, isOpen as mapOpen } from './minimap.js';
 import { Actor, DIRV } from './actors.js';
@@ -64,7 +64,7 @@ function canStand(x, y) {
   return true;
 }
 // Chests, chargers and fruit trees Sato has set down on this map.
-const placedHere = () => (S && map && !map.indoor && !map.ruins ? [...(S.chests || []), ...(S.panels || []), ...(S.fruitTrees || []), ...(S.machines || []), ...(S.yard || []).filter((o) => !sim.YARD[o.kind].walk)].filter((o) => o.map === map.id) : []);   // stepping stones are walked over
+const placedHere = () => (S && map && map.indoor && MACHINE_ROOMS.includes(map.id) ? (S.machines || []).filter((o) => o.map === map.id) : S && map && !map.indoor && !map.ruins ? [...(S.chests || []), ...(S.panels || []), ...(S.fruitTrees || []), ...(S.machines || []), ...(S.yard || []).filter((o) => !sim.YARD[o.kind].walk)].filter((o) => o.map === map.id) : []);   // stepping stones are walked over
 // Trees on the farm and the hill can be felled (they come back as stumps first); village trees are the village's.
 const felledAt = (pi) => { const p = map.props[pi]; return !!p && (p.kind === 'tree' || p.kind === 'pine') && sim.treeFelled(S, map.id + ':' + pi); };
 function plantAhead(kinds) {
@@ -82,6 +82,7 @@ async function go(to, opts = {}) {
 async function goInner(to, { quick = false } = {}) {
   busy = true; if (!quick) await ui.fade(true, 220);
   fishing = null; hydra = null; monsters = []; for (const b of bolts) W.scene.remove(b.m); bolts = []; beasts = []; npcs = new Map(); lastPlaced = -1;
+  if (S) fitHome(S.flags);   // the farmhouse as wide as its stage (2026-12-13)
   map = to.map === 'ruins' ? ruinsMap(S.mine) : allMaps()[to.map];
   if (map.under) lowerState(map, S.flags);           // the Undercroft as far as it is restored
   W.setMap(map, S);
@@ -147,7 +148,7 @@ function mailFlagCheck() { const up = !!(map && map.id === 'farm' && sim.mailWai
 // refreshHud also refills the beta game's credits (they never run out)
 let goalsQueued = false;   // refreshHud pays goals finished anywhere (a shop, a project), a moment later
 // refreshHud also shows the Move button only where something has been set down (2026-12-06)
-function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (!jet || !sim.pallasLevel(S, 'hammer'))); } } { const b = $('tMove'); if (b) b.hidden = !map || map.indoor || map.ruins || !placedHere().length; } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; ui.hud(S, { place: !map ? '' : villaPlace(map.id, S.flags) || (bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name), ...(cm ? { trip: story.RUINS.goal(cm), held: jet ? `Jet · Space Earthlight bombs ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon]} (V) · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan` } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${ITEMS[q.item].name}  (you have ${sim.countItem(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
+function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (!jet || !sim.pallasLevel(S, 'hammer'))); } } { const b = $('tMove'); if (b) b.hidden = !map || map.ruins || !(map.id === 'farm' || placedHere().length); } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; ui.hud(S, { place: !map ? '' : villaPlace(map.id, S.flags) || (bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name), ...(cm ? { trip: story.RUINS.goal(cm), held: jet ? `Jet · Space Earthlight bombs ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon]} (V) · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan` } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${ITEMS[q.item].name}  (you have ${sim.countItem(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
 function refreshChanged(fieldId, changed) { const fd = S.fields[fieldId]; for (const c of changed || []) W.refreshTile(fieldId, c.y * fd.w + c.x); }
 
 // ---------------------------------------------------------------- people
@@ -331,7 +332,7 @@ async function checkEvents() {
 // ---------------------------------------------------------------- animals, forage, eggs
 function spawnBeasts() {
   const kinds = map.beasts || [map.id === 'barn' ? 'cow' : 'chicken'], pen = map.pen;
-  S.animals.forEach((a, i) => { if (!kinds.includes(a.kind) || (a.kind === 'duck' && duckSwim())) return; const o = W.place('beast' + i, a.kind, pen[0] + 1 + Math.random() * (pen[2] - pen[0] - 1), pen[1] + 1 + Math.random() * (pen[3] - pen[1] - 1)); beasts.push({ i, o, tx: o.position.x, ty: o.position.z, wait: Math.random() * 3 }); });
+  S.animals.forEach((a, i) => { if (!kinds.includes(a.kind) || (a.kind === 'duck' && duckSwim())) return; const o = W.place('beast' + i, a.kind, pen[0] + 1 + Math.random() * (pen[2] - pen[0] - 1), pen[1] + 1 + Math.random() * (pen[3] - pen[1] - 1), a.kind === 'sheep' ? { wool: sim.woolShown(a) } : {}); beasts.push({ i, o, tx: o.position.x, ty: o.position.z, wait: Math.random() * 3 }); });
 }
 // Ducks swim on the east pond by day in fair weather once the duck house is mended (sim.swimDay); otherwise they stay in.
 const duckSwim = () => !!S.flags.duckhouse && sim.swimDay(S) && S.cal.minute >= 480 && S.cal.minute < 1020;
@@ -348,6 +349,7 @@ const FORAGE_COLOR = { herb: 0x6fbf5a, berry: 0xc23a6a, mushroom: 0xb0825a, fros
 function drawPlaced() {
   if (!map || !W) return;
   for (const k of [...W.tileObjs.keys()]) if (/^(chest|charger|ftree|machine|yard)\d/.test(k)) W.unplace(k);
+  if (map.indoor && MACHINE_ROOMS.includes(map.id)) { drawMachines(); paths.setBlockers(map.id, placedHere().map((o) => o.x + ',' + o.y)); return; }   // presses and wheels in the barn and the fold (2026-12-13)
   if (map.indoor || map.ruins) return;
   W.unplace('mill'); for (let k = 0; k < 8; k++) W.unplace('hydro' + k);
   if (map.id === 'farm' && S.flags.feed_mill && map.millAt) { const [mx, my, mw, md] = map.millAt; W.place('mill', 'feed_mill', mx + mw / 2, my + md / 2, { rot: 0 }); }
@@ -357,15 +359,17 @@ function drawPlaced() {
   S.chests.forEach((c, i) => { if (c.map === map.id) W.place('chest' + i, 'field_chest', c.x + 0.5, c.y + 0.5); });
   { const ys = (S.yard || []).filter((y) => y.map === map.id), fence = (x, y) => ys.some((q) => q.kind === 'yard_fence' && q.x === x && q.y === y);   // fences join their neighbours
     (S.yard || []).forEach((y, i) => { if (y.map !== map.id) return; W.place('yard' + i, y.kind, y.x + 0.5, y.y + 0.5, y.kind === 'yard_fence' ? { nb: [fence(y.x, y.y - 1), fence(y.x + 1, y.y), fence(y.x, y.y + 1), fence(y.x - 1, y.y)], rot: 0 } : { rot: 0 }); }); }
-  (S.machines || []).forEach((m, i) => { if (m.map === map.id) W.place('machine' + i, m.kind, m.x + 0.5, m.y + 0.5, { ready: !!(m.out && m.n), busy: !!m.item, rot: 0 }); });
+  drawMachines();
   S.panels.forEach((p, i) => { if (p.map === map.id) W.place('charger' + i, 'charger', p.x + 0.5, p.y + 0.5, { procKind: 'charge_lights', slots: p.slots }); });
   S.fruitTrees.forEach((t, i) => {
     if (t.map !== map.id) return; const st = sim.treeStage(S, t);
-    W.place('ftree' + i, st === 0 ? 'sapling' : st === 1 ? 'fruit_tree_young' : 'fruit_tree', t.x + 0.5, t.y + 0.5, { model: st === 0 ? 'sapling' : 'fruit_tree_' + t.kind + (st === 2 && sim.fruitReady(S, t) ? '' : '_bare'), stage: st, tree: t.kind, fruit: sim.fruitReady(S, t), rot: i * 1.3 });
+    const o = W.place('ftree' + i, st === 0 ? 'sapling' : st === 1 ? 'fruit_tree_young' : 'fruit_tree', t.x + 0.5, t.y + 0.5, { model: st === 0 ? 'sapling' : 'fruit_tree_' + t.kind + (st === 2 && sim.fruitReady(S, t) ? '' : '_bare'), stage: st, tree: t.kind, fruit: sim.fruitReady(S, t), rot: i * 1.3 });
+    if (st === 2 && sim.fruitReady(S, t)) o.add(ripeFruit(FRUIT_TINT[t.kind] || 0xd04030, 3.2, 1.2, i));   // ripe: big fruit and a marker over the tree (2026-12-13)
   });
 }
+function drawMachines() { (S.machines || []).forEach((m, i) => { if (m.map === map.id) W.place('machine' + i, m.kind, m.x + 0.5, m.y + 0.5, { ready: !!(m.out && m.n), busy: !!m.item, rot: 0 }); }); }
 const BOT_LOOK = [{ color: 0xf2efe6, trim: 0x5fb3b0 }, { color: 0xfde6c8, trim: 0xe07a5f }, { color: 0xe3ecf7, trim: 0x7a8fd8 }];
-const botHome = (r, i) => (r.job === 'rest' || r.charge <= 0 ? [10.5 + i * 1.2, 7.4] : r.job === 'animals' ? [16 + i, 7.6] : [5 + i * 5 + Math.random() * 3, 12 + Math.random() * 14]);
+const botHome = (r, i) => (r.job === 'rest' || r.charge <= 0 ? [10.5 + i * 1.2, 7.4] : r.job === 'animals' ? [16 + i * 0.9, 7.6] : [5 + (i % 8) * 4.4 + (i >= 8 ? 2.2 : 0) + Math.random() * 3, 12 + Math.random() * 14]);   // ten units (2026-12-13): all on the 44-wide farm
 function spawnBots() {
   bots = []; if (!map || map.id !== 'farm') return;
   (S.robots || []).forEach((r, i) => { const [x, y] = botHome(r, i), o = W.place('bot' + i, 'farm_bot', x, y, BOT_LOOK[i % 3]); bots.push({ i, o, tx: x, ty: y, wait: Math.random() * 2, talk: 0, leg: 0 }); });
@@ -446,8 +450,9 @@ async function talkBot(b) {
 }
 // What grows, stands or waits on the tile Sato faces (outdoors): chest, charger, fruit tree.
 function placedProbe(tx, ty) {
-  if (map.indoor || map.ruins) return null;
+  if (map.ruins || (map.indoor && !MACHINE_ROOMS.includes(map.id))) return null;
   const mi = sim.machineAt(S, map.id, tx, ty); if (mi >= 0) return { label: sim.machineLabel(S, mi), run: () => { const r = sim.useMachine(S, mi); ui.toast(r.msg); if (r.ok) { sfx(r.gained && r.gained.length ? 'pick' : 'drop'); ui.gainedToast(r.gained); drawPlaced(); } refreshHud(); } };
+  if (map.indoor) return null;
   const ci = sim.chestAt(S, map.id, tx, ty); if (ci >= 0) return { label: 'Open the field chest', run: () => ui.boxWindow(S, 'chest:' + ci, refreshHud, 'Field chest') };
   const pi = sim.panelAt(S, map.id, tx, ty);
   if (pi >= 0) { const sl = S.panels[pi].slots, full = sl.filter((x) => x === 'battery_full').length, emp = sl.filter((x) => x === 'battery').length; return { label: full ? 'Take the charged batteries' : sim.countItem(S, 'battery') && emp + full < 2 ? 'Put an empty battery in the charger' : `Solar charger (${emp ? emp + ' charging' : 'empty'})`, run: () => { const r = sim.useCharger(S, pi); ui.toast(r.msg); if (r.ok) sfx('drop'); drawPlaced(); refreshHud(); } }; }
@@ -461,8 +466,9 @@ function placedProbe(tx, ty) {
 }
 function pickedToast(r) { for (const g of r.gained || []) ui.toast(`+${g.n} ${ITEMS[g.id].name}${r.basket ? `  → basket (${sim.basketTotal(S)}/${sim.BASKET_CAP})` : ''}`); if (r.msg && !r.basket && /basket/.test(r.msg)) ui.toast(r.msg); }
 // Free ground to set something down on: outdoors, not the field, not a doorway, nothing there.
-function groundWhy(tx, ty, kinds) {
-  if (map.indoor || map.ruins) return 'Set it down outdoors.';
+function groundWhy(tx, ty, kinds, kind) {
+  if (map.indoor && sim.INDOOR_MACHINES.includes(kind)) { const why = machineSpotWhy(map, tx, ty); if (why) return why; if (placedHere().some((o) => Math.hypot(o.x - tx, o.y - ty) < 1) || dynSolid(tx, ty)) return 'Something is in the way.'; if (Math.floor(me.x) === tx && Math.floor(me.y) === ty) return 'Step back a little first.'; return null; }   // the barn and the fold
+  if (map.indoor || map.ruins) return sim.INDOOR_MACHINES.includes(kind) ? 'Indoors, it goes in the barn or the fold.' : 'Set it down outdoors.';
   if (fieldAt(tx, ty) || pastureAt(tx, ty)) return 'Not on the field. Find a patch of grass.';
   if (!kinds.includes(map.at(tx, ty))) return kinds.length === 1 ? 'Saplings need open grass.' : 'There is no room there.';
   if (map.props.some((p) => p.when && tx >= Math.floor(p.x) && tx < Math.floor(p.x) + p.w && ty >= Math.floor(p.y) && ty < Math.floor(p.y) + p.d)) return 'That spot is kept for something Ruess may build.';
@@ -473,7 +479,7 @@ function groundWhy(tx, ty, kinds) {
   return null;
 }
 function setDown(it, tx, ty) {
-  const sap = it.kind === 'sapling', why = groundWhy(tx, ty, sap ? ['g'] : ['g', 'p', 's', 'd', 'o']);
+  const sap = it.kind === 'sapling', why = groundWhy(tx, ty, sap ? ['g'] : ['g', 'p', 's', 'd', 'o'], it.id);
   if (why) return ui.toast(why);
   const r = sap ? sim.plantTree(S, map.id, tx, ty) : sim.placeItem(S, map.id, tx, ty);
   ui.toast(r.msg); if (r.ok) { sfx('drop'); W.puff(tx + 0.5, ty + 0.5, sap ? 0x8a6a45 : 0xc9c2b0, 8, 0.2); drawPlaced(); }
@@ -483,17 +489,18 @@ function setDown(it, tx, ty) {
 // floats over the tile Sato faces; X again sets it down there, contents and all (sim.movePlaced). Esc or leaving puts it back.
 let carry = null;
 function moveKey() {
-  if (busy || mode !== 'play' || ui.talking() || ui.windowOpen() || !map || map.indoor || map.ruins) return;
+  if (busy || mode !== 'play' || ui.talking() || ui.windowOpen() || !map || map.ruins || (map.indoor && !MACHINE_ROOMS.includes(map.id))) return;
   const [tx, ty] = target();
   if (!carry) {
     const bp = map.id === 'farm' && map.props.find((q) => q.act === 'bin' && q.x === tx && q.y === ty);
     if (bp) { carry = { x: tx, y: ty, bin: true, name: 'shipping bin' }; sfx('drop'); return ui.toast('You heave the shipping bin up. Face a free spot and press X (Move) to set it down. Maris will find it. Esc puts it back.', 4600); }
     const p = sim.placedAt(S, map.id, tx, ty); if (!p) return ui.toast('Face something you set down (a chest, charger, machine, fence, planter or tree) or the shipping bin, and press X to move it.');
-    carry = { x: tx, y: ty, key: p.key, name: p.name, tree: p.tree }; sfx('drop');
+    const mk = /^machine(\d+)$/.exec(p.key); if (map.indoor && !mk) return ui.toast('Only machines are set down indoors.');
+    carry = { x: tx, y: ty, key: p.key, name: p.name, tree: p.tree, kind: mk ? S.machines[+mk[1]].kind : null }; sfx('drop');
     return ui.toast(`You lift the ${p.name}. Face a free spot and press X (Move) to set it down. Esc puts it back.`, 4200);
   }
   if (tx === carry.x && ty === carry.y) return dropCarry('You put it back where it was.');
-  const why = groundWhy(tx, ty, carry.tree ? ['g'] : ['g', 'p', 's', 'd', 'o']); if (why) return ui.toast(why);
+  const why = groundWhy(tx, ty, carry.tree ? ['g'] : ['g', 'p', 's', 'd', 'o'], carry.kind); if (why) return ui.toast(why);
   if (carry.bin) { carry = null; S.flags.binAt = [tx, ty]; placeBin(map, S.flags.binAt); sfx('drop'); save(); ui.toast('The shipping bin has a new spot. Collection at five, as ever.'); return go({ map: 'farm', x: me.x, y: me.y, dir: me.dir }, { quick: true }); }
   const r = sim.movePlaced(S, map.id, carry.x, carry.y, tx, ty); carry = null; ui.toast(r.msg);
   if (r.ok) { sfx('drop'); W.puff(tx + 0.5, ty + 0.5, 0xc9c2b0, 8, 0.2); save(); }
@@ -1327,7 +1334,7 @@ function probe() {                                   // → { label, run } for E
     if (p.act === 'cask') return caskProbe(p);
     if (p.act === 'bed' && p.bed != null) return bedProbe(p);   // a catacomb growing bed (the farmhouse bed has no bed number: it is for sleeping)
     if (p.act === 'terminal') return { label: S.lower && S.lower.logs && S.lower.logs[p.log] != null ? `${p.label} (log recovered)` : p.kind === 'crypt_wall' ? 'Read the scratches on the wall' : `Recover the log from the ${p.label.toLowerCase()}`, run: () => act(p) };
-    const L = { rocker: 'Sit in the rocking chair', armchair: 'Nap in the armchair', dresser: 'Dress up at the mirror', vase: 'Take a flower from the vase', porch: 'Sit on the porch bench', telescope: 'Look through the telescope', letters: sim.mailWaiting(S) ? `Check the mailbox (${sim.mailWaiting(S)} letter${sim.mailWaiting(S) > 1 ? 's' : ''})` : 'Look in the mailbox', hottub: S.cal.minute >= sim.TUB_FROM ? 'Soak in the hot tub' : 'Lift the hot tub lid', aquarium: 'Look at the fish tank', piano: 'Play the piano', lift: 'Ride the spoke lift', restore: 'Use the restoration terminal', vault: sim.vaultReady(S).ok ? 'Open the round door' : 'Look at the sealed round door', works: S.flags.ld_works ? 'Use the Works press' : 'Look at the sleeping press', recycle: 'Use the recycling bin', arena: sim.hubCupDay(S) && !S.flags['hubcup_y' + S.cal.year] ? 'Take your five throws in the Hub Cup' : 'Look at the zero-g drum', vents: S.flags.ld_vents ? `Soak in the vent bath (${S.flags.ld_reactor ? 'free' : sim.VENT_PRICE + ' cr'})` : 'Look at the cold bath', reactor: `Work at the reactor console (${sim.reactorDone(S)}/${sim.REACTOR_STEPS.length})`, launch: 'Suit up at the launch cradle: fly out to the belt', batterywall: (() => { const w = sim.wallInfo(S); return w.full ? `Take ${w.full} charged batter${w.full > 1 ? 'ies' : 'y'} off the wall` : `Use the battery wall (${w.empty}/${sim.WALL_SLOTS} charging)`; })(), deck: 'Ride up to the observation deck', garage: 'Fly the Pallas from your garage', refit: 'Use the Pallas refit gantry', shuttle: `Board Maris's shuttle to the Old World (${sim.shuttleFare(S) ? sim.shuttleFare(S) + ' cr' : 'free'})`, liftdown: 'Ride the spoke lift (Eden Central, the Lower deck)', liftup: 'Ride the spoke lift (Willowfall, the Lower deck)', gallery: 'Sit and look out of the great window', house: 'Try the door', silo: 'Open the silo', solaryard: 'Use the solar yard terminal', stargaze: 'Stargaze in the dome', onsen: 'Soak in the onsen', bin: sim.basketHeld(S) ? `Tip the basket into the bin (${sim.basketTotal(S)})` : 'Put the held item in the shipping bin', well: 'Fill the watering can', sign: 'Read', bed: 'Go to bed', radio: 'Watch the colony forecast', feedcow: 'Fill the troughs', feedhen: 'Fill the feeder', eggs: 'Collect the eggs', feedfold: 'Fill the fold troughs', feedduck: 'Fill the duck feeder', duckeggs: 'Look in the nest box', lift: 'Ride the orbital elevator', candles: 'Light a memorial candle', museum: 'Look at the Memory Room', books: 'Read a book', storage: 'Open the storage box', fridge: 'Open the fridge', kitchen: 'Cook something', calendar: 'Read the noticeboard' }[p.act];
+    const L = { suitebed: 'Go to bed in the suite', outfit: 'Change clothes', alarm: `Set the alarm clock (${sim.wakeAt(S) / 60}:00)`, letter: 'Write a letter at the desk', rocker: 'Sit in the rocking chair', armchair: 'Nap in the armchair', dresser: 'Dress up at the mirror', vase: 'Take a flower from the vase', porch: 'Sit on the porch bench', telescope: 'Look through the telescope', letters: sim.mailWaiting(S) ? `Check the mailbox (${sim.mailWaiting(S)} letter${sim.mailWaiting(S) > 1 ? 's' : ''})` : 'Look in the mailbox', hottub: S.cal.minute >= sim.TUB_FROM ? 'Soak in the hot tub' : 'Lift the hot tub lid', aquarium: 'Look at the fish tank', piano: 'Play the piano', lift: 'Ride the spoke lift', restore: 'Use the restoration terminal', vault: sim.vaultReady(S).ok ? 'Open the round door' : 'Look at the sealed round door', works: S.flags.ld_works ? 'Use the Works press' : 'Look at the sleeping press', recycle: 'Use the recycling bin', arena: sim.hubCupDay(S) && !S.flags['hubcup_y' + S.cal.year] ? 'Take your five throws in the Hub Cup' : 'Look at the zero-g drum', vents: S.flags.ld_vents ? `Soak in the vent bath (${S.flags.ld_reactor ? 'free' : sim.VENT_PRICE + ' cr'})` : 'Look at the cold bath', reactor: `Work at the reactor console (${sim.reactorDone(S)}/${sim.REACTOR_STEPS.length})`, launch: 'Suit up at the launch cradle: fly out to the belt', batterywall: (() => { const w = sim.wallInfo(S); return w.full ? `Take ${w.full} charged batter${w.full > 1 ? 'ies' : 'y'} off the wall` : `Use the battery wall (${w.empty}/${sim.WALL_SLOTS} charging)`; })(), deck: 'Ride up to the observation deck', garage: 'Fly the Pallas from your garage', refit: 'Use the Pallas refit gantry', shuttle: `Board Maris's shuttle to the Old World (${sim.shuttleFare(S) ? sim.shuttleFare(S) + ' cr' : 'free'})`, liftdown: 'Ride the spoke lift (Eden Central, the Lower deck)', liftup: 'Ride the spoke lift (Willowfall, the Lower deck)', gallery: 'Sit and look out of the great window', house: 'Try the door', silo: 'Open the silo', solaryard: 'Use the solar yard terminal', stargaze: 'Stargaze in the dome', onsen: 'Soak in the onsen', bin: sim.basketHeld(S) ? `Tip the basket into the bin (${sim.basketTotal(S)})` : 'Put the held item in the shipping bin', well: 'Fill the watering can', sign: 'Read', bed: 'Go to bed', radio: 'Watch the colony forecast', feedcow: 'Fill the troughs', feedhen: 'Fill the feeder', eggs: 'Collect the eggs', feedfold: 'Fill the fold troughs', feedduck: 'Fill the duck feeder', duckeggs: 'Look in the nest box', lift: 'Ride the orbital elevator', candles: 'Light a memorial candle', museum: 'Look at the Memory Room', books: 'Read a book', storage: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the storage box', fridge: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the fridge', kitchen: 'Cook something', calendar: 'Read the noticeboard' }[p.act];
     return { label: L, run: () => act(p) };
   }
   const fa = fieldAt(tx, ty) || fieldAt(Math.floor(me.x), Math.floor(me.y));
@@ -1422,8 +1429,8 @@ async function act(p) {
     case 'bin': { if (s && s.id === 'basket') { const r = sim.shipBasket(S); ui.toast(r.msg); if (r.ok) sfx('drop'); goals(); break; } if (!s) return ui.toast('Hold something to ship it. Maris collects at five.'); const r = sim.ship(S, S.player.sel); ui.toast(r.msg || (r.ok ? 'In the bin.' : 'That cannot be shipped.')); if (r.ok) sfx('drop'); goals(); break; }
     case 'well': { const r = sim.refillCan(S); ui.toast(r.msg || 'The watering can is full.'); if (r.ok) sfx('water'); break; }
     case 'sign': ui.say([{ who: 'narrator', text: (S.flags.ld_vault && story.SIGNS_VAULT[p.sign]) || story.SIGNS[p.sign] || '…' }]); break;
-    case 'storage': ui.boxWindow(S, 'storage', refreshHud, 'Storage box'); break;
-    case 'fridge': if (!S.flags.kitchen) ui.say([{ who: 'narrator', text: 'An old cold-locker from a ship, standing in the corner unplugged. Prof. Ruess could connect it with a kitchen refit.' }]); else ui.boxWindow(S, 'fridge', refreshHud, 'The fridge'); break;
+    case 'storage': ui.boxWindow(S, 'storage', refreshHud, sim.homeLevel(S) > 1 ? 'Storage (every cabinet in the house)' : 'Storage box'); break;
+    case 'fridge': if (!S.flags.kitchen) ui.say([{ who: 'narrator', text: 'An old cold-locker from a ship, standing in the corner unplugged. Prof. Ruess could connect it with a kitchen refit.' }]); else ui.boxWindow(S, 'fridge', refreshHud, sim.homeLevel(S) >= 3 ? 'The fridges (they share one store)' : 'The fridge'); break;
     case 'kitchen': if (!S.flags.kitchen) ui.say([{ who: 'narrator', text: 'A cold stove and a dry sink. Prof. Ruess at the Workshop can refit the kitchen.' }]); else ui.kitchenWindow(S, (r) => { if (r && r.ok) sfx('good'); refreshHud(); }); break;
     case 'calendar': { const f = story.FESTIVALS.filter((x) => x.season === S.cal.season && x.day >= S.cal.day); const bd = Object.values(NPCS).filter((n) => n.id !== 'sato' && n.birthday && n.birthday.season === S.cal.season && n.birthday.day >= S.cal.day && S.npc[n.id] && S.npc[n.id].met); ui.say([{ who: 'narrator', text: `The noticeboard. ${f.length ? 'Coming up: ' + f.map((x) => `${x.name} on day ${x.day}`).join(', ') + '.' : 'No more festivals this season.'} ${bd.length ? 'Birthdays: ' + bd.map((n) => `${n.short || n.name} on day ${n.birthday.day}`).join(', ') + '.' : ''}` }]); break; }
     case 'refit': { mode = 'talk'; if (!S.flags.sawRefit) { sim.setFlag(S, 'sawRefit'); await ui.say([{ who: 'vashti', text: 'That bench runs the gantry over your Pallas. Bring me belt ore and I will make it tougher, faster, sharper. One line at a time.' }]); } mode = 'play'; const before = Object.keys(sim.PALLAS_MODS).reduce((n, k) => n + sim.pallasLevel(S, k), 0); await ui.shop(S, 'pallas', 'vashti', refreshHud); refreshHud();
@@ -1453,6 +1460,10 @@ async function act(p) {
       ui.toast(caught.length ? `The tank: ${caught.slice(0, 6).map(([id]) => ITEMS[id].name).join(', ')}${caught.length > 6 ? ` and ${caught.length - 6} more` : ''}. ${caught.length} kinds caught in all.` : 'The tank is clean, lit and empty. Catch something worth showing off.', 4600); break; }
     case 'piano': { sfx('piano'); const pt = S.flags.partner && NPCS[S.flags.partner]; ui.toast(pt ? `You pick out the old colony anthem, slowly. ${pt.short || pt.name} hums along from the kitchen, a little off-key, on purpose.` : 'You pick out the old colony anthem, one finger at a time. By the second verse it almost sounds like music.', 4200); break; }
     case 'radio': { const l = S.flags.ld_vault && sim.absDay(S) % 2 ? story.RADIO_VAULT : story.RADIO[S.weatherTomorrow] || story.RADIO.sun; ui.say([{ who: 'narrator', text: 'The radio crackles. ' + (Array.isArray(l) ? l[(S.cal.day + S.cal.season) % l.length] : l) }]); break; }
+    case 'suitebed': { mode = 'talk'; const i = await ui.choose('The suite bed', ['Sleep here until morning', 'Save the game', 'Not yet']); mode = 'play'; if (i === 0) { const r = sim.suiteSleep(S); if (r.ok) { sleepIn = 'house_back'; await night(false); } else ui.toast(r.msg); } else if (i === 1) { save(); ui.toast('Saved.'); } break; }
+    case 'outfit': { const ks = Object.keys(sim.OUTFITS), now = sim.outfitToday(S); mode = 'talk'; const i = await ui.choose(`The wardrobe (wearing: ${sim.OUTFITS[now].name.toLowerCase()})`, [...ks.map((k) => `${sim.OUTFITS[k].name}: ${sim.OUTFITS[k].desc}`), 'Leave it']); mode = 'play'; if (i >= 0 && i < ks.length) ui.toast(sim.wearOutfit(S, ks[i]).msg); break; }
+    case 'alarm': { const T = sim.WAKE_TIMES; mode = 'talk'; const i = await ui.choose(`The alarm clock (set for ${sim.wakeAt(S) / 60}:00)`, ['5:00: more day, 10 less rest', '6:00: as usual', '7:00: a lie-in, 10 more rest', 'Leave it']); mode = 'play'; if (i >= 0 && i < T.length) ui.toast(sim.setAlarm(S, T[i]).msg); break; }
+    case 'letter': { const who = sim.pen(S).slice(0, 8); if (!who.length) { ui.toast('You have nobody to write to yet. Go and meet the village.'); break; } mode = 'talk'; const i = await ui.choose('Write a letter to…', [...who.map((id) => (NPCS[id] && NPCS[id].name) || id), 'Not today']); mode = 'play'; if (i >= 0 && i < who.length) { const r = sim.writeLetter(S, who[i]); ui.toast(r.msg); if (r.ok) sfx('pick'); } break; }
     case 'bed': { mode = 'talk'; const i = await ui.choose('The bed', ['Sleep until morning', 'Save the game', 'Look through your memories', 'Not yet']); mode = 'play'; if (i === 0) await night(false); else if (i === 1) { save(); ui.toast('Saved.'); } else if (i === 2) toggleJournal('memories'); break; }
     case 'feedfold': { const a = sim.feedAll(S, 'goat'), b = sim.feedAll(S, 'sheep'), ok = a.ok || b.ok; ui.toast(ok ? 'You filled the troughs.' : (S.animals.some((x) => x.kind === 'goat' || x.kind === 'sheep') ? a.msg || b.msg : 'The fold is empty. Corran sells goats and sheep.')); if (ok) sfx('drop'); break; }
     case 'feedduck': { const r = sim.feedAll(S, 'duck'); ui.toast(r.msg || (r.ok ? 'Fed.' : 'Nothing to feed.')); if (r.ok) sfx('drop'); break; }
@@ -1523,7 +1534,7 @@ function use() {                                     // Space: the held tool or 
   const s = sim.selected(S); if (!s) return; const it = ITEMS[s.id], [tx, ty] = target();
   const near = nearestNpc(1.5); if (near && it.kind !== 'tool' && it.kind !== 'seed') return giveTo(near);
   if (it.kind === 'placeable' || it.kind === 'sapling') return setDown(it, tx, ty);
-  if (s.id === 'axe' && !map.indoor && !map.ruins) {
+  if (s.id === 'axe' && !map.ruins && (!map.indoor || MACHINE_ROOMS.includes(map.id))) {
     if (sim.yardAt(S, map.id, tx, ty) >= 0 || sim.chestAt(S, map.id, tx, ty) >= 0 || sim.panelAt(S, map.id, tx, ty) >= 0 || sim.machineAt(S, map.id, tx, ty) >= 0) { me.swing = 1; const r = sim.pickUpPlaced(S, map.id, tx, ty); ui.toast(r.msg); if (r.ok) { sfx('chop'); drawPlaced(); } return refreshHud(); }
     const fi = sim.fruitTreeAt(S, map.id, tx, ty); if (fi >= 0) { me.swing = 1; const r = sim.removeTree(S, fi); ui.toast(r.msg); if (r.ok) { sfx('chop'); W.puff(tx + 0.5, ty + 0.5, 0x6fbf5a, 10, 0.6); drawPlaced(); } return refreshHud(); }
   }
@@ -1532,7 +1543,7 @@ function use() {                                     // Space: the held tool or 
   me.swing = 1;
   if (s.id === 'can' && (waterAt(tx, ty) || (propAt(tx, ty) || {}).act === 'well')) { const r = sim.refillCan(S); ui.toast(r.msg || 'Filled.'); if (r.ok) sfx('water'); return refreshHud(); }
   if (s.id === 'rod') { if (waterAt(tx, ty)) return cast(tx, ty); return ui.toast('Face the water to cast.'); }
-  if (s.id === 'milker' || s.id === 'brush' || s.id === 'clippers') { const b = nearestBeast(1.6), k = b && S.animals[b.i].kind, fits = { milker: ['cow', 'goat'], brush: ['cow', 'goat', 'sheep'], clippers: ['sheep'] }[s.id]; if (!b || !fits.includes(k)) return ui.toast({ milker: 'Stand beside a cow or a goat.', brush: 'Stand beside a cow, a goat or a sheep.', clippers: 'Stand beside a sheep.' }[s.id]); const r = s.id === 'milker' ? sim.milk(S, b.i) : s.id === 'clippers' ? sim.shear(S, b.i) : sim.brush(S, b.i); ui.toast(r.msg || (r.ok ? 'Done.' : '')); ui.gainedToast(r.gained); if (r.ok) { sfx('pick'); floatText(b.o.position.x, b.o.position.z, '♥'); } return refreshHud(); }
+  if (s.id === 'milker' || s.id === 'brush' || s.id === 'clippers') { const b = nearestBeast(1.6), k = b && S.animals[b.i].kind, fits = { milker: ['cow', 'goat'], brush: ['cow', 'goat', 'sheep'], clippers: ['sheep'] }[s.id]; if (!b || !fits.includes(k)) return ui.toast({ milker: 'Stand beside a cow or a goat.', brush: 'Stand beside a cow, a goat or a sheep.', clippers: 'Stand beside a sheep.' }[s.id]); const r = s.id === 'milker' ? sim.milk(S, b.i) : s.id === 'clippers' ? sim.shear(S, b.i) : sim.brush(S, b.i); ui.toast(r.msg || (r.ok ? 'Done.' : '')); ui.gainedToast(r.gained); if (r.ok) { sfx('pick'); floatText(b.o.position.x, b.o.position.z, '♥'); if (s.id === 'clippers') { const o = W.place('beast' + b.i, 'sheep', b.o.position.x, b.o.position.z, { wool: sim.woolShown(S.animals[b.i]) }); o.rotation.y = b.o.rotation.y; b.o = o; W.puff(o.position.x, o.position.z, 0xf4efe4, 14, 0.5); } } return refreshHud(); }   // she looks shorn at once: a fleece's worth of fluff
   if (s.id === 'axe' && !map.indoor) { const t = plantAhead(['tree', 'pine']); if (t && !felledAt(t.pi)) {
     if (map.id === 'village') return ui.toast('These trees belong to Willowfall. Try the ones on your farm or the hill.');
     const r = sim.chopTree(S, t.key); if (!r.ok) return ui.toast(r.msg);
@@ -1568,7 +1579,9 @@ function fishTick(dt) {
 }
 
 // ---------------------------------------------------------------- night
+let sleepIn = null;   // 'house_back' after the suite bed
 async function night(collapsed, camp = false) {
+  const suite = sleepIn === 'house_back' && !collapsed; sleepIn = null;
   if (busy) return; busy = true; mode = 'talk'; endFishing();
   if (collapsed) ui.toast(S.cal.minute >= 1440 ? 'It is midnight. Sato is asleep on her feet.' : 'Sato has worked herself to a standstill.', 3000);
   await ui.fade(true, 700);
@@ -1579,7 +1592,7 @@ async function night(collapsed, camp = false) {
     let k = 0; for (const t of S.fields.farm.tiles) { if (k >= 12) break; if (t.till && t.crop && !t.crop.dead && !t.wet) { t.wet = true; k++; } }
     if (k) (rep.notes ||= []).push(`${NPCS[S.flags.partner].short || NPCS[S.flags.partner].name} watered ${k} plants before you woke.`);
   }
-  busy = false; if (atCamp) { const c = S.mine.camps[rep.camp]; await go({ map: 'ruins', x: c.x + 1.5, y: c.y + 2.5, dir: 0 }, { quick: true }); } else await go({ map: 'house', x: 2.6, y: 2.6, dir: 0 }, { quick: true }); busy = true;
+  busy = false; if (atCamp) { const c = S.mine.camps[rep.camp]; await go({ map: 'ruins', x: c.x + 1.5, y: c.y + 2.5, dir: 0 }, { quick: true }); } else await go(suite ? { map: 'house_back', x: 5.5, y: 2.6, dir: 0 } : { map: 'house', x: 2.6, y: 2.6, dir: 0 }, { quick: true }); busy = true;   // the suite bed: wake in the bedroom
   if (atCamp) { sim.campSave(S); save(true); } else save(); sfx('morning');
   const f = festivalToday(), SK = ['spring', 'summer', 'autumn', 'winter'];
   const head = rep.newYear ? `A new year on Eden. Year ${S.cal.year} begins.` : rep.seasonChanged ? `${['Spring', 'Summer', 'Autumn', 'Winter'][S.cal.season]} has come to the river chamber.` : collapsed ? 'She wakes in her own bed, with no memory of getting there, and half her strength.' : '';

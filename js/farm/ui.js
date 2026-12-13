@@ -211,8 +211,10 @@ export function report(state, rep, extra = {}) {
 // ---------------------------------------------------------------- the journal's own tabs from the old menu
 // (2026-12-06: "consolidate the menu items ... some of them look redundant"): the menu and the farm journal were two
 // windows with nine tabs between them and the same lists twice; they are one window now (journal), and menu() opens it.
+// A row of sort buttons for one grid (2026-12-13): `where` is 'inv' or a box key.
+const sortBar = (where, label) => `<div class="fm-sortbar"><span>${label ? esc(label) + ' · ' : ''}Sort:</span>${Object.entries(sim.SORT_MODES).map(([k, n]) => `<button data-sort="${where}:${k}">${n}</button>`).join('')}</div>`;
 function bagTab(state, pick) {
-  const p = state.player; let h = '';
+  const p = state.player; let h = sortBar('inv');
       h += '<div class="fm-grid">' + p.inv.map((s, i) => `<button class="fm-slot big${i === pick ? ' sel' : ''}" data-slot="${i}">${s ? icon(s.id) + (s.n > 1 ? `<i>${s.n}</i>` : '') : ''}</button>`).join('') + '</div>';
       const s = pick >= 0 ? p.inv[pick] : null, it = s && ITEMS[s.id];
       h += `<div class="fm-info">${it ? `<b>${esc(it.name)}${it.kind === 'tool' && p.toolLevel[s.id] ? ' · ' + TOOL_LEVELS[p.toolLevel[s.id]] : ''}</b><span>${esc(it.desc || '')}${it.sell ? ` · sells for ${it.sell} cr` : ''}${it.stamina ? ` · restores ${it.stamina} stamina` : ''}</span>${it.stamina ? '<button data-act="eat">Eat</button>' : ''}` : '<span>Click a slot, then another to swap them.</span>'}</div>`;
@@ -259,14 +261,18 @@ export function boxWindow(state, where, onChange, title) {
   const draw = (msg = '') => {
     const box = sim.boxOf(state, where) || [], inv = state.player.inv;
     const cell = (s, i, side) => `<button class="fm-slot big" data-side="${side}" data-i="${i}" title="${s ? esc(ITEMS[s.id].name) : ''}">${s ? icon(s.id) + (s.n > 1 ? `<i>${s.n}</i>` : '') : ''}</button>`;
+    const old = document.querySelector('#winBody .fm-boxgrid'), keep = old ? old.scrollTop : 0;   // a redraw keeps the big box grid where it was scrolled
     const body = openWin(title, `<p class="fm-dim">Click something in your rucksack to put it ${where === 'fridge' ? 'in the fridge (food only)' : 'away'}; click something below to take it out.</p>
-      <h3>Rucksack</h3><div class="fm-grid">${inv.map((s, i) => cell(s, i, 'inv')).join('')}</div>
-      <h3>${title}</h3><div class="fm-grid">${box.map((s, i) => cell(s, i, 'box')).join('')}</div>
+      <h3>Rucksack</h3>${sortBar('inv')}<div class="fm-grid">${inv.map((s, i) => cell(s, i, 'inv')).join('')}</div>
+      <h3>${title}</h3>${sortBar(where)}<div class="fm-grid fm-boxgrid">${box.map((s, i) => cell(s, i, 'box')).join('')}</div>
       <p class="fm-dim">${esc(msg)}</p>`, null, 'menu');
+    { const g = body.querySelector('.fm-boxgrid'); if (g && keep) g.scrollTop = keep; }
     body.onclick = (e) => {
+      const so = e.target.closest('[data-sort]');
+      if (so) { const i = so.dataset.sort.lastIndexOf(':'), r = sim.sortBox(state, so.dataset.sort.slice(0, i), so.dataset.sort.slice(i + 1)); onChange && onChange(); draw(r.msg || ''); return; }
       const b = e.target.closest('[data-side]'); if (!b) return;
       // Ask how many: the stack's size is the default, and the rules still check the real count.
-      const inv = b.dataset.side === 'inv', stack = inv ? (state.player.inv[+b.dataset.i] || {}).n : (state[where] || [])[+b.dataset.i]?.n;
+      const inv = b.dataset.side === 'inv', stack = inv ? (state.player.inv[+b.dataset.i] || {}).n : ((sim.boxOf(state, where) || [])[+b.dataset.i] || {}).n;   // sim.boxOf: field chests too (the old state[where] missed them)
       if (!stack) { draw('That space is empty.'); return; }
       const ans = window.prompt(`How many to ${inv ? 'put away' : 'take out'}? (1–${stack})`, String(stack));
       if (ans === null) return;
@@ -295,7 +301,7 @@ export function kitchenWindow(state, onChange) {
       const bot = e.target.closest('[data-bot]');   // the kitchen robot's orders (2026-12-11); one handler, as body is reused on every redraw
       if (bot) {
         const [i, what] = bot.dataset.bot.split(':'), sel = body.querySelector(`select[data-botr="${i}"]`), num = body.querySelector(`input[data-botn="${i}"]`);
-        const r = what === 'clear' ? sim.setBotOrder(state, +i, null, 0) : sim.setBotOrder(state, +i, sel.value, Math.floor(+num.value || 0));
+        const n = Math.floor(Number(num.value)), r = what === 'clear' ? sim.setBotOrder(state, +i, null, 0) : String(num.value).trim() === '' || !(n >= 1) ? { ok: false, msg: 'Type how many to make first (1 or more); Clear stops the order.' } : sim.setBotOrder(state, +i, sel.value, n);
         const y = body.scrollTop; onChange && onChange(r); draw(r.msg || ''); $('winBody').scrollTop = y; return;
       }
       const st = e.target.closest('[data-step]');
@@ -377,7 +383,7 @@ function holdings(state) {
   for (const k of ['lumber', 'fodder', 'feed']) if (state.stock[k]) add({ id: k, n: state.stock[k] }, 'stores');
   return [...m.values()];
 }
-const KIND_NAME = { tool: 'Tool', seed: 'Seeds', crop: 'Crop', animal: 'From the animals', fish: 'Fish', forage: 'Forage', fruit: 'Fruit', sapling: 'Sapling', placeable: 'Farm gear', part: 'Robot part', ore: 'Salvage', relic: 'Old-world find', valuable: 'Old-world valuable', food: 'Food', keepsake: 'Keepsake', stock: 'Stores' };
+const KIND_NAME = { tool: 'Tool', seed: 'Seeds', crop: 'Crop', animal: 'From the animals', fish: 'Fish', forage: 'Forage', fruit: 'Fruit', sapling: 'Sapling', placeable: 'Farm gear', part: 'Robot part', ore: 'Salvage', relic: 'Old-world find', valuable: 'Old-world valuable', food: 'Food', keepsake: 'Keepsake', stock: 'Stores', craft: 'Handmade goods' };
 function examineText(state, id) {
   const it = ITEMS[id], facts = [];
   if (it.kind === 'tool' && state.player.toolLevel[id]) facts.push(`Your level: ${TOOL_LEVELS[state.player.toolLevel[id]]}.`);
@@ -413,18 +419,31 @@ function fishSpots(state, r, i) {
   const ok = sim.robotFishSpots(state), at = ok.includes(r.spot) ? r.spot : 'farm';
   return `<span class="fm-jobs fm-spots">Fishing at: ${ok.map((p) => `<button data-spot="${i}:${p}" class="${at === p ? 'on' : ''}">${esc(sim.FISH_SPOT_NAMES[p])}</button>`).join('')}</span>`;
 }
+// The mining crew (2026-12-13): up to three units; the first goes out with Sato, and any of them takes a standing order for the night.
+function minersPanel(state, full) {
+  const M = sim.allMiners(state); if (!M.length) return '';
+  const top = sim.beltReached(state), oreName = (id) => (id === 'any' ? 'anything' : ITEMS[id] ? ITEMS[id].name.toLowerCase() : id);
+  let h = `<h3>Mining units (${M.length}/${sim.MAX_MINERS})</h3><p class="fm-dim">Give a unit a standing order and it flies to that sector every night, drills ${sim.MINE_ROCKS} or more rocks (more further out) and puts the ore in the storage box. A trip costs ${sim.MINE_COST}% + the sector's number in charge; under ${sim.MINE_LOW}% it comes home early with half a load. Orders reach as far as you have been (sector ${top}). ${M[0].name} also goes out with you: F in the belt sets it down.</p>`;
+  h += M.map((u, i) => { const o = u.order, sec = o ? o.sector : Math.min(top, 1);
+    return `<div class="fm-row fm-bot"><div><b>⛏ ${esc(u.name)}${i === 0 ? ' <small>goes out with you</small>' : ''}</b><span>${o ? `Tonight: sector ${o.sector}, looking for ${esc(oreName(o.ore))} (${sim.mineTripCost(o.sector)}% a trip).` : 'No order: it stays home.'}</span>
+      <span class="fm-jobs">Sector <select id="msec${i}" data-msec="${i}">${Array.from({ length: top }, (_, k) => k + 1).map((k) => `<option value="${k}"${k === sec ? ' selected' : ''}>${k}</option>`).join('')}</select>
+      Look for <select id="more${i}">${sim.minerOres(sec).map((id) => `<option value="${id}"${o && o.ore === id ? ' selected' : ''}>${esc(oreName(id))}</option>`).join('')}</select>
+      <button data-morder="${i}">Send out nightly</button><button data-mhome="${i}" ${o ? '' : 'disabled'}>Keep home</button></span></div>
+      <div class="fm-botside"><span class="fm-batt"><i style="width:${u.charge}%" class="${u.charge < 30 ? 'low' : ''}"></i><u>${u.charge}%</u></span><span><button data-givem="${i}" ${full && u.charge < 100 ? '' : 'disabled'}>Give battery</button></span></div></div>`; }).join('');
+  return h;
+}
 function robotsTab(state, msg) {
   const R = state.robots || [], full = sim.countItem(state, 'battery_full');
   let h = `<h3>Field-units (${R.length}/${sim.MAX_ROBOTS})</h3>`;
-  if (!R.length) return h + '<p class="fm-dim">None yet. Ruess leases them at the Workshop (1,000 cr each).</p>';
-  h += `<p>${crewLine(state)}</p>`;
+  if (!R.length && !state.miner) return h + '<p class="fm-dim">None yet. Ruess leases them at the Workshop (1,000 cr each).</p>';
+  if (!R.length) h += '<p class="fm-dim">None yet. Ruess leases them at the Workshop (1,000 cr each).</p>';
+  else h += `<p>${crewLine(state)}</p>`;
   if (!R.some((r) => r.job === 'batteries')) h += `<p class="fm-dim">Tip: give one unit the <b>Batteries</b> job. Each morning it swaps charged batteries from your farm's solar chargers (and the storage box) into any unit at or under ${sim.KEEP_BELOW}%, up to 2 + its skill level of them, puts the flat ones on the chargers to fill again, and looks after its own battery too.</p>`;
   if (msg) h += `<p class="fm-kready">${esc(msg)}</p>`;
   h += R.map((r, i) => `<div class="fm-row fm-bot"><div><b>🤖 ${esc(r.name)} <small>skill ${sim.robotLevel(r)}</small></b><span>${esc(JOB_NOTE[r.job] || '')}${r.job === 'batteries' ? ` · up to ${sim.robotReach(r)} a morning` : r.job === 'water' || r.job === 'harvest' ? ` · ${sim.robotReach(r)} tiles` : r.job === 'fish' ? ` · up to ${sim.robotReach(r)} fish a morning` : ''} · “${esc(sim.robotMood(state, i))}”</span>
     <span class="fm-jobs">${Object.entries(ROBOT_JOBS).map(([j, n]) => `<button data-job="${i}:${j}" class="${r.job === j ? 'on' : ''}">${n}</button>`).join('')}</span>${r.job === 'fish' ? fishSpots(state, r, i) : ''}</div>
     <div class="fm-botside"><span class="fm-batt"><i style="width:${Math.max(0, r.charge)}%" class="${r.charge < 30 ? 'low' : ''}"></i><u>${r.charge}%</u></span><span><button data-give="${i}" ${full && r.charge < 100 ? '' : 'disabled'}>Give battery</button><button data-rename="${i}">Rename</button></span></div></div>`).join('');
-  const u = state.miner;
-  if (u) h += `<h3>Mining unit</h3><div class="fm-row fm-bot"><div><b>⛏ ${esc(u.name)}</b><span>Goes out to the belt on your pack: F sets it down, F again recalls it. ${sim.MINER_RUN}% charge a rock; a flat unit takes a charged battery from your rucksack. A battery keeper tops it up at home.</span></div><div class="fm-botside"><span class="fm-batt"><i style="width:${u.charge}%" class="${u.charge < 30 ? 'low' : ''}"></i><u>${u.charge}%</u></span><span><button data-givem="1" ${full && u.charge < 100 ? '' : 'disabled'}>Give battery</button></span></div></div>`;
+  h += minersPanel(state, full);
   if (R.some((r) => r.job === 'fish') && !sim.satoHasRod(state)) h += `<p class="fm-no">Fishing robots use a rod as good as yours, and you have none yet: Seln sells one.</p>`;
   if (R.some((r) => r.job === 'fish')) h += `<p class="fm-dim">${state.flags.decor_aquarium ? `Fishing robots put their catch in the fish tank in the farmhouse (${sim.tankCount(state)}/${sim.TANK_MAX}; E on the tank to take them out or ship them); when it is full, the rest go in the shipping bin.` : 'Fishing robots put their catch in the shipping bin. With a fish tank in the farmhouse (Seln\'s shop) they keep it there for you instead.'} Only waters you can reach yourself are on the list.</p>`;
   h += `<p class="fm-dim">Charged batteries in your rucksack: ${full}. Job changes start tomorrow morning; you can still walk up to a unit on the farm and talk to it.</p>`;
@@ -498,9 +517,15 @@ export function journal(state, opts = {}) {
     msg = '';
     const body = openWin('Journal', h, () => { journalIsOpen = false; stopViewer(); opts.close && opts.close(); }, 'journal');
     const vol = body.querySelector('#fmVol'); if (vol && opts.setMusicVolume) vol.oninput = () => opts.setMusicVolume(vol.value / 100);
+    body.onchange = (e) => {   // a miner's sector picks which ores it can look for there
+      const ms = e.target.closest('[data-msec]'), ore = ms && body.querySelector('#more' + ms.dataset.msec); if (!ore) return;
+      const was = ore.value, ids = sim.minerOres(+ms.value), name = (id) => (id === 'any' ? 'anything' : ITEMS[id] ? ITEMS[id].name.toLowerCase() : id);
+      ore.innerHTML = ids.map((id) => `<option value="${id}"${id === was ? ' selected' : ''}>${esc(name(id))}</option>`).join('');
+    };
     body.onclick = (e) => {
       const t = e.target.closest('[data-tab]'); if (t) { tab = lastTab = t.dataset.tab; pick = -1; return draw(); }
       if (tab === 'bag') {   // the rucksack: swap slots, eat, take from the basket
+        const so = e.target.closest('[data-sort]'); if (so) { const r = sim.sortBox(state, 'inv', so.dataset.sort.split(':')[1]); toast(r.msg); pick = -1; opts.change && opts.change(); return draw(); }
         const bk = e.target.closest('[data-bk]'); if (bk) { const r = sim.basketTake(state, +bk.dataset.bk); toast(r.msg); opts.change && opts.change(); return draw(); }
         const sl = e.target.closest('[data-slot]'); if (sl) { const i = +sl.dataset.slot; if (pick >= 0 && pick !== i) { const inv = state.player.inv; [inv[pick], inv[i]] = [inv[i], inv[pick]]; pick = -1; opts.change && opts.change(); } else pick = pick === i ? -1 : i; return draw(); }
         const ea = e.target.closest('[data-act="eat"]'); if (ea) { const r = sim.eat(state, pick); if (r.celebrate) celebrate(r.msg); else toast(r.msg || (r.ok ? 'That was good.' : '')); opts.change && opts.change(); if (!state.player.inv[pick]) pick = -1; return draw(); }
@@ -512,7 +537,9 @@ export function journal(state, opts = {}) {
       const j = e.target.closest('[data-job]'); if (j) { const [i, job] = j.dataset.job.split(':'); return after(sim.setRobotJob(state, +i, job)); }
       const sp = e.target.closest('[data-spot]'); if (sp) { const [i, at] = sp.dataset.spot.split(':'); return after(sim.setRobotSpot(state, +i, at)); }
       const g = e.target.closest('[data-give]'); if (g) return after(sim.chargeRobot(state, +g.dataset.give));
-      if (e.target.closest('[data-givem]')) return after(sim.chargeMiner(state));
+      const gm = e.target.closest('[data-givem]'); if (gm) return after(sim.chargeMiner(state, +gm.dataset.givem));
+      const mo = e.target.closest('[data-morder]'); if (mo) { const i = +mo.dataset.morder, sec = +(body.querySelector('#msec' + i) || {}).value, ore = (body.querySelector('#more' + i) || {}).value || 'any'; return after(sim.setMinerOrder(state, i, sec, ore)); }
+      const mh = e.target.closest('[data-mhome]'); if (mh) return after(sim.setMinerOrder(state, +mh.dataset.mhome, 0));
       const rn = e.target.closest('[data-rename]'); if (rn) { const r = state.robots[+rn.dataset.rename], n = r && prompt(`A new name for ${r.name}:`, r.name); if (n != null && r) return after(sim.renameRobot(state, +rn.dataset.rename, n)); }
     };
     if (tab === 'items' && sel) startViewer($('exView'), sel);
