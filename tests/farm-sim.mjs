@@ -1851,7 +1851,7 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   check(rep.notes.some((n) => /kitchen robot made 3 × berry jam/i.test(n)), 'the morning note says what it made');
   K.fridge = new Array(30).fill(null); const rep2 = sleep(K); check(rep2.notes.some((n) => /kitchen robot/i.test(n) && /nothing|no ingredients|could not/i.test(n)), 'out of ingredients: the note says so');
   // a full fridge and storage box: it only cooks what it can put away
-  K.fridge = new Array(30).fill(null).map((_, i) => (i === 0 ? { id: 'berry', n: 30 } : { id: 'egg', n: 99 })); K.storage = new Array(40).fill({ id: 'egg', n: 99 }).map((b) => ({ ...b }));
+  K.fridge = new Array(sim.fridgeSize(K)).fill(null).map((_, i) => (i === 0 ? { id: 'berry', n: 30 } : { id: 'egg', n: 99 })); K.storage = new Array(sim.storageSize(K)).fill({ id: 'egg', n: 99 }).map((b) => ({ ...b }));
   K.fridge[1] = { id: 'berry_jam', n: 97 }; sleep(K); check(K.fridge[1].n === 99 && K.fridge[0].n === 24, 'it stops when the fridge and storage box are full');
   r = act(sim.setBotOrder(K, 0, null, 0)); check(r.ok && !sim.botOrders(K)[0], 'clear an order');
   const L = loadState(saveState(K)); check(Array.isArray(L.kitchenBot.orders), 'the orders survive a save');
@@ -1920,6 +1920,18 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   check(sim.takeItem(S, 'chest:0', 0, 1).ok, 'and you can take from a field chest');
   const L = loadState(saveState(S)); check(L.clock === S.clock && L.storage[0].t === S.storage[0].t, 'stamps survive a save');
   S.storage = S.storage.map((x) => (x && !ITEMS[x.id] ? null : x)); check(walk(S, 'S', []).length === 0, 'no NaN or undefined after sorting');
+}
+
+{ // ---------------------------------------------------------------- storage and fridges grow with the home (2026-12-13)
+  const S = rich(1214); const sizes = [];
+  for (let lv = 1; lv <= 5; lv++) { S.flags.home_lv = lv; const L = loadState(saveState(S)); sizes.push(`${L.storage.length}/${L.fridge.length}`); }
+  check(sizes.join(' ') === '40/30 60/30 80/45 100/60 120/80', `each stage adds room: ${sizes.join(' ')}`);
+  sim.boxOf(S, 'storage'); S.storage[99] = { id: 'egg', n: 5 }; S.flags.home_lv = 1; const L1 = loadState(saveState(S));
+  check(L1.storage.length === 120 && L1.storage[99].n === 5, 'a bigger store is never cut back, and nothing in it moves');
+  const O = rich(1215); O.storage = new Array(40).fill(null); O.flags.home_lv = 3; O.storage[0] = { id: 'egg', n: 2 };
+  const L3 = loadState(saveState(O)); check(L3.storage.length === 80 && L3.fridge.length === 45 && L3.storage[0].n === 2, 'an old save at stage 3 opens with its new cabinets');
+  O.flags.home_lv = 4; check(sim.boxOf(O, 'storage').length === 100 && sim.boxOf(O, 'fridge').length === 60, 'the boxes grow the moment the stage is built');
+  check(sim.STORAGE_BY_LEVEL[1] === sim.STORAGE_SIZE && sim.FRIDGE_BY_LEVEL[1] === sim.FRIDGE_SIZE, 'stage 1 is the old size');
 }
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

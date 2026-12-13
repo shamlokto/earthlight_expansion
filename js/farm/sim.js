@@ -276,8 +276,7 @@ export function ensure(s) {
   obj(s, 'memories'); syncMemories(s, false);   // scenes seen (Memories); an old save's are found from its flags, date unknown
   for (const n of Object.values(s.npc || {})) if (n && typeof n === 'object') { delete n.giftsWeek; delete n.weekGifts; }   // an old weekly gift count, no longer used
   if (!s.miner || typeof s.miner !== 'object' || !Number.isFinite(s.miner.charge)) s.miner = null;
-  if (!Array.isArray(s.storage)) s.storage = new Array(STORAGE_SIZE).fill(null);
-  if (!Array.isArray(s.fridge)) s.fridge = new Array(FRIDGE_SIZE).fill(null);
+  boxes(s);   // the storage box and the fridge, grown to the home's size (never shrunk)
   laneEnsure(s);
   // The Old World used to be levels you went down (state.mine mode 'earth'); now it is one city map a trip. A trip saved
   // mid-way in the old style is dropped, and Sato is back at the space dock.
@@ -657,9 +656,15 @@ export function eat(state, slot) {
 }
 
 // ---------------------------------------------------------------- storage box, fridge and kitchen
+// Each home stage adds cabinets and fridges (2026-12-13: "the home can have more storage cabinet and refrigerator when upgraded").
+// All the cabinets open the one store, all the fridges the other, so cooking and the kitchen robot reach every one.
+export const STORAGE_BY_LEVEL = [0, 40, 60, 80, 100, 120], FRIDGE_BY_LEVEL = [0, 30, 30, 45, 60, 80];
+export const storageSize = (state) => STORAGE_BY_LEVEL[homeLevel(state)];
+export const fridgeSize = (state) => FRIDGE_BY_LEVEL[homeLevel(state)];
 function boxes(state) {
-  if (!Array.isArray(state.storage)) state.storage = new Array(STORAGE_SIZE).fill(null);
-  if (!Array.isArray(state.fridge)) state.fridge = new Array(FRIDGE_SIZE).fill(null);
+  if (!Array.isArray(state.storage)) state.storage = [];
+  if (!Array.isArray(state.fridge)) state.fridge = [];
+  for (const [k, n] of [['storage', storageSize(state)], ['fridge', fridgeSize(state)]]) while (state[k].length < n) state[k].push(null);
   return { storage: state.storage, fridge: state.fridge };
 }
 // A box: 'storage', 'fridge' or 'chest:<index>' (a field chest).
