@@ -1933,5 +1933,39 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   O.flags.home_lv = 4; check(sim.boxOf(O, 'storage').length === 100 && sim.boxOf(O, 'fridge').length === 60, 'the boxes grow the moment the stage is built');
   check(sim.STORAGE_BY_LEVEL[1] === sim.STORAGE_SIZE && sim.FRIDGE_BY_LEVEL[1] === sim.FRIDGE_SIZE, 'stage 1 is the old size');
 }
+
+{ // ---------------------------------------------------------------- the back bedroom (2026-12-13)
+  const B = rich(1216); B.weather = 'sun';
+  check(!sim.wearOutfit(B, 'work').ok && !sim.setAlarm(B, 300).ok && !sim.writeLetter(B, 'ruess').ok && !sim.suiteSleep(B).ok, 'nothing in the bedroom works before it is built');
+  B.flags.house_back = true;
+  check(sim.toolCost(B, 2) === 2 && sim.outfitToday(B) === 'everyday', 'everyday clothes: tools cost as usual');
+  let r = act(sim.wearOutfit(B, 'work')); check(r.ok && sim.toolCost(B, 2) === 1 && sim.toolCost(B, 1) === 1, `work clothes: 1 less, never below 1 (${r.msg})`);
+  check(!sim.wearOutfit(B, 'work').ok && !sim.wearOutfit(B, 'cape').ok, 'the same outfit twice, or one that does not exist, is refused');
+  sim.wearOutfit(B, 'rain'); check(sim.toolCost(B, 3) === 3, 'rain gear in the sun: no help'); B.weather = 'rain'; check(sim.toolCost(B, 3) === 1, 'rain gear in the rain: 2 less');
+  const robot = () => sim.shopStock(B, 'workshop').find((d) => d.key === 'robot');
+  const full = robot() && robot().price; sim.wearOutfit(B, 'smart'); check(full && robot().price === Math.ceil(full * 0.95), `smart clothes: 5% off (${full} → ${robot() && robot().price})`);
+  const m0 = B.player.money; act(buy(B, 'workshop', 'robot')); check(B.player.money === m0 - Math.ceil(full * 0.95), 'and you pay the smart price');
+  sleep(B); check(sim.outfitToday(B) === 'everyday' && robot().price === full, 'outfits last the day');
+  // the alarm clock
+  check(!sim.setAlarm(B, 330).ok, 'only 5, 6 or 7');
+  const restAt = (m) => { const T = loadState(saveState(B)); sim.setAlarm(T, m); sleep(T); return [T.cal.minute, T.player.rested]; };
+  const [m5, r5] = restAt(300), [m6, r6] = restAt(360), [m7, r7] = restAt(420);
+  check(m5 === 300 && m6 === 360 && m7 === 420, `the day starts when the alarm says (${m5}, ${m6}, ${m7})`);
+  check(r5 === Math.max(0, r6 - 10) && r7 === r6 + 10, `5:00 costs 10 rest, 7:00 adds 10 (${r5}/${r6}/${r7})`);
+  const C = loadState(saveState(B)); sim.setAlarm(C, 300); sleep(C, { collapsed: true }); check(C.player.rested === 0, 'a collapse still leaves no rest');
+  // the suite bed with a partner
+  const P = loadState(saveState(B)); P.flags.partner = 'ruess'; P.npc.ruess.met = true; const l0 = P.npc.ruess.love;
+  check(act(sim.suiteSleep(P)).ok, 'sleep in the suite'); let rep = sleep(P);
+  check(P.npc.ruess.love === Math.min(100, l0 + 2) && rep.notes.some((n) => /bedroom suite/.test(n)) && !P.flags.suiteNight, `+2 love with your partner, once (${l0} → ${P.npc.ruess.love})`);
+  const l1 = P.npc.ruess.love; sleep(P); check(P.npc.ruess.love === l1, 'the farmhouse bed: no bonus');
+  // a letter a day
+  B.npc.ruess.met = true; const lv0 = B.npc.ruess.love; r = act(sim.writeLetter(B, 'ruess'));
+  check(r.ok && B.npc.ruess.love === Math.min(100, lv0 + 3), `a letter: +3 love (${r.msg})`);
+  check(!sim.writeLetter(B, 'ruess').ok, 'one letter a day');
+  const ghost = Object.keys(B.npc).find((id) => !B.npc[id].met); sleep(B); check(!ghost || !sim.writeLetter(B, ghost).ok, 'only to people you have met');
+  check(sim.writeLetter(B, 'ruess').ok, 'a new day, a new letter');
+  check(sim.pen(B).includes('ruess') && !sim.pen(B).includes('sato'), 'the desk lists the people you have met');
+  check(walk(B, 'B', []).length === 0, 'no NaN or undefined after the bedroom');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

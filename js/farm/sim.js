@@ -393,7 +393,8 @@ function takeFromSlot(state, slot, n) {
 }
 // A soak at the onsen makes every tool cost one stamina less (never below 1) for the rest of that day.
 export const onsenBuff = (state) => !!state.flags && state.flags.onsenDay === absDay(state);
-export const toolCost = (state, n) => { if (state.flags && state.flags.works_grips && n >= 4) n--; return onsenBuff(state) ? Math.max(1, n - 1) : n; };   // the Works' balanced grips take one off the heavy swings
+export const toolCost = (state, n) => { if (state.flags && state.flags.works_grips && n >= 4) n--; if (onsenBuff(state)) n = Math.max(1, n - 1); const o = outfitToday(state), wet = state.weather === 'rain' || state.weather === 'storm';   // the Works' balanced grips take one off the heavy swings
+  if (o === 'work') n = Math.max(1, n - 1); else if (o === 'rain' && wet) n = Math.max(1, n - 2); return n; };   // what Sato put on in the bedroom   // the Works' balanced grips take one off the heavy swings
 // Stamina never goes below 0; at 0 Sato faints (the UI then puts her to bed).
 function spend(state, n, res) {
   const r = Math.min(n, state.player.rested > 0 ? state.player.rested : 0); if (r) { state.player.rested -= r; n -= r; }   // a rested morning goes first (home comfort)
@@ -826,7 +827,12 @@ export function pickBush(state, key) {
 }
 
 // What a shop sells today. Private fields: give (item id), once, req [[id, n]], lumber, stop(n) -> why, apply(n).
-function shelves(state, shopId) {
+function shelves(state, shopId) {   // smart clothes from the bedroom wardrobe: 5% off everything with a price, for the day
+  const out = shelvesOf(state, shopId);
+  if (outfitToday(state) === 'smart') for (const d of out) if (d.price > 0) d.price = Math.ceil(d.price * 0.95);
+  return out;
+}
+function shelvesOf(state, shopId) {
   const p = state.player, out = [];
   const sell = (id, price, more) => out.push({ key: id, label: ITEMS[id].name, desc: ITEMS[id].desc, price, give: id, ...more });
   const once = (id, price) => { if (!countItem(state, id)) sell(id, price, { once: true }); };
@@ -2339,7 +2345,7 @@ export function sleep(state, { collapsed = false } = {}) {
   if (hungry) notes.push(hungry === 1 ? 'One of your animals went hungry yesterday.' : `${hungry} of your animals went hungry yesterday.`);
   // 4. The date, and the weather that was forecast.
   const next = dayAfter(cal), seasonChanged = next.season !== cal.season, newYear = next.year !== cal.year;
-  Object.assign(cal, next, { minute: DAY_START });
+  Object.assign(cal, next, { minute: wakeAt(state) });   // the bedroom alarm clock: 5, 6 or 7 o'clock
   state.weather = state.weatherTomorrow;
   const after = dayAfter(cal);
   state.weatherTomorrow = rollWeather(state, after.season, after.day);
@@ -3165,12 +3171,55 @@ export const dressedToday = (state) => !!(state.flags.decorDay && state.flags.de
 // Overnight: rested, the plant's seed packet on Mondays, a Sunday visitor from Homely on.
 function homeOvernight(state, collapsed, notes) {
   const p = state.player, f = state.flags; p.rested = collapsed ? 0 : restedFor(state);
+  if (!collapsed) p.rested = Math.max(0, p.rested + (wakeAt(state) - DAY_START) / 6);   // up at 5: 10 less rest; a lie-in to 7: 10 more
+  if (f.suiteNight) { delete f.suiteNight; if (!collapsed && f.partner && state.npc[f.partner]) { state.npc[f.partner].love = clamp(state.npc[f.partner].love + 2, 0, 100); notes.push(`You woke up in the bedroom suite next to ${npcName(f.partner)}. (+2 love)`); } }
   if (f.decor_plant && weekday(state) === 0) { const kinds = Object.values(CROPS).filter((c) => c.seasons.includes(state.cal.season) && ITEMS['seed_' + c.id]); if (kinds.length) { const id = 'seed_' + kinds[rint(state, kinds.length)].id; if (addItem(state, id, 1).ok) notes.push(`Noor's plant has dropped a seed pod: one ${ITEMS[id].name.toLowerCase()}, in your rucksack.`); } }
   const t = comfortTier(state);
   if (t >= 2 && weekday(state) === 6) {
     const met = Object.keys(state.npc).filter((id) => state.npc[id] && state.npc[id].met && id !== f.partner);
     for (let k = 0; k < (t >= 4 ? 2 : 1) && met.length; k++) { const id = met.splice(rint(state, met.length), 1)[0]; state.npc[id].love = clamp(state.npc[id].love + 3, 0, 100); notes.push(`${npcName(id)} dropped by the farmhouse for tea. They like what you have done with the place.`); }
   }
+}
+// ---------------------------------------------------------------- the back bedroom (2026-12-13: "more functions inside the inner bedroom")
+// The game already has plenty of ways to get stamina back, so these do other things: what Sato wears for the day, when she gets up,
+// where she sleeps, and a letter a day.
+export const OUTFITS = {
+  everyday: { name: 'Everyday clothes', desc: 'Nothing special about them, and that is the point.' },
+  work: { name: 'Work clothes', desc: 'Every tool costs 1 less stamina today.' },
+  smart: { name: 'Smart clothes', desc: '5% off in every shop today.' },
+  rain: { name: 'Rain gear', desc: 'In rain or a storm, every tool costs 2 less stamina today.' },
+};
+export const outfitToday = (state) => { const o = state.flags && state.flags.outfit; return o && typeof o === 'object' && o.day === absDay(state) && own(OUTFITS, o.k) ? o.k : 'everyday'; };
+export function wearOutfit(state, k) {
+  if (!state.flags.house_back) return fail('The wardrobe is in the back bedroom, and that is not built yet.');
+  if (!own(OUTFITS, k)) return fail('There is nothing like that in the wardrobe.');
+  if (outfitToday(state) === k) return fail(`You are already in your ${OUTFITS[k].name.toLowerCase()}.`);
+  state.flags.outfit = { k, day: absDay(state) };
+  return { ok: true, msg: `You change into your ${OUTFITS[k].name.toLowerCase()}. ${OUTFITS[k].desc}` };
+}
+export const WAKE_TIMES = [300, 360, 420];
+export const wakeAt = (state) => (state.flags && state.flags.house_back && WAKE_TIMES.includes(state.flags.wake) ? state.flags.wake : DAY_START);
+export function setAlarm(state, minute) {
+  if (!state.flags.house_back) return fail('The alarm clock is in the back bedroom, and that is not built yet.');
+  if (!WAKE_TIMES.includes(minute)) return fail('The clock can be set for 5, 6 or 7 o\'clock.');
+  state.flags.wake = minute;
+  return { ok: true, msg: minute < DAY_START ? 'Alarm set for 5:00. More of the day, but a little less rest.' : minute > DAY_START ? 'Alarm set for 7:00. A lie-in: more rest, less day.' : 'Alarm set for 6:00, as usual.' };
+}
+// Sleeping in the suite's bed: Sato wakes there, and with a partner beside her it is +2 love (homeOvernight).
+export function suiteSleep(state) {
+  if (!state.flags.house_back) return fail('The back bedroom is not built yet.');
+  state.flags.suiteNight = true; return { ok: true };
+}
+// The writing desk: one letter a day to someone Sato has met, +3 love, delivered by the morning post.
+export const pen = (state) => Object.keys(state.npc || {}).filter((id) => state.npc[id] && state.npc[id].met && id !== 'sato').sort((a, b) => state.npc[b].love - state.npc[a].love);
+export function writeLetter(state, id) {
+  if (!state.flags.house_back) return fail('The writing desk is in the back bedroom, and that is not built yet.');
+  const day = absDay(state);
+  if (state.flags.letterDay === day) return fail('You have written your letter for today. The ink can wait until tomorrow.');
+  const n = typeof id === 'string' && own(state.npc, id) ? state.npc[id] : null;
+  if (!n || !n.met || id === 'sato') return fail('You can only write to someone you have met.');
+  state.flags.letterDay = day; n.love = clamp(n.love + 3, 0, 100);
+  return { ok: true, msg: `You write a letter to ${npcName(id)} and leave it for the morning post. (+3 love)` };
 }
 // The telescope: a look at Earth through the farmhouse window, once a night (after 19:00), +10 stamina.
 export function useTelescope(state) {

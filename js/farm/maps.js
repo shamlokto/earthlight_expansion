@@ -580,8 +580,9 @@ function interiors() {
   wing(5, 'fridge', 24, 0, { act: 'fridge', label: 'Smart fridge' }); wing(5, 'big_plant', 24, 6); wing(5, 'rug', 21, 5, { w: 2, d: 2, walk: true });
   out.house = m;
   m = room('house_back', 9, 7, 'Back bedroom'); m.exitTile = [1, 6];
-  m.prop('quilt_bed', 6, 0, { d: 2, tint: 0xc98a9a }); m.prop('wardrobe', 4, 0, {}); m.prop('lamp', 8, 0, {}); m.prop('dresser', 0, 0, {}); m.prop('rug', 4, 3, { solid: false, w: 2, d: 2 });
-  m.prop('big_plant', 8, 5, {}); m.prop('side_table', 8, 2, { solid: false }); m.prop('armchair_big', 1, 3, { solid: false, rot: Math.PI / 2 }); m.prop('hanging_plant', 0, 4, { solid: false });
+  // what the bedroom does (2026-12-13): the bed (wake here; +2 love with a partner), the wardrobe (an outfit for the day), the alarm clock, the writing desk
+  m.prop('quilt_bed', 6, 0, { d: 2, tint: 0xc98a9a, act: 'suitebed', label: 'Suite bed' }); m.prop('wardrobe', 4, 0, { act: 'outfit', label: 'Wardrobe' }); m.prop('lamp', 8, 0, {}); m.prop('desk', 0, 0, { act: 'letter', label: 'Writing desk', rot: Math.PI / 2 }); m.prop('rug', 4, 3, { solid: false, w: 2, d: 2 });
+  m.prop('big_plant', 8, 5, {}); m.prop('side_table', 8, 2, { solid: false, act: 'alarm', label: 'Alarm clock' }); m.prop('armchair_big', 1, 3, { solid: false, rot: Math.PI / 2 }); m.prop('hanging_plant', 0, 4, { solid: false });
   m.prop('shelf', 2, 0, { model: 'bookshelf' }); m.prop('coat_rack', 0, 6, { solid: false, rot: Math.PI / 2 });
   m.prop('villa_lift', 8, 6, { solid: false, decorSolid: true, when: 'home_5', act: 'villalift', label: 'Lift', rot: -Math.PI / 2 });
   out.house_back = m;
