@@ -807,7 +807,7 @@ export class World {
   makeProp(kind, o = {}) {
     const def = PROPS[kind] || {}, holder = new THREE.Group();
     const vp = this.villa && villaProp(kind, o, this.villa);
-    if (vp) { holder.add(vp); holder.userData.is3d = true; holder.userData.villa = true; if (vp.userData.lamp) holder.userData.lamp = vp.userData.lamp; if (kind === 'hot_tub') { const sc = this.steamCloud(1.4, 1.4); sc.position.set(0, 0.4, 0); sc.userData.moving = true; holder.add(sc); } return holder; }   // the villa's own furniture
+    if (vp) { holder.add(vp); holder.userData.is3d = true; holder.userData.villa = true; if (vp.userData.lamp) holder.userData.lamp = vp.userData.lamp; if (kind === 'hot_tub') { const sc = this.steamCloud(1.4, 1.4); sc.position.set(0, 0.4, 0); sc.userData.moving = true; sc.userData.dim = 0.35; holder.add(sc); } return holder; }   // the villa's own furniture
     const h = (o.hgt || def.h || 1) * (o.scale || 1), fw = o.w || 1, fd = o.d || 1;   // o.hgt: a city tower's own height
     const slot = def.sprite ? def.sprite(this) : null, p = slot && art.pic(slot);
     const mname = o.model && art.hasModel(o.model) ? o.model : typeof def.model === 'function' ? def.model(this) : def.model;
@@ -1261,7 +1261,7 @@ export class World {
     for (const [k, o] of this.tileObjs) if (o.userData && o.children[0] && o.children[0].userData.haze) for (const q of o.children[0].children) if (q.isSprite) { q.material.opacity = 0.22 + 0.12 * Math.sin(this.t * 1.3 + k.length + q.userData.haze * 2); q.position.y = 0.45 + 0.1 * Math.sin(this.t * 0.7 + q.userData.haze); }
     for (const c of this.cars || []) { const k = 0.5 - 0.5 * Math.cos(this.t * 0.09); c.o.position.y = c.y0 + (c.y1 - c.y0) * k; }   // the elevator car rides the cable
     for (const b of this.beacons || []) { const on = Math.sin(this.t * 3.2) > 0.2; b.m.visible = on || (this.night || 0) < 0.3; b.l.intensity = on ? (this.night || 0) * 18 : 0; }
-    for (const g of this.steam || []) for (const m of g.children) { const k = ((this.t * 0.25 + m.userData.seed) % 1); m.position.set(m.userData.x + Math.sin(this.t + m.userData.seed) * 0.15, 0.3 + k * 1.7, m.userData.z); m.scale.setScalar(0.7 + k * 1.6); m.material.opacity = 0.42 * Math.sin(k * Math.PI); }
+    for (const g of this.steam || []) for (const m of g.children) { const k = ((this.t * 0.25 + m.userData.seed) % 1); m.position.set(m.userData.x + Math.sin(this.t + m.userData.seed) * 0.15, 0.3 + k * 1.7, m.userData.z); m.scale.setScalar(0.7 + k * 1.6); m.material.opacity = (g.userData.dim ?? 1) * 0.42 * Math.sin(k * Math.PI); }
     if (this.bots) this.bots.update(dt, this.t);
     if (this.rocks) this.rocks.update(px, py);
     this.rippleTick(dt, px, py);
