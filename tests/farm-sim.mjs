@@ -1890,5 +1890,36 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   check(!sim.shopStock(S2, 'workshop').some((d) => d.key === 'greenhouse' || d.key === 'sell_greenhouse') && sim.goalState(S2).find((g) => g.id === 'c2_greenhouse').done, 'it stays sold, and its goal stays done');
   r = act(buy(S2, 'workshop', 'sell_glasshouse2')); check(r.ok && !S2.flags.glasshouse2 && S2.player.money === m0 + 8000, `the second glasshouse sells too (${r.msg})`);
 }
+
+{ // ---------------------------------------------------------------- sorting every container (2026-12-13)
+  const S = rich(1213); S.flags.kitchen = true;
+  S.player.inv = S.player.inv.map(() => null); S.player.inv[0] = { id: 'hoe', n: 1 }; S.player.inv[3] = { id: 'can', n: 1 };
+  addItem(S, 'turnip', 5); addItem(S, 'herb', 2); addItem(S, 'turnip', 1);
+  S.player.inv[10] = { id: 'turnip', n: 98 };   // an old stack with no stamp: it merges into the first
+  S.player.sel = S.player.inv.findIndex((x) => x && x.id === 'herb');
+  let r = sim.sortBox(S, 'inv', 'type'); const ids = S.player.inv.filter(Boolean).map((x) => x.id);
+  check(r.ok && ids[0] === 'hoe' && ids[1] === 'can', `tools stay in front in their own order (${ids})`);
+  check(S.player.inv.indexOf(null) === ids.length && S.player.inv.slice(ids.length).every((x) => x === null), 'empty slots go to the end');
+  check(countItem(S, 'turnip') === 104 && S.player.inv.filter((x) => x && x.id === 'turnip').length === 2 && S.player.inv.every((x) => !x || x.n <= 99), 'like stacks merge, never past 99, nothing lost');
+  check(S.player.inv[S.player.sel] && S.player.inv[S.player.sel].id === 'herb', 'the held item stays in hand');
+  check(S.player.inv.length === S.player.slots, 'the rucksack keeps its size');
+  check(ids.indexOf('turnip') < ids.indexOf('herb'), 'type: crops before forage');
+  r = sim.sortBox(S, 'inv', 'value'); const v = S.player.inv.filter(Boolean).filter((x) => ITEMS[x.id].kind !== 'tool').map((x) => ITEMS[x.id].sell || 0);
+  check(r.ok && v.every((x, i) => !i || v[i - 1] >= x), `value: dearest first (${v})`);
+  addItem(S, 'herb', 1); r = sim.sortBox(S, 'inv', 'recent'); const first = S.player.inv.filter(Boolean).find((x) => ITEMS[x.id].kind !== 'tool');
+  check(r.ok && first.id === 'herb', 'recent: the stack that last took items in comes first');
+  check(!sim.sortBox(S, 'inv', 'colour').ok && !sim.sortBox(S, 'nowhere', 'type').ok, 'unknown modes and boxes refuse');
+  // boxes: storage, fridge and a field chest
+  S.storage[5] = { id: 'herb', n: 3 }; S.storage[20] = { id: 'turnip', n: 4 }; S.storage[30] = { id: 'fish_admiral', n: 1 }; S.storage[33] = { id: 'retired_item', n: 2 };
+  r = sim.sortBox(S, 'storage', 'value'); check(r.ok && S.storage[0].id === 'fish_admiral' && S.storage.some((x) => x && x.id === 'retired_item' && x.n === 2) && S.storage.length === sim.STORAGE_SIZE && S.storage[4] === null, `storage sorts, empties to the end (${r.msg})`);
+  sim.addItem(S, 'herb', 1); const hs = S.player.inv.findIndex((x) => x && x.id === 'herb'); sim.storeItem(S, 'storage', hs, 1);
+  r = sim.sortBox(S, 'storage', 'recent'); check(S.storage[0].id === 'herb', 'storage recent: what went in last is first');
+  S.fridge[9] = { id: 'egg', n: 2 }; S.fridge[2] = { id: 'turnip', n: 1 }; check(sim.sortBox(S, 'fridge', 'type').ok && S.fridge[0].id === 'turnip' && S.fridge[1].id === 'egg', 'the fridge sorts');
+  S.chests = [{ map: 'farm', x: 1, y: 1, items: Array(sim.CHEST_SIZE).fill(null) }]; S.chests[0].items[7] = { id: 'herb', n: 1 };
+  check(sim.sortBox(S, 'chest:0', 'type').ok && S.chests[0].items[0].id === 'herb', 'field chests sort');
+  check(sim.takeItem(S, 'chest:0', 0, 1).ok, 'and you can take from a field chest');
+  const L = loadState(saveState(S)); check(L.clock === S.clock && L.storage[0].t === S.storage[0].t, 'stamps survive a save');
+  S.storage = S.storage.map((x) => (x && !ITEMS[x.id] ? null : x)); check(walk(S, 'S', []).length === 0, 'no NaN or undefined after sorting');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

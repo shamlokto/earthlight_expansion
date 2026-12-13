@@ -211,8 +211,10 @@ export function report(state, rep, extra = {}) {
 // ---------------------------------------------------------------- the journal's own tabs from the old menu
 // (2026-12-06: "consolidate the menu items ... some of them look redundant"): the menu and the farm journal were two
 // windows with nine tabs between them and the same lists twice; they are one window now (journal), and menu() opens it.
+// A row of sort buttons for one grid (2026-12-13): `where` is 'inv' or a box key.
+const sortBar = (where, label) => `<div class="fm-sortbar"><span>${label ? esc(label) + ' · ' : ''}Sort:</span>${Object.entries(sim.SORT_MODES).map(([k, n]) => `<button data-sort="${where}:${k}">${n}</button>`).join('')}</div>`;
 function bagTab(state, pick) {
-  const p = state.player; let h = '';
+  const p = state.player; let h = sortBar('inv');
       h += '<div class="fm-grid">' + p.inv.map((s, i) => `<button class="fm-slot big${i === pick ? ' sel' : ''}" data-slot="${i}">${s ? icon(s.id) + (s.n > 1 ? `<i>${s.n}</i>` : '') : ''}</button>`).join('') + '</div>';
       const s = pick >= 0 ? p.inv[pick] : null, it = s && ITEMS[s.id];
       h += `<div class="fm-info">${it ? `<b>${esc(it.name)}${it.kind === 'tool' && p.toolLevel[s.id] ? ' · ' + TOOL_LEVELS[p.toolLevel[s.id]] : ''}</b><span>${esc(it.desc || '')}${it.sell ? ` · sells for ${it.sell} cr` : ''}${it.stamina ? ` · restores ${it.stamina} stamina` : ''}</span>${it.stamina ? '<button data-act="eat">Eat</button>' : ''}` : '<span>Click a slot, then another to swap them.</span>'}</div>`;
@@ -260,13 +262,15 @@ export function boxWindow(state, where, onChange, title) {
     const box = sim.boxOf(state, where) || [], inv = state.player.inv;
     const cell = (s, i, side) => `<button class="fm-slot big" data-side="${side}" data-i="${i}" title="${s ? esc(ITEMS[s.id].name) : ''}">${s ? icon(s.id) + (s.n > 1 ? `<i>${s.n}</i>` : '') : ''}</button>`;
     const body = openWin(title, `<p class="fm-dim">Click something in your rucksack to put it ${where === 'fridge' ? 'in the fridge (food only)' : 'away'}; click something below to take it out.</p>
-      <h3>Rucksack</h3><div class="fm-grid">${inv.map((s, i) => cell(s, i, 'inv')).join('')}</div>
-      <h3>${title}</h3><div class="fm-grid">${box.map((s, i) => cell(s, i, 'box')).join('')}</div>
+      <h3>Rucksack</h3>${sortBar('inv')}<div class="fm-grid">${inv.map((s, i) => cell(s, i, 'inv')).join('')}</div>
+      <h3>${title}</h3>${sortBar(where)}<div class="fm-grid fm-boxgrid">${box.map((s, i) => cell(s, i, 'box')).join('')}</div>
       <p class="fm-dim">${esc(msg)}</p>`, null, 'menu');
     body.onclick = (e) => {
+      const so = e.target.closest('[data-sort]');
+      if (so) { const i = so.dataset.sort.lastIndexOf(':'), r = sim.sortBox(state, so.dataset.sort.slice(0, i), so.dataset.sort.slice(i + 1)); onChange && onChange(); draw(r.msg || ''); return; }
       const b = e.target.closest('[data-side]'); if (!b) return;
       // Ask how many: the stack's size is the default, and the rules still check the real count.
-      const inv = b.dataset.side === 'inv', stack = inv ? (state.player.inv[+b.dataset.i] || {}).n : (state[where] || [])[+b.dataset.i]?.n;
+      const inv = b.dataset.side === 'inv', stack = inv ? (state.player.inv[+b.dataset.i] || {}).n : ((sim.boxOf(state, where) || [])[+b.dataset.i] || {}).n;   // sim.boxOf: field chests too (the old state[where] missed them)
       if (!stack) { draw('That space is empty.'); return; }
       const ans = window.prompt(`How many to ${inv ? 'put away' : 'take out'}? (1–${stack})`, String(stack));
       if (ans === null) return;
@@ -377,7 +381,7 @@ function holdings(state) {
   for (const k of ['lumber', 'fodder', 'feed']) if (state.stock[k]) add({ id: k, n: state.stock[k] }, 'stores');
   return [...m.values()];
 }
-const KIND_NAME = { tool: 'Tool', seed: 'Seeds', crop: 'Crop', animal: 'From the animals', fish: 'Fish', forage: 'Forage', fruit: 'Fruit', sapling: 'Sapling', placeable: 'Farm gear', part: 'Robot part', ore: 'Salvage', relic: 'Old-world find', valuable: 'Old-world valuable', food: 'Food', keepsake: 'Keepsake', stock: 'Stores' };
+const KIND_NAME = { tool: 'Tool', seed: 'Seeds', crop: 'Crop', animal: 'From the animals', fish: 'Fish', forage: 'Forage', fruit: 'Fruit', sapling: 'Sapling', placeable: 'Farm gear', part: 'Robot part', ore: 'Salvage', relic: 'Old-world find', valuable: 'Old-world valuable', food: 'Food', keepsake: 'Keepsake', stock: 'Stores', craft: 'Handmade goods' };
 function examineText(state, id) {
   const it = ITEMS[id], facts = [];
   if (it.kind === 'tool' && state.player.toolLevel[id]) facts.push(`Your level: ${TOOL_LEVELS[state.player.toolLevel[id]]}.`);
@@ -501,6 +505,7 @@ export function journal(state, opts = {}) {
     body.onclick = (e) => {
       const t = e.target.closest('[data-tab]'); if (t) { tab = lastTab = t.dataset.tab; pick = -1; return draw(); }
       if (tab === 'bag') {   // the rucksack: swap slots, eat, take from the basket
+        const so = e.target.closest('[data-sort]'); if (so) { const r = sim.sortBox(state, 'inv', so.dataset.sort.split(':')[1]); toast(r.msg); pick = -1; opts.change && opts.change(); return draw(); }
         const bk = e.target.closest('[data-bk]'); if (bk) { const r = sim.basketTake(state, +bk.dataset.bk); toast(r.msg); opts.change && opts.change(); return draw(); }
         const sl = e.target.closest('[data-slot]'); if (sl) { const i = +sl.dataset.slot; if (pick >= 0 && pick !== i) { const inv = state.player.inv; [inv[pick], inv[i]] = [inv[i], inv[pick]]; pick = -1; opts.change && opts.change(); } else pick = pick === i ? -1 : i; return draw(); }
         const ea = e.target.closest('[data-act="eat"]'); if (ea) { const r = sim.eat(state, pick); if (r.celebrate) celebrate(r.msg); else toast(r.msg || (r.ok ? 'That was good.' : '')); opts.change && opts.change(); if (!state.player.inv[pick]) pick = -1; return draw(); }

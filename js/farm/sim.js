@@ -323,9 +323,9 @@ export function addItem(state, id, n = 1) {
   if (!def || !int(n) || n < 1) return fail('There is nothing to take.');
   if (STOCK.includes(id)) { state.stock[id] += n; return { ok: true, msg: `${def.name} added to the stores.` }; }
   if (room(state, id) < n) return fail(FULL);
-  const inv = state.player.inv, each = def.kind === 'tool' ? 1 : STACK;
-  for (const s of inv) if (s && s.id === id && s.n < each && n > 0) { const k = Math.min(n, each - s.n); s.n += k; n -= k; }
-  for (let i = 0; i < inv.length && n > 0; i++) if (!inv[i]) { const k = Math.min(n, each); inv[i] = { id, n: k }; n -= k; }
+  const inv = state.player.inv, each = def.kind === 'tool' ? 1 : STACK, t = stamp(state);
+  for (const s of inv) if (s && s.id === id && s.n < each && n > 0) { const k = Math.min(n, each - s.n); s.n += k; n -= k; s.t = t; }
+  for (let i = 0; i < inv.length && n > 0; i++) if (!inv[i]) { const k = Math.min(n, each); inv[i] = { id, n: k, t }; n -= k; }
   return { ok: true, msg: `Got ${def.name}.` };
 }
 export const countItem = (state, id) => state.player.inv.reduce((a, s) => a + (s && s.id === id ? s.n : 0), 0);
@@ -341,6 +341,51 @@ export function removeItem(state, id, n = 1) {
   return true;
 }
 export const selected = (state) => state.player.inv[state.player.sel] || null;
+// ---------------------------------------------------------------- sorting (2026-12-13: "All storage should be able to sort by types, value, and recent")
+// Every stack remembers when it last took items in (`t`, from a counter that only goes up); stacks from older saves have none and count as oldest.
+export function stamp(state) { state.clock = (int(state.clock) && state.clock > 0 ? state.clock : 0) + 1; return state.clock; }
+export const SORT_MODES = { type: 'Type', value: 'Value', recent: 'Recent' };
+export const KIND_ORDER = ['tool', 'seed', 'sapling', 'crop', 'fruit', 'forage', 'fish', 'animal', 'food', 'craft', 'stock', 'placeable', 'part', 'ore', 'relic', 'valuable', 'keepsake'];
+const kindRank = (k) => { const i = KIND_ORDER.indexOf(k); return i < 0 ? KIND_ORDER.length : i; };
+const def0 = (id) => ITEMS[id] || { name: String(id), kind: '' };   // an id from an older build still sorts (last), and is never dropped
+const byName = (a, b) => (def0(a.id).name < def0(b.id).name ? -1 : def0(a.id).name > def0(b.id).name ? 1 : 0);
+const SORTERS = {
+  type: (a, b) => kindRank(def0(a.id).kind) - kindRank(def0(b.id).kind) || byName(a, b) || b.n - a.n,
+  value: (a, b) => (def0(b.id).sell || 0) - (def0(a.id).sell || 0) || byName(a, b) || b.n - a.n,
+  recent: (a, b) => (b.t || 0) - (a.t || 0) || byName(a, b) || b.n - a.n,
+};
+// Sort a list of slots in place: like stacks merge (never past a full stack; tools never stack), empty slots go to the end.
+// `pinTools` keeps the tools at the front in their own order (the rucksack: the 1–0 keys reach the first ten slots).
+// Returns the old index of each stack's new place, so callers can follow a held item.
+function sortSlots(arr, mode, pinTools) {
+  const cmp = SORTERS[mode]; if (!cmp) return null;
+  const live = arr.map((s, i) => (s ? { s, i } : null)).filter(Boolean);
+  const merged = [];
+  for (const e of live) {
+    const tool = def0(e.s.id).kind === 'tool';
+    let left = e.s.n;
+    if (!tool && ITEMS[e.s.id]) for (const m of merged) if (m.s.id === e.s.id && m.s.n < STACK && left) { const k = Math.min(left, STACK - m.s.n); m.s.n += k; left -= k; m.s.t = Math.max(m.s.t || 0, e.s.t || 0) || undefined; if (!m.s.t) delete m.s.t; }
+    if (left) { const c = { id: e.s.id, n: left }; if (e.s.t) c.t = e.s.t; merged.push({ s: c, i: e.i, tool }); }
+  }
+  const tools = pinTools ? merged.filter((m) => m.tool) : [];
+  const rest = (pinTools ? merged.filter((m) => !m.tool) : merged.slice()).sort((a, b) => cmp(a.s, b.s) || a.i - b.i);
+  const order = tools.concat(rest), from = [];
+  for (let i = 0; i < arr.length; i++) { arr[i] = order[i] ? order[i].s : null; from[i] = order[i] ? order[i].i : -1; }
+  return from;
+}
+// Sort the rucksack ('inv') or any box ('storage', 'fridge', 'chest:<i>') by type, value or how recently each stack grew.
+export function sortBox(state, where, mode) {
+  if (!SORTERS[mode]) return fail('Sort by type, value or recent.');
+  if (where === 'inv') {
+    const p = state.player, held = p.inv[p.sel] ? p.inv[p.sel].id : null;
+    sortSlots(p.inv, mode, true);
+    if (held) { const i = p.inv.findIndex((s) => s && s.id === held); if (i >= 0) p.sel = i; }
+    return { ok: true, msg: `Rucksack sorted by ${SORT_MODES[mode].toLowerCase()}.` };
+  }
+  const box = boxOf(state, where); if (!box) return fail('There is nowhere like that.');
+  sortSlots(box, mode, false);
+  return { ok: true, msg: `${boxName(where).replace(/^t/, 'T')} sorted by ${SORT_MODES[mode].toLowerCase()}.` };
+}
 const slotItem = (state, slot) => (int(slot) && state.player.inv[slot]) || null;
 function takeFromSlot(state, slot, n) {
   const s = state.player.inv[slot];
@@ -637,9 +682,9 @@ export function storeItem(state, where, slot, n) {
   if (n === undefined || n === null) n = s.n;
   if (!int(n) || n < 1) return fail('Choose how many.');
   n = Math.min(n, s.n);
-  let left = n;
-  for (const b of box) if (b && b.id === s.id && left) { const k = Math.min(left, STACK - b.n); b.n += k; left -= k; }
-  for (let i = 0; i < box.length && left; i++) if (!box[i]) { const k = Math.min(left, STACK); box[i] = { id: s.id, n: k }; left -= k; }
+  let left = n; const t = stamp(state);
+  for (const b of box) if (b && b.id === s.id && left && b.n < STACK) { const k = Math.min(left, STACK - b.n); b.n += k; left -= k; b.t = t; }
+  for (let i = 0; i < box.length && left; i++) if (!box[i]) { const k = Math.min(left, STACK); box[i] = { id: s.id, n: k, t }; left -= k; }
   const put = n - left;
   if (!put) return fail(where === 'fridge' ? 'The fridge is full.' : where === 'storage' ? 'The storage box is full.' : 'The field chest is full.');
   takeFromSlot(state, slot, put);
@@ -722,9 +767,9 @@ export function setBotOrder(state, i, id, n) {
   return { ok: true, msg: `Every night the robot will cook up to ${n} × ${r.name.toLowerCase()} from the fridge.` };
 }
 const boxRoom = (box, id) => box.reduce((a, b) => a + (!b ? STACK : b.id === id ? STACK - b.n : 0), 0);
-function boxPut(box, id, n) {
-  for (const b of box) if (b && b.id === id && n) { const k = Math.min(n, STACK - b.n); b.n += k; n -= k; }
-  for (let i = 0; i < box.length && n; i++) if (!box[i]) { const k = Math.min(n, STACK); box[i] = { id, n: k }; n -= k; }
+function boxPut(box, id, n, t) {
+  for (const b of box) if (b && b.id === id && n && b.n < STACK) { const k = Math.min(n, STACK - b.n); b.n += k; n -= k; if (t) b.t = t; }
+  for (let i = 0; i < box.length && n; i++) if (!box[i]) { const k = Math.min(n, STACK); box[i] = t ? { id, n: k, t } : { id, n: k }; n -= k; }
   return n;
 }
 function botOvernight(state, notes) {
@@ -737,7 +782,7 @@ function botOvernight(state, notes) {
     const inv = state.player.inv; state.player.inv = new Array(Math.ceil(cap / STACK) + 1).fill(null);   // its own hands: never Sato's rucksack
     const r = cook(state, o.id, cap), got = r.ok ? r.made : 0; state.player.inv = inv;
     if (!got) { idle.push(name); continue; }
-    const left = boxPut(fridge, o.id, got); boxPut(storage, o.id, left);
+    const t = stamp(state), left = boxPut(fridge, o.id, got, t); boxPut(storage, o.id, left, t);
     made.push(`${got} × ${name}`);
   }
   if (made.length) notes.push(`The kitchen robot made ${made.join(', ')}, in the fridge.`);
@@ -3002,7 +3047,7 @@ function glassSale(state, out) {
       apply: () => {
         const box = boxes(state).storage; let got = 0, lost = 0;
         for (const t of state.fields[field].tiles) {
-          const c = t.crop; if (c && !c.dead && own(CROPS, c.id) && c.age >= CROPS[c.id].days && ITEMS[c.id]) { if (addItem(state, c.id, 1).ok || boxPut(box, c.id, 1) === 0) got++; else lost++; } else if (c && !c.dead) lost++;
+          const c = t.crop; if (c && !c.dead && own(CROPS, c.id) && c.age >= CROPS[c.id].days && ITEMS[c.id]) { if (addItem(state, c.id, 1).ok || boxPut(box, c.id, 1, stamp(state)) === 0) got++; else lost++; } else if (c && !c.dead) lost++;
           Object.assign(t, blankTile());
         }
         state.flags[flag] = false; state.flags[sold] = true; state.player.money += GLASS_REFUND[field];
