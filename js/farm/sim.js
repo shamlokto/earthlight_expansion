@@ -381,7 +381,7 @@ export function sortBox(state, where, mode) {
   if (where === 'inv') {
     const p = state.player, held = p.inv[p.sel] ? p.inv[p.sel].id : null;
     sortSlots(p.inv, mode, true);
-    if (held) { const i = p.inv.findIndex((s) => s && s.id === held); if (i >= 0) p.sel = i; }
+    if (held) { const i = p.inv.findIndex((s) => s && s.id === held); if (i >= 0) p.sel = i; } else { const i = p.inv.indexOf(null); if (i >= 0) p.sel = i; }   // empty hands stay empty
     return { ok: true, msg: `Rucksack sorted by ${SORT_MODES[mode].toLowerCase()}.` };
   }
   const box = boxOf(state, where); if (!box) return fail('There is nowhere like that.');

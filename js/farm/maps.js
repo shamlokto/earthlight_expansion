@@ -539,18 +539,18 @@ function interiors() {
   let m = room('house', 12, 8, 'Farmhouse');
   m.prop('bed', 1, 0, { d: 2, act: 'bed' }); m.prop('tv', 3, 0, { act: 'radio' }); m.prop('wardrobe', 4, 0, {});
   m.prop('storage_box', 0, 4, { act: 'storage' }); m.prop('calendar_board', 5, 0, { act: 'calendar' });
-  m.prop('kitchen', 8, 0, { w: 2, act: 'kitchen' }); m.prop('fridge', 10, 0, { act: 'fridge' }); m.prop('shelf', 11, 2, { d: 1 });
+  m.prop('kitchen', 8, 0, { w: 2, act: 'kitchen' }); m.prop('fridge', 10, 0, { act: 'fridge' }); m.prop('shelf', 11, 2, { d: 1, solid: false, decorSolid: true, eastWall: true });
   m.prop('table', 8, 4, { w: 2 }); m.prop('chair', 8, 5, { solid: false }); m.prop('rug', 3, 3, { solid: false, w: 2, d: 2 }); m.prop('lamp', 6, 0, { unless: 'kitchen_oven' }); m.prop('oven', 6, 0, { solid: false, decorSolid: true, when: 'kitchen_oven' });   // the stone oven takes the lamp's corner (2026-11-22)
   m.spot('house.partner', 6.5, 2.4);   // where Sato's partner spends the evening (story.whereIs)
   // decor from the Works (2026-11-19, flags decor_<id>): drawn only once made
   m.prop('decor_lantern', 9, 4, { solid: false, when: 'decor_lantern' }); m.prop('decor_clock', 7, 0, { solid: false, when: 'decor_clock' });
-  m.prop('decor_model', 0, 1, { solid: false, when: 'decor_model' }); m.prop('decor_shelf', 11, 5, { solid: false, when: 'decor_shelf' });
+  m.prop('decor_model', 0, 1, { solid: false, when: 'decor_model' }); m.prop('decor_shelf', 11, 5, { solid: false, when: 'decor_shelf', eastWall: true });
   // home decor from the village (2026-11-22, sim.HOME_DECOR: flag decor_<id>); the double bed replaces the cot
   m.props.find((p) => p.kind === 'bed').unless = 'decor_bed'; m.prop('double_bed', 1, 0, { d: 2, act: 'bed', solid: false, when: 'decor_bed' });
   m.prop('fireplace', 2.3, 0, { solid: false, decorSolid: true, when: 'decor_fireplace' }); m.prop('piano', 11, 0, { solid: false, decorSolid: true, when: 'decor_piano', act: 'piano' });
   m.prop('dresser', 0, 5, { solid: false, decorSolid: true, when: 'decor_dresser', rot: Math.PI / 2, act: 'dresser' });   // by the plant, not beside the bed: at 0,2 it shut the back door in (2026-12-06) m.prop('wall_shelf_jars', 0, 3, { solid: false, when: 'decor_jars', rot: Math.PI / 2 });
-  m.prop('big_plant', 0, 6, { solid: false, decorSolid: true, when: 'decor_plant' }); m.prop('aquarium', 11, 3, { solid: false, decorSolid: true, when: 'decor_aquarium', act: 'aquarium', rot: -Math.PI / 2 });
-  m.prop('fish_trophy', 11, 4, { solid: false, when: 'decor_trophy', rot: -Math.PI / 2 }); m.prop('telescope', 11, 6, { solid: false, decorSolid: true, when: 'decor_telescope', act: 'telescope', rot: -Math.PI / 2 });
+  m.prop('big_plant', 0, 6, { solid: false, decorSolid: true, when: 'decor_plant' }); m.prop('aquarium', 11, 3, { solid: false, decorSolid: true, when: 'decor_aquarium', act: 'aquarium', rot: -Math.PI / 2, eastWall: true });
+  m.prop('fish_trophy', 11, 4, { solid: false, when: 'decor_trophy', rot: -Math.PI / 2, eastWall: true }); m.prop('telescope', 11, 6, { solid: false, decorSolid: true, when: 'decor_telescope', act: 'telescope', rot: -Math.PI / 2, eastWall: true });
   m.prop('rocking_chair', 5, 3, { solid: false, when: 'decor_rocker', rot: Math.PI, act: 'rocker' }); m.prop('armchair_big', 2, 3, { solid: false, when: 'decor_armchair', rot: Math.PI / 2, act: 'armchair' });
   m.prop('flower_vase', 10, 4, { solid: false, when: 'decor_vase', act: 'vase' });
   // the back bedroom (2026-11-22): a door in the back-left corner, shut until Ruess builds the extension (flag house_back)
@@ -568,16 +568,16 @@ function interiors() {
   const wing = (lv, kind, x, y, o = {}) => m.prop(kind, x, y, { solid: false, decorSolid: o.walk ? undefined : true, when: 'home_' + lv, wing: lv, ...o });
   // stage 2, the reading nook
   wing(2, 'shelf', 12, 0, { model: 'bookshelf' }); wing(2, 'storage_box', 14, 0, { act: 'storage', label: 'Storage cabinet' }); wing(2, 'lamp', 13, 0);
-  wing(2, 'rug', 12, 3, { w: 2, d: 2, walk: true }); wing(2, 'armchair_big', 13, 3, { rot: -Math.PI / 2 }); wing(2, 'big_plant', 14, 6);
+  wing(2, 'rug', 12, 3, { w: 2, d: 2, walk: true }); wing(2, 'armchair_big', 13, 3, { rot: -Math.PI / 2 }); wing(2, 'big_plant', 12, 6);
   // stage 3, the kitchen wing: a second range, a fridge, a pantry cabinet and an island
-  wing(3, 'kitchen', 15, 0, { w: 2, act: 'kitchen' }); wing(3, 'fridge', 17, 0, { act: 'fridge', label: 'Fridge' }); wing(3, 'counter', 16, 3, { w: 2 });
-  wing(3, 'storage_box', 17, 6, { act: 'storage', label: 'Pantry cabinet', rot: -Math.PI / 2 });
+  wing(3, 'kitchen', 15, 0, { w: 2, act: 'kitchen' }); wing(3, 'fridge', 17, 0, { act: 'fridge', label: 'Fridge' }); wing(3, 'counter', 15, 3, { w: 2 });
+  wing(3, 'storage_box', 15, 6, { act: 'storage', label: 'Pantry cabinet', rot: -Math.PI / 2 });
   // stage 4, dining and lounge
   wing(4, 'table', 18, 3, { w: 2 }); wing(4, 'chair', 18, 4, { walk: true }); wing(4, 'chair', 19, 4, { walk: true }); wing(4, 'storage_box', 18, 0, { act: 'storage', label: 'Linen cabinet' });
-  wing(4, 'fridge', 20, 0, { act: 'fridge', label: 'Drinks fridge' }); wing(4, 'sofa', 20, 5, { rot: -Math.PI / 2 }); wing(4, 'wall_frames', 19, 0, { w: 1, tint: '#7a4f2a', pics: 'sato', walk: true });
+  wing(4, 'fridge', 20, 0, { act: 'fridge', label: 'Drinks fridge' }); wing(4, 'sofa', 19, 6, { rot: -Math.PI / 2 }); wing(4, 'wall_frames', 19, 0, { w: 1, tint: '#7a4f2a', pics: 'sato', walk: true });
   // stage 5, the villa's open-plan ground floor
   wing(5, 'sofa', 22, 3, { w: 2, rot: Math.PI }); wing(5, 'tv', 22, 0, { act: 'radio', w: 2 }); wing(5, 'storage_box', 21, 0, { act: 'storage', label: 'Smart cabinet' });
-  wing(5, 'fridge', 24, 0, { act: 'fridge', label: 'Smart fridge' }); wing(5, 'big_plant', 24, 6); wing(5, 'rug', 21, 5, { w: 2, d: 2, walk: true });
+  wing(5, 'fridge', 24, 0, { act: 'fridge', label: 'Smart fridge' }); wing(5, 'big_plant', 23, 6); wing(5, 'rug', 21, 5, { w: 2, d: 2, walk: true });
   out.house = m;
   m = room('house_back', 9, 7, 'Back bedroom'); m.exitTile = [1, 6];
   // what the bedroom does (2026-12-13): the bed (wake here; +2 love with a partner), the wardrobe (an outfit for the day), the alarm clock, the writing desk
@@ -1016,7 +1016,11 @@ export function machineSpotWhy(m, x, y) {
 // The farmhouse's width at each home stage (index = stage), and the call that opens the room up to it (main.go, the tests).
 export const HOUSE_W = [12, 12, 15, 18, 21, 25];
 export const homeStage = (flags) => (flags ? [5, 4, 3, 2].find((k) => flags['home_' + k]) || 1 : 1);
-export function fitHome(flags) { const h = allMaps().house; h.liveW = HOUSE_W[homeStage(flags)]; return h; }
+export function fitHome(flags) {   // eastWall pieces (shelf, aquarium, trophy, decor shelf, telescope) follow the east wall out as the house widens
+  const h = allMaps().house; h.liveW = HOUSE_W[homeStage(flags)];
+  for (const p of h.props) if (p.eastWall) p.x = h.liveW - 1;
+  return h;
+}
 export function doorTarget(map) { const m = allMaps()[map]; return { map, x: m.exitTile[0] + 0.5, y: m.exitTile[1] - 0.6, dir: 1 }; }
 export function outsideOf(interior) {
   const r = allMaps()[interior]; if (r && r.backTo) return { ...r.backTo };   // rooms behind a shop open back into it

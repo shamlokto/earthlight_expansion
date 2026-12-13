@@ -261,10 +261,12 @@ export function boxWindow(state, where, onChange, title) {
   const draw = (msg = '') => {
     const box = sim.boxOf(state, where) || [], inv = state.player.inv;
     const cell = (s, i, side) => `<button class="fm-slot big" data-side="${side}" data-i="${i}" title="${s ? esc(ITEMS[s.id].name) : ''}">${s ? icon(s.id) + (s.n > 1 ? `<i>${s.n}</i>` : '') : ''}</button>`;
+    const old = document.querySelector('#winBody .fm-boxgrid'), keep = old ? old.scrollTop : 0;   // a redraw keeps the big box grid where it was scrolled
     const body = openWin(title, `<p class="fm-dim">Click something in your rucksack to put it ${where === 'fridge' ? 'in the fridge (food only)' : 'away'}; click something below to take it out.</p>
       <h3>Rucksack</h3>${sortBar('inv')}<div class="fm-grid">${inv.map((s, i) => cell(s, i, 'inv')).join('')}</div>
       <h3>${title}</h3>${sortBar(where)}<div class="fm-grid fm-boxgrid">${box.map((s, i) => cell(s, i, 'box')).join('')}</div>
       <p class="fm-dim">${esc(msg)}</p>`, null, 'menu');
+    { const g = body.querySelector('.fm-boxgrid'); if (g && keep) g.scrollTop = keep; }
     body.onclick = (e) => {
       const so = e.target.closest('[data-sort]');
       if (so) { const i = so.dataset.sort.lastIndexOf(':'), r = sim.sortBox(state, so.dataset.sort.slice(0, i), so.dataset.sort.slice(i + 1)); onChange && onChange(); draw(r.msg || ''); return; }
@@ -299,7 +301,7 @@ export function kitchenWindow(state, onChange) {
       const bot = e.target.closest('[data-bot]');   // the kitchen robot's orders (2026-12-11); one handler, as body is reused on every redraw
       if (bot) {
         const [i, what] = bot.dataset.bot.split(':'), sel = body.querySelector(`select[data-botr="${i}"]`), num = body.querySelector(`input[data-botn="${i}"]`);
-        const r = what === 'clear' ? sim.setBotOrder(state, +i, null, 0) : sim.setBotOrder(state, +i, sel.value, Math.floor(+num.value || 0));
+        const n = Math.floor(Number(num.value)), r = what === 'clear' ? sim.setBotOrder(state, +i, null, 0) : String(num.value).trim() === '' || !(n >= 1) ? { ok: false, msg: 'Type how many to make first (1 or more); Clear stops the order.' } : sim.setBotOrder(state, +i, sel.value, n);
         const y = body.scrollTop; onChange && onChange(r); draw(r.msg || ''); $('winBody').scrollTop = y; return;
       }
       const st = e.target.closest('[data-step]');
@@ -424,8 +426,8 @@ function minersPanel(state, full) {
   let h = `<h3>Mining units (${M.length}/${sim.MAX_MINERS})</h3><p class="fm-dim">Give a unit a standing order and it flies to that sector every night, drills ${sim.MINE_ROCKS} or more rocks (more further out) and puts the ore in the storage box. A trip costs ${sim.MINE_COST}% + the sector's number in charge; under ${sim.MINE_LOW}% it comes home early with half a load. Orders reach as far as you have been (sector ${top}). ${M[0].name} also goes out with you: F in the belt sets it down.</p>`;
   h += M.map((u, i) => { const o = u.order, sec = o ? o.sector : Math.min(top, 1);
     return `<div class="fm-row fm-bot"><div><b>⛏ ${esc(u.name)}${i === 0 ? ' <small>goes out with you</small>' : ''}</b><span>${o ? `Tonight: sector ${o.sector}, looking for ${esc(oreName(o.ore))} (${sim.mineTripCost(o.sector)}% a trip).` : 'No order: it stays home.'}</span>
-      <span class="fm-jobs">Sector <select id="msec${i}">${Array.from({ length: top }, (_, k) => k + 1).map((k) => `<option value="${k}"${k === sec ? ' selected' : ''}>${k}</option>`).join('')}</select>
-      Look for <select id="more${i}">${sim.minerOres(top).map((id) => `<option value="${id}"${o && o.ore === id ? ' selected' : ''}>${esc(oreName(id))}</option>`).join('')}</select>
+      <span class="fm-jobs">Sector <select id="msec${i}" data-msec="${i}">${Array.from({ length: top }, (_, k) => k + 1).map((k) => `<option value="${k}"${k === sec ? ' selected' : ''}>${k}</option>`).join('')}</select>
+      Look for <select id="more${i}">${sim.minerOres(sec).map((id) => `<option value="${id}"${o && o.ore === id ? ' selected' : ''}>${esc(oreName(id))}</option>`).join('')}</select>
       <button data-morder="${i}">Send out nightly</button><button data-mhome="${i}" ${o ? '' : 'disabled'}>Keep home</button></span></div>
       <div class="fm-botside"><span class="fm-batt"><i style="width:${u.charge}%" class="${u.charge < 30 ? 'low' : ''}"></i><u>${u.charge}%</u></span><span><button data-givem="${i}" ${full && u.charge < 100 ? '' : 'disabled'}>Give battery</button></span></div></div>`; }).join('');
   return h;
@@ -515,6 +517,11 @@ export function journal(state, opts = {}) {
     msg = '';
     const body = openWin('Journal', h, () => { journalIsOpen = false; stopViewer(); opts.close && opts.close(); }, 'journal');
     const vol = body.querySelector('#fmVol'); if (vol && opts.setMusicVolume) vol.oninput = () => opts.setMusicVolume(vol.value / 100);
+    body.onchange = (e) => {   // a miner's sector picks which ores it can look for there
+      const ms = e.target.closest('[data-msec]'), ore = ms && body.querySelector('#more' + ms.dataset.msec); if (!ore) return;
+      const was = ore.value, ids = sim.minerOres(+ms.value), name = (id) => (id === 'any' ? 'anything' : ITEMS[id] ? ITEMS[id].name.toLowerCase() : id);
+      ore.innerHTML = ids.map((id) => `<option value="${id}"${id === was ? ' selected' : ''}>${esc(name(id))}</option>`).join('');
+    };
     body.onclick = (e) => {
       const t = e.target.closest('[data-tab]'); if (t) { tab = lastTab = t.dataset.tab; pick = -1; return draw(); }
       if (tab === 'bag') {   // the rucksack: swap slots, eat, take from the basket

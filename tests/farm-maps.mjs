@@ -93,6 +93,9 @@ for (const m of Object.values(maps)) {
       check(cnt(F, 'storage') === lv && cnt(F, 'fridge') === (lv >= 3 ? lv - 1 : 1), `stage ${lv}: ${cnt(F, 'storage')} cabinets, ${cnt(F, 'fridge')} fridges`);
       for (const p of H.props) if (propOn(p, F) && p.kind !== 'nothing') check(Math.floor(p.x) + p.w <= h.liveW, `stage ${lv}: ${p.kind} at ${p.x},${p.y} is inside the walls`);
       for (const p of H.props) if (p.wing) check(p.wing > 1 && Math.floor(p.x) >= HOUSE_W[p.wing - 1], `${p.kind} at ${p.x} stands in its own stage's wing`);
+      for (const p of H.props) if (['shelf', 'aquarium', 'fish_trophy', 'decor_shelf', 'telescope'].includes(p.kind) && !p.wing) { check(p.x === h.liveW - 1, `stage ${lv}: the ${p.kind} stands on the east wall (${p.x})`);   // the shelf, aquarium etc. move out with the wall
+        const ALL = { ...F }; for (const q of H.props) if (q.when && !q.when.startsWith('home_')) ALL[q.when] = true;
+        for (const q of H.props) if (q !== p && propOn(q, ALL) && q.y === p.y && p.x >= Math.floor(q.x) && p.x < Math.floor(q.x) + q.w) check(false, `stage ${lv}: the ${q.kind} is in the ${p.kind}'s spot on the east wall`); }
     }
   }
   fitHome({ home_5: true, home_4: true, home_3: true, home_2: true });   // the checks below look at every piece, so the room at its widest

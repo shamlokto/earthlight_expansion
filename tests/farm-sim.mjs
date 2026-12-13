@@ -1910,6 +1910,7 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   addItem(S, 'herb', 1); r = sim.sortBox(S, 'inv', 'recent'); const first = S.player.inv.filter(Boolean).find((x) => ITEMS[x.id].kind !== 'tool');
   check(r.ok && first.id === 'herb', 'recent: the stack that last took items in comes first');
   check(!sim.sortBox(S, 'inv', 'colour').ok && !sim.sortBox(S, 'nowhere', 'type').ok, 'unknown modes and boxes refuse');
+  { const I = S.player.inv, k = I.findIndex(Boolean), e = I.lastIndexOf(null); I[e] = I[k]; I[k] = null; S.player.sel = k; sim.sortBox(S, 'inv', 'value'); check(S.player.inv[S.player.sel] === null, `empty hands stay empty after a sort (slot ${S.player.sel})`); }
   // boxes: storage, fridge and a field chest
   S.storage[5] = { id: 'herb', n: 3 }; S.storage[20] = { id: 'turnip', n: 4 }; S.storage[30] = { id: 'fish_admiral', n: 1 }; S.storage[33] = { id: 'retired_item', n: 2 };
   r = sim.sortBox(S, 'storage', 'value'); check(r.ok && S.storage[0].id === 'fish_admiral' && S.storage.some((x) => x && x.id === 'retired_item' && x.n === 2) && S.storage.length === sim.STORAGE_SIZE && S.storage[4] === null, `storage sorts, empties to the end (${r.msg})`);
