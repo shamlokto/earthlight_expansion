@@ -79,7 +79,7 @@ export function futureProp(kind, o = {}) {
       const cedar = skin('cedar_cladding', 0xa86f42, { roughness: 0.8 }, { size: 2 });
       g.add(box(w + 0.3, 0.25, d + 0.3, mat(0x9aa3ab), cx, 0, cz));                                   // the plinth
       g.add(box(w, H1, d, A, cx, 0.2, cz));                                                          // level 1
-      g.add(box(w + 0.05, 1.0, d + 0.05, pane, cx, 1.2, cz));                                        // its window band
+      g.add(box(w + 0.05, 1.1, d + 0.05, pane, cx, 1.4, cz));                                        // its window band (1.15-2.25 above the floor, as inside)
       for (const x of [cx - w * 0.31, cx + w * 0.31]) g.add(box(w * 0.18, H1 - 0.3, 0.1, cedar, x, 0.35, zf + 0.04));   // cedar either side of the door
       g.add(box(1.5, 2.3, 0.1, DOOR(), cx, 0.2, zf + 0.06), box(2.4, 0.12, 0.9, F, cx, 2.6, zf + 0.4), box(2.4, 0.05, 0.05, TEAL(), cx, 2.58, zf + 0.85));   // the front door and its canopy
       g.add(box(w + 0.5, 0.22, d + 0.5, F, cx, H1 + 0.2, cz));                                       // the floor of level 2, a balcony lip all round
