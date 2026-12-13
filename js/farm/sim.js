@@ -32,7 +32,7 @@ export const STORAGE_SIZE = 40, FRIDGE_SIZE = 30;
 const FRIDGE_KINDS = new Set(['crop', 'animal', 'fish', 'forage', 'food', 'fruit']);
 // The basket takes farm produce: crops, forage, fruit, eggs and milk.
 const PRODUCE = new Set(['crop', 'forage', 'fruit', 'animal']);
-export const BASKET_CAP = 30, CHEST_SIZE = 20, MAX_ROBOTS = 7, FORAGE_SPOT_COUNT = 14, ONSEN_PRICE = 100;
+export const BASKET_CAP = 30, CHEST_SIZE = 20, MAX_ROBOTS = 10, FORAGE_SPOT_COUNT = 14, ONSEN_PRICE = 100;
 export const MAX_STAMINA_CAP = 200, STAR_SPOT = 99, COLLECTOR_KINDS = 75, HYDRO_TOWERS = 8, HYDRO_MAX = 4, YARD_SLOTS = 6, YARD_PRICE = 30, MILL_DAY = 20, YARD_SLOTS_BIG = 10, MILL_DAY_FAST = 40, DRILL_BONUS = 0.3;
 // The ten one-time star-plum sources (flags plum_<id>).
 export const STAR_PLUM_SOURCES = ['hill', 'ruins10', 'ruins20', 'harvest', 'lantern', 'seln7', 'marrow7', 'moraine', 'mori', 'collector'];
@@ -276,6 +276,9 @@ export function ensure(s) {
   obj(s, 'memories'); syncMemories(s, false);   // scenes seen (Memories); an old save's are found from its flags, date unknown
   for (const n of Object.values(s.npc || {})) if (n && typeof n === 'object') { delete n.giftsWeek; delete n.weekGifts; }   // an old weekly gift count, no longer used
   if (!s.miner || typeof s.miner !== 'object' || !Number.isFinite(s.miner.charge)) s.miner = null;
+  s.minerCrew = (Array.isArray(s.minerCrew) ? s.minerCrew : []).filter((u) => u && typeof u === 'object' && typeof u.name === 'string' && Number.isFinite(u.charge)).slice(0, MAX_MINERS - 1);   // the extra mining units (2026-12-13)
+  if (!s.miner && s.minerCrew.length) s.miner = s.minerCrew.shift();   // the first unit is the one that goes out with Sato
+  for (const u of allMiners(s)) { u.charge = clamp(Math.round(u.charge), 0, 100); const o = u.order; u.order = o && typeof o === 'object' && int(o.sector) && o.sector >= 1 && o.sector <= BELT_SECTORS && (o.ore === 'any' || BELT_ORES.some(([id]) => id === o.ore)) ? { sector: o.sector, ore: o.ore } : null; }
   boxes(s);   // the storage box and the fridge, grown to the home's size (never shrunk)
   laneEnsure(s);
   // The Old World used to be levels you went down (state.mine mode 'earth'); now it is one city map a trip. A trip saved
@@ -879,7 +882,7 @@ function shelvesOf(state, shopId) {
     sell('field_chest', 1200, { lumber: 20, needs: '20 lumber' });
     const robots = ensure(state).robots.length;
     out.push({ key: 'robot', label: 'Lease a Field-unit', desc: `A little farm robot (${robots}/${MAX_ROBOTS}). It waters, harvests or tends animals each morning on a battery. Talk to it on the farm to give it a job.`, price: 1000, once: true,
-      stop: () => (robots >= MAX_ROBOTS ? 'Ruess has no more Field-units to spare. Seven is a whole crew, he says.' : null),
+      stop: () => (robots >= MAX_ROBOTS ? 'Ruess has no more Field-units to spare. Ten is a whole crew, he says.' : null),
       apply: () => { const name = ROBOT_NAMES.find((n) => !state.robots.some((r) => r.name === n)) || `Unit ${state.robots.length + 1}`; state.robots.push({ name, job: 'water', days: 0, charge: 100, mood: 'happy', done: 0 }); ensure(state); return `${name} rolls out of the workshop, fully charged, and follows you home.`; } });
     sell('solar_panel', 1500, { lumber: 10, needs: '10 lumber' });
     if (!state.flags.filters) out.push({ key: 'up_filters', label: 'Pallas air filters', desc: 'Ruess fits the Pallas with scrubbers: toxic and radioactive haze on Earth costs you nothing.', price: 2000, req: [['alloy', 3], ['star_metal', 1]], needs: '3 alloy, 1 star-metal', once: true,
@@ -894,8 +897,10 @@ function shelvesOf(state, shopId) {
       apply: () => { state.flags.yard_big = true; return 'Ruess glazes four new racks in the solar yard. "Belt glass. Better than anything we pour up here."'; } });
     if (state.flags.feed_mill && !state.flags.mill_rollers) out.push({ key: 'mill_rollers', label: 'Titanium mill rollers', desc: 'Steel-and-titanium rollers for your feed mill: it grinds forty crops a night instead of twenty.', price: 800, req: [['titanium', 2]], needs: '2 titanium ore', once: true,
       apply: () => { state.flags.mill_rollers = true; return 'Ruess fits the new rollers. The mill sounds less like it is complaining.'; } });
-    if (!state.miner) out.push({ key: 'miner', label: 'Lease a mining unit', desc: `A stubby belt robot with a drill arm. Take it out with you: F sets it down and it breaks the small rocks, ice and medium boulders around it, ${MINER_RUN} charge a rock (double for a medium one), on charged batteries from your rucksack. The large and huge boulders it leaves to you.`, price: MINER_PRICE, once: true,
-      apply: () => { state.miner = { name: 'Gravel', charge: 100 }; return 'Ruess pats a squat orange robot with a drill for an arm. "Gravel. It is not clever, but it is very sincere."'; } });
+    if (allMiners(state).length < MAX_MINERS) out.push({ key: 'miner', label: state.miner ? `Lease another mining unit (${allMiners(state).length}/${MAX_MINERS})` : 'Lease a mining unit', desc: `A stubby belt robot with a drill arm. Take it out with you: F sets it down and it breaks the small rocks, ice and medium boulders around it, ${MINER_RUN} charge a rock (double for a medium one), on charged batteries from your rucksack. The large and huge boulders it leaves to you.`, price: MINER_PRICE, once: true,
+      apply: () => { const name = MINER_NAMES.find((n) => !allMiners(state).some((u) => u.name === n)) || `Driller ${allMiners(state).length + 1}`;
+        if (!state.miner) { state.miner = { name, charge: 100 }; return `Ruess pats a squat orange robot with a drill for an arm. "${name}. It is not clever, but it is very sincere."`; }
+        state.minerCrew.push({ name, charge: 100, order: null }); return `${name} rolls out of the workshop. Give it a standing order in the journal's Robots tab and it mines the belt by night on its own.`; } });
     if (!state.flags.tank) out.push({ key: 'up_tank', label: 'Big suit air tank', desc: `A titanium-lined tank for your space suit: ${AIR_TANK_BIG} air instead of ${AIR_TANK}, so you can fly half as far again.`, price: 1800, req: [['titanium', 2], ['silica', 2]], needs: '2 titanium ore, 2 silica', once: true,
       apply: () => { state.flags.tank = true; return 'Ruess swaps the tank on your suit. "Breathe as much as you like. Within reason."'; } });
     if (!state.flags.drill) out.push({ key: 'up_drill', label: 'Rock-splitter hammer head', desc: 'A titanium wedge with a platinum tip for your hammer: now and then a belt rock gives up a second ore.', price: 2500, req: [['titanium', 3], ['copper', 2], ['platinum', 1]], needs: '3 titanium ore, 2 copper ore, 1 platinum nugget', once: true,
@@ -1491,6 +1496,7 @@ function beltOf(state) {
   if (!int(b.reached) || b.reached < 1) b.reached = clamp(int(s.stats.deepestBelt) ? s.stats.deepestBelt : 1, 1, BELT_SECTORS);   // old layered saves keep their record
   return b;
 }
+export const beltReached = (state) => beltOf(state).reached;   // the deepest sector Sato has reached: as far as a mining order can go
 export const beltAirMax = (state) => (state.flags.tank ? AIR_TANK_BIG : AIR_TANK);
 // Where the launch cradle can start a trip: sector 1, and every fifth sector she has reached.
 export const beltStarts = (state) => { const top = beltOf(state).reached; return [1, ...[5, 10, 15, 20].filter((s) => s <= top)]; };
@@ -1605,9 +1611,47 @@ export function minerRecall(state) {
   m.miner = null; res.ok = true; res.msg = `${state.miner.name} folds up and clamps onto your pack. Charge ${state.miner.charge}%.`;
   return res;
 }
-// A charged battery for the mining unit at home (+60, the flat one comes back).
-export function chargeMiner(state) {
-  const u = ensure(state).miner; if (!u) return fail('You have no mining unit.');
+// ---------------------------------------------------------------- the mining crew (2026-12-13: "mining robots can go by themselves upon Sato order")
+// Up to three units: state.miner goes out with Sato (F in the belt), state.minerCrew are the others. Any of them can be given a
+// standing order (a sector Sato has reached, and any ore or one she wants); each night every unit with an order flies out, drills
+// MINE_ROCKS rocks (more further out), spends MINE_COST + the sector in charge, and the haul goes to the storage box.
+// A unit under MINE_LOW charge comes home early with half a load; under the trip's cost it stays home.
+export const MAX_MINERS = 3, MINER_NAMES = ['Gravel', 'Flint', 'Shale'], MINE_COST = 20, MINE_ROCKS = 4, MINE_LOW = 50, MINE_FOCUS = 0.6;
+export const allMiners = (state) => [state.miner, ...(Array.isArray(state.minerCrew) ? state.minerCrew : [])].filter(Boolean);
+export const mineTripCost = (sector) => MINE_COST + sector;
+export const mineRocks = (sector) => MINE_ROCKS + Math.floor(sector / 5);
+// The ores a unit can be told to look for in a sector (any, or one that turns up there).
+export const minerOres = (sector) => ['any', ...BELT_ORES.filter(([, from]) => sector >= from).map(([id]) => id)];
+export function setMinerOrder(state, i, sector, ore = 'any') {
+  const u = allMiners(ensure(state))[i]; if (!u) return fail('There is no mining unit like that.');
+  if (sector === null || sector === 0) { u.order = null; return { ok: true, msg: `${u.name} will stay home tonight.` }; }
+  const top = beltOf(state).reached;
+  if (!int(sector) || sector < 1 || sector > top) return fail(`${u.name} can only go where you have been: sectors 1 to ${top}.`);
+  if (!minerOres(sector).includes(ore)) return fail(`There is no ${lower(ore)} that far in. Try further out.`);
+  u.order = { sector, ore };
+  return { ok: true, msg: `${u.name} will mine sector ${sector} every night${ore === 'any' ? '' : `, looking for ${lower(ore)}`}. ${mineTripCost(sector)}% charge a trip.` };
+}
+function minersOvernight(state, notes) {
+  const out = [];
+  for (const u of allMiners(state)) {
+    const o = u.order; if (!o) continue;
+    const cost = mineTripCost(o.sector), rec = { name: u.name, sector: o.sector, got: [], short: false, home: false, lost: 0 };
+    if (u.charge < cost) { rec.home = true; notes.push(`${u.name} stayed home: ${u.charge}% is not enough for sector ${o.sector} (${cost}%). A battery keeper, or a charged battery from you, sorts that.`); out.push(rec); continue; }
+    rec.short = u.charge < MINE_LOW; u.charge -= cost;
+    const odds = beltOdds(o.sector), n = rec.short ? Math.ceil(mineRocks(o.sector) / 2) : mineRocks(o.sector), got = {};
+    for (let k = 0; k < n; k++) { const id = o.ore !== 'any' && rnd(state) < MINE_FOCUS ? o.ore : roll(state, odds); if (id) got[id] = (got[id] || 0) + 1; }
+    const t = stamp(state);
+    for (const [id, k] of Object.entries(got)) { const left = boxPut(boxes(state).storage, id, k, t); rec.lost += left; if (k - left) rec.got.push({ id, n: k - left }); }
+    const list = rec.got.map((g) => `${g.n} ${lower(g.id)}`).join(', ');
+    notes.push(`${u.name} mined sector ${o.sector}${rec.short ? ' but came home early on a low battery' : ''}: ${list || 'nothing but bare rock'}. Battery ${u.charge}%.${rec.lost ? ` The storage box was full, so ${rec.lost} stayed in the belt.` : ''}`);
+    state.stats.minerHauls = (state.stats.minerHauls || 0) + rec.got.reduce((a, g) => a + g.n, 0);
+    out.push(rec);
+  }
+  return out;
+}
+// A charged battery for a mining unit at home (+60, the flat one comes back). `i` picks the unit (0, the one that goes out with Sato).
+export function chargeMiner(state, i = 0) {
+  const u = allMiners(ensure(state))[int(i) ? i : 0]; if (!u) return fail('You have no mining unit.');
   if (!countItem(state, 'battery_full')) return fail('You need a charged battery.');
   if (u.charge >= 100) return fail(`${u.name} is fully charged already.`);
   removeItem(state, 'battery_full', 1); addItem(state, 'battery', 1); u.charge = Math.min(100, u.charge + 60);
@@ -2029,7 +2073,7 @@ function keeperWork(state, r, rec, notes) {
   if (r.charge <= KEEP_BELOW && swapBattery(state)) { r.charge = Math.min(100, r.charge + CELL(r)); rec.self = true; }
   if (r.charge <= 0) { r.mood = 'flat'; r.done = 0; rec.short = true; notes.push(`${r.name} has a flat battery and found no charged one to swap in. Leave charged batteries in a solar charger or the storage box.`); return; }
   const full = robotReach(r), cap = r.charge >= cost ? full : Math.max(1, Math.floor(full * r.charge / cost));
-  const crew = [...state.robots.filter((x) => x !== r && x.charge <= KEEP_BELOW).map((x) => ({ u: x, name: x.name })), ...(state.miner && state.miner.charge <= KEEP_BELOW ? [{ u: state.miner, name: `the mining unit ${state.miner.name}` }] : [])].sort((a, b) => a.u.charge - b.u.charge);
+  const crew = [...state.robots.filter((x) => x !== r && x.charge <= KEEP_BELOW).map((x) => ({ u: x, name: x.name })), ...allMiners(state).filter((u) => u.charge <= KEEP_BELOW).map((u) => ({ u, name: `the mining unit ${u.name}` }))].sort((a, b) => a.u.charge - b.u.charge);
   let dry = false;
   for (const c of crew) { if (served.length >= cap) break; if (!swapBattery(state)) { dry = true; break; } c.u.charge = Math.min(100, c.u.charge + CELL(c.u)); if (c.u.mood === 'tired' || c.u.mood === 'flat') c.u.mood = 'happy'; served.push(c.name); }
   const loaded = loadChargers(state), done = served.length;
@@ -2054,7 +2098,7 @@ export function crewBatteries(state) {
     empty: inv('battery') + box('battery') + chests.filter((s) => s.id === 'battery').reduce((a, s) => a + s.n, 0),
     charging: panels.filter((b) => b === 'battery').length + yard.filter((b) => b === 'battery').length,
     keepers: keepers.length, cover: keepers.reduce((a, r) => a + robotReach(r), 0), reachable: state.panels.filter((p) => p.map === 'farm').flatMap((p) => p.slots).filter((b) => b === 'battery_full').length + box('battery_full'),
-    miner: state.miner ? state.miner.charge : null,
+    miner: state.miner ? state.miner.charge : null, miners: allMiners(state).map((u) => u.charge),
   };
 }
 // The morning's work, in order of the robots: [{ name, job, done, used, charge, short, levelUp }]. The battery
@@ -2382,7 +2426,7 @@ export function sleep(state, { collapsed = false } = {}) {
     } else notes.push(`Ruess finished your ${name}, but your rucksack is full. He will keep it until you have room.`);
   }
   // 7b. The Field-units do their morning work (after the rain and the deliveries).
-  const robots = robotsWork(state, notes);
+  const robots = robotsWork(state, notes), mining = minersOvernight(state, notes);   // the mining crew's night in the belt, after the keepers' battery round
   lowerOvernight(state, notes);
   laneOvernight(state, notes, seasonChanged);
   // 8. A fresh day.
@@ -2395,7 +2439,7 @@ export function sleep(state, { collapsed = false } = {}) {
   petOvernight(state, notes, collapsed);
   mailOvernight(state, notes);
   state.stats.days++;
-  return { ok: true, earned, shipped, notes, seasonChanged, newYear, robots };
+  return { ok: true, earned, shipped, notes, seasonChanged, newYear, robots, mining };
 }
 
 // ---------------------------------------------------------------- the fold, the duck house, the hives and Market Lane (2026-11-19)

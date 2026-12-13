@@ -1043,8 +1043,8 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   const R = rich(61); wipe(R);
   check(shopStock(R, 'workshop').find((e) => e.key === 'robot').price === 1000, 'a Field-unit costs 1000');
   for (let i = 0; i < sim.MAX_ROBOTS; i++) check(buy(R, 'workshop', 'robot').ok, `lease robot ${i + 1}`);
-  check(sim.MAX_ROBOTS === 7 && R.robots.length === 7 && new Set(R.robots.map((x) => x.name)).size === 7 && R.robots.every((x) => x.charge === 100 && x.job === 'water'), 'seven robots, named, charged');
-  check(!shopStock(R, 'workshop').find((e) => e.key === 'robot').can && !act(buy(R, 'workshop', 'robot')).ok, 'no more than seven');
+  check(sim.MAX_ROBOTS === 10 && R.robots.length === 10 && new Set(R.robots.map((x) => x.name)).size === 10 && !R.robots.some((x) => /^Unit /.test(x.name)) && R.robots.every((x) => x.charge === 100 && x.job === 'water'), 'ten robots (2026-12-13: three more), each with a real name, charged');
+  check(!shopStock(R, 'workshop').find((e) => e.key === 'robot').can && !act(buy(R, 'workshop', 'robot')).ok, 'no more than ten');
   R.robots.length = 3;                                       // the checks below follow three of them
   for (let i = 0; i < 40; i++) { const t = R.fields.farm.tiles[i]; Object.assign(t, { till: true, crop: { id: 'turnip', age: i < 20 ? 4 : 1, dead: false } }); }
   check(sim.setRobotJob(R, 0, 'harvest').ok && sim.setRobotJob(R, 1, 'water').ok && sim.setRobotJob(R, 2, 'animals').ok && !act(sim.setRobotJob(R, 0, 'dance')).ok, 'set jobs');
@@ -1315,7 +1315,8 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   const old = JSON.parse(saveState(newGame({ seed: 503 }))); delete old.belt; delete old.miner; old.stats.deepestBelt = 11;
   const O = loadState(JSON.stringify(old)); check(O && JSON.stringify(sim.beltStarts(O)) === '[1,5,10]' && O.miner === null, 'an old save that reached sector 11 can start at 5 and 10');
   // the mining unit
-  const M = rich(504); check(shopStock(M, 'workshop').find((e) => e.key === 'miner').price === sim.MINER_PRICE && buy(M, 'workshop', 'miner').ok && M.miner && M.miner.charge === 100 && !shopStock(M, 'workshop').find((e) => e.key === 'miner'), 'Ruess leases one mining unit');
+  const M = rich(504); check(shopStock(M, 'workshop').find((e) => e.key === 'miner').price === sim.MINER_PRICE && buy(M, 'workshop', 'miner').ok && M.miner && M.miner.charge === 100 && M.miner.name === 'Gravel' && shopStock(M, 'workshop').find((e) => e.key === 'miner'), 'Ruess leases a mining unit, and has more');
+  check(buy(M, 'workshop', 'miner').ok && buy(M, 'workshop', 'miner').ok && sim.allMiners(M).map((u) => u.name).join() === 'Gravel,Flint,Shale' && !shopStock(M, 'workshop').find((e) => e.key === 'miner') && !buy(M, 'workshop', 'miner').ok, 'three mining units at most (2026-12-13)');
   check(!act(sim.minerDeploy(M, 5, 5)).ok, 'it only works in the belt');
   sim.enterBelt(M, 1); const MM = M.mine; let spot = null;
   for (let yy = sectorTop(3); yy < sectorTop(1) + SECTOR_H && !spot; yy++) for (let x = 2; x < BELT_W - 2 && !spot; x++) { if (MM.cells[yy * BELT_W + x]) continue; let n = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (Math.hypot(i, j) <= 3.5 && (MM.cells[(yy + j) * BELT_W + x + i] === 1 || MM.cells[(yy + j) * BELT_W + x + i] === 4)) n++; if (n >= 15) spot = [x, yy]; }
@@ -1966,6 +1967,38 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   check(sim.writeLetter(B, 'ruess').ok, 'a new day, a new letter');
   check(sim.pen(B).includes('ruess') && !sim.pen(B).includes('sato'), 'the desk lists the people you have met');
   check(walk(B, 'B', []).length === 0, 'no NaN or undefined after the bedroom');
+}
+
+{ // ---------------------------------------------------------------- the mining crew's standing orders (2026-12-13)
+  const M = rich(1217); for (let k = 0; k < 3; k++) buy(M, 'workshop', 'miner'); M.belt = null;
+  check(!act(sim.setMinerOrder(M, 0, 5)).ok, 'no orders for a sector Sato has not reached');
+  M.stats.deepestBelt = 12; M.belt = null;
+  let r = act(sim.setMinerOrder(M, 0, 10, 'crystal')); check(r.ok && sim.allMiners(M)[0].order.ore === 'crystal', `an order: sector 10, crystal (${r.msg})`);
+  check(!act(sim.setMinerOrder(M, 1, 3, 'crystal')).ok && act(sim.setMinerOrder(M, 1, 3, 'any')).ok, 'crystal is not in sector 3; anything is');
+  check(!act(sim.setMinerOrder(M, 2, 13)).ok && !act(sim.setMinerOrder(M, 7, 1)).ok, 'too deep, or no such unit, is refused');
+  M.storage = M.storage.map(() => null); const before = sim.allMiners(M).map((u) => u.charge);
+  let rep = sleep(M); const st = (id) => M.storage.reduce((a, b) => a + (b && b.id === id ? b.n : 0), 0);
+  const ore = M.storage.filter(Boolean).reduce((a, b) => a + b.n, 0);
+  check(rep.mining.length === 2 && rep.mining.every((x) => !x.home), `two units with orders went out (${rep.mining.map((x) => x.name)})`);
+  check(sim.allMiners(M)[0].charge === before[0] - sim.mineTripCost(10) && sim.allMiners(M)[1].charge === before[1] - sim.mineTripCost(3) && sim.allMiners(M)[2].charge === before[2], 'each trip costs its charge; the unit with no order stays put');
+  check(ore > 0 && ore <= sim.mineRocks(10) + sim.mineRocks(3) && st('crystal') >= 1, `the haul is in the storage box (${ore} pieces, ${st('crystal')} crystal)`);
+  check(rep.notes.some((n) => /mined sector 10/.test(n)), 'the morning notes say what they brought');
+  // a low battery: half a load; too low: stays home
+  const u0 = sim.allMiners(M)[0]; u0.charge = 40; M.storage = M.storage.map(() => null); rep = sleep(M);
+  check(rep.mining[0].short && rep.mining[0].got.reduce((a, g) => a + g.n, 0) <= Math.ceil(sim.mineRocks(10) / 2) && u0.charge === 40 - sim.mineTripCost(10), 'under 50%: home early with half a load');
+  u0.charge = 10; rep = sleep(M); check(rep.mining[0].home && u0.charge === 10 && rep.notes.some((n) => /stayed home/.test(n)), 'under the trip cost: it stays home');
+  // a full storage box: what does not fit stays in the belt
+  u0.charge = 100; M.storage = M.storage.map(() => ({ id: 'egg', n: 99 })); rep = sleep(M); check(rep.mining[0].lost > 0 && rep.notes.some((n) => /stayed in the belt/.test(n)), 'a full storage box: the rest stays in the belt');
+  // the battery keeper serves every mining unit
+  check(act(sim.chargeMiner(M, 2)).ok || sim.allMiners(M)[2].charge >= 100, 'a battery for the third unit');
+  check(act(sim.setMinerOrder(M, 0, 0)).ok && !sim.allMiners(M)[0].order, 'an order can be cancelled');
+  // saves: the crew and orders survive; junk is cleaned up
+  const L = loadState(saveState(M)); check(sim.allMiners(L).length === 3 && sim.allMiners(L)[1].order.sector === 3, 'the crew and orders survive a save');
+  const J = loadState(saveState(M)); J.minerCrew.push({ name: 'x', charge: 5 }, null, 'junk'); J.minerCrew[0].order = { sector: 99, ore: 'gold' }; const K = loadState(saveState(J));
+  check(K.minerCrew.length === 2 && K.minerCrew[0].order === null, 'too many units, junk, and a bad order are cleaned up');
+  const O = rich(1218); O.miner = null; O.minerCrew = [{ name: 'Flint', charge: 50 }]; const P = loadState(saveState(O)); check(P.miner && P.miner.name === 'Flint' && !P.minerCrew.length, 'a crew with no lead unit: the first one leads');
+  const cb = sim.crewBatteries(M); check(cb.miners.length === 3, 'the crew list shows every mining unit');
+  check(walk(M, 'M', []).length === 0, 'no NaN or undefined after a night of mining');
 }
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

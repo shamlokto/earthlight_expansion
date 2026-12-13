@@ -389,7 +389,7 @@ ITEMS.honey_cake.detail = 'Honey, an egg and a loaf, baked in your own kitchen (
 ITEMS.blossom_tea.detail = 'Any flower you have grown or picked (tulip, sunflower, cosmos, snowbell, violet, elderflower or snowdrop) and a hill herb or mint, steeped. Noor drinks nothing else.';
 
 // The Field-units (leased farm robots): their names and what they say (by mood).
-export const ROBOT_NAMES = ['Mochi', 'Sprocket', 'Tamago', 'Pebble', 'Kettle', 'Daikon', 'Bolt', 'Yuzu'];
+export const ROBOT_NAMES = ['Mochi', 'Sprocket', 'Tamago', 'Pebble', 'Kettle', 'Daikon', 'Bolt', 'Yuzu', 'Miso', 'Nori'];
 export const ROBOT_JOBS = { water: 'Water', harvest: 'Harvest', animals: 'Animals', batteries: 'Batteries', fish: 'Fish', rest: 'Rest' };
 export const ROBOT_MOODS = {
   happy: ['Beep! Today was a good day.', 'All tasks done. The soil smells nice.', 'Whirr. I like this farm.'],
