@@ -581,7 +581,7 @@ function interiors() {
   out.house = m;
   m = room('house_back', 9, 7, 'Back bedroom'); m.exitTile = [1, 6];
   // what the bedroom does (2026-12-13): the bed (wake here; +2 love with a partner), the wardrobe (an outfit for the day), the alarm clock, the writing desk
-  m.prop('quilt_bed', 6, 0, { d: 2, tint: 0xc98a9a, act: 'suitebed', label: 'Suite bed' }); m.prop('wardrobe', 4, 0, { act: 'outfit', label: 'Wardrobe' }); m.prop('lamp', 8, 0, {}); m.prop('desk', 0, 0, { act: 'letter', label: 'Writing desk', rot: Math.PI / 2 }); m.prop('rug', 4, 3, { solid: false, w: 2, d: 2 });
+  m.prop('quilt_bed', 6, 0, { w: 2, d: 2, tint: 0xc98a9a, act: 'suitebed', label: 'Suite bed' }); m.prop('wardrobe', 4, 0, { act: 'outfit', label: 'Wardrobe' }); m.prop('lamp', 8, 0, {}); m.prop('desk', 0, 0, { act: 'letter', label: 'Writing desk', rot: Math.PI / 2 }); m.prop('rug', 4, 3, { solid: false, w: 2, d: 2 });
   m.prop('big_plant', 8, 5, {}); m.prop('side_table', 8, 2, { solid: false, act: 'alarm', label: 'Alarm clock' }); m.prop('armchair_big', 1, 3, { solid: false, rot: Math.PI / 2 }); m.prop('hanging_plant', 0, 4, { solid: false });
   m.prop('shelf', 2, 0, { model: 'bookshelf' }); m.prop('coat_rack', 0, 6, { solid: false, rot: Math.PI / 2 });
   m.prop('villa_lift', 8, 6, { solid: false, decorSolid: true, when: 'home_5', act: 'villalift', label: 'Lift', rot: -Math.PI / 2 });
@@ -600,11 +600,14 @@ function interiors() {
   m.prop('crate', 0, 6); m.prop('lantern', 11, 0, { solid: false }); m.prop('hydro_tower', 11, 6); m.prop('crate', 3, 0, { scale: 0.8 });
   m.prop('hot_tub', 8, 3, { w: 2, d: 2, solid: false, decorSolid: true, when: 'hot_tub', act: 'hottub', label: 'Hot tub' }); m.prop('plantpot', 10, 2); m.prop('plantpot', 7, 5);
   m.prop('villa_lift', 9, 0, { solid: false, decorSolid: true, act: 'villalift', label: 'Lift' }); m.liftOnly = true;   // walking out of the front opens the lift too
+  m.prop('spa_lounger', 8, 6, { w: 2, solid: false, decorSolid: true });   // a lounger by the spa (2026-12-13)
   m.hasDecor = true; out.villa_b2 = m;
   m = room('villa_deck', 12, 8, 'Sky room and deck', 'b'); m.villa = true;
   m.prop('telescope', 5, 1, { act: 'deck', label: 'Observation deck' }); m.prop('armchair', 2, 2, { solid: false }); m.prop('armchair', 8, 2, { solid: false }); m.prop('tea_table', 3, 2);
   m.prop('plantpot', 0, 0); m.prop('plantpot', 11, 0); m.prop('big_plant', 0, 6); m.prop('big_plant', 11, 6); m.prop('rug', 4, 4, { solid: false, w: 3, d: 2 });
   m.prop('villa_lift', 9, 0, { solid: false, decorSolid: true, act: 'villalift', label: 'Lift' }); m.liftOnly = true;
+  // the roof as the outside shows it (2026-12-13): a lounge against the sky room's glass, the roof garden's planter and a fire bowl on the deck
+  m.prop('sky_lounge', 1, 0, { w: 4, solid: false, decorSolid: true }); m.prop('deck_planter', 8, 5, { w: 2, solid: false, decorSolid: true }); m.prop('fire_bowl', 2, 5, { solid: false, decorSolid: true });
   m.hasDecor = true; out.villa_deck = m;
 
   m = room('barn', 12, 9, 'Barn', 'h');

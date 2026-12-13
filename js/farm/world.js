@@ -9,6 +9,7 @@ import { lowerProp } from './lowerworld.js';
 import { laneProp, laneBuilding, flowerHead, LANE_PROPS, LANE_BUILDINGS, LANE_CROP_COLOR, LANE_CROP_H } from './laneworld.js';
 import { homeProp, HOME_PROPS } from './homeworld.js';
 import { futureProp } from './futurehome.js';
+import { villaStyle, villaShell, villaProp, VILLA_KINDS, caskLuxe, caskCradle } from './villainterior.js';
 import { cityProp, CITY_PROPS } from './cityworld.js';
 import { ColonySky, buildSurroundings, colonyProp, buildingExtras, COLONY_KINDS, Bots, mergeStatic, lightPools, setColonyTime, U as HAZE } from './colony.js';
 
@@ -281,9 +282,13 @@ export class World {
     else this.sun.position.set(f.x + 7, f.y + 42, f.z + 19);                // overhead, from the sun-line along the axis
     this.sun.target.position.copy(f);
     const sunCol = col(0xfff4e0).lerp(col(0xffa070), Math.min(1, dusk) * 0.8).lerp(col(0x6f8fd8), 1 - day);
-    this.sun.color.copy(sunCol); this.sun.intensity = indoor ? 0.45 : (0.12 + 1.6 * day) * (wet ? 0.45 : snow ? 0.75 : 1) * (ruins ? 0.7 : 1);
-    this.hemi.intensity = indoor ? (map.cellar ? 0.9 : 1.55) : (0.45 + 0.8 * day) * (wet ? 0.85 : 1);
-    this.hemi.color.set(indoor ? (map.cellar ? 0xffc48a : 0xffe6c4) : ruins ? 0xd9b878 : 0xd6ecff).lerp(col(0x34507e), indoor ? 0 : (1 - day) * 0.8);
+    const vd = sm(6, 7.5, h) * (1 - sm(18.5, 20, h)), vglass = this.villa === 'living' || this.villa === 'suite' || this.villa === 'sky';   // the villa: daylight through its glass
+    if (indoor && this.villaViews) for (const v of this.villaViews) { const t = vd > 0.05 ? v.day : v.night; if (v.m.emissiveMap !== t) { v.m.emissiveMap = t; v.m.needsUpdate = true; } v.m.emissiveIntensity = vd > 0.05 ? (0.4 + 0.6 * vd) * (weather === 'rain' || weather === 'storm' ? 0.75 : 1) : 0.45; }
+    if (indoor && this.villaLamp && this.villa !== 'cellar') this.villaLamp.intensity = 2 + 6 * vd;
+    this.sun.color.copy(sunCol); this.sun.intensity = indoor ? (vglass ? 0.3 + 0.6 * vd : 0.45) : (0.12 + 1.6 * day) * (wet ? 0.45 : snow ? 0.75 : 1) * (ruins ? 0.7 : 1);
+    const VH = { living: [0xf3f6f8, 0.55 + 0.5 * vd], suite: [0xf3f6f8, 0.55 + 0.5 * vd], sky: [0xf3f6f8, 0.5 + 0.6 * vd], spa: [0xe8f6f7, 1.0], cellar: [0xffc48a, 0.6] }[this.villa];   // the villa's cool white (the cellar keeps its amber)
+    this.hemi.intensity = indoor ? (VH ? VH[1] : map.cellar ? 0.9 : 1.55) : (0.45 + 0.8 * day) * (wet ? 0.85 : 1);
+    this.hemi.color.set(indoor ? (VH ? VH[0] : map.cellar ? 0xffc48a : 0xffe6c4) : ruins ? 0xd9b878 : 0xd6ecff).lerp(col(0x34507e), indoor ? 0 : (1 - day) * 0.8);
     this.hemi.groundColor.set(ruins ? 0x5a4a30 : 0x6f6a4a);
     const sk = this.sky, set = (k, v) => { sk[k].material.opacity = v; sk[k].visible = v > 0.01; };
     // the bluish haze inside the cylinder: pale by day, lavender at dusk, deep blue at night
@@ -801,6 +806,8 @@ export class World {
   // Build a prop: 3D model if there is one, else its picture, else the stand-in.
   makeProp(kind, o = {}) {
     const def = PROPS[kind] || {}, holder = new THREE.Group();
+    const vp = this.villa && villaProp(kind, o, this.villa);
+    if (vp) { holder.add(vp); holder.userData.is3d = true; holder.userData.villa = true; if (vp.userData.lamp) holder.userData.lamp = vp.userData.lamp; if (kind === 'hot_tub') { const sc = this.steamCloud(1.4, 1.4); sc.position.set(0, 0.4, 0); sc.userData.moving = true; sc.userData.dim = 0.35; holder.add(sc); } return holder; }   // the villa's own furniture
     const h = (o.hgt || def.h || 1) * (o.scale || 1), fw = o.w || 1, fd = o.d || 1;   // o.hgt: a city tower's own height
     const slot = def.sprite ? def.sprite(this) : null, p = slot && art.pic(slot);
     const mname = o.model && art.hasModel(o.model) ? o.model : typeof def.model === 'function' ? def.model(this) : def.model;
@@ -823,6 +830,7 @@ export class World {
         if (def.hover) m.position.y = def.hover * 0.5;
         if (def.soft) m.traverse((q) => { if (q.isMesh) q.castShadow = false; });
         if (o.wool != null) shornLook(m, o.wool);
+        if (kind === 'cask' && this.villa === 'cellar') caskLuxe(m);   // the villa's wine cellar: a darker stain on the casks
         holder.add(m);
       });
       if (def.lamp) { const pl = new THREE.PointLight(0xffc878, 0, 9, 1.6); pl.position.y = def.lamp; holder.add(pl); holder.userData.lamp = pl; }
@@ -997,9 +1005,10 @@ export class World {
   // ------------------------------------------------------------ the map
   setMap(map, state) {
     this.map = map; this.state = state; this.season = state.cal.season; this.flags = state.flags || {};
+    this.villa = map.indoor ? villaStyle(map.id, this.flags) : null;   // the Eden villa's floors wear its own look inside (villainterior.js)
     freeGeometry(this.root); for (const m of this.waterMats || []) if (m.map && m.map.userData.ownWater) m.map.dispose(); this.root.clear(); this.facers.length = 0; this.spriteMats.length = 0; this.anims.length = 0; this.tileObjs.clear();
     for (const a of this.actors.values()) a.dispose && a.dispose(); this.actors.clear();
-    this.lamps = []; this.waterCells = null; for (const q of this.ripples || []) this.scene.remove(q.m); this.ripples = []; this.waterMats = []; this.tallProps = []; this.steam = []; this.windowGlass = null; this.flies = null;
+    this.lamps = []; this.waterCells = null; for (const q of this.ripples || []) this.scene.remove(q.m); this.ripples = []; this.waterMats = []; this.tallProps = []; this.steam = []; this.windowGlass = null; this.villaViews = null; this.villaShellObj = null; this.villaLamp = null; this.flies = null;
     const R = this.root, W = map.liveW || map.w, H = map.h;   // liveW: the farmhouse as wide as its stage (maps.fitHome)
     // ground, one merged mesh per kind
     const byKind = {};
@@ -1038,6 +1047,10 @@ export class World {
       const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), std({ map: t })); far.rotation.x = -Math.PI / 2; far.position.set(W / 2, -0.04, H / 2); far.receiveShadow = true; R.add(far);
       if (false) for (let i = 0; i < 70; i++) { const a = i * 2.399, d = Math.max(W, H) * 0.62 + (i % 7) * 4; const x = W / 2 + Math.cos(a) * d, z = H / 2 + Math.sin(a) * d * 0.9; if (x > -2 && x < W + 2 && z > -2 && z < H + 2) continue; if (z > H && Math.abs(x - W / 2) < 16) continue; const p = this.makeProp(i % 3 ? 'tree' : 'pine', { scale: 1 + (i % 5) * 0.12 }); p.position.set(x, 0, z); R.add(p); }
       else for (let i = 0; i < 26; i++) { const a = i * 2.399, d = map.city ? Math.max(W, H) * 0.62 + (i % 6) * 5 : 14 + (i % 6) * 5; const h = 3 + (i % 5) * 2.2; const t2 = box(2 + (i % 3), h, 2 + (i % 2), std({ map: art.tex(i % 2 ? 'concrete_ruin' : 'brick_ruin', { repeat: 0.25 }) })); t2.position.set(W / 2 + Math.cos(a) * d, h / 2, H / 2 + Math.sin(a) * d - 6); if (t2.position.z > H - 1) continue; t2.rotation.z = (i % 4 - 1.5) * 0.03; R.add(t2); }
+    } else if (this.villa) {                             // a villa floor: glass, alloy, stone and light lines to match the outside
+      const sh = villaShell(this.villa, W, H, this); R.add(sh); this.villaShellObj = sh; this.villaViews = sh.userData.views;
+      const em = sh.children.find((c) => c.userData.exitMat); if (em) em.position.set(map.exitTile[0] + 0.5, 0.012, map.exitTile[1] + 0.6);
+      const lamp = new THREE.PointLight(0xfff4e6, this.villa === 'cellar' ? 3 : 8, 30, 1.6); lamp.position.set(W / 2, 3.4, H / 2); R.add(lamp); this.villaLamp = lamp;
     } else {                                             // room walls: back and sides, open to the camera
       const wm = map.colonyRoom ? std({ color: map.colonyRoom === 'warm' ? 0xf4ecdc : 0xe9eef0, roughness: 0.7 }) : map.glass ? new THREE.MeshStandardMaterial({ color: 0xcfeaf0, transparent: true, opacity: 0.3, roughness: 0.1 }) : std({ map: art.tex(map.id === 'barn' || map.id === 'ranch' ? 'barn_red' : map.id === 'coop' || map.id === 'house' || map.id === 'workshop' ? 'plank_wall' : map.id === 'cafe' ? 'metal_hull' : map.cellar ? 'cliff_rock' : 'plaster_wall', { repeat: 0.5 }), color: map.id === 'house' && this.flags && this.flags.house_paint ? (HOUSE_PAINT_TINT[this.flags.house_paint] || 0xffffff) : 0xffffff });
       const hh = map.id === 'church' ? 3.9 : 2.9; R.add(box(W, hh, 0.2, wm, W / 2, 0, -0.1), box(0.2, hh, H, wm, -0.1, 0, H / 2), box(0.2, hh, H, wm, W + 0.1, 0, H / 2));
@@ -1073,6 +1086,8 @@ export class World {
       o.position.set(p.x + p.w / 2, p.onWater ? -0.18 : 0, p.y + p.d / 2);
       if (p.rot && (o.userData.is3d || kind === 'fence')) o.rotation.y = p.rot;
       if (o.userData.turn) o.rotation.y = Math.PI / 2;
+      if (o.userData.villa && VILLA_KINDS.has(kind)) built.push(o);   // the villa's furniture merges into a few meshes, like the colony's
+      if (kind === 'cask' && this.villa === 'cellar') o.add(caskCradle());
       R.add(o); p.obj = o; if (kind === 'tree' || kind === 'pine' || kind === 'bush' || kind === 'ruin_tower') this.tallProps.push(o);   // city towers fade too
       if (kind === 'tree' && p.fruit && this.wildFruitShown && this.wildFruitShown(map, p)) {     // a fruiting wild tree: fruit in the canopy
         const sc = p.scale || 1, fg = ripeFruit(WILD_FRUIT_COLOR[p.fruit] || 0xd04030, 4.1 * sc, 1.45 * sc, p.x);   // on the outside of the canopy, and a marker over it
@@ -1084,6 +1099,7 @@ export class World {
     if (map.id === 'farm') this.farmNight(R, map);
     if (map.city) this.roadMarks(R, map);              // faded lane lines on the city's streets (2026-11-22); farmNight: the porch lamp and fireflies
     for (const s of this.spinners) s.o.userData.moving = true;
+    if (this.villaShellObj) built.push(this.villaShellObj);
     if (built.length) mergeStatic(built, R);                   // the built colony props: one mesh per material
     if (pools.length) { this.pools = lightPools(pools); R.add(this.pools); }
     if (map.bots) this.bots = new Bots(map.bots, R, () => this.makeProp('maint_bot', {}));
@@ -1245,14 +1261,14 @@ export class World {
     for (const [k, o] of this.tileObjs) if (o.userData && o.children[0] && o.children[0].userData.haze) for (const q of o.children[0].children) if (q.isSprite) { q.material.opacity = 0.22 + 0.12 * Math.sin(this.t * 1.3 + k.length + q.userData.haze * 2); q.position.y = 0.45 + 0.1 * Math.sin(this.t * 0.7 + q.userData.haze); }
     for (const c of this.cars || []) { const k = 0.5 - 0.5 * Math.cos(this.t * 0.09); c.o.position.y = c.y0 + (c.y1 - c.y0) * k; }   // the elevator car rides the cable
     for (const b of this.beacons || []) { const on = Math.sin(this.t * 3.2) > 0.2; b.m.visible = on || (this.night || 0) < 0.3; b.l.intensity = on ? (this.night || 0) * 18 : 0; }
-    for (const g of this.steam || []) for (const m of g.children) { const k = ((this.t * 0.25 + m.userData.seed) % 1); m.position.set(m.userData.x + Math.sin(this.t + m.userData.seed) * 0.15, 0.3 + k * 1.7, m.userData.z); m.scale.setScalar(0.7 + k * 1.6); m.material.opacity = 0.42 * Math.sin(k * Math.PI); }
+    for (const g of this.steam || []) for (const m of g.children) { const k = ((this.t * 0.25 + m.userData.seed) % 1); m.position.set(m.userData.x + Math.sin(this.t + m.userData.seed) * 0.15, 0.3 + k * 1.7, m.userData.z); m.scale.setScalar(0.7 + k * 1.6); m.material.opacity = (g.userData.dim ?? 1) * 0.42 * Math.sin(k * Math.PI); }
     if (this.bots) this.bots.update(dt, this.t);
     if (this.rocks) this.rocks.update(px, py);
     this.rippleTick(dt, px, py);
     if (this.earthSky) this.earthSky.position.copy(c.position).addScaledVector(EARTH_DIR, 1500);   // always as far away, low over the lane's east side
     for (const f of this.facers) f.rotation.y = this.yaw;
     for (const m of this.waterMats || []) if (m.userData.u) { m.userData.u.uTime.value = this.t; m.userData.u.uSpark.value = this.map && (this.map.under || this.map.indoor) ? 0.1 : 0.25 + 0.75 * (1 - (this.night || 0)); } else m.map.offset.set(this.t * 0.015, this.t * 0.01);   // no sun to glint underground
-    for (const l of this.lamps || []) l.intensity = (this.night || 0) * 14;
+    for (const l of this.lamps || []) l.intensity = (this.night || 0) * (l.userData.peak ?? 14);
     if (this.flies) { const k = (this.season === 1 || this.season === 0) && (this.minuteNow || 0) >= 1170 ? Math.max(0, (this.night || 0) - 0.35) * 1.6 : 0; /* evenings only, not the dawn */ this.flies.material.opacity = Math.min(1, k); this.flies.visible = k > 0.01;
       if (this.flies.visible) { const p = this.flies.geometry.attributes.position, b = this.flies.geometry.userData.base, ph = this.flies.geometry.userData.ph; for (let i = 0; i < p.count; i++) { p.setX(i, b[i * 3] + Math.sin(this.t * 0.6 + ph[i]) * 0.8); p.setY(i, b[i * 3 + 1] + Math.sin(this.t * 1.1 + ph[i] * 2) * 0.3); p.setZ(i, b[i * 3 + 2] + Math.cos(this.t * 0.5 + ph[i]) * 0.8); } p.needsUpdate = true; } }
     if (this.map && this.map.under) this.lightUnder();
