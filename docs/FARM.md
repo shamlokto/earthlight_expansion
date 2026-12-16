@@ -36,7 +36,7 @@ Cast (all canon to this project; portraits in `art/colony/portrait/`):
 | `oduya` | Tem Oduya, dockyard engineer turned cook; headlamp, orange overalls. | **The Hangar** café (meals) | `w_oduya.webp` |
 | `maris` | Juno Maris, courier pilot; orange headband, cheerful. | Collects the shipping bin at 17:00; wanders the village | `w_maris.webp` |
 | `vashti` | Nell Vashti, salvage hunter; red bandana, braid, few words. | Her hangar, up the orbital elevator (belt trips start there) | `w_vashti.webp` |
-| `moraine` | Queen Moraine of the Ashfall Cartel; trader now, still a queen. | Trades from her ship at Eden Central's space dock on **Saturdays** (rare seeds, tonic) | `svg:moraine` (js/expansion/portraits.js) |
+| `moraine` | Queen Moraine of the Ashfall Cartel; trader now, still a queen. | Trades from her ship at Eden Central's space dock on **Tuesdays, Thursdays and Saturdays** (rare seeds, tonic) | `svg:moraine` (js/expansion/portraits.js) |
 | `calloway` | Pastor Ines Calloway, once a field chaplain on the gates; silvering bun, round glasses, teal stole. Gentle, wry. | **Second Dawn Church**, Eden Central (§10) | `art/farm/people/calloway_front.webp` |
 | `fenn` | Constable Aldo Fenn, a siege cadet turned peacetime constable; navy uniform, peaked cap, badge. Dutiful, stiff, soft-hearted. | **Safety depot**, Eden Central (§10) | `art/farm/people/fenn_front.webp` |
 | `venn` | Tobias Venn, the Directorate engineer who stayed to seal what he built; oil-dark coat, goggles, greying early. Gruff, decent. | **Restoration terminal** at the Lower deck lift landing; Venn's bench (§12) | built figure (`art/farm/people/venn_front.webp` when rendered) |
@@ -1067,3 +1067,8 @@ Once the villa stands (flag `home_5`), its five floors are drawn by `js/farm/vil
   * Kept as they are: the pieces Sato chose or was given (aquarium, piano, trophy, telescope, pictures, village decor).
 * **Speed**: the villa shell and furniture merge into one mesh per material (`mergeStatic`), so a villa floor draws in a few dozen calls.
 * **Left as is**: the lift still opens in a different spot on each floor (the map tiles are unchanged), though each is now drawn as the outside's glass shaft.
+
+## 25. Moraine's rotating exotics (owner, 2026-12-16: "the queen shop selling many exotic items at random so there are more reasons to go there. Say 10 to 15 random items shuffling, including glowcap")
+* Moraine's barge (open Tuesdays, Thursdays and Saturdays) adds 10 to 15 exotic items to her usual stock: glowcap is always in it, and the rest are drawn from `BARGE_EXOTIC` (sim.js): deep truffle, honeycomb, platinum, crystal, comet ice, the Works gifts, the cellar platter and fondue, the vent-bath truffle omelette, and the vintage cheese, honey and grape juice.
+* The mix is reshuffled each game day from the day number (`bargeExotics`), so it holds all day and needs no save data. Each item costs 50% over its sell price, and there is no purchase limit. The exotics are on sale only on her barge days.
+* Tests: farm-sim checks the size (10 to 15), glowcap always present, the same mix within a day, and a new mix on other days.

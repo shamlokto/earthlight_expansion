@@ -926,6 +926,7 @@ function shelvesOf(state, shopId) {
   } else if (shopId === 'barge') {
     if (!state.flags['plum_moraine_y' + state.cal.year]) sell('star_plum', 8000, { once: true, apply: () => { addItem(state, 'star_plum', 1); state.flags['plum_moraine_y' + state.cal.year] = true; state.flags.plum_moraine = true; return 'Moraine weighs the star-plum in her palm before she lets it go. "One a year. My grandmother\'s rule, not mine."'; } });
     sell('seed_moonflower', 1000); sell('tonic', 500);
+    if (bargeOpen(state)) for (const id of bargeExotics(state)) sell(id, Math.round(ITEMS[id].sell * 1.5), { exotic: true });   // Moraine's rotating exotics, 50% over sell
     if (!countItem(state, 'pendant') && !state.flags.partner) sell('pendant', 3000, { once: true });
   } else if (shopId === 'clinic') {
     out.push({ key: 'checkup', label: 'Check-up and a rest', desc: 'Dr. Mori looks you over. Restores all stamina.', price: 150, once: true,
@@ -947,6 +948,12 @@ function refusal(state, d, n) {
   if (d.give && !canAdd(state, d.give, n)) return FULL;
   return null;
 }
+// The most of one shelf item you can buy right now (1 for one-offs, 0 if none): the count control's ceiling.
+export function shopMax(state, d) {
+  if (d.once) return refusal(state, d, 1) ? 0 : 1;
+  let n = 0; while (n < STACK && !refusal(state, d, n + 1)) n++;
+  return n;
+}
 export function shopStock(state, shopId) {
   if (!own(SHOPS, shopId)) return [];
   return shelves(state, shopId).map((d) => {
@@ -954,6 +961,7 @@ export function shopStock(state, shopId) {
     if (d.needs) e.needs = d.needs;
     e.can = !why;
     if (why) e.why = why;
+    e.max = shopMax(state, d);   // how many one purchase can take (the shop's count control)
     return e;
   });
 }
@@ -2879,6 +2887,17 @@ function worksShelves(state, sell, out) {
     };
     out.push(e);
   }
+}
+// Moraine's exotic stock (2026-12-16): 10 to 15 rare things, reshuffled each game day from the day number, so the
+// same mix holds all day and needs no save data. Glowcap is always in it.
+export const BARGE_EXOTIC = ['glowcap', 'deep_truffle', 'honeycomb', 'platinum', 'crystal', 'comet_ice', 'gear_brooch', 'pipe_whistle', 'tin_lantern', 'glowcap_broth', 'cellar_platter', 'cheese_fondue', 'honey_glazed_fish', 'truffle_omelette', 'vintage_cheese', 'vintage_goat_cheese', 'vintage_honey', 'vintage_grape_juice'];
+// Moraine's barge trades on Tuesdays, Thursdays and Saturdays (weekday 1, 3 and 5; Monday is 0).
+export const bargeOpen = (state) => [1, 3, 5].includes(weekday(state));
+export function bargeExotics(state) {
+  const r = seeded(absDay(state) * 7919 + 0xba29e), pool = BARGE_EXOTIC.filter((id) => id !== 'glowcap');
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const n = 10 + Math.floor(r() * 6);                       // 10 to 15 items in all
+  return ['glowcap', ...pool.slice(0, n - 1)];
 }
 export const worksOpen = (state) => lowerDone(state, 'works');
 // The Works' recycling bin: junk in, credits out (better than the shipping bin), and sometimes a little ore back.

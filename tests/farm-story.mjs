@@ -224,10 +224,10 @@ for (let wd = 0; wd < 7; wd++) {
   check(at('oduya', wd, 720, { weather: 'storm', season: 1 }) === 'cafe.counter', 'Oduya keeps the café open through a storm');
   for (const m of [540, 700, 950]) check((at('marrow', wd, m) === 'hall.desk') === (wd < 5), `Marrow's desk hours (wd ${wd}, ${m})`);
   check(at('marrow', wd, 960) !== 'hall.desk', 'Marrow leaves the desk at four');
-  for (const m of [540, 720, 1010]) check((at('moraine', wd, m) === 'central.dock') === (wd === 5), `Moraine's ship is at the Central dock on Saturdays only (wd ${wd}, ${m})`);
+  for (const m of [540, 720, 1010]) check((at('moraine', wd, m) === 'central.dock') === (wd === 1 || wd === 3 || wd === 5), `Moraine's ship is at the Central dock on Tue, Thu and Sat only (wd ${wd}, ${m})`);
   const mo = (wd2, m, more) => { const x = at('moraine', wd2, m, more); return x === HOME('moraine') ? null : x; };   // at home counts as away from trade (§15)
-  for (const m of [480, 1020]) check(wd === 5 ? mo(wd, m) === null : mo(wd, m) === (m < 1080 && m >= 600 ? 'central.exchange' : null), `Moraine: the dock 9-17 on Saturdays, the Exchange 10-18 other days (wd ${wd}, ${m})`);
-  if (wd !== 5) check(at('moraine', wd, 700) === 'central.exchange' && at('moraine', wd, 550) === 'central.plaza' && mo(wd, 1090) === null, `Moraine keeps the Ashfall Exchange in Eden Central (wd ${wd})`);
+  for (const m of [480, 1020]) check(wd === 1 || wd === 3 || wd === 5 ? mo(wd, m) === null : mo(wd, m) === (m < 1080 && m >= 600 ? 'central.exchange' : null), `Moraine: the dock 9-17 on Tue, Thu and Sat, the Exchange 10-18 other days (wd ${wd}, ${m})`);
+  if (wd !== 1 && wd !== 3 && wd !== 5) check(at('moraine', wd, 700) === 'central.exchange' && at('moraine', wd, 550) === 'central.plaza' && mo(wd, 1090) === null, `Moraine keeps the Ashfall Exchange in Eden Central (wd ${wd})`);
   for (const m of [1020, 1040, 1055]) check(at('maris', wd, m) === 'farm.bin', `Maris is at the bin at five (wd ${wd}, ${m})`);
   check(at('maris', wd, 1060) !== 'farm.bin' && at('maris', wd, 1010) !== 'farm.bin', 'Maris is at the bin only 17:00-17:40');
   // The General.

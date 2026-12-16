@@ -313,9 +313,9 @@ const SCHEDULE = {
     const lake = wd === 1 || wd === 3 || wd === 5;
     return pick(m, [H(8), H(18), 'hangar.floor'], [H(18), H(20, 30), lake ? 'hill.lake' : 'hill.overlook']);
   },
-  // Saturdays at the dock (her barge is her counter); other days her trading house in Eden Central.
+  // Tuesdays, Thursdays and Saturdays at the dock (her barge is her counter); other days her trading house in Eden Central.
   moraine(wd, m) {
-    if (wd === 5) return pick(m, [H(9), H(17), 'central.dock']);   // Saturdays: trading from her ship at the Central dock
+    if (wd === 1 || wd === 3 || wd === 5) return pick(m, [H(9), H(17), 'central.dock']);   // Tue, Thu, Sat: trading from her ship at the Central dock
     return pick(m, [H(9), H(10), 'central.plaza'], [H(10), H(18), 'central.exchange']);   // the Ashfall Exchange on the Main deck
   },
   // Saturdays in the village, Sundays at the farm; from year 2, Wednesday evenings at the Hangar.
@@ -794,7 +794,7 @@ export const TALK = {
   },
 
   moraine: {
-    first: ['Captain Sato. Or is it Farmer Sato? How delicious. You may call me what you always have. Queen will do.', 'My barge is here on Saturdays. Rare seed, strong tonic, fair prices. Fair for a queen.'],
+    first: ['Captain Sato. Or is it Farmer Sato? How delicious. You may call me what you always have. Queen will do.', 'My barge is here on Tuesdays, Thursdays and Saturdays. Rare seed, strong tonic, fair prices. Fair for a queen.'],
     bday: ['A gift, freely given, with no invoice attached? You must show me how that is done.', 'I shall keep it in the cabin where the gold used to go.'],
     b0: [
       'I do not haggle with farmers. It is like duelling a kitten. The price is the price, darling.',
@@ -4316,7 +4316,7 @@ export const PLACES = {
   radio: { name: 'Radio Willowfall', keeper: 'vesna', spots: ['radio.counter'], what: 'On air' },
   guard: { name: "Guardians' Post", keeper: 'kestrel', spots: [], note: 'Always manned. In an emergency, ring the bell.' },
   office: { name: "Governor's office", keeper: 'general', spots: ['central.office'], what: 'Office hours' },
-  exchange: { name: 'The Ashfall Exchange', keeper: 'moraine', spots: ['central.exchange', 'central.dock'], what: 'Trading (on Saturdays from the ship at the dock)' },
+  exchange: { name: 'The Ashfall Exchange', keeper: 'moraine', spots: ['central.exchange', 'central.dock'], what: 'Trading (Tuesdays, Thursdays and Saturdays from the ship at the dock)' },
   church: { name: 'Second Dawn Church', keeper: 'calloway', spots: ['church.altar'], what: 'Services at the altar', note: 'The doors are always open.' },
   depot: { name: 'Safety depot', keeper: 'fenn', spots: ['depot.desk'], what: 'Front desk', note: 'Always staffed; in an emergency, shout.' },
   arrivals: { name: 'Arrivals hall', keeper: 'maris', spots: ['central.arrivals'], what: 'Courier landings', note: 'The courier desk books the shuttle to Earth at any hour.' },
