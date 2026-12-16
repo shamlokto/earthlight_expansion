@@ -2026,5 +2026,24 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   const L = loadState(saveState(H)); check(sim.woolShown(L.animals[0]) === 3, 'the look survives a save');
   check(sim.woolShown({ kind: 'goat', shorn: true, fleece: 0 }) === 3 && sim.woolShown(null) === 3, 'only sheep go bare');
 }
+{ // Moraine's exotic stock: 10 to 15 items, glowcap always, the same mix all day, a new mix on other days
+  const days = [];
+  for (let d = 0; d < 40; d++) { const st = { cal: { year: 1, season: 0, day: 1 + (d % 28), minute: 600 }, _d: d }; st.cal.season = Math.floor(d / 28) % 4; st.cal.year = 1 + Math.floor(d / 112); days.push(sim.bargeExotics(st)); }
+  check(days.every((x) => x.length >= 10 && x.length <= 15 && x.includes('glowcap') && new Set(x).size === x.length), 'barge: 10 to 15 distinct exotics, glowcap always');
+  const st0 = { cal: { year: 1, season: 1, day: 5, minute: 600 } }; check(JSON.stringify(sim.bargeExotics(st0)) === JSON.stringify(sim.bargeExotics({ cal: { year: 1, season: 1, day: 5, minute: 1200 } })), 'barge: the same mix all day');
+  check(new Set(days.map((x) => x.join())).size > 30, 'barge: the mix changes from day to day');
+  check(days.flat().every((id) => ITEMS[id] && ITEMS[id].sell), 'barge: every exotic has a price');
+  const g = sim.newGame({ seed: 9 }); sim.ensure(g);
+  g.cal.year = 1; g.cal.season = 0; g.cal.day = 6;   // day 6 of spring year 1 is a Saturday: the barge is open
+  const got = sim.shopStock(g, 'barge').filter((e) => sim.BARGE_EXOTIC.includes(e.key)).map((e) => e.key);
+  check(got.includes('glowcap') && got.length >= 10 && got.length <= 15, 'the barge shows them in its stock');
+  const wdOf = (d) => ({ cal: { year: 1, season: 0, day: 1 + d, minute: 600 } });   // day 0 is Monday
+  check([0, 1, 2, 3, 4, 5, 6].map((d) => sim.bargeOpen(wdOf(d))).join() === 'false,true,false,true,false,true,false', 'the barge trades on Tue, Thu and Sat only');
+  const bg = sim.shopStock(g, 'barge').find((e) => e.key === 'glowcap');
+  check(bg && bg.price === Math.round(ITEMS.glowcap.sell * 1.5), 'exotics cost 50% over sell');
+  const mx = sim.shopStock(g, 'barge').find((e) => e.key === 'seed_moonflower'); check(mx.max === Math.min(99, Math.floor(g.player.money / mx.price)), 'a count ceiling: as many as the money covers');
+  g.player.money = 10 * bg.price + 1;
+  check(sim.buy(g, 'barge', 'glowcap', 10).ok && g.player.money === 1 && !sim.buy(g, 'barge', 'glowcap', 1).ok, 'buy 10 at once, then refused without the money');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

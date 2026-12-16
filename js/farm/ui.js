@@ -184,13 +184,25 @@ function openWin(title, html, onClose, cls = '') {
   $('winTitle').textContent = title; $('winBody').innerHTML = html; $('winBody').scrollTop = 0; return $('winBody');
 }
 export const openWindow = (...a) => openWin(...a);       // for the map screen (minimap.js)
+// Buying in quantity, like the kitchen: − n + (or type it), Buy for that many, and All for the most you can afford.
+const buyCtl = (s) => (s.can && s.max > 1
+  ? `<span class="fm-cookn"><button data-qstep="${esc(s.key)}:-1" aria-label="One fewer">−</button><input type="number" data-q="${esc(s.key)}" min="1" max="${s.max}" value="1" aria-label="How many"><button data-qstep="${esc(s.key)}:1" aria-label="One more">+</button><button data-buy="${esc(s.key)}">Buy</button><button data-buy="${esc(s.key)}" data-all="${s.max}">All ${s.max}</button></span>`
+  : `<button data-buy="${esc(s.key)}" ${s.can ? '' : 'disabled'}>${s.price.toLocaleString()} cr</button>`);
+// The shop and the Grand Market share this click handler: returns true when it handled the click.
+function buyClick(body, e, state, shopId, after) {
+  const st = e.target.closest('[data-qstep]');
+  if (st) { const [k, d] = st.dataset.qstep.split(':'), inp = body.querySelector(`input[data-q="${k}"]`); if (inp) inp.value = Math.max(1, Math.min(+inp.max, (+inp.value || 1) + +d)); return true; }
+  const b = e.target.closest('button[data-buy]'); if (!b) return false;
+  const k = b.dataset.buy, inp = body.querySelector(`input[data-q="${k}"]`), n = b.hasAttribute('data-all') ? +b.dataset.all : Math.max(1, Math.floor(+(inp && inp.value) || 1));
+  const r = sim.buy(state, shopId, k, n); after(r); return true;
+}
 export function shop(state, shopId, keeper, onChange) {
   return new Promise((res) => {
     const draw = () => {
       const stock = sim.shopStock(state, shopId), bg = art.url('scenes/shop_' + shopId);
       const body = openWin(sim.SHOPS[shopId].name, `<div class="fm-shop"${bg ? ` style="--bg:url(${new URL(bg, document.baseURI).href})"` : ''}><div class="fm-shophead">${keeper ? face(keeper) : '<div class="fm-face fm-terminal">◈</div>'}<div><b>${keeper ? esc(NPCS[keeper].name) : 'Vending terminal'}</b><span>${state.player.money.toLocaleString()} cr</span></div></div>` +
-        (stock.length ? stock.map((s) => `<div class="fm-row${s.can ? '' : ' no'}"><div><b>${esc(s.label)}</b><span>${esc(s.desc || '')}${s.needs ? ' · needs ' + esc(s.needs) : ''}${!s.can && s.why ? ` · <em>${esc(s.why)}</em>` : ''}</span></div><button data-key="${esc(s.key)}" ${s.can ? '' : 'disabled'}>${s.price.toLocaleString()} cr</button></div>`).join('') : '<p class="fm-dim">Nothing for sale today.</p>') + '</div>', () => res());
-      body.onclick = (e) => { const b = e.target.closest('button[data-key]'); if (!b) return; const r = sim.buy(state, shopId, b.dataset.key, 1); toast(r.msg || (r.ok ? 'Bought.' : 'You cannot buy that.')); onChange && onChange(); draw(); };
+        (stock.length ? stock.map((s) => `<div class="fm-row${s.can ? '' : ' no'}"><div><b>${esc(s.label)}</b><span>${esc(s.desc || '')}${s.needs ? ' · needs ' + esc(s.needs) : ''}${!s.can && s.why ? ` · <em>${esc(s.why)}</em>` : ''}</span></div>${buyCtl(s)}</div>`).join('') : '<p class="fm-dim">Nothing for sale today.</p>') + '</div>', () => res());
+      body.onclick = (e) => buyClick(body, e, state, shopId, (r) => { toast(r.msg || (r.ok ? 'Bought.' : 'You cannot buy that.')); onChange && onChange(); draw(); });
     };
     draw();
   });
@@ -636,7 +648,7 @@ export function marketWindow(state, onChange) {
   const draw = (msg = '') => {
     let h = `<div class="fm-shophead"><div class="fm-face fm-terminal">◈</div><div><b>Grand Market · vending terminal</b><span>${state.player.money.toLocaleString()} cr</span></div></div>
       <nav class="fm-tabs"><button data-tab="buy" class="${tab === 'buy' ? 'on' : ''}">Buy imports</button><button data-tab="sell" class="${tab === 'sell' ? 'on' : ''}">Sell fine food (+20%)</button></nav>`;
-    if (tab === 'buy') h += sim.shopStock(state, 'grandmarket').map((s) => `<div class="fm-row${s.can ? '' : ' no'}"><div><b>${esc(s.label)}</b><span>${esc(s.desc || '')}${!s.can && s.why ? ` · <em>${esc(s.why)}</em>` : ''}</span></div><button data-key="${esc(s.key)}" ${s.can ? '' : 'disabled'}>${s.price.toLocaleString()} cr</button></div>`).join('');
+    if (tab === 'buy') h += sim.shopStock(state, 'grandmarket').map((s) => `<div class="fm-row${s.can ? '' : ' no'}"><div><b>${esc(s.label)}</b><span>${esc(s.desc || '')}${!s.can && s.why ? ` · <em>${esc(s.why)}</em>` : ''}</span></div>${buyCtl(s)}</div>`).join('');
     else {
       const rows = state.player.inv.map((s, i) => (s && sim.marketPrice(s.id) ? `<div class="fm-row"><div><b>${icon(s.id)} ${esc(ITEMS[s.id].name)} × ${s.n}</b><span>${sim.marketPrice(s.id)} cr each (the bin pays ${ITEMS[s.id].sell})</span></div><button data-sell="${i}" data-n="1">Sell 1</button>${s.n > 1 ? `<button data-sell="${i}">Sell all</button>` : ''}</div>` : '')).join('');
       h += rows || '<p class="fm-dim">The terminals buy cooked dishes, and produce worth 300 cr or more. Nothing like that in your rucksack.</p>';
@@ -644,7 +656,7 @@ export function marketWindow(state, onChange) {
     const body = openWin('Grand Market', h + `<p class="fm-dim">${esc(msg)}</p>`, null, 'menu');
     body.onclick = (e) => {
       const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; return draw(); }
-      const b = e.target.closest('[data-key]'); if (b) { const r = sim.buy(state, 'grandmarket', b.dataset.key, 1); onChange && onChange(); return draw(r.msg); }
+      if (buyClick(body, e, state, 'grandmarket', (r) => { onChange && onChange(); draw(r.msg); })) return;
       const sl = e.target.closest('[data-sell]'); if (sl) { const r = sim.sellToMarket(state, +sl.dataset.sell, sl.dataset.n ? +sl.dataset.n : undefined); onChange && onChange(); return draw(r.msg); }
     };
   };
