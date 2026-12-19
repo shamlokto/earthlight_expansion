@@ -1072,3 +1072,7 @@ Once the villa stands (flag `home_5`), its five floors are drawn by `js/farm/vil
 * Moraine's barge (open Tuesdays, Thursdays and Saturdays) adds 10 to 15 exotic items to her usual stock: glowcap is always in it, and the rest are drawn from `BARGE_EXOTIC` (sim.js): deep truffle, honeycomb, platinum, crystal, comet ice, the Works gifts, the cellar platter and fondue, the vent-bath truffle omelette, and the vintage cheese, honey and grape juice.
 * The mix is reshuffled each game day from the day number (`bargeExotics`), so it holds all day and needs no save data. Each item costs 50% over its sell price, and there is no purchase limit. The exotics are on sale only on her barge days.
 * Tests: farm-sim checks the size (10 to 15), glowcap always present, the same mix within a day, and a new mix on other days.
+
+## 26. Milk favours take any milk (owner, 2026-12-19: "change all quests involving small milk to just any types of milk")
+
+The three milk favours (Seln, Calloway, Thorne) still store `item: 'milk_s'`, so old saves keep working, but `FAVOUR_ANY` in `sim.js` makes that mean any milk: small, medium, large, goat or large goat. `favourCount` counts the whole family, `favourTake` hands over the cheapest bottles first, and the payment is 1.5× the sell price of the bottles actually given. The HUD, the journal and the dialogue show "milk (any kind)" through `favourName`.

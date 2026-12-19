@@ -2045,5 +2045,18 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   g.player.money = 10 * bg.price + 1;
   check(sim.buy(g, 'barge', 'glowcap', 10).ok && g.player.money === 1 && !sim.buy(g, 'barge', 'glowcap', 1).ok, 'buy 10 at once, then refused without the money');
 }
+
+// Milk favours take any milk (FARM.md §26): cheapest bottles first.
+{
+  const f = newGame(77);
+  check(sim.favourName('milk_s') === 'milk (any kind)' && sim.favourName('egg') === ITEMS.egg.name, 'a milk favour is named for any milk');
+  addItem(f, 'milk_l', 1); addItem(f, 'goat_milk', 1); addItem(f, 'egg', 3);
+  check(sim.favourCount(f, 'milk_s') === 2 && sim.favourCount(f, 'egg') === 3, 'large and goat milk count for a milk favour');
+  check(sim.favourTake(f, 'milk_s', 3) === null && countItem(f, 'milk_l') === 1, 'too few bottles: nothing taken');
+  addItem(f, 'milk_s', 1);
+  const t = sim.favourTake(f, 'milk_s', 2), cheap = ['milk_s', 'milk_l', 'goat_milk'].sort((a, b) => ITEMS[a].sell - ITEMS[b].sell);
+  check(t && t.length === 2 && t[0].id === cheap[0] && t[1].id === cheap[1] && sim.favourCount(f, 'milk_s') === 1 && countItem(f, cheap[2]) === 1, 'the two cheapest bottles go first');
+  const e = sim.favourTake(f, 'egg', 2); check(e && e[0].id === 'egg' && e[0].n === 2 && countItem(f, 'egg') === 1, 'other favours take the exact item');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);
