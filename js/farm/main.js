@@ -9,7 +9,7 @@ import * as story from './story.js';
 import { NPCS } from './story.js';
 import * as art from './art.js';
 import { allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, STAR_SPOT_XY, CENTRAL_HOUSES } from './maps.js';
-import { lowerState, waterPlace, homeAt, placeBin, propOn, fitHome, MACHINE_ROOMS, machineSpotWhy, villaFloors, villaPlace, liftLanding } from './maps.js';
+import { lowerState, waterPlace, homeAt, placeBin, propOn, fitHome, MACHINE_ROOMS, machineSpotWhy, villaFloors, villaPlace, liftLanding, VILLA_LIFT } from './maps.js';
 import * as paths from './paths.js';
 import { GIFT_FACE, loadPortraits } from './expressions.js';
 import { World, ripeFruit, FRUIT_COLOR as FRUIT_TINT } from './world.js';
@@ -85,9 +85,11 @@ async function goInner(to, { quick = false } = {}) {
   if (S) fitHome(S.flags);   // the farmhouse as wide as its stage (2026-12-13)
   map = to.map === 'ruins' ? ruinsMap(S.mine) : allMaps()[to.map];
   if (map.under) lowerState(map, S.flags);           // the Undercroft as far as it is restored
+  if (to.wake) to = { ...to, x: (map.wake || [2.6, 2.6])[0], y: (map.wake || [2.6, 2.6])[1] };   // beside the bed, wherever this home's plan puts it
   W.setMap(map, S);
   me = map.belt ? new Actor(W, 'sato', { ...lookOf('sato'), suit: true }, { suit: true, tall: 1.6 }) : new Actor(W, 'sato', lookOf('sato'), map.ruins ? { pallas: true, tall: 2.5 } : {});   // the belt: a space suit
   me.x = to.x ?? map.start[0]; me.y = to.y ?? map.start[1]; me.dir = to.dir ?? 0;
+  if (map.layouts && blocked(me.x, me.y)) { const t = map.liftOnly ? liftLanding(map, S.flags).map((v) => v + 0.5) : [map.exitTile[0] + 0.5, map.exitTile[1] - 0.6]; me.x = t[0]; me.y = t[1]; }   // a save made in the old plan of this floor: start her at the way in, never inside furniture
   W.actors.set('sato', me); W.focus.set(me.x, 0.8, me.y);
   W.setTime(S.cal.minute, S.weather, map); setMood({ title: false, season: S.cal.season, night: S.cal.minute > 1170, ruins: !!map.ruins && !map.belt, belt: !!map.belt, map: map.belt ? 'belt' : map.id });
   pupils = [];
@@ -426,12 +428,12 @@ function botsTick(dt) {
 // Where she is: asleep in her bed by the hearth at night (on Sato's bed late on, once she loves her); on the porch on
 // fine days from ten till five; otherwise pottering round the farmhouse. She wanders a little round that spot.
 let cat = null, catCheck = 0;
-const CAT_BED = [3.5, 1.5];
+const catAt = () => allMaps().house.catAt || { bed: [3.5, 1.5], onBed: [1.5, 1.2], roam: [5.5, 4.5, 3] };   // the farmhouse's or the villa's (maps.villaRooms)
 function catPlan() {
   const p = sim.petOf(S); if (!p) return null; const m = S.cal.minute;
-  if (m >= 1260 || m < 390) return p.love >= 60 && (m >= 1320 || m < 390) ? { map: 'house', x: 1.5, y: 1.2, sleep: true, up: 0.55 } : { map: 'house', x: CAT_BED[0], y: CAT_BED[1], sleep: true, up: 0.08 };
+  if (m >= 1260 || m < 390) return p.love >= 60 && (m >= 1320 || m < 390) ? { map: 'house', x: catAt().onBed[0], y: catAt().onBed[1], sleep: true, up: 0.55 } : { map: 'house', x: catAt().bed[0], y: catAt().bed[1], sleep: true, up: 0.08 };
   if (m >= 600 && m < 1020 && S.weather === 'sun' && S.cal.season !== 3) return { map: 'farm', x: 7.5, y: 8.7, r: 2.2 };
-  return { map: 'house', x: 5.5, y: 4.5, r: 3 };
+  { const [x, y, r] = catAt().roam; return { map: 'house', x, y, r }; }
 }
 function spawnCat() {
   if (cat) W.unplace('petcat'); cat = null; catCheck = 4; const s = map && catPlan(); if (!s || s.map !== map.id) return;
@@ -572,14 +574,15 @@ async function rideLift(from) {
 // 3 sky room and deck (maps.villaFloors). A floor not built yet says who builds it. Arrival is just above that floor's lift.
 let liftCool = 0;
 async function villaLift() {
-  if (!S.flags.home_5) return;
-  const F = villaFloors(S.flags), here = F.findIndex((f) => f.map === map.id), all = allMaps();
-  const opts = F.map((f, i) => `${i === here ? '● ' : ''}${/^B/.test(f.key) ? f.key : 'Level ' + f.key} · ${f.name}${f.open ? '' : ' (' + f.bare.split(':')[0] + ')'}`); opts.push('Stay here');
-  mode = 'talk'; const i = await ui.choose('The villa lift', opts); mode = 'play';
-  if (!(i >= 0) || i >= F.length || i === here) return;
-  const f = F[i]; if (!f.open) return ui.toast(`Level ${f.key} is ${f.bare}.`, 4200);
-  sfx('door'); const [ax, ay] = liftLanding(all[f.map], S.flags);
-  await go({ map: f.map, x: ax + 0.5, y: ay + 0.5, dir: 1 });
+  if (!S.flags.home_5 || mode !== 'play') return;
+  const F = villaFloors(S.flags).reverse(), here = F.findIndex((f) => f.map === map.id), all = allMaps();   // the panel reads top floor first, like the building
+  const opts = F.map((f, i) => `${/^B/.test(f.key) ? f.key : 'Level ' + f.key} · ${f.name}${i === here ? '  ● you are here' : f.open ? '' : '  (' + f.bare.split(':')[0] + ')'}`); opts.push('Step out');
+  mode = 'talk'; const i = await ui.choose('The villa lift', opts); mode = 'play'; liftCool = performance.now() + 900;
+  const out = () => { const [ax, ay] = liftLanding(map, S.flags); me.x = ax + 0.5; me.y = ay + 0.5; me.dir = 0; };
+  if (!(i >= 0) || i >= F.length || i === here) return out();
+  const f = F[i]; if (!f.open) { out(); return ui.toast(`Level ${f.key} is ${f.bare}.`, 4200); }
+  sfx('door'); fitHome(S.flags); const [ax, ay] = liftLanding(all[f.map], S.flags);
+  await go({ map: f.map, x: ax + 0.5, y: ay + 0.5, dir: 0 }); liftCool = performance.now() + 900;
   ui.toast(`Eden villa · ${/^B/.test(f.key) ? f.key : 'level ' + f.key} · ${f.name}.`);
 }
 // ---------------------------------------------------------------- the Undercroft (2026-11-19): projects, pumps, beds, logs, pupils
@@ -1353,7 +1356,9 @@ function probe() {                                   // → { label, run } for E
     if (p.act === 'counter') { const k = nearestNpc(3.2); if (k) return { label: `Talk to ${NPCS[k].short || NPCS[k].name}`, run: () => talkTo(k) }; if (map.id === 'hall') return { label: 'Nobody is at the desk', run: () => ui.toast('Nobody is at the desk just now.') }; return { label: 'Nobody is at the counter', run: () => ui.toast('Nobody is here to serve just now.') }; }
     if (p.act === 'home' || (p.act === 'house' && p.home)) return homeProbe(p.home) || { label: 'Knock', run: () => act(p) };
     if (p.act === 'mail') return mailProbe(p.home);
+    if (p.act === 'flavour') return { label: p.label, run: () => { sfx('good'); ui.say([{ who: 'narrator', text: p.say }]); } };   // the villa's comforts: a line, no rules
     if (p.act === 'hours') return { label: `Read the opening hours: ${(story.PLACES[p.place] || {}).name || 'sign'}`, run: () => act(p) };
+    if (p.act === 'villalift') return { label: 'Call the lift', run: () => act(p) };
     if (p.act === 'pump') return pumpProbe(p);
     if (p.act === 'cask') return caskProbe(p);
     if (p.act === 'bed' && p.bed != null) return bedProbe(p);   // a catacomb growing bed (the farmhouse bed has no bed number: it is for sleeping)
@@ -1616,7 +1621,7 @@ async function night(collapsed, camp = false) {
     let k = 0; for (const t of S.fields.farm.tiles) { if (k >= 12) break; if (t.till && t.crop && !t.crop.dead && !t.wet) { t.wet = true; k++; } }
     if (k) (rep.notes ||= []).push(`${NPCS[S.flags.partner].short || NPCS[S.flags.partner].name} watered ${k} plants before you woke.`);
   }
-  busy = false; if (atCamp) { const c = S.mine.camps[rep.camp]; await go({ map: 'ruins', x: c.x + 1.5, y: c.y + 2.5, dir: 0 }, { quick: true }); } else await go(suite ? { map: 'house_back', x: 5.5, y: 2.6, dir: 0 } : { map: 'house', x: 2.6, y: 2.6, dir: 0 }, { quick: true }); busy = true;   // the suite bed: wake in the bedroom
+  busy = false; if (atCamp) { const c = S.mine.camps[rep.camp]; await go({ map: 'ruins', x: c.x + 1.5, y: c.y + 2.5, dir: 0 }, { quick: true }); } else await go({ map: suite ? 'house_back' : 'house', wake: true, dir: 0 }, { quick: true }); busy = true;   // the suite bed: wake in the bedroom
   if (atCamp) { sim.campSave(S); save(true); } else save(); sfx('morning');
   const f = festivalToday(), SK = ['spring', 'summer', 'autumn', 'winter'];
   const head = rep.newYear ? `A new year on Eden. Year ${S.cal.year} begins.` : rep.seasonChanged ? `${['Spring', 'Summer', 'Autumn', 'Winter'][S.cal.season]} has come to the river chamber.` : collapsed ? 'She wakes in her own bed, with no memory of getting there, and half her strength.' : '';
@@ -1658,7 +1663,8 @@ function frame(now) {
       const tx = Math.floor(me.x), ty = Math.floor(me.y);
       const ex = map.exits.find((e) => tx >= e.x0 && tx <= e.x1 && ty >= e.y0 && ty <= e.y1);
       if (ex) { go(ex.to); return; }
-      if (map.indoor && Math.abs(tx - map.exitTile[0]) <= 1 && me.y > map.exitTile[1] + 0.45 && wy > 0.3) { if (map.liftOnly) { if (performance.now() > liftCool) { me.y = map.exitTile[1] - 0.2; liftCool = performance.now() + 1500; villaLift(); } return; } sfx('door'); if (map.id === 'hangar') ui.toast(story.ELEVATOR.down, 4200); go(outsideOf(map.id)); return; }
+      if (map.indoor && Math.abs(tx - map.exitTile[0]) <= 1 && me.y > map.exitTile[1] + 0.45 && wy > 0.3 && !map.liftOnly) { sfx('door'); if (map.id === 'hangar') ui.toast(story.ELEVATOR.down, 4200); go(outsideOf(map.id)); return; }
+      if (map.villa && S.flags.home_5 && ty === VILLA_LIFT[1] && tx >= VILLA_LIFT[0] && tx < VILLA_LIFT[0] + VILLA_LIFT[2] && wy < -0.2 && performance.now() > liftCool) { liftCool = performance.now() + 1200; villaLift(); return; }   // walk into the car: the lift panel
       const d = map.doors.find((q) => q.x === tx && q.y === ty);
       if (d && !d.hatch && wy < -0.5 && me.y < d.y + 0.45) { doorHold += dt; if (doorHold > 0.18) { doorHold = 0; enterDoor(d); return; } } else doorHold = 0;
     }

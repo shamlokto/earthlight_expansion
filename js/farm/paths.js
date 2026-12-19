@@ -2,7 +2,7 @@
 // A walk grid per map (the player's own collision: solid ground, buildings, solid props, posts; people keep off the soil),
 // distance fields to any point (8-way Dijkstra, cached), routes across maps through exits, doors, back doors and the spoke
 // lift, and a day plan: for each person, where they stand and the walks between, as a function of the time of day.
-import { allMaps, doorTarget, outsideOf, findSpot } from './maps.js';
+import { allMaps, doorTarget, outsideOf, findSpot, homeVersion } from './maps.js';
 
 export const WALK = 2.3;                          // tiles a second of real time (Sato walks 3.9)
 export const TILES_PER_MIN = WALK * 0.6;          // a game minute is 0.6 s
@@ -86,7 +86,7 @@ const lengthOf = (pts) => { let s = 0; for (let i = 1; i < pts.length; i++) s +=
 // Each portal: walk to (x, y) on `map`, come out at (ax, ay) on `to`, `cost` minutes later (the lift takes a while).
 let PORTALS = null;
 export function portals() {
-  if (PORTALS) return PORTALS;
+  if (PORTALS && PORTALS.hv === homeVersion()) return PORTALS;
   const M = allMaps(), P = {}, add = (map, x, y, to, ax, ay, cost = 0, kind = 'door') => (P[map] ||= []).push({ map, x, y, to, ax, ay, cost, kind });
   for (const m of Object.values(M)) {
     for (const e of m.exits) if (M[e.to.map]) add(m.id, Math.floor((e.x0 + e.x1) / 2) + 0.5, Math.floor((e.y0 + e.y1) / 2) + 0.5, e.to.map, e.to.x, e.to.y, 0, 'exit');
@@ -95,6 +95,7 @@ export function portals() {
     if (m.backTo) { const t = doorTarget(m.id); add(m.backTo.map, m.backTo.x, m.backTo.y, m.id, t.x, t.y); }
   }
   for (const a of Object.keys(LIFT_AT)) for (const b of Object.keys(LIFT_AT)) if (a !== b) add(a, ...LIFT_AT[a], b, ...LIFT_AT[b], Math.abs(LIFT_DECK[a] - LIFT_DECK[b]) * 15 + 5, 'lift');
+  Object.defineProperty(P, 'hv', { value: homeVersion() }); routes.clear();
   return (PORTALS = P);
 }
 // The quickest way from a point to a point, across maps: { legs: [{ map, pts, len, t }], wait: [minutes after each leg], minutes } or null.
