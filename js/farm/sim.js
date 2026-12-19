@@ -2899,8 +2899,9 @@ export function bargeExotics(state) {
   const n = 10 + Math.floor(r() * 6);                       // 10 to 15 items in all
   return ['glowcap', ...pool.slice(0, n - 1)];
 }
-// Favours that take any of a family: a quest for 'milk_s' is happy with any milk, cheapest bottles first.
-const FAVOUR_ANY = { milk_s: { name: 'milk (any kind)', pool: MILK } };
+// Favours that take any of a family: the size or grade an animal gives depends on its affection, so a favour for milk or wool is happy with any kind, cheapest first.
+const ANY_MILK = { name: 'milk (any kind)', pool: MILK };
+const FAVOUR_ANY = { milk_s: ANY_MILK, milk_m: ANY_MILK, milk_l: ANY_MILK, goat_milk: { name: 'goat milk (any size)', pool: ['goat_milk', 'goat_milk_l'] }, goat_milk_l: { name: 'goat milk (any size)', pool: ['goat_milk', 'goat_milk_l'] }, wool: { name: 'wool (any kind)', pool: ['wool', 'fine_wool'] }, fine_wool: { name: 'wool (any kind)', pool: ['wool', 'fine_wool'] } };
 export const favourName = (item) => (FAVOUR_ANY[item] ? FAVOUR_ANY[item].name : ITEMS[item].name);
 const favourPool = (item) => (FAVOUR_ANY[item] ? [...FAVOUR_ANY[item].pool].sort((x, y) => ITEMS[x].sell - ITEMS[y].sell) : [item]);
 export const favourCount = (state, item) => favourPool(item).reduce((t, id) => t + countItem(state, id), 0);

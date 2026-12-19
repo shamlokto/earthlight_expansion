@@ -1073,6 +1073,8 @@ Once the villa stands (flag `home_5`), its five floors are drawn by `js/farm/vil
 * The mix is reshuffled each game day from the day number (`bargeExotics`), so it holds all day and needs no save data. Each item costs 50% over its sell price, and there is no purchase limit. The exotics are on sale only on her barge days.
 * Tests: farm-sim checks the size (10 to 15), glowcap always present, the same mix within a day, and a new mix on other days.
 
-## 26. Milk favours take any milk (owner, 2026-12-19: "change all quests involving small milk to just any types of milk")
+## 26. Milk and wool favours take any kind (owner, 2026-12-19: "change all quests involving small milk to just any types of milk"; "Same for goat milk and other qualifiers, except vintage stuff that I can make")
 
 The three milk favours (Seln, Calloway, Thorne) still store `item: 'milk_s'`, so old saves keep working, but `FAVOUR_ANY` in `sim.js` makes that mean any milk: small, medium, large, goat or large goat. `favourCount` counts the whole family, `favourTake` hands over the cheapest bottles first, and the payment is 1.5× the sell price of the bottles actually given. The HUD, the journal and the dialogue show "milk (any kind)" through `favourName`.
+
+The same holds for every product whose size or grade depends on the animal's affection, because a loved animal stops giving the lower grade: medium milk favours (Oduya, Mori, Lark) take any milk, the wool favour (Pia) takes wool or fine wool, and a goat milk favour would take either size. Things Sato makes or chooses (yarn, vintage goods, cooked dishes, a named fish) stay exact.
