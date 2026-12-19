@@ -1082,3 +1082,37 @@ The same holds for every product whose size or grade depends on the animal's aff
 ## 27. Boxed-in things move themselves out (owner, 2026-12-19: "my solar panel at 9,6 cannot be moved ... the pillar and the bath block the panel after the upgrade")
 
 Ruess's later work (the cellar doors, the porch lantern, the hot tub, the bigger houses) can build over, or wall in, a chest, charger, yard piece or fruit tree Sato set down earlier. `main.js` `rescuePlaced()` runs on the way into every outdoor map: it floods the tiles Sato can walk from where he stands, and anything standing in a built tile, or with no reachable tile beside it, is moved with `sim.movePlaced` (contents and batteries kept) to the nearest free tile that `groundWhy` allows and that he can reach. A toast says so, and the game saves.
+
+## 28. The Eden villa has its own plan on every floor (owner, 2026-12-19: "The locations of everything seem the same and repetitive. The elevator doesn't work ... Do some vigorous work to make it exceptionally nice!")
+
+Before this the villa reused the farmhouse rooms (same pieces in the same places, a wider room) and the lift was a
+small disc in a corner that had to be faced exactly. Now:
+
+* **Five floors, each 24 by 12, each with its own plan** (`maps.villaRooms`). `house`, `house_back` and `cellar` keep
+  two layouts, `classic` and `villa`; `maps.fitHome(flags)` swaps the right one in (and bumps `homeVersion()`, which
+  `paths.js` uses to rebuild its portals). Stages 1 to 4 are the farmhouse as before, up to `HOUSE_W[4]` wide.
+  * **L1 living floor** (`house`): the front door opens on a central hall with a runner, a chandelier and two lines
+    of light to the lift. West: pantry wall, kitchen, oven tower, fridge, an island with stools, a dining table for
+    six. East: the lounge on oak, with the screen, the fire, a sectional sofa and an indoor tree. South-west: a
+    garden bedroom behind a waist-high cedar screen (the bed until the suite is built), with the cat's bed.
+  * **L2 bedroom suite** (`house_back`): bathroom on pale stone behind frosted glass (rain shower, double vanity,
+    bathtub), the bed wall with its alarm, a walk-in closet (the wardrobe), a desk, a reading corner, a zen garden.
+  * **L3 sky room and deck** (`villa_deck`): sky lounge, a bar, the telescope and star table inside; outside a plunge
+    pool, loungers, a fire bowl, a pergola with a dining table, an outdoor kitchen.
+  * **B1 cellar** (`cellar`): casks along the back wall, rack casks down the west wall, the wine wall, a bottle
+    island, a tasting table, the cheese cabinet and preserves.
+  * **B2 plant room and spa** (`villa_b2`): west of a glass wall the battery wall, water tanks, a control desk, grow
+    towers and a small gym; east a lap pool, a sauna, a rain shower, loungers and the hot tub.
+* **The lift** is a glass car in the same shaft on every floor (`VILLA_LIFT`, tiles 11 to 12 on the back wall, at the
+  head of the hall). **Walk into it** and the floor list opens (top floor first, "you are here", "Step out");
+  E in front of it works too. You arrive facing the room. A floating stair stands beside it for show.
+* Only the living floor has a front door; the other floors are `liftOnly` (no exit mat, no south exit).
+* Waking: `go({ wake: true })` puts her at the map's `wake` spot; the cat uses the map's `catAt`.
+* Many pieces answer E with a line of their own (`act: 'flavour'`: the pool, the sauna, the zen garden, the bar...).
+* Old saves: a save made standing where furniture now is starts at the way in; chests and machines built over move
+  out by the rule in section 27.
+* New furniture models live in `villainterior.js` (`EXTRA`). East-west screens are waist high and tall pieces keep to
+  the back and side walls, because the indoor camera looks from the south.
+* Tests: `farm-maps.mjs` checks every floor is 24 by 12, the lift car is in the same shaft and can be walked into,
+  only the living floor has a door, no working piece of the villa stands where the farmhouse had it, and every
+  working piece on every floor can be reached in every combination of extras.

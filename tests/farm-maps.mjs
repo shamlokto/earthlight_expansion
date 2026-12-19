@@ -1,7 +1,7 @@
 // Sato's Harvest maps (js/farm/maps.js): every spot the story uses exists and can be stood on, and
 // every door, exit, spot and working prop can be walked to.   node tests/farm-maps.mjs
 import { readFileSync } from 'node:fs';
-import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES, propOn, villaFloors, villaPlace, liftLanding, VILLA_FLOORS, fitHome, HOUSE_W, homeStage, MACHINE_ROOMS, machineSpotWhy } from '../js/farm/maps.js';
+import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES, propOn, villaFloors, villaPlace, liftLanding, VILLA_FLOORS, fitHome, HOUSE_W, VILLA_W, VILLA_H, VILLA_LIFT, homeStage, MACHINE_ROOMS, machineSpotWhy } from '../js/farm/maps.js';
 import * as story from '../js/farm/story.js';
 import { newGame, enterMine, cityZone, FORAGE_SPOT_COUNT, CITY_PAD, HOME_GROUND, VILLA_RECT, VILLA_BIN, VILLA_SPARE } from '../js/farm/sim.js';
 
@@ -40,7 +40,7 @@ for (const m of Object.values(maps)) {
   // every floor: nothing that stands overlaps anything else that stands, every working piece and door can be walked to, each
   // extra you own works somewhere you can reach, the lift reaches every built floor, and the bin stands outside the villa.
   const HOME = ['farm', 'house', 'house_back', 'cellar', 'villa_b2', 'villa_deck'], EXTRAS = ['house_back', 'cellar', 'cellar_racks', 'hot_tub', 'kitchen_oven', 'kitchen'];
-  const DECOR = [...new Set(HOME.flatMap((id) => maps[id].props.map((p) => p.when)).filter((f) => f && !/^home_\d$/.test(f) && !EXTRAS.includes(f)))];
+  const DECOR = [...new Set(HOME.flatMap((id) => (maps[id].layouts ? Object.values(maps[id].layouts).flatMap((L) => L.props) : maps[id].props).map((p) => p.when)).filter((f) => f && !/^home_\d$/.test(f) && !EXTRAS.includes(f)))];
   const cover = (p, x, y) => x >= Math.floor(p.x) && x < Math.floor(p.x) + p.w && y >= Math.floor(p.y) && y < Math.floor(p.y) + p.d;
   let combos = 0; const seenFail = new Set(), ck = (c, what) => { if (c) return check(true, what); if (!seenFail.has(what)) { seenFail.add(what); check(false, what); } };
   for (let lv = 1; lv <= 5; lv++) for (let mask = 0; mask < 1 << EXTRAS.length; mask++) for (const decor of [false, true]) {
@@ -66,7 +66,7 @@ for (const m of Object.values(maps)) {
       const seen = reach({ solid }, start[0], start[1]); at[id] = { seen, m };
       for (const p of m.props) if (p.act && propOn(p, F)) ck(near(seen, p.x + (p.w - 1) / 2, p.y + (p.d - 1) / 2, Math.max(p.w, p.d)), `${id}: ${p.kind} (${p.act}) can be reached at ${tag}`);
       for (const d of m.doors) if (!d.lock || F[d.lock]) ck(seen.has(d.x + ',' + d.y), `${id}: the door to ${d.to.map} can be reached at ${tag}`);
-      if (lv >= 5 && maps[id].props.some((p) => p.act === 'villalift')) { const L = liftLanding(m, F); ck(!solid(L[0], L[1]) && seen.has(L.join()), `${id}: the lift lets you out on free ground you can walk from at ${tag}`); }
+      if (lv >= 5 && maps[id].props.some((p) => p.act === 'villalift')) { const L = liftLanding(m, F).map(Math.floor); ck(!solid(L[0], L[1]) && seen.has(L.join()), `${id}: the lift lets you out on free ground you can walk from at ${tag}`); }
     }
     const works = (act) => homes.some((id) => at[id].m.props.some((p) => p.act === act && propOn(p, F) && near(at[id].seen, p.x + (p.w - 1) / 2, p.y + (p.d - 1) / 2, Math.max(p.w, p.d))));
     if (F.hot_tub) ck(works('hottub'), `the hot tub can be used at ${tag}`);
@@ -87,7 +87,16 @@ for (const m of Object.values(maps)) {
   placeBin(maps.farm, null);
   { // the farmhouse grows with each stage (2026-12-13): each wing inside its stage's walls, and one more cabinet (and fridge) a stage
     const H = maps.house, cnt = (F, act) => H.props.filter((p) => p.act === act && propOn(p, F)).length; let wide = 0;
-    for (let lv = 1; lv <= 5; lv++) { const F = { home_lv: lv }; for (let k = 2; k <= 5; k++) F['home_' + k] = lv >= k; const h = fitHome(F);
+    { const F = { home_lv: 5, home_2: true, home_3: true, home_4: true, home_5: true }, h = fitHome(F);   // the villa (2026-12-19): its own plan on every floor, five 24 by 12 floors, nothing kept from the farmhouse's places
+      check(homeStage(F) === 5 && !h.liveW && h.w === VILLA_W && h.h === VILLA_H && h.w > HOUSE_W[4], `the villa's living floor is ${h.w} by ${h.h}`);
+      check(cnt(F, 'storage') >= 2 && cnt(F, 'fridge') === 1 && cnt(F, 'kitchen') >= 1, 'the villa keeps a pantry, a fridge and a stove');
+      for (const id of ['house', 'house_back', 'cellar', 'villa_b2', 'villa_deck']) { const m = maps[id]; check(m.w === VILLA_W && m.h === VILLA_H, `${id} is a full villa floor`);
+        const lift = m.props.find((p) => p.act === 'villalift'); check(lift && lift.x === VILLA_LIFT[0] && lift.y === VILLA_LIFT[1] && lift.w === VILLA_LIFT[2] && !m.solid(lift.x, lift.y) && !m.solid(lift.x + 1, lift.y), `${id}: the lift car is in the same shaft and can be walked into`);
+        check((id === 'house') === !m.liftOnly, `${id}: only the living floor has a front door`); }
+      const C = maps.house.layouts.classic, V = maps.house.layouts.villa, key = (p) => p.kind + '@' + p.x + ',' + p.y;
+      const same = V.props.filter((p) => p.act && C.props.some((q) => key(q) === key(p))); check(same.length === 0, `no working piece of the villa stands where the farmhouse had it (${same.map(key).join(' ')})`);
+    }
+    for (let lv = 1; lv <= 4; lv++) { const F = { home_lv: lv }; for (let k = 2; k <= 5; k++) F['home_' + k] = lv >= k; const h = fitHome(F);
       check(homeStage(F) === lv && h.liveW === HOUSE_W[lv] && h.liveW > wide, `stage ${lv}: the room is ${h.liveW} wide`); wide = h.liveW;
       check(h.at(h.liveW, 3) === 'x' && h.solid(h.liveW, 3) && !h.solid(h.liveW - 1, 7), `stage ${lv}: the east wall is at ${h.liveW}`);
       check(cnt(F, 'storage') === lv && cnt(F, 'fridge') === (lv >= 3 ? lv - 1 : 1), `stage ${lv}: ${cnt(F, 'storage')} cabinets, ${cnt(F, 'fridge')} fridges`);

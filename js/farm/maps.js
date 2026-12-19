@@ -534,6 +534,114 @@ function room(id, w, h, name, floor = 'b') {
   return m;
 }
 
+// ---------------------------------------------------------------- the Eden villa's five floors (2026-12-19)
+// Owner: "The locations of everything seem the same and repetitive. The elevator doesn't work ... make it exceptionally nice."
+// Every floor is its own plan on one 24 by 12 footprint, with the glass lift and the stair in the same place on each (the
+// middle of the back wall), so the building reads as one. Sato walks into the lift car to call it. At stage 5 the farmhouse,
+// back bedroom and cellar maps take these plans (fitHome swaps them in place); B2 and level 3 exist only in the villa.
+//   1 (house)       front door south; hall to the lift; kitchen and dining west, lounge east, a garden bedroom alcove south-west
+//   2 (house_back)  the bedroom suite: bed east under a cedar wall, a bathroom behind glass north-west, dressing room south-west
+//   3 (villa_deck)  the glass sky room (bar, star table, telescope) and the roof deck (plunge pool, fire pit, pergola table)
+//   B1 (cellar)     the wine cellar: casks west, wine wall and tasting table east, a lit island of vintages
+//   B2 (villa_b2)   the plant room behind glass west (batteries, tanks, grow columns, gym), the spa east (lap pool, sauna, tub)
+export const VILLA_W = 24, VILLA_H = 12, VILLA_LIFT = [11, 0, 2];   // the lift car: x, y, width (same tiles on every floor)
+const feel = (label, say) => ({ act: 'flavour', label, say });
+function villaRooms(out) {
+  const W2 = Math.PI / 2, mk = (id, name, floor, upper) => {
+    const m = room(id, VILLA_W, VILLA_H, name, floor); m.villa = true; m.hasDecor = true; m.ver = 'villa';
+    m.prop('villa_lift', VILLA_LIFT[0], VILLA_LIFT[1], { w: VILLA_LIFT[2], solid: false, act: 'villalift', label: 'Lift' }); m.liftOut = [11.5, 1];   // out of the car, facing the room
+    m.prop('villa_stair', 13, 0, { w: 3, up: upper !== 'top', down: upper !== 'bottom' });
+    if (upper) { m.liftOnly = true; m.exitTile = [12, 2]; }   // no door: the lift is the way in and out
+    return m;
+  };
+  const cond = (m, kind, x, y, when, o = {}) => m.prop(kind, x, y, { solid: false, decorSolid: o.walk ? undefined : true, when, ...o });
+  // ---- level 1: the living floor
+  let m = mk('house', 'Farmhouse', 'b', null);
+  m.prop('storage_box', 0, 0, { act: 'storage', label: 'Pantry cabinet' }); m.prop('shelf', 1, 0, {}); m.prop('kitchen', 2, 0, { w: 2, act: 'kitchen' });
+  cond(m, 'oven', 4, 0, 'kitchen_oven'); m.prop('fridge', 5, 0, { act: 'fridge' }); m.prop('calendar_board', 6, 0, { act: 'calendar' });
+  cond(m, 'decor_clock', 7, 0, 'decor_clock', { walk: true }); m.prop('wall_frames', 8, 0, { w: 2, tint: '#7a4f2a', solid: false, pics: 'sato' }); m.prop('plantpot', 10, 0);
+  m.prop('island', 2, 2, { w: 3 }); m.prop('dining_set', 2, 4, { w: 4, d: 2 }); cond(m, 'decor_lantern', 3, 4, 'decor_lantern', { walk: true });
+  cond(m, 'wall_shelf_jars', 0, 2, 'decor_jars', { walk: true, rot: W2 }); m.prop('hanging_plant', 0, 5, { solid: false }); cond(m, 'flower_vase', 7, 4, 'decor_vase', { walk: true, act: 'vase' });
+  m.prop('screen_fins', 9, 1, { d: 3 }); m.prop('screen_fins', 15, 1, { d: 3 });   // slatted cedar screens either side of the hall
+  m.prop('rug', 11, 3, { solid: false, w: 2, d: 5, runner: true }); m.prop('chandelier', 11, 5, { solid: false, w: 2, d: 2 });
+  m.prop('storage_box', 9, 10, { act: 'storage', label: 'Hall cabinet', rot: W2 }); m.prop('coat_rack', 14, 10, { solid: false, rot: -W2 }); m.prop('plantpot', 9, 11); m.prop('plantpot', 14, 11);
+  m.prop('shelf', 16, 0, {}); m.prop('lamp', 17, 0); m.prop('tv', 18, 0, { act: 'radio', w: 2 }); m.prop('wall_frames', 20, 0, { w: 1, tint: '#7a4f2a', solid: false, pics: 'sato' });
+  cond(m, 'fireplace', 21, 0, 'decor_fireplace'); cond(m, 'decor_model', 22, 0, 'decor_model', { walk: true }); cond(m, 'big_plant', 23, 0, 'decor_plant');
+  m.prop('rug', 17, 1, { solid: false, w: 4, d: 3 }); m.prop('tea_table', 18, 2); m.prop('sectional', 17, 4, { w: 4 });
+  cond(m, 'armchair_big', 16, 2, 'decor_armchair', { walk: true, rot: W2, act: 'armchair' }); cond(m, 'rocking_chair', 21, 2, 'decor_rocker', { walk: true, rot: -W2, act: 'rocker' });
+  cond(m, 'aquarium', 23, 3, 'decor_aquarium', { act: 'aquarium', rot: -W2 }); cond(m, 'fish_trophy', 23, 5, 'decor_trophy', { walk: true, rot: -W2 });
+  cond(m, 'piano', 23, 6, 'decor_piano', { act: 'piano', rot: -W2 }); cond(m, 'decor_shelf', 23, 7, 'decor_shelf', { walk: true, rot: -W2 }); cond(m, 'telescope', 23, 9, 'decor_telescope', { act: 'telescope', rot: -W2 });
+  m.prop('indoor_tree', 19, 8, { w: 2, d: 2 });
+  // the garden bedroom, behind a cedar screen in the south-west corner
+  m.prop('screen_fins', 0, 7, { w: 5 }); m.prop('wardrobe', 0, 8, { rot: W2 }); m.prop('bed', 1, 8, { d: 2, act: 'bed', unless: 'decor_bed' }); m.prop('double_bed', 1, 8, { d: 2, act: 'bed', solid: false, when: 'decor_bed' });
+  m.prop('lamp', 3, 8); cond(m, 'dresser', 0, 10, 'decor_dresser', { rot: W2, act: 'dresser' }); m.prop('cat_bed', 4, 10, { solid: false, when: 'pet_cat' });
+  m.spot('house.partner', 19.5, 3.5); m.wake = [2.5, 9.4]; m.catAt = { bed: [4.5, 10.5], onBed: [1.5, 8.9], roam: [7, 8.5, 2.2] };
+  const L1 = m;
+  // ---- level 2: the bedroom suite
+  m = mk('house_back', 'Back bedroom', 'b', 'mid');
+  m.prop('rain_shower', 0, 0, { w: 2, d: 2, ...feel('Take a rain shower', 'Warm rain from a ceiling the size of a door. You stand in it far longer than a farmer has any right to.') });
+  m.prop('vanity', 3, 0, { w: 2, ...feel('Look in the mirror', 'Two basins, one mirror, and a farmer with soil behind one ear. You deal with the ear.') });
+  m.prop('bathtub', 6, 0, { w: 2, ...feel('Run a bath', 'The tub fills in the time it takes to find a towel. Through the glass, the far side of Eden turns slowly overhead.') });
+  m.prop('towel_rail', 8, 0, { solid: false }); m.prop('glass_wall', 9, 0, { d: 3, frost: true }); m.prop('plantpot', 10, 0);
+  m.prop('side_table', 17, 0, { act: 'alarm', label: 'Alarm clock' }); m.prop('quilt_bed', 18, 0, { w: 2, d: 2, tint: 0xc98a9a, act: 'suitebed', label: 'Suite bed' }); m.prop('lamp', 20, 0); m.prop('shelf', 22, 0, {}); m.prop('big_plant', 23, 0);
+  m.prop('bench', 18, 2, { w: 2 }); m.prop('rug', 17, 3, { solid: false, w: 4, d: 2 });
+  m.prop('desk', 23, 3, { act: 'letter', label: 'Writing desk', rot: -W2 }); m.prop('hanging_plant', 23, 5, { solid: false });
+  m.prop('armchair_big', 19, 8, { rot: W2 }); m.prop('tea_table', 20, 8); m.prop('armchair_big', 21, 8, { rot: -W2 }); m.prop('lamp', 23, 9);
+  m.prop('wardrobe', 0, 4, { act: 'outfit', label: 'Wardrobe', rot: W2 }); m.prop('closet', 0, 5, { d: 3 }); m.prop('bench', 3, 6, { w: 2 });
+  m.prop('floor_mirror', 0, 8, { ...feel('Look in the long mirror', 'Head to boots. The hat is staying. Everything else is negotiable.') }); m.prop('coat_rack', 0, 9, { solid: false, rot: W2 });
+  m.prop('rug', 3, 9, { solid: false, w: 2, d: 1, mat: true }); m.prop('big_plant', 0, 10);
+  m.prop('zen_garden', 11, 5, { w: 2, d: 2, ...feel('Rake the gravel', 'Three stones, a little moss and a rake. You draw one slow line round the middle stone and feel oddly better.') });
+  m.wake = [17.5, 1.6];
+  const L2 = m;
+  // ---- level 3: the sky room and the roof deck
+  m = mk('villa_deck', 'Sky room and deck', 'b', 'top');
+  m.prop('plantpot', 0, 0); m.prop('sky_lounge', 2, 0, { w: 4 }); m.prop('tea_table', 3, 2); m.prop('armchair', 6, 2, { rot: -W2 }); m.prop('plantpot', 10, 0);
+  m.prop('bar', 17, 0, { w: 3, ...feel('Mix a drink', 'Sparkling plum, a sprig of mint from the roof garden, and far too much ice. You toast the sun-line.') });
+  m.prop('telescope', 21, 0, { act: 'deck', label: 'Observation deck' }); m.prop('plantpot', 23, 0);
+  m.prop('star_table', 19, 3, { ...feel('Study the star map', 'The table draws the sky as it stands tonight: the belt, the Old World, and one small gold dot marked HOME.') });
+  m.prop('rug', 10, 2, { solid: false, w: 4, d: 2 });
+  m.prop('plunge_pool', 1, 6, { w: 5, d: 3, ...feel('Swim in the plunge pool', 'The water runs to the very edge of the roof and seems to pour off into the sky. You float, and Eden turns.') });
+  m.prop('spa_lounger', 1, 10, { w: 2 }); m.prop('spa_lounger', 4, 10, { w: 2 });
+  m.prop('fire_bowl', 12, 8, {}); m.prop('sectional', 10, 10, { w: 4, deck: true }); m.prop('armchair', 9, 8, { rot: W2 }); m.prop('armchair', 15, 8, { rot: -W2 });
+  m.prop('pergola_dining', 17, 6, { w: 4, d: 3 }); m.prop('outdoor_kitchen', 22, 6, { w: 2, ...feel('Light the grill', 'The grill lights with one click. Somewhere below, a kitchen robot feels a sudden chill.') });
+  m.prop('deck_planter', 16, 10, { w: 2 }); m.prop('deck_planter', 21, 10, { w: 2 });
+  out.villa_deck = m;
+  // ---- B1: the wine cellar
+  m = mk('cellar', 'Cellar', 'o', 'mid'); m.cellar = true;
+  [[2, 0], [3, 0], [4, 0], [6, 0], [7, 0], [8, 0]].forEach(([x, y], i) => m.prop('cask', x, y, { act: 'cask', cask: i }));
+  [[0, 2], [0, 3], [0, 4], [0, 6], [0, 7], [0, 8]].forEach(([x, y], i) => m.prop('cask', x, y, { act: 'cask', cask: 6 + i, solid: false, decorSolid: true, when: 'cellar_racks', rot: W2 }));
+  m.prop('lantern', 10, 0, { solid: false }); m.prop('wine_rack', 16, 0, { w: 2 }); m.prop('wine_rack', 18, 0, { w: 2 }); m.prop('wine_rack', 20, 0, { w: 2 }); m.prop('crate', 22, 0); m.prop('lantern', 23, 0, { solid: false });
+  m.prop('cheese_shelf', 23, 3, { rot: -W2 }); m.prop('preserves', 23, 5, { d: 2 });
+  m.prop('bottle_island', 4, 4, { w: 3, ...feel('Look over the vintages', 'Every bottle lies with its label up, lit from below. The oldest reads, in pencil: "Hollin. Do not open till it matters."') });
+  m.prop('tasting_table', 16, 4, { w: 4, d: 2, ...feel('Sit at the tasting table', 'A long oak table, six stools and one glass already set out, as if the cellar had been expecting you.') });
+  m.prop('barrel_stack', 3, 9, { w: 2 }); m.prop('crate', 22, 10); m.prop('crate', 23, 10, { scale: 0.8 });
+  const B1 = m;
+  // ---- B2: the plant room and the spa
+  m = mk('villa_b2', 'Plant room and spa', 'o', 'bottom'); m.cellar = true;
+  m.prop('battery_wall', 1, 0, { w: 3, act: 'batterywall', label: 'Battery wall' }); m.prop('water_tank', 5, 0, { w: 2, d: 2 }); m.prop('water_tank', 7, 0, { w: 2, d: 2 });
+  m.prop('glass_wall', 9, 0, { d: 4 }); m.prop('glass_wall', 9, 7, { d: 5 }); m.prop('plantpot', 10, 0); m.prop('fan_tower', 0, 3, { scale: 0.8 });
+  m.prop('control_desk', 3, 4, { w: 2, ...feel('Check the house systems', 'Power: full. Water: clean. Air: sweet. Lift: smug. Every light on the board is green, and one is doing a little dance.') });
+  m.prop('hydro_tower', 0, 6); m.prop('hydro_tower', 0, 8); m.prop('hydro_tower', 0, 10);
+  m.prop('treadmill', 3, 8, { d: 2, ...feel('Run on the treadmill', 'Ten minutes at a trot, going nowhere, with a view of the water tanks. It is still easier than the east terrace.') });
+  m.prop('weights', 5, 8, { w: 2, ...feel('Lift the weights', 'You lift the big one. It is lighter than a full crate of pumpkins. You put it down, unimpressed and rather pleased.') });
+  m.prop('rug', 5, 10, { solid: false, w: 2, d: 1, mat: true }); m.prop('crate', 8, 10);
+  m.prop('plantpot', 16, 0); m.prop('rain_shower', 17, 0, { w: 2, ...feel('Rinse off under the rain shower', 'Cold first, then warm. You come out pink and awake.') }); m.prop('plantpot', 20, 0);
+  m.prop('sauna', 21, 0, { w: 3, d: 2, ...feel('Sit in the sauna', 'Cedar, heat and the tick of hot stones. You last four minutes and call it eight.') });
+  m.prop('lap_pool', 14, 3, { w: 7, d: 2, ...feel('Swim a length', 'One length, lit from below, with the rain wall sounding at the far end. Then another, because nobody is counting.') });
+  m.prop('spa_lounger', 14, 7, { w: 2 }); m.prop('spa_lounger', 17, 7, { w: 2 }); cond(m, 'hot_tub', 21, 6, 'hot_tub', { w: 2, d: 2, act: 'hottub', label: 'Hot tub' }); m.prop('bench', 21, 10, { w: 2 });
+  out.villa_b2 = m;
+  // the three floors that were rooms of the farmhouse keep their map and swap plans (fitHome)
+  for (const [id, v] of [['house', L1], ['house_back', L2], ['cellar', B1]]) { const c = out[id]; c.ver = 'classic'; c.layouts = { classic: snap(c), villa: snap(v) }; }
+  out.house.layouts.classic.wake = [2.6, 2.6]; out.house_back.layouts.classic.wake = [5.5, 2.6];
+  out.house.layouts.classic.catAt = { bed: [3.5, 1.5], onBed: [1.5, 1.2], roam: [5.5, 4.5, 3] };
+  for (const id of ['house', 'house_back']) Object.assign(out[id], { wake: out[id].layouts.classic.wake, catAt: out[id].layouts.classic.catAt });
+}
+// What a plan is: everything about a room that differs between the farmhouse's and the villa's version of it.
+const LAYOUT_KEYS = ['w', 'h', 'g', 'block', 'posts', 'props', 'doors', 'spots', 'exitTile', 'liveW', 'name', 'villa', 'cellar', 'hasDecor', 'liftOnly', 'liftOut', 'ver', 'wake', 'catAt'];
+const snap = (m) => Object.fromEntries(LAYOUT_KEYS.map((k) => [k, m[k]]));
+let homeVer = 0;
+export const homeVersion = () => homeVer;   // goes up each time the home's plans swap (paths.js rebuilds its ways between maps)
+
 function interiors() {
   const out = {};
   let m = room('house', 12, 8, 'Farmhouse');
@@ -554,9 +662,7 @@ function interiors() {
   m.prop('rocking_chair', 5, 3, { solid: false, when: 'decor_rocker', rot: Math.PI, act: 'rocker' }); m.prop('armchair_big', 2, 3, { solid: false, when: 'decor_armchair', rot: Math.PI / 2, act: 'armchair' });
   m.prop('flower_vase', 10, 4, { solid: false, when: 'decor_vase', act: 'vase' });
   // the back bedroom (2026-11-22): a door in the back-left corner, shut until Ruess builds the extension (flag house_back)
-  m.prop('home_door', 0, 0, { solid: false, label: 'Back bedroom', tint: 0x9a6a44, unless: 'home_5' }); m.doors.push({ x: 0, y: 0, to: { map: 'house_back' }, kind: 'house_back', lock: 'house_back' });
-  m.prop('home_door', 0, 0, { solid: false, label: 'Stairs up to the bedroom suite', tint: 0xd8dde2, when: 'home_5' });   // in the villa the back bedroom is upstairs
-  m.prop('villa_lift', 0, 7, { solid: false, decorSolid: true, when: 'home_5', act: 'villalift', label: 'Lift', rot: Math.PI / 2 });   // the villa's lift (villaFloors)
+  m.prop('home_door', 0, 0, { solid: false, label: 'Back bedroom', tint: 0x9a6a44 }); m.doors.push({ x: 0, y: 0, to: { map: 'house_back' }, kind: 'house_back', lock: 'house_back' });
   m.prop('wall_frames', 1, 0, { w: 1, tint: '#7a4f2a', solid: false, pics: 'sato' }); m.prop('wall_frames', 8, 0, { w: 2, tint: '#7a4f2a', solid: false, pics: 'sato' });   // Sato's own pictures: Earth, her Pallas, the farm (2026-11-22)
   m.prop('cat_bed', 3, 1, { solid: false, when: 'pet_cat' });   // the cat's bed by the hearth (2026-11-22; flag pet_cat)
   // the cellar (2026-11-22): a trapdoor by the east window, shut until Ruess digs it out (flag cellar); E only, not walked into
@@ -564,7 +670,7 @@ function interiors() {
   // The room grows east with each home stage (2026-12-13: "the inner of home should change and expand when the house is upgraded"):
   // built at its widest, opened up to HOUSE_W[stage] columns by fitHome; every old piece keeps its tile. Each wing brings a cabinet
   // (and from the kitchen on, a fridge) that opens the one shared store (sim.storageSize / fridgeSize).
-  m.grow(HOUSE_W[5], 8, 'b'); m.liveW = HOUSE_W[1];
+  m.grow(HOUSE_W[4], 8, 'b'); m.liveW = HOUSE_W[1];
   const wing = (lv, kind, x, y, o = {}) => m.prop(kind, x, y, { solid: false, decorSolid: o.walk ? undefined : true, when: 'home_' + lv, wing: lv, ...o });
   // stage 2, the reading nook
   wing(2, 'shelf', 12, 0, { model: 'bookshelf' }); wing(2, 'storage_box', 14, 0, { act: 'storage', label: 'Storage cabinet' }); wing(2, 'lamp', 13, 0);
@@ -575,40 +681,20 @@ function interiors() {
   // stage 4, dining and lounge
   wing(4, 'table', 18, 3, { w: 2 }); wing(4, 'chair', 18, 4, { walk: true }); wing(4, 'chair', 19, 4, { walk: true }); wing(4, 'storage_box', 18, 0, { act: 'storage', label: 'Linen cabinet' });
   wing(4, 'fridge', 20, 0, { act: 'fridge', label: 'Drinks fridge' }); wing(4, 'sofa', 19, 6, { rot: -Math.PI / 2 }); wing(4, 'wall_frames', 19, 0, { w: 1, tint: '#7a4f2a', pics: 'sato', walk: true });
-  // stage 5, the villa's open-plan ground floor
-  wing(5, 'sofa', 22, 3, { w: 2, rot: Math.PI }); wing(5, 'tv', 22, 0, { act: 'radio', w: 2 }); wing(5, 'storage_box', 21, 0, { act: 'storage', label: 'Smart cabinet' });
-  wing(5, 'fridge', 24, 0, { act: 'fridge', label: 'Smart fridge' }); wing(5, 'big_plant', 23, 6); wing(5, 'rug', 21, 5, { w: 2, d: 2, walk: true });
   out.house = m;
   m = room('house_back', 9, 7, 'Back bedroom'); m.exitTile = [1, 6];
   // what the bedroom does (2026-12-13): the bed (wake here; +2 love with a partner), the wardrobe (an outfit for the day), the alarm clock, the writing desk
   m.prop('quilt_bed', 6, 0, { w: 2, d: 2, tint: 0xc98a9a, act: 'suitebed', label: 'Suite bed' }); m.prop('wardrobe', 4, 0, { act: 'outfit', label: 'Wardrobe' }); m.prop('lamp', 8, 0, {}); m.prop('desk', 0, 0, { act: 'letter', label: 'Writing desk', rot: Math.PI / 2 }); m.prop('rug', 4, 3, { solid: false, w: 2, d: 2 });
   m.prop('big_plant', 8, 5, {}); m.prop('side_table', 8, 2, { solid: false, act: 'alarm', label: 'Alarm clock' }); m.prop('armchair_big', 1, 3, { solid: false, rot: Math.PI / 2 }); m.prop('hanging_plant', 0, 4, { solid: false });
   m.prop('shelf', 2, 0, { model: 'bookshelf' }); m.prop('coat_rack', 0, 6, { solid: false, rot: Math.PI / 2 });
-  m.prop('villa_lift', 8, 6, { solid: false, decorSolid: true, when: 'home_5', act: 'villalift', label: 'Lift', rot: -Math.PI / 2 });
   out.house_back = m;
   // the cellar under the farmhouse: stone, lamplight, oak casks (sim.caskInfo); the racks add six along the side walls
   m = room('cellar', 10, 7, 'Cellar', 'o'); m.cellar = true;
   [[1, 0], [2, 0], [3, 0], [6, 0], [7, 0], [8, 0]].forEach(([x, y], i) => m.prop('cask', x, y, { act: 'cask', cask: i }));
   [[0, 2], [0, 3], [0, 4], [9, 2], [9, 3], [9, 4]].forEach(([x, y], i) => m.prop('cask', x, y, { act: 'cask', cask: 6 + i, solid: false, decorSolid: true, when: 'cellar_racks', rot: x ? -Math.PI / 2 : Math.PI / 2 }));
   m.prop('wine_rack', 4, 0, { w: 2 }); m.prop('cheese_shelf', 0, 5, { rot: Math.PI / 2 }); m.prop('lantern', 9, 5, { solid: false }); m.prop('crate', 9, 0); m.prop('crate', 0, 0, { scale: 0.8 });
-  m.prop('villa_lift', 9, 6, { solid: false, decorSolid: true, when: 'home_5', act: 'villalift', label: 'Lift', rot: -Math.PI / 2 });
   m.hasDecor = true; out.cellar = m;
-  // the villa's own floors (2026-12-11): B2, the plant room and spa, dug under the cellar; 3, the sky room and its deck.
-  // Their exits lead nowhere but the lift: the way out is the lift (villaFloors), or the stairs on the room's exit tile.
-  m = room('villa_b2', 12, 8, 'Plant room and spa', 'o'); m.villa = true; m.cellar = true;   // rock walls and lamplight, like the cellar
-  m.prop('battery_wall', 1, 0, { w: 2, act: 'batterywall', label: 'Battery wall' }); m.prop('water_tank', 4, 0, { w: 2, d: 2 }); m.prop('water_tank', 6, 0, { w: 2, d: 2 }); m.prop('fan_tower', 0, 3, { scale: 0.8 });
-  m.prop('crate', 0, 6); m.prop('lantern', 11, 0, { solid: false }); m.prop('hydro_tower', 11, 6); m.prop('crate', 3, 0, { scale: 0.8 });
-  m.prop('hot_tub', 8, 3, { w: 2, d: 2, solid: false, decorSolid: true, when: 'hot_tub', act: 'hottub', label: 'Hot tub' }); m.prop('plantpot', 10, 2); m.prop('plantpot', 7, 5);
-  m.prop('villa_lift', 9, 0, { solid: false, decorSolid: true, act: 'villalift', label: 'Lift' }); m.liftOnly = true;   // walking out of the front opens the lift too
-  m.prop('spa_lounger', 8, 6, { w: 2, solid: false, decorSolid: true });   // a lounger by the spa (2026-12-13)
-  m.hasDecor = true; out.villa_b2 = m;
-  m = room('villa_deck', 12, 8, 'Sky room and deck', 'b'); m.villa = true;
-  m.prop('telescope', 5, 1, { act: 'deck', label: 'Observation deck' }); m.prop('armchair', 2, 2, { solid: false }); m.prop('armchair', 8, 2, { solid: false }); m.prop('tea_table', 3, 2);
-  m.prop('plantpot', 0, 0); m.prop('plantpot', 11, 0); m.prop('big_plant', 0, 6); m.prop('big_plant', 11, 6); m.prop('rug', 4, 4, { solid: false, w: 3, d: 2 });
-  m.prop('villa_lift', 9, 0, { solid: false, decorSolid: true, act: 'villalift', label: 'Lift' }); m.liftOnly = true;
-  // the roof as the outside shows it (2026-12-13): a lounge against the sky room's glass, the roof garden's planter and a fire bowl on the deck
-  m.prop('sky_lounge', 1, 0, { w: 4, solid: false, decorSolid: true }); m.prop('deck_planter', 8, 5, { w: 2, solid: false, decorSolid: true }); m.prop('fire_bowl', 2, 5, { solid: false, decorSolid: true });
-  m.hasDecor = true; out.villa_deck = m;
+  villaRooms(out);   // the Eden villa's five floors (2026-12-19): house, house_back and cellar swap to them at stage 5 (fitHome)
 
   m = room('barn', 12, 9, 'Barn', 'h');
   m.prop('trough', 2, 0, { w: 8, act: 'feedcow' }); m.prop('haybale', 0, 6); m.prop('haybale', 11, 6); m.prop('haybale', 11, 5);
@@ -992,6 +1078,7 @@ export const villaPlace = (mapId, flags = {}) => { if (!flags.home_5) return nul
 export const propOn = (p, flags = {}) => (!p.when || !!flags[p.when]) && !(p.unless && flags[p.unless]);
 // Where the lift lets Sato out on a floor: the first free tile beside it (in front, behind, east, west, then the corners).
 export function liftLanding(M, flags = {}) {
+  if (M.liftOut) return M.liftOut;
   const lift = M.props.find((p) => p.act === 'villalift'), taken = (x, y) => M.solid(x, y) || M.props.some((p) => (p.solid || p.decorSolid) && propOn(p, flags) && x >= Math.floor(p.x) && x < Math.floor(p.x) + p.w && y >= Math.floor(p.y) && y < Math.floor(p.y) + p.d);
   return [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1]].map(([dx, dy]) => [lift.x + dx, lift.y + dy]).find(([x, y]) => !taken(x, y)) || [lift.x, lift.y - 1];
 }
@@ -1017,11 +1104,12 @@ export function machineSpotWhy(m, x, y) {
   return null;
 }
 // The farmhouse's width at each home stage (index = stage), and the call that opens the room up to it (main.go, the tests).
-export const HOUSE_W = [12, 12, 15, 18, 21, 25];
+export const HOUSE_W = [12, 12, 15, 18, 21];
 export const homeStage = (flags) => (flags ? [5, 4, 3, 2].find((k) => flags['home_' + k]) || 1 : 1);
-export function fitHome(flags) {   // eastWall pieces (shelf, aquarium, trophy, decor shelf, telescope) follow the east wall out as the house widens
-  const h = allMaps().house; h.liveW = HOUSE_W[homeStage(flags)];
-  for (const p of h.props) if (p.eastWall) p.x = h.liveW - 1;
+export function fitHome(flags) {   // the farmhouse as wide as its stage; from stage 5 the villa's plans (villaRooms)
+  const M = allMaps(), stage = homeStage(flags), h = M.house;
+  for (const id of ['house', 'house_back', 'cellar']) { const m = M[id], L = m.layouts[stage >= 5 ? 'villa' : 'classic']; if (m.props !== L.props) { Object.assign(m, L); homeVer++; } }
+  if (stage < 5) { h.liveW = HOUSE_W[stage]; for (const p of h.props) if (p.eastWall) p.x = h.liveW - 1; }   // eastWall pieces (shelf, aquarium, trophy, decor shelf, telescope) follow the east wall out
   return h;
 }
 export function doorTarget(map) { const m = allMaps()[map]; return { map, x: m.exitTile[0] + 0.5, y: m.exitTile[1] - 0.6, dir: 1 }; }
