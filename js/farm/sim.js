@@ -2899,6 +2899,17 @@ export function bargeExotics(state) {
   const n = 10 + Math.floor(r() * 6);                       // 10 to 15 items in all
   return ['glowcap', ...pool.slice(0, n - 1)];
 }
+// Favours that take any of a family: a quest for 'milk_s' is happy with any milk, cheapest bottles first.
+const FAVOUR_ANY = { milk_s: { name: 'milk (any kind)', pool: MILK } };
+export const favourName = (item) => (FAVOUR_ANY[item] ? FAVOUR_ANY[item].name : ITEMS[item].name);
+const favourPool = (item) => (FAVOUR_ANY[item] ? [...FAVOUR_ANY[item].pool].sort((x, y) => ITEMS[x].sell - ITEMS[y].sell) : [item]);
+export const favourCount = (state, item) => favourPool(item).reduce((t, id) => t + countItem(state, id), 0);
+export function favourTake(state, item, n) {
+  if (favourCount(state, item) < n) return null;
+  const took = []; let left = n;
+  for (const id of favourPool(item)) { const k = Math.min(left, countItem(state, id)); if (k > 0) { removeItem(state, id, k); took.push({ id, n: k }); left -= k; } }
+  return took;
+}
 export const worksOpen = (state) => lowerDone(state, 'works');
 // The Works' recycling bin: junk in, credits out (better than the shipping bin), and sometimes a little ore back.
 export const RECYCLE = [

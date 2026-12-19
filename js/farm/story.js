@@ -2552,7 +2552,7 @@ export const QUESTS = {
     Q('seln_cucumber', 'cucumber', 3, "Could I have three cucumbers, Mira? I want to save seed from field-grown ones, and yours are the best on the ring.", "Oh, lovely and firm. There'll be a drawer with your name on it.", { season: 0 }),
     Q('seln_pumpkin', 'pumpkin', 1, "One pumpkin, love, if you've grown any. For the shop window. People ought to see what's possible.", "Look at the size of it! I'm putting a little sign on it. With your name.", { season: 1 }),
     Q('seln_carrot', 'carrot', 4, 'Four carrots, please. Old Mrs Abara cannot get to her plot this autumn and I said I would see her right.', "She'll be so pleased. I'll tell her who grew them.", { season: 2 }),
-    Q('seln_milk', 'milk_s', 2, 'Two small milks, if your cows are giving. I am out, and the bread will not rise on kind thoughts.', 'Thank you! There will be a warm loaf in it for you.'),
+    Q('seln_milk', 'milk_s', 2, 'Two bottles of milk, any kind, if your animals are giving. I am out, and the bread will not rise on kind thoughts.', 'Thank you! There will be a warm loaf in it for you.'),
     Q('seln_seedtin', 'seedtin', 1, "If you ever find a seed tin down in the Old World, just one, bring it to me? I only want to know what they grew.", "Oh, Mira. There's still seed in it. I shall hardly dare breathe.", ),
   ],
   corran: [
@@ -2620,7 +2620,7 @@ export const QUESTS = {
     Q('calloway_herb', 'herb', 3, 'Three herbs from the hill, if you are up that way. I make a tea for the people who come in at three in the morning.', 'Thank you, Mira. Somebody will sleep tonight on the strength of these.', { season: 0 }),
     Q('calloway_bread', 'bread', 2, 'Two loaves, if you are passing Seln\'s. Whoever sits in the back pew after evensong gets fed. That is my only rule.', 'Lovely. The back pew is going to be very popular tonight.'),
     Q('calloway_tea', 'tea', 2, 'Two teas from the Hangar? One for me and one for the Constable. He will not accept one from me directly. He thinks it is a bribe.', 'Bless you. I shall tell him it is evidence. He will drink it to keep it safe.'),
-    Q('calloway_milk', 'milk_s', 2, 'Two small milks, please. The old folk come to Sunday tea, and they like it the way it used to be, before the powder.', 'Real milk. You will hear the sighing from the Lantern Ring.'),
+    Q('calloway_milk', 'milk_s', 2, 'Two bottles of milk, please, any kind. The old folk come to Sunday tea, and they like it the way it used to be, before the powder.', 'Real milk. You will hear the sighing from the Lantern Ring.'),
     Q('calloway_photo', 'photo', 1, 'If you find one photograph in the Old World, would you bring it to me? Some names on the candles have no face. I should like one, even a stranger\'s.', 'Look at her laughing. She will stand beside the candles now. Thank you, Mira.', { minHearts: 5 }),
   ],
   fenn: [
@@ -3842,7 +3842,7 @@ Object.assign(QUESTS, {
   thorne: [
     Q('thorne_bread', 'bread', 3, 'Three loaves, if you can carry them. Eleven people and one oven made from a filing cabinet.', 'Bread that did not come out of a filing cabinet. The children are going to make a terrible fuss. Thank you.'),
     Q('thorne_egg', 'egg', 4, 'Four eggs, dear. The little ones have never had a boiled egg. It seems a dreadful gap in an education.', 'Eggs! Real ones. I shall boil them myself and supervise the eating.'),
-    Q('thorne_milk', 'milk_s', 2, 'Two small milks. I have been drinking tea black for four years. I would like to remember the other way.', 'Oh. Oh, that is how it is supposed to taste. Thank you, Sato.'),
+    Q('thorne_milk', 'milk_s', 2, 'Two bottles of milk, any kind. I have been drinking tea black for four years. I would like to remember the other way.', 'Oh. Oh, that is how it is supposed to taste. Thank you, Sato.'),
     Q('thorne_turnip', 'turnip', 5, 'Five turnips from your field. Something green that grew under a sky. I want to cook it and tell them so.', 'There. Grown under a sky. They will eat every one.', { season: 0 }),
     Q('thorne_carrot', 'carrot', 4, 'Four carrots. Moth has seen them in a book and believes they are a myth.', 'Proof. She will be very cross with the book.', { season: 2 }),
     Q('thorne_shiitake', 'shiitake', 3, 'Three shiitake from the beds you mended. For the Sunday pot. It is our oldest recipe, and it was always short of mushrooms.', 'A proper pot at last. Stay and eat. You are on the rota now.', { minHearts: 2 }),
