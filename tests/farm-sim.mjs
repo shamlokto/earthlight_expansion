@@ -2056,6 +2056,8 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   addItem(f, 'milk_s', 1);
   const t = sim.favourTake(f, 'milk_s', 2), cheap = ['milk_s', 'milk_l', 'goat_milk'].sort((a, b) => ITEMS[a].sell - ITEMS[b].sell);
   check(t && t.length === 2 && t[0].id === cheap[0] && t[1].id === cheap[1] && sim.favourCount(f, 'milk_s') === 1 && countItem(f, cheap[2]) === 1, 'the two cheapest bottles go first');
+  addItem(f, 'fine_wool', 2); check(sim.favourCount(f, 'wool') === 2 && sim.favourCount(f, 'milk_m') === sim.favourCount(f, 'milk_s') && sim.favourName('milk_m') === 'milk (any kind)' && sim.favourName('yarn') === ITEMS.yarn.name, 'medium milk and wool favours take any kind; yarn stays exact');
+  addItem(f, 'goat_milk_l', 1); check(sim.favourCount(f, 'goat_milk') === 2 - (cheap.indexOf('goat_milk') < 2 ? 1 : 0), 'a goat milk favour takes either size');
   const e = sim.favourTake(f, 'egg', 2); check(e && e[0].id === 'egg' && e[0].n === 2 && countItem(f, 'egg') === 1, 'other favours take the exact item');
 }
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);

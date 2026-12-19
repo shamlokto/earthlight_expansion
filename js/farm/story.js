@@ -2568,7 +2568,7 @@ export const QUESTS = {
     Q('oduya_eggplant', 'eggplant', 3, 'Three eggplants. I do them over the flame till they give up. The dock crews used to fight over it.', 'Perfect. Hear that skin crackle? That is the sound of a good autumn.', { season: 2 }),
     Q('oduya_egg', 'egg', 6, 'Six eggs for the breakfast rush. The upper-deck vats sent me powder. Powder!', 'Real ones. Thank you. I can look my customers in the eye.'),
     Q('oduya_fish', 'fish_l', 1, "One chamber carp, a big one. I'm cooking for one person tonight and I want it right. Don't ask who.", "That's a beauty. ...It's for you, all right? Come at eight. Bring nothing.", { minHearts: 5 }),
-    Q('oduya_milk', 'milk_m', 2, "Two medium milks. There's a thing my mother made, a sort of custard. Never cooked it for anyone. I want to try.", "It came out. First time in thirty years. You get the first spoon. Nobody else gets any.", { minHearts: 6 }),
+    Q('oduya_milk', 'milk_m', 2, "Two bottles of milk, any kind. There's a thing my mother made, a sort of custard. Never cooked it for anyone. I want to try.", "It came out. First time in thirty years. You get the first spoon. Nobody else gets any.", { minHearts: 6 }),
   ],
   maris: [
     Q('maris_berry', 'berry', 4, "Could you pick me four berries off the hill? I'd go, but if I stop on the hill run I eat them all and get behind.", "Yes! Oh, they're so good. I'm already behind. Worth it.", { season: 1 }),
@@ -2601,7 +2601,7 @@ export const QUESTS = {
   ],
   mori: [
     Q('mori_herb', 'herb', 4, 'Might I trouble you for four herbs from the hill? The clinic is out of the makings of a chest rub, and half the school has a cough.', 'Thank you. That is twenty children breathing easier by Friday.', { season: 0 }),
-    Q('mori_milk', 'milk_m', 3, 'Three medium milks, if you can. I have two patients who need building up, and it does more good than my pills.', 'Fresh, too. I shall tell them the farmer prescribes it.'),
+    Q('mori_milk', 'milk_m', 3, 'Three bottles of milk, any kind, if you can. I have two patients who need building up, and it does more good than my pills.', 'Fresh, too. I shall tell them the farmer prescribes it.'),
     Q('mori_spinach', 'spinach', 3, 'Three bunches of spinach, please. Corran needs iron and will only eat it if he does not know it is medicine.', 'Excellent. I shall have Oduya hide it in a pie.', { season: 2 }),
     Q('mori_frostcap', 'frostcap', 2, 'Two frostcaps, if you pass the lake. They make a decent tincture for winter joints. Marrow would never ask for herself.', 'Thank you. She will pretend not to need it, and take it twice a day.', { season: 3 }),
     Q('mori_tea', 'tea', 2, 'A selfish request, for once. Two teas. I should like to sit down for ten minutes, and I find I sit longer if you bring it.', 'There. I sat. Twelve minutes. A record, and your doing.', { minHearts: 5 }),
@@ -3253,7 +3253,7 @@ Object.assign(ROMANCE.people, {
 
 Object.assign(QUESTS, {
   pia: [
-    Q('pia_wool', 'wool', 2, 'Two fleeces from your sheep, if you are shearing. I have twelve scarves promised and not one sheep of my own. I refuse to own a sheep.', 'Good, clean wool. You may watch me be pleased. It will not take long.'),
+    Q('pia_wool', 'wool', 2, 'Two fleeces from your sheep, fine or plain, if you are shearing. I have twelve scarves promised and not one sheep of my own. I refuse to own a sheep.', 'Good, clean wool. You may watch me be pleased. It will not take long.'),
     Q('pia_feather', 'duck_feather', 4, 'Four duck feathers, please. I am stuffing a quilt for the clinic beds and Dr. Mori says pillows count as medicine.', 'Soft. Very soft. The clinic will sleep better, and so shall I, knowing it.'),
     Q('pia_tea', 'tea', 2, 'Two teas from the Hangar. I have a wedding dress pinned on the form and I cannot leave it, in case it moves.', 'Thank you. It did not move. I watched it the whole time.'),
     Q('pia_cosmos', 'cosmos', 3, 'Three cosmos, if you are growing them. I dye with them: that soft pink nobody can name. Noor will not let me pick hers.', 'Look at that colour. I shall make something too good for anyone to wear.', { season: 2 }),
