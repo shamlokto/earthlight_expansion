@@ -13,9 +13,10 @@
 import * as THREE from 'three';
 import { has, tex } from './art.js';
 
-const FLOOR_STYLE = { house: 'living', house_back: 'suite', villa_deck: 'sky', cellar: 'cellar', villa_b2: 'spa' };
+const FLOOR_STYLE = { house: 'living', house_back: 'suite', villa_deck: 'sky', cellar: 'cellar', villa_b2: 'spa', pallas_bay: 'bay' };
 // The villa style of a map, or null: only the villa's floors, and only once the villa is built.
-export const villaStyle = (mapId, flags = {}) => (flags.home_5 && FLOOR_STYLE[mapId]) || null;
+const STABLES = new Set(['barn', 'coop', 'fold', 'duckhouse']);   // rebuilt with the Eden estate (maps.js estateStables)
+export const villaStyle = (mapId, flags = {}) => (flags.home_5 && FLOOR_STYLE[mapId]) || (flags.home_5 && flags.estate && STABLES.has(mapId) ? 'stable' : null);
 
 const M = new Map();
 const mat = (c, o = {}) => { const k = c + JSON.stringify(o); if (!M.has(k)) M.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.1, ...o })); return M.get(k); };
@@ -97,6 +98,8 @@ function calendarPaint(g, n) {
   for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) { g.fillStyle = (r * 7 + c) % 9 === 4 ? '#ffd27a' : 'rgba(170,220,235,0.55)'; g.fillRect(n * (0.06 + c * 0.128), n * (0.25 + r * 0.17), n * 0.1, n * 0.12); }
 }
 const STONES = { living: { base: '#e2ddd3', vein: '#bfb7a8', grout: '#c6bfb2', seed: 11, gloss: 0.45 }, spa: { base: '#dadedc', vein: '#b1bbba', grout: '#bcc4c3', seed: 23, gloss: 0.4 },
+  stable: { base: '#cfd3d0', vein: '#bcc2bf', grout: '#a9b0ad', seed: 67, gloss: 0.6 },
+  bay: { base: '#aab2b8', vein: '#98a1a8', grout: '#7d868d', seed: 53, gloss: 0.5 },
   cellar: { base: '#33373b', vein: '#4a5056', grout: '#202326', seed: 31, gloss: 0.32 }, sky: { base: '#dfe3e6', vein: '#c9d0d5', grout: '#aeb7be', seed: 41, gloss: 0.4 } };
 function floorMat(kind, W, H) {
   const k = 'floor|' + kind + '|' + W + '|' + H; if (M.has(k)) return M.get(k);
@@ -202,6 +205,21 @@ export function villaShell(style, W, H, world) {
     for (const [x0, x1, z] of [[15.6, 23.6, 4.9], [3.6, 7.4, 4.5]]) R.add(box(x1 - x0, 0.012, 0.03, lit(0xffb35c, 1.0), (x0 + x1) / 2, 0.01, z + 1.6, false));
     if (flags.cellar_racks) R.add(box(0.04, 0.02, 7.2, lit(0xffb35c, 1.2), 1.05, 0.02, 5.5, false));   // a grazing light under each side row of casks
     lamps.push([W * 0.2, 2.7, 1.5, 0xffb060, 3], [W * 0.5, 2.7, 4, 0xffb060, 2.5], [W * 0.8, 2.7, 1.5, 0xffb060, 3], [W * 0.75, 2.5, 7.5, 0xffb060, 2]);
+  } else if (style === 'stable') {                         // the estate's animal houses: sealed pale floor, deep straw in the pen, white walls with a glass band, cedar above
+    floorPlane(R, 'stable', 0, 0, W, H);
+    const pen = world && world.map && world.map.pen;
+    if (pen) { const pw = pen[2] - pen[0] + 1, ph = pen[3] - pen[1] + 1, st = new THREE.Mesh(new THREE.PlaneGeometry(pw - 0.1, ph - 0.1), mat(0xd9bf73, { roughness: 1 })); st.rotation.x = -Math.PI / 2; st.position.set(pen[0] + pw / 2, 0.012, pen[1] + ph / 2); st.receiveShadow = true; R.add(st);
+      const r = rnd(pw * 97 + ph), wisp = mat(0xc4a653, { roughness: 1 }); for (let i = 0; i < pw * ph * 2; i++) { const b = box(0.34, 0.012, 0.03, wisp, pen[0] + 0.2 + r() * (pw - 0.4), 0.016, pen[1] + 0.2 + r() * (ph - 0.4), false); b.rotation.y = r() * 3.14; R.add(b); } }
+    threeWalls(R, W, [[0, 1.2, CLAD()], [1.2, 2.0, 'glass'], [2.0, HH, CEDAR()]], o, H);
+    lightLine(R, W, H, 1.16, WARM(), 0.03); lightLine(R, W, H, 0.02, TEAL(), 0.03);
+    lamps.push([W * 0.3, 2.7, H * 0.4, 0xfff0dc, 3], [W * 0.75, 2.7, H * 0.4, 0xfff0dc, 3], [W / 2, 2.5, H * 0.8, 0xffffff, 1.8]);
+  } else if (style === 'bay') {                            // the Pallas hangar on the estate: sealed grey floor, white alloy walls, hazard and teal light
+    floorPlane(R, 'bay', 0, 0, W, H);
+    threeWalls(R, W, [[0, 0.5, mat(0x3a424a, { roughness: 0.5, metalness: 0.3 })], [0.5, 0.58, lit(0xffc23a, 0.9)], [0.58, HH, CLAD()]], o, H);
+    for (let x = 1.5; x < W; x += 3) R.add(box(0.16, HH, 0.16, ALLOY(), x, 0, 0.2));   // ribs up the back wall
+    R.add(box(W - 2, 0.04, 0.08, lit(0xf2fbff, 1.3), W / 2, HH - 0.12, 0.3, false));   // a strip light along the head of the back wall
+    lightLine(R, W, H, 0.02, TEAL(), 0.03);
+    lamps.push([W * 0.25, 2.8, H * 0.4, 0xffffff, 3.2], [W * 0.75, 2.8, H * 0.4, 0xffffff, 3.2], [W / 2, 2.6, H * 0.75, 0xfff0dc, 2.2]);
   } else if (style === 'spa') {                            // plant room and spa: stone, alloy panel, a living wall, a rain wall by the pool
     floorPlane(R, 'spa', 0, 0, W, H);
     threeWalls(R, W, [[0, 0.9, STONE()], [0.9, 0.98, lit(0x3fd6c6, 0.8)], [0.98, 2.25, CLAD()], [2.25, HH, mat(0xe4e7e5, { roughness: 0.85 })]], o, H);
@@ -252,6 +270,99 @@ function olive(g, x, z, h = 2.2) {                            // a small olive t
   for (const [dx, dy, dz, r] of [[0, 0.72, 0, 0.42], [0.3, 0.62, 0.1, 0.3], [-0.28, 0.66, -0.08, 0.32], [0.05, 0.9, -0.12, 0.3], [-0.05, 0.6, 0.26, 0.28]]) g.add(ball(r, (dx > 0 ? G1 : G2), x + dx, h * dy + 0.2, z + dz, 1.1, 0.8, 1.05));
 }
 const EXTRA = {
+  // ---- the estate's animal houses (style 'stable') ----
+  pen_edge(g, o, style, w, d) {                              // the pen: a low alloy kerb with a line of light, open at the front corners
+    const K = ALLOY(), y = 0.1; for (const sz of [-1, 1]) g.add(box(w - (sz > 0 ? 2.4 : 0), y, 0.08, K, sz > 0 ? 0 : 0, 0, sz * d / 2), box(w - (sz > 0 ? 2.4 : 0) - 0.1, 0.015, 0.03, WARM(), 0, y, sz * d / 2 + sz * -0.06, false));
+    for (const sx of [-1, 1]) g.add(box(0.08, y, d, K, sx * w / 2, 0, 0));
+  },
+  trough(g, o, style, w) {                                   // a steel feed rail: a long trough on legs, hay in it, a head rail over
+    const L = w * 0.96, S = mat(0xbfc6cb, { roughness: 0.3, metalness: 0.5 });
+    g.add(box(L, 0.3, 0.5, S, 0, 0.3, -0.1), box(L - 0.08, 0.1, 0.4, mat(0xd9bf73, { roughness: 1 }), 0, 0.55, -0.1), box(L, 0.05, 0.05, S, 0, 1.0, 0.18));
+    for (let i = 0; i <= Math.round(L / 0.8); i++) { const x = -L / 2 + i * L / Math.round(L / 0.8); g.add(box(0.05, 1.0, 0.05, S, x, 0, 0.18), box(0.05, 0.3, 0.05, S, x, 0, -0.3)); }
+    g.add(box(L - 0.2, 0.02, 0.03, TEAL(), 0, 0.28, 0.16, false));
+  },
+  nestbox(g, o, style, w) {                                  // nest boxes: a white cabinet of cedar-fronted cubbies with straw, a slim light over
+    const L = w * 0.96; g.add(box(L, 1.0, 0.6, WHITE(), 0, 0.3, -0.15), box(L + 0.04, 0.04, 0.64, OAK(), 0, 1.3, -0.15), box(L - 0.2, 0.02, 0.04, WARM(), 0, 1.26, 0.16, false));
+    const n = Math.round(w * 2); for (let i = 0; i < n; i++) { const x = -L / 2 + (i + 0.5) * L / n; g.add(box(L / n - 0.08, 0.5, 0.05, DARK(), x, 0.55, 0.14), box(L / n - 0.12, 0.14, 0.3, mat(0xd9bf73, { roughness: 1 }), x, 0.56, 0.02), box(L / n - 0.06, 0.12, 0.06, CEDAR(), x, 0.45, 0.17)); }
+    for (const sx of [-1, 1]) g.add(box(0.06, 0.3, 0.5, ALLOY(), sx * (L / 2 - 0.1), 0, -0.15));
+  },
+  water_bowl(g) {                                            // a self-filling drinker: a steel bowl on a post, a blue level light
+    g.add(cyl(0.05, 0.07, 0.5, ALLOY(), 0, 0, -0.2, 10), cyl(0.26, 0.18, 0.16, mat(0xbfc6cb, { roughness: 0.3, metalness: 0.5 }), 0, 0.45, -0.05, 18), cyl(0.22, 0.22, 0.02, mat(0x6fc6e8, { roughness: 0.1, emissive: 0x2a7fa8, emissiveIntensity: 0.5 }), 0, 0.59, -0.05, 18), box(0.05, 0.05, 0.02, lit(0x7fe9ff, 1.6), 0, 0.75, -0.3, false));
+  },
+  feed_dispenser(g) {                                        // a white hopper on legs with a glass sight strip and a lit display
+    g.add(box(0.7, 1.1, 0.6, WHITE(), 0, 0.6, -0.1), box(0.5, 0.3, 0.4, ALLOY(), 0, 0.3, -0.1), box(0.08, 0.8, 0.02, clear(0.5, 0xe8d27a), -0.2, 0.75, 0.21, false), box(0.26, 0.16, 0.02, lit(0x7fe9ff, 1.4), 0.12, 1.3, 0.21, false));
+    for (const [x, z] of [[-0.3, -0.35], [0.3, -0.35], [-0.3, 0.15], [0.3, 0.15]]) g.add(box(0.05, 0.6, 0.05, ALLOY(), x, 0, z));
+  },
+  climate_panel(g) {                                         // a wall panel on a slim post: temperature and air, a small fan grille
+    g.add(box(0.08, 1.2, 0.08, ALLOY(), 0, 0, -0.35), box(0.6, 0.45, 0.06, DARK(), 0, 1.1, -0.32), box(0.52, 0.2, 0.01, lit(0x7ff0a0, 1.2), 0, 1.32, -0.285, false), box(0.52, 0.12, 0.01, lit(0x7fe9ff, 1.0), 0, 1.14, -0.285, false));
+  },
+  milking_station(g, o, style, w) {                          // a steel milking bay: a wash wall, a folded arm, a tank with a sight glass
+    const L = w * 0.96, S = mat(0xbfc6cb, { roughness: 0.3, metalness: 0.5 });
+    g.add(box(L, 1.6, 0.12, WHITE(), 0, 0, -0.4), box(L, 0.04, 0.5, S, 0, 0.9, -0.15), cyl(0.3, 0.3, 0.9, S, L / 2 - 0.4, 0, -0.1, 20), cyl(0.31, 0.31, 0.04, TEAL(), L / 2 - 0.4, 0.9, -0.1, 20), box(0.04, 0.5, 0.02, clear(0.6, 0xffffff), L / 2 - 0.4, 0.2, 0.21, false));
+    g.add(box(0.06, 0.7, 0.06, S, -L / 2 + 0.5, 0.94, -0.2), box(0.6, 0.05, 0.05, S, -L / 2 + 0.78, 1.6, -0.2)); for (let i = 0; i < 4; i++) g.add(cyl(0.025, 0.025, 0.2, DARK(), -L / 2 + 0.9 + (i % 2) * 0.1, 1.4, -0.24 + Math.floor(i / 2) * 0.1, 8));
+    g.add(box(L - 0.2, 0.02, 0.04, lit(0xe8fbff, 1.2), 0, 1.56, -0.32, false));
+  },
+  cow_brush(g) {                                             // a spinning cow brush on a wall arm
+    g.add(box(0.1, 1.7, 0.1, ALLOY(), 0.3, 0, 0), box(0.5, 0.08, 0.08, ALLOY(), 0.05, 1.5, 0)); const b = cyl(0.26, 0.26, 0.6, mat(0xe0b23a, { roughness: 1 }), -0.2, 0, 0, 14); b.rotation.z = 0.25; b.position.set(-0.2, 1.1, 0); g.add(b);
+  },
+  shearing_stand(g, o, style, w) {                           // a low shearing platform, a sprung clipper arm, a basket of fleece
+    const L = w * 0.9; g.add(box(L, 0.22, 0.8, OAK(), 0, 0, -0.05), box(L - 0.1, 0.03, 0.7, mat(0x4a5560, { roughness: 0.95 }), 0, 0.22, -0.05), box(0.07, 1.5, 0.07, ALLOY(), -L / 2 + 0.1, 0.22, -0.38), box(0.7, 0.05, 0.05, ALLOY(), -L / 2 + 0.42, 1.7, -0.38), box(0.08, 0.2, 0.05, DARK(), -L / 2 + 0.76, 1.5, -0.38));
+    g.add(cyl(0.26, 0.2, 0.3, mat(0xb98a5a, { roughness: 0.9 }), L / 2 - 0.3, 0.25, 0.1, 14), ball(0.24, LINEN(), L / 2 - 0.3, 0.6, 0.1, 1, 0.7, 1));
+  },
+  climbing_rock(g) {                                         // the goats' rock: stacked slabs with a plank ramp
+    const R = mat(0x9aa0a0, { roughness: 0.95 }); g.add(box(0.9, 0.35, 0.8, R, 0, 0, 0), box(0.6, 0.3, 0.55, mat(0xaab0ae, { roughness: 0.95 }), 0.08, 0.35, -0.05), box(0.34, 0.25, 0.32, R, 0.1, 0.65, -0.08));
+    const p = box(0.3, 0.04, 0.9, OAK(), 0, 0, 0); p.rotation.x = -0.4; p.position.set(-0.25, 0.2, 0.55); g.add(p);
+  },
+  perch(g, o, style, w) {                                    // three perch rails at three heights on a white frame
+    const L = w * 0.92; for (const sx of [-1, 1]) g.add(box(0.06, 1.5, 0.06, WHITE(), sx * L / 2, 0, -0.3), box(0.06, 0.06, 0.7, WHITE(), sx * L / 2, 0, 0));
+    for (const [y, z] of [[0.5, 0.25], [0.95, 0], [1.4, -0.25]]) { const r = cyl(0.035, 0.035, L, OAK(), 0, 0, 0, 8); r.rotation.z = Math.PI / 2; r.position.set(0, y, z); g.add(r); }
+    g.add(box(L, 0.03, 0.8, mat(0xe8e4dc, { roughness: 0.5 }), 0, 0, 0));
+  },
+  heat_lamp(g) {                                             // a warm lamp on a cable from the roof
+    g.add(box(0.012, 1.1, 0.012, DARK(), 0, 1.9, 0, false), cyl(0.08, 0.22, 0.2, mat(0xd0483a, { roughness: 0.4 }), 0, 1.72, 0, 16), ball(0.09, lit(0xffb060, 2.2), 0, 1.72, 0));
+    const pl = new THREE.PointLight(0xffa860, 1.6, 4.5, 1.6); pl.position.y = 1.6; g.add(pl);
+  },
+  dust_bath(g) {                                             // a cedar tray of fine sand
+    g.add(box(0.9, 0.14, 0.8, CEDAR(), 0, 0, 0), box(0.78, 0.04, 0.68, mat(0xe2cfa0, { roughness: 1 }), 0, 0.12, 0));
+  },
+  duck_pool(g, o, style, w, d) {                             // a shallow indoor pool flush with the floor, a pebble edge, a lit water line
+    const L = w * 0.92, B = d * 0.88; g.add(box(L + 0.14, 0.03, B + 0.14, mat(0xcfd3d6, { roughness: 0.6 }), 0, 0, 0), box(L, 0.035, B, WATER(), 0, 0, 0, false), box(L, 0.012, 0.03, lit(0x7fe7f0, 1.0), 0, 0.036, B / 2 + 0.05, false));
+    for (let i = 0; i < 7; i++) g.add(ball(0.07, mat(i % 2 ? 0xb8bcc0 : 0x9aa0a4, { roughness: 0.9 }), -L / 2 + 0.1 + i * (L - 0.2) / 6, 0.05, -B / 2 - 0.02, 1, 0.6, 1));
+  },
+  bay_door(g, o, style, w) {                                 // the launch door: a wide segmented shutter with a hazard sill and a lit header
+    const L = w * 0.98, dk = mat(0x2a3138, { roughness: 0.4, metalness: 0.4 });
+    g.add(box(L, 2.7, 0.1, dk, 0, 0.05, -0.36)); for (let i = 1; i < 9; i++) g.add(box(L, 0.02, 0.02, mat(0x12161a), 0, 0.05 + i * 0.3, -0.3, false));
+    g.add(box(L + 0.3, 0.16, 0.2, ALLOY(), 0, 2.75, -0.32), box(L, 0.05, 0.06, TEAL(), 0, 2.68, -0.28, false), box(0.18, 2.75, 0.2, ALLOY(), -L / 2 - 0.09, 0, -0.32), box(0.18, 2.75, 0.2, ALLOY(), L / 2 + 0.09, 0, -0.32));
+    for (let i = 0; i < Math.round(L / 0.5); i++) g.add(box(0.25, 0.012, 0.3, lit(i % 2 ? 0x22262a : 0xffc23a, i % 2 ? 0 : 0.5), -L / 2 + 0.25 + i * 0.5, 0.004, 0.2, false));
+    for (const sx of [-1, 1]) g.add(box(1.2, 0.5, 0.02, lit(0x9fe9ff, 0.5), sx * L * 0.25, 1.7, -0.3, false));
+  },
+  pallas_pad(g, o, style, w, d) {                            // her service pad: a dark plate, a lit ring, clamp blocks, a painted centre line
+    const R = Math.min(w, d) * 0.48, ring = new THREE.Mesh(new THREE.RingGeometry(R - 0.08, R, 48), TEAL()); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.022; g.add(ring);
+    g.add(cyl(R - 0.1, R - 0.1, 0.02, mat(0x30373e, { roughness: 0.45, metalness: 0.3 }), 0, 0, 0, 48), box(0.08, 0.012, d * 0.96, lit(0xffc23a, 0.6), 0, 0.02, 0, false));
+    for (const a of [0.8, 2.35, 3.95, 5.5]) g.add(box(0.3, 0.16, 0.3, ALLOY(), Math.cos(a) * (R - 0.35), 0.02, Math.sin(a) * (R - 0.35)), box(0.1, 0.03, 0.1, lit(0x7ff0a0, 1.6), Math.cos(a) * (R - 0.35), 0.18, Math.sin(a) * (R - 0.35), false));
+    for (const sx of [-1, 1]) { g.add(box(0.1, 2.6, 0.1, ALLOY(), sx * (w / 2 - 0.1), 0, -d / 2 + 0.3), box(0.9, 0.08, 0.1, ALLOY(), sx * (w / 2 - 0.5), 2.5, -d / 2 + 0.3), cyl(0.12, 0.18, 0.2, lit(0xf2fbff, 1.2), sx * (w / 2 - 0.9), 2.3, -d / 2 + 0.3, 12)); }   // two service arms with work lights
+  },
+  bay_console(g) {                                           // the launch console: a slanted screen on a pedestal, a red key, a lit pad to stand on
+    g.add(box(0.5, 0.95, 0.4, WHITE(), 0, 0, 0), box(0.52, 0.03, 0.42, DARK(), 0, 0.95, 0));
+    const scr = box(0.62, 0.42, 0.03, DARK(), 0, 0, 0); scr.rotation.x = -0.5; scr.position.set(0, 1.2, 0.02); g.add(scr);
+    const face = box(0.56, 0.36, 0.005, lit(0x7fe9ff, 1.0), 0, 0, 0, false); face.rotation.x = -0.5; face.position.set(0, 1.21, 0.04); g.add(face);
+    g.add(cyl(0.04, 0.04, 0.03, lit(0xff5a3a, 1.2), 0.17, 0.98, 0.1, 10), box(0.7, 0.01, 0.5, TEAL(), 0, 0.005, 0.55, false));
+  },
+  tool_wall(g, o, style, w, d) {                             // a shadow board: a dark panel, tools in rows, a light over it, a drawer unit below
+    const L = Math.max(w, d) * 0.96, bz = -0.5;
+    g.add(box(L, 1.3, 0.05, DARK(), 0, 0.95, bz + 0.03), box(L, 0.85, 0.5, WHITE(), 0, 0, bz + 0.26), box(L + 0.02, 0.04, 0.54, mat(0x8a939b, { metalness: 0.4 }), 0, 0.85, bz + 0.27), box(L, 0.03, 0.08, WARM(), 0, 2.28, bz + 0.1, false));
+    for (let i = 0; i < Math.round(L / 0.3); i++) { const x = -L / 2 + 0.2 + i * 0.3, hh = 0.25 + (i % 4) * 0.12; g.add(box(0.05, hh, 0.03, ALLOY(), x, 1.3, bz + 0.07), box(0.11, 0.08, 0.04, i % 3 ? mat(0xd0483a) : mat(0x3d5a73), x, 1.3 + hh, bz + 0.07)); }
+    for (let i = 1; i < Math.round(L); i++) g.add(box(0.01, 0.8, 0.01, mat(0xc8ccd0), -L / 2 + i * L / Math.round(L), 0.02, bz + 0.515));
+  },
+  parts_rack(g, o, style, w, d) {                            // alloy racking: three shelves of boxed spares, a wrapped joint
+    const L = Math.max(w, d) * 0.96, bz = -0.5;
+    for (const sx of [-1, 1]) g.add(box(0.06, 2.2, 0.06, ALLOY(), sx * (L / 2 - 0.03), 0, bz + 0.05), box(0.06, 2.2, 0.06, ALLOY(), sx * (L / 2 - 0.03), 0, bz + 0.5));
+    for (const y of [0.15, 0.85, 1.55]) { g.add(box(L, 0.04, 0.5, ALLOY(), 0, y, bz + 0.27)); for (let i = 0; i < Math.round(L / 0.6); i++) { const x = -L / 2 + 0.35 + i * 0.6, hh = 0.28 + ((i + y * 10) % 3) * 0.1; g.add(box(0.44, hh, 0.36, i % 2 ? mat(0x5a6570, { roughness: 0.8 }) : mat(0xd9c9a3, { roughness: 0.9 }), x, y + 0.04, bz + 0.27), box(0.16, 0.06, 0.01, TEAL(), x, y + 0.14, bz + 0.455, false)); } }
+  },
+  charge_post(g) {                                           // a charge post: a white column, a coiled cable, a lit gauge
+    g.add(cyl(0.14, 0.16, 1.5, WHITE(), 0, 0, 0, 18), cyl(0.17, 0.17, 0.05, ALLOY(), 0, 0, 0, 18), box(0.16, 0.5, 0.02, lit(0x7ff0a0, 1.4), 0, 0.8, 0.15, false));
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.03, 6, 20), DARK()); coil.position.set(0.2, 0.6, 0); coil.rotation.y = Math.PI / 2; g.add(coil);
+  },
   villa_lift(g, o, style, w) {                               // a glass car in a cedar core: walk in to call it
     const L = w * 0.96, key = FLOOR_KEY[style] || '1', dark = style === 'cellar';
     g.add(wbox(L + 0.9, HH, 0.1, CEDAR(), 0, 0, -0.44));                                                       // the core wall behind and round the car

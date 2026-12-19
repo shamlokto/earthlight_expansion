@@ -347,6 +347,12 @@ for (const [id, name, plural, seasons, days, regrow, sell, bag, flower, detail] 
 FESTIVAL_DAYS.push([1, 10]);            // the Bloom Fair in Market Lane (story.js FESTIVALS)
 // The farm's second field: the East Terrace, cleared by Ruess (flags.eastfield). FIELD_ORIGINS: its top-left tile on the farm map.
 export const EAST_FIELD = [12, 10], FIELD_ORIGINS = { farm: [3, 11], east: [48, 13] };
+// The Eden estate (2026-12-19, flags.estate; docs/FARM.md §29): Ruess re-lays the whole farm. The map grows to 70 by 40, the main
+// field gains two columns, the pasture two columns and a row, and both fields move. Rects are [x, y, w, h] on the estate map.
+export const ESTATE = { price: 70000, size: [70, 40], field: [3, 12, 18, 18], east: [23, 12, 12, 10], pasture: [47, 13, 14, 8],
+  machineYard: [24, 2, 6, 4], solarYard: [33, 2, 6, 4], bin: [13, 6],
+  workCorner: [12, 3, 4, 5] };   // in the estate's barn and fold: where presses and wheels that stood in the old rooms are set down
+export const ESTATE_ORIGINS = { farm: [3, 12], east: [23, 12] };
 const lane = (id, name, kind, desc, more) => item(id, name, kind, desc, more);
 lane('clippers', 'Clippers', 'tool', 'Shears a fed sheep whose fleece has grown.', { detail: 'Spring-steel shears from Corran\'s ranch. A fed sheep grows a fleece in three nights; stand beside her with these in your rucksack and Space takes it.' });
 lane('goat_milk', 'Goat milk', 'animal', 'A bottle of fresh goat milk.', { sell: 120, detail: 'Milked from a fed goat once a day (the cow milker does the job). Tangier than cow milk, and the cheese press turns it into goat cheese overnight.' });
