@@ -99,7 +99,7 @@ async function goInner(to, { quick = false } = {}) {
   if (map.id === 'hangar') { const pal = new Actor(W, 'pallas_parked', lookOf('sato'), { pallas: true, tall: 2.5 }); pal.x = 8; pal.y = 4; pal.dir = 0; W.actors.set('pallas_parked', pal); }
   if (map.id === 'coop') drawEggs();
   if (map.under) drawBeds(); if (map.id === 'school') spawnPupils();
-  drawPlaced(); spawnBots(); spawnCat();
+  rescuePlaced(); drawPlaced(); spawnBots(); spawnCat();
   placeNpcs(true); refreshHud();
   if (!quick) await ui.fade(false, 220);
   busy = false;
@@ -346,6 +346,30 @@ function drawEggs() { for (let i = 0; i < 6; i++) W.unplace('egg' + i); for (let
 const FORAGE_COLOR = { herb: 0x6fbf5a, berry: 0xc23a6a, mushroom: 0xb0825a, frostcap: 0xbfe0f5, bamboo_shoot: 0xc9d27a, wild_mint: 0x58c08a, fiddlehead: 0x7a9a3a, wild_grape: 0x5a2f7a, honeycomb: 0xf0b32a, chestnut: 0x7a4a2a, wild_apple: 0xd8a03a, matsutake: 0xe8d8b8, pine_nut: 0xa07a4a, winter_root: 0xefe2c8, wild_violet: 0x8a5ad0, elderflower: 0xf4eed0, rosehip: 0xd8302a, snowdrop: 0xffffff };
 
 // ---------------------------------------------------------------- chests, chargers, fruit trees, robots (2026-11-18)
+// A house upgrade can build over, or wall in, something Sato set down (2026-12-19: a charger behind the villa's
+// pillar and bath). On the way into a map, anything standing in a built tile, or that Sato cannot walk up to, moves
+// to the nearest free tile he can reach, with all it holds.
+function rescuePlaced() {
+  if (!map || !me || map.indoor || map.ruins || !placedHere().length) return 0;
+  const built = (x, y) => x < 0 || y < 0 || x >= map.w || y >= map.h || map.solid(x, y) || dynSolid(x, y) || !!propAt(x, y) || !!map.postNear(x + 0.5, y + 0.5, 0.45);
+  const taken = new Set(placedHere().filter((o) => !(sim.YARD[o.kind] && sim.YARD[o.kind].walk)).map((o) => o.x + ',' + o.y));
+  const reach = new Set(), todo = [[Math.floor(me.x), Math.floor(me.y)]];
+  while (todo.length) { const [x, y] = todo.pop(), k = x + ',' + y; if (reach.has(k) || built(x, y) || taken.has(k)) continue; reach.add(k); todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
+  if (!reach.size) return 0;
+  const near = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => reach.has((x + i) + ',' + (y + j)));
+  let moved = 0;
+  for (const o of placedHere()) {
+    const walk = sim.YARD[o.kind] && sim.YARD[o.kind].walk;
+    if (!built(o.x, o.y) && (walk || near(o.x, o.y))) continue;
+    const p = sim.placedAt(S, map.id, o.x, o.y), kinds = p && p.tree ? ['g'] : ['g', 'p', 's', 'd', 'o']; let best = null;
+    for (let y = 1; y < map.h - 1; y++) for (let x = 1; x < map.w - 1; x++) { const d = Math.hypot(x - o.x, y - o.y); if ((best && d >= best[2]) || !reach.has(x + ',' + y) || !near(x, y) || groundWhy(x, y, kinds, null)) continue; best = [x, y, d]; }
+    if (!best) continue;
+    reach.delete(best[0] + ',' + best[1]);
+    if (sim.movePlaced(S, map.id, o.x, o.y, best[0], best[1]).ok) moved++;
+  }
+  if (moved) { save(); ui.toast(moved > 1 ? `${moved} things you set down were boxed in by building work. They have been moved to open ground nearby.` : 'Something you set down was boxed in by building work. It has been moved to open ground nearby.', 5200); }
+  return moved;
+}
 function drawPlaced() {
   if (!map || !W) return;
   for (const k of [...W.tileObjs.keys()]) if (/^(chest|charger|ftree|machine|yard)\d/.test(k)) W.unplace(k);
