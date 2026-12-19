@@ -23,7 +23,7 @@ function wildFruit(m, every, kinds = WILD_KINDS, limit = 99) {
 export const SOLID_GROUND = new Set(['w', 'r', 'x']);
 // Thin or round things collide as a small circle around their middle instead of a whole tile, so
 // lawns with trees and lamps stay walkable (radius in tiles).
-export const POST_RADIUS = { tree: 0.32, pine: 0.3, bush: 0.42, lantern: 0.14, colony_lamp: 0.16, signpost: 0.14, noticeboard: 0.3, solar_panel: 0.38, hydro_tower: 0.36, water_tank: 0.62, wind_turbine_small: 0.3, fan_tower: 0.4, scarecrow: 0.2, rockdecor: 0.4, vent: 0.38, fountain: 0.95, well: 0.5, bin: 0.42, memorial: 0.6, cargo_crate: 0.45, maint_bot: 0.3, hours_sign: 0.18, mailbox: 0.18 };
+export const POST_RADIUS = { orchard_tree: 0.28, tree: 0.32, pine: 0.3, bush: 0.42, lantern: 0.14, colony_lamp: 0.16, signpost: 0.14, noticeboard: 0.3, solar_panel: 0.38, hydro_tower: 0.36, water_tank: 0.62, wind_turbine_small: 0.3, fan_tower: 0.4, scarecrow: 0.2, rockdecor: 0.4, vent: 0.38, fountain: 0.95, well: 0.5, bin: 0.42, memorial: 0.6, cargo_crate: 0.45, maint_bot: 0.3, hours_sign: 0.18, mailbox: 0.18 };
 
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -217,6 +217,7 @@ function village() {
   m.prop('fan_tower', 59, 11, { w: 2, d: 2 });
   m.prop('airlock_door', 51, 10, { w: 2 });
   m.prop('noticeboard', 53, 15, { act: 'sign', sign: 'village.square' });
+  m.prop('transit_pad', 56, 14, { w: 2, d: 2, solid: false, when: 'estate', act: 'transit', label: 'Transit pad' });   // to the estate's forecourt and back (2026-12-19)
   m.prop('cargo_crate', 61, 15); m.prop('cargo_crate', 60, 15, { scale: 0.75 });
   m.prop('maint_bot', 58, 14, { solid: false, rot: 2.4 });
   m.prop('vent', 52, 13); m.prop('vent', 57, 15);
@@ -820,7 +821,7 @@ function beltMap(mine) {
 }
 
 
-import { EAST_FIELD, FIELD_ORIGINS } from './data.js';
+import { EAST_FIELD, FIELD_ORIGINS, ESTATE } from './data.js';
 // ---------------------------------------------------------------- the bigger farm and Market Lane (2026-11-19)
 // Both maps are built exactly as before and then grown east (MapDef.grow), so every old tile, prop, door, spot and exit keeps
 // its place; the new ground is added after. Farm: the East Terrace field (sim 'east', locked until Ruess clears it), the old
@@ -1051,6 +1052,126 @@ function signsAndMail(all) {
   }
 }
 
+// ---------------------------------------------------------------- the Eden estate (2026-12-19, flags.estate; docs/FARM.md §29)
+// Owner: "the farm area can be modernized with the professor ... reorganize and modernize the land"; fields and pasture move and
+// grow a little, the shield "looks silly and needs a revamp", the Pallas garage "needs an interior with the Pallas there", a
+// transit pad, a machine yard, orchard rows and flower borders, and "no need to have so many trees to block the way".
+// The farm's second layout (allMaps gives the farm `layouts`; fitHome swaps them by the flag). The villa, its door (6,7), the porch
+// and the boulevard (rows 8 to 9) stand where the old farm had them, so everything that knows the porch still finds it.
+function farmEstate() {
+  const [W, H] = ESTATE.size, m = new MapDef('farm', W, H, 'g', { name: 'The Hollin estate · Upper deck' });
+  const [fx, fy, fw, fh] = ESTATE.field, [ex, ey, ew, eh] = ESTATE.east, [px, py, pw, ph] = ESTATE.pasture;
+  m.estate = true; m.hasDecor = true;
+  m.field = { id: 'farm', x: fx, y: fy, w: fw, h: fh }; m.eastField = { id: 'east', x: ex, y: ey, w: ew, h: eh, lock: 'eastfield' }; m.fields = [m.field, m.eastField];
+  m.pasture = { x: px, y: py, w: pw, h: ph };
+  m.fill(fx, fy, fx + fw - 1, fy + fh - 1, 'f').fill(ex, ey, ex + ew - 1, ey + eh - 1, 'f');
+  // paving: the forecourt and boulevard, the avenue to the gate, the lanes of each quarter, the two yards
+  m.fill(1, 7, 14, 7, 'o').fill(1, 8, W - 1, 9, 'o').fill(38, 10, 39, H - 1, 'o');
+  m.fill(21, 10, 22, 31, 'o').fill(3, 30, 37, 31, 'o').fill(43, 10, 44, 31, 'o').fill(40, 22, 67, 23, 'o').fill(43, 30, 57, 31, 'o');
+  m.fill(23, 1, 30, 7, 'o').fill(32, 1, 39, 7, 'o');
+  for (const [x, y0, y1] of [[18, 6, 7], [44, 6, 7], [51, 6, 7], [58, 6, 7], [65, 16, 21], [49, 29, 29], [55, 28, 29], [63, 5, 7]]) m.fill(x, y0, x, y1, 'o');
+  // the water garden (the old pond, landscaped) with a pier, and the duck pond in the livestock quarter
+  m.fill(23, 23, 34, 29, 's').fill(24, 24, 33, 28, 'w').fill(28, 27, 29, 28, 'k');
+  m.fill(58, 27, 68, 34, 's').fill(59, 28, 67, 33, 'w'); m.duckPond = [59, 28, 67, 33];
+  // the villa and its forecourt
+  m.building('house', 4, 3, 5, 4, { height: 3.2, to: { map: 'house' }, label: 'Eden villa' });
+  const yard = (kind, x, y, flag, o = {}) => m.prop(kind, x, y, { solid: false, decorSolid: true, when: flag, ...o });
+  yard('villa_shell', VILLA_RECT[0], VILLA_RECT[1], 'home_5', { w: VILLA_RECT[2], d: VILLA_RECT[3], label: 'Eden villa' });
+  yard('flower_bed', 4, 7, 'decor_garden', { w: 2 }); yard('flower_bed', 7, 7, 'decor_garden', { w: 2 });
+  yard('lantern', 3, 7, 'decor_porch'); yard('lantern', 9, 7, 'decor_porch'); yard('bench', 1, 10, 'decor_porch', { w: 2, act: 'porch' });
+  m.prop('mailbox', 13, 7, { act: 'letters', label: 'Your mailbox', tint: '#c0392b' }); m.prop('bin', ESTATE.bin[0], ESTATE.bin[1], { act: 'bin' }); m.prop('well', 12, 4, { act: 'well' });
+  m.prop('transit_pad', 9, 10, { w: 2, d: 2, solid: false, act: 'transit', label: 'Transit pad' });
+  // the north range: the Pallas hangar, the machine yard, the solar yard, the glasshouses, the barn and the silo
+  m.building('pallas_bay', 15, 1, 7, 5, { height: 4.4, estate: true, to: { map: 'pallas_bay' }, label: 'Pallas hangar' });
+  m.prop('yard_canopy', 23, 1, { w: 8, d: 5, solid: false, label: 'Machine yard' }); m.machineYard = ESTATE.machineYard;
+  m.prop('solar_array', 32, 1, { w: 8, label: 'Solar yard' }); m.solarYard = ESTATE.solarYard;
+  m.building('greenhouse', 41, 2, 6, 4, { height: 2.8, estate: true, to: { map: 'greenhouse' }, lock: 'greenhouse', label: 'Greenhouse' });
+  m.prop('glasshouse2', 48, 3, { w: 6, d: 3, solid: false, decorSolid: true, when: 'glasshouse2', label: 'Glasshouse' }); m.doors.push({ x: 51, y: 6, to: { map: 'glasshouse2' }, kind: 'glasshouse2', lock: 'glasshouse2' });
+  m.building('barn', 55, 1, 7, 5, { height: 4.2, estate: true, to: { map: 'barn' }, label: 'Barn' });
+  m.building('silo', 63, 3, 2, 2, { height: 5, estate: true, label: 'Silo' }); m.prop('feed_sacks', 64, 5, { act: 'silo', label: 'Silo hatch' }); m.millAt = [66, 3, 2, 2];
+  // the growing quarter: weather masts in place of the domes, the irrigation main, flower borders
+  yard('weather_masts', fx, fy, 'home_5', { w: fw, d: fh, decorSolid: false }); yard('weather_masts', ex, ey, 'home_5', { w: ew, d: eh, decorSolid: false });
+  m.prop('pipe_run', 2, fy, { d: fh }); m.prop('scarecrow', 35, 17, { solid: true });
+  const border = (x, y, w, o = {}) => m.prop('flower_border', x, y, { w, solid: false, ...o });
+  border(12, 11, 9); border(ex, 11, ew); border(23, 22, 12); border(46, 11, 6); border(54, 11, 8); border(3, 32, 18); border(45, 32, 12); border(1, 38, 36); border(41, 38, 27);
+  for (const x of [25, 32]) m.prop('reeds', x, 23, { solid: false }); m.prop('reeds', 34, 27, { solid: false }); m.prop('bench', 30, 30, { w: 2, solid: false });
+  // the avenue: orchard rows (the odd rows are Ruess's own blossom trees; Sato's fruit trees stand between them)
+  for (let y = 11; y <= 37; y += 2) for (const x of [36, 41]) if (m.at(x, y) === 'g') m.prop('orchard_tree', x, y, { scale: 0.9 + ((x * 7 + y * 3) % 5) * 0.04, rot: x + y });
+  for (const [x, y] of [[14, 7], [22, 7], [31, 7], [40, 7], [47, 7], [54, 7], [62, 7], [37, 14], [40, 20], [37, 26], [40, 32], [37, 36], [45, 14], [45, 26], [20, 32], [62, 24]]) m.prop('colony_lamp', x, y);
+  // the livestock quarter: the pasture, the coop, the fold, the duck house
+  const P = m.pasture;
+  for (let x = P.x - 1; x <= P.x + P.w; x++) { if (x !== P.x + 5 && x !== P.x + 6) m.prop('estate_rail', x, P.y - 1, { rot: 0 }); m.prop('estate_rail', x, P.y + P.h, { rot: 0 }); }
+  for (let y = P.y; y < P.y + P.h; y++) { m.prop('estate_rail', P.x - 1, y, { rot: Math.PI / 2 }); m.prop('estate_rail', P.x + P.w, y, { rot: Math.PI / 2 }); }
+  m.building('coop', 63, 13, 4, 3, { height: 2.2, estate: true, to: { map: 'coop' }, label: 'Hen coop' });
+  m.building('fold', 46, 25, 6, 4, { height: 3, estate: true, to: { map: 'fold' }, lock: 'fold', label: 'The fold' }); m.prop('haybale', 52, 27); m.prop('haybale', 52, 28, { scale: 0.85 });
+  m.building('duckhouse', 54, 25, 3, 3, { height: 2.2, estate: true, to: { map: 'duckhouse' }, lock: 'duckhouse', label: 'Duck house' });
+  m.prop('reeds', 60, 28, { solid: false }); m.prop('reeds', 66, 33, { solid: false }); m.prop('reeds', 67, 29, { solid: false });
+  for (const [x, y] of [[60, 36], [64, 37], [67, 36], [47, 35], [58, 37]]) m.prop('flowers', x, y, { solid: false });
+  for (const [x, y] of [[2, 35], [21, 35], [68, 20], [66, 37], [68, 11], [34, 35]]) m.prop('orchard_tree', x, y, { scale: 1.15, rot: x * y });   // a few small blossom trees in the corners: nothing tall enough to hide the way
+  m.prop('signpost', 40, 37, { act: 'sign', sign: 'farm.gate' }); m.prop('signpost', 35, 10, { act: 'sign', sign: 'farm.east' }); m.prop('signpost', 67, 7, { act: 'sign', sign: 'farm.hill' });
+  m.exit(38, H - 1, 39, H - 1, { map: 'village', x: 31.5, y: 1.6, dir: 0 }); m.exit(W - 1, 8, W - 1, 9, { map: 'hill', x: 1.6, y: 13, dir: 3 });
+  m.arrive = { village: { x: 39, y: H - 1.8, dir: 1 }, hill: { x: W - 1.8, y: 9, dir: 2 } };
+  m.spot('farm.porch', 7.5, 8.4).spot('farm.bin', 11.4, 7.5).spot('farm.gate', 37.4, 36.5).spot('farm.pond', 28.5, 29.5).spot('farm.field', 21.6, 15)
+    .spot('farm.east', 22.5, 17.5).spot('farm.fold', 49.5, 30.4).spot('farm.ducks', 58.5, 31.5).spot('farm.hill', W - 2.5, 8.4);
+  m.start = [6.5, 8.5];
+  m.border('estate_hedge', 11, (x, y) => (y === H - 1 && (x === 38 || x === 39)) || (x === W - 1 && (y === 8 || y === 9)));
+  m.areas = [['Growing quarter', 12, 11.2], ['Livestock quarter', 54, 11.2], ['Water garden', 29, 22.4], ['Duck pond', 63, 35.4], ['Orchard avenue', 39, 20]];
+  m.wildShared = false;
+  return m;
+}
+// The animal houses on the estate (owner, 2026-12-19: "the interior needs to change too for the animal houses"): each is rebuilt
+// bigger and to its own plan, in the villa's language (villainterior.js style 'stable'). The rules keep what they need: a pen the
+// animals roam (m.pen), the trough and nest boxes with their acts, straw floor ('h') where machines may stand (machineSpotWhy).
+function estateStables() {
+  const say = (label, text) => ({ act: 'flavour', label, say: text }), out = {};
+  const big = (id, name, feed, beasts) => {
+    const m = room(id, 16, 11, name, 'h'); m.stable = true; m.beasts = beasts; m.pen = [1, 2, 10, 7];
+    m.prop('climate_panel', 0, 0, say('Read the climate panel', id === 'barn' ? 'Nineteen degrees, fresh straw, air changed six times an hour. The cows have better weather than the village.' : 'Dry, cool and draught-free. The panel notes one goat has been standing on the sensor again.'));
+    m.prop('trough', 2, 0, { w: 8, act: feed }); m.prop('water_bowl', 10, 0, { solid: true }); m.prop('feed_dispenser', 11, 0, say('Look at the feed dispenser', 'It weighs out each ration to the gram and keeps a tally. It still cannot tell when someone is only pretending to be hungry.'));
+    m.prop('pen_edge', 1, 2, { w: 10, d: 6, solid: false });
+    return m;
+  };
+  let m = big('barn', 'Barn', 'feedcow', ['cow']);
+  m.prop('milking_station', 12, 0, { w: 3, ...say('Look over the milking station', 'The arm folds away into the wall and the steel is still warm from the wash. Everything in here hums a little.') });
+  m.prop('cow_brush', 11, 4, say('Spin the brush', 'The big brush turns on its arm. From the pen, someone large is watching it with open longing.'));
+  m.prop('haybale', 0, 9); m.prop('haybale', 1, 9, { scale: 0.9 }); m.prop('haybale', 15, 9); m.prop('feed_sacks', 15, 8); m.prop('crate', 0, 8); m.prop('lantern', 15, 0, { solid: false });
+  out.barn = m;
+  m = big('fold', 'The fold', 'feedfold', ['goat', 'sheep']);
+  m.prop('shearing_stand', 12, 0, { w: 2, ...say('Look at the shearing stand', 'A low platform, a soft strap and clippers on a sprung arm. The sheep regard it the way people regard the dentist.') });
+  m.prop('tool_wall', 14, 0, { w: 2, solid: false }); m.prop('climbing_rock', 11, 5, say('Look at the climbing rock', 'Ruess poured it for the goats. There is always exactly one goat on top of it, and it is never the same goat.'));
+  m.prop('haybale', 0, 9); m.prop('haybale', 15, 9); m.prop('haybale', 14, 9, { scale: 0.85 }); m.prop('feed_sacks', 15, 8); m.prop('crate', 0, 8);
+  out.fold = m;
+  const small = (id, name, eggs, feed, beasts) => {
+    const m = room(id, 11, 8, name, 'h'); m.stable = true; m.beasts = beasts; m.pen = [1, 2, 8, 5];
+    m.prop('nestbox', 1, 0, { w: 3, act: eggs }); m.prop('trough', 5, 0, { w: 2, act: feed }); m.prop('water_bowl', 7, 0, { solid: true });
+    m.prop('pen_edge', 1, 2, { w: 8, d: 4, solid: false });
+    return m;
+  };
+  m = small('coop', 'Hen coop', 'eggs', 'feedhen', ['chicken']);
+  m.prop('perch', 8, 0, { w: 2, ...say('Look at the perches', 'Three rails at three heights. The hens have settled the question of who sits highest, and reopen it every evening.') });
+  m.prop('heat_lamp', 10, 3, { solid: false }); m.prop('dust_bath', 9, 5, say('Look at the dust bath', 'A tray of fine warm sand. A hen lies in it sideways, one wing out, in a state of perfect moral collapse.'));
+  m.prop('feed_sacks', 10, 6); m.prop('crate', 0, 6);
+  out.coop = m;
+  m = small('duckhouse', 'Duck house', 'duckeggs', 'feedduck', ['duck']);
+  m.prop('duck_pool', 5, 3, { w: 3, d: 2, solid: false }); m.prop('heat_lamp', 10, 3, { solid: false });
+  m.prop('feed_sacks', 0, 6); m.prop('crate', 10, 6); m.prop('plantpot', 10, 0);
+  out.duckhouse = m;
+  return out;
+}
+// The Pallas hangar on the estate: a real bay you walk into, the Pallas on her service pad (main.js stands her there).
+function pallasBay(out) {
+  const m = room('pallas_bay', 18, 12, 'Pallas hangar', 'o'); m.villa = true;
+  m.prop('bay_door', 3, 0, { w: 12, tileSolid: true, label: 'Launch door' });
+  m.prop('pallas_pad', 6, 3, { w: 6, d: 5, solid: false }); m.pallasAt = [9, 5.4];
+  for (const [x, y] of [[7, 4], [8, 4], [9, 4], [10, 4], [7, 5], [8, 5], [9, 5], [10, 5], [8, 6], [9, 6]]) m.block[y * m.w + x] = 1;   // she stands there: walk round her
+  m.prop('bay_console', 13, 7, { act: 'garage', label: 'Launch console' });
+  m.prop('tool_wall', 0, 2, { d: 4, rot: Math.PI / 2, act: 'flavour', label: 'Look over the tools', say: 'Every tool has an outline on the wall, and for once every outline has its tool. Tika did this. It will not last.' });
+  m.prop('parts_rack', 17, 2, { d: 3, rot: -Math.PI / 2, act: 'flavour', label: 'Look at the spares', say: 'Spare actuators, a knee joint in bubble wrap, and one box marked "do NOT ask the Professor".' });
+  m.prop('workbench', 0, 7, { d: 2 }); m.prop('charge_post', 4, 8, { act: 'flavour', label: 'Check the charge', say: 'The charge line hums. The Pallas is full, patient, and pointed at the door.' });
+  m.prop('crate', 16, 9); m.prop('crate', 17, 9); m.prop('crate', 17, 8, { scale: 0.8 }); m.prop('bench', 1, 10, { w: 2, solid: true }); m.prop('plantpot', 16, 11); m.prop('plantpot', 3, 11);
+  out.pallas_bay = m;
+}
+
 let cache = null;
 // The shipping bin moves (2026-12-06): its tile, and Maris's collection spot beside it, follow it; m.ver changes so the
 // walk grid (paths.grid) is rebuilt. Called with the save's flags.binAt, or with nothing to put it back by the porch.
@@ -1086,6 +1207,14 @@ export function allMaps() {
   if (!cache) cache = { farm: farm(), village: village(), hill: hill(), ...central(), ...interiors(), lower: lower() };
   if (!cache.bakery) Object.assign(cache, laneRooms(cache));          // Market Lane's rooms, the fold and the duck house
   if (!cache.home_lark) { Object.assign(cache, homeRooms(cache)); signsAndMail(cache); }   // everybody's homes; hours signs and mailboxes
+  if (!cache.pallas_bay) {                                              // the Eden estate: the farm's second layout, and the Pallas hangar
+    const f = cache.farm, all = (m) => Object.fromEntries(Object.keys(m).filter((k) => k !== 'id' && k !== 'layouts').map((k) => [k, m[k]]));
+    f.arrive = { village: { ...cache.village.exits.find((e) => e.to.map === 'farm').to }, hill: { ...cache.hill.exits.find((e) => e.to.map === 'farm').to } };
+    const E = farmEstate(), keys = [...new Set([...Object.keys(f), ...Object.keys(E)])].filter((k) => k !== 'id' && k !== 'layouts');
+    for (const k of keys) { if (!(k in f)) f[k] = undefined; if (!(k in E)) E[k] = undefined; }   // each layout names every key, so a swap leaves nothing of the other behind
+    f.layouts = { classic: all(f), estate: all(E) }; pallasBay(cache);
+    for (const [id, S] of Object.entries(estateStables())) { const c = cache[id]; for (const k of new Set([...Object.keys(c), ...Object.keys(S)])) { if (!(k in c)) c[k] = undefined; if (!(k in S)) S[k] = undefined; } c.layouts = { classic: all(c), estate: all(S) }; }
+  }
   return cache;
 }
 // Where a door leads: inside, just above the room's exit tile; and back out to the door tile.
@@ -1108,6 +1237,10 @@ export const HOUSE_W = [12, 12, 15, 18, 21];
 export const homeStage = (flags) => (flags ? [5, 4, 3, 2].find((k) => flags['home_' + k]) || 1 : 1);
 export function fitHome(flags) {   // the farmhouse as wide as its stage; from stage 5 the villa's plans (villaRooms)
   const M = allMaps(), stage = homeStage(flags), h = M.house;
+  { const f = M.farm, L = f.layouts[flags && flags.estate && stage >= 5 ? 'estate' : 'classic'];   // the farm: as it was, or the Eden estate
+    if (f.props !== L.props) { Object.assign(f, L); f.ver = (f.ver || 0) + 1 + homeVer; homeVer++;
+      for (const id of ['village', 'hill']) { const e = M[id].exits.find((q) => q.to.map === 'farm'); if (e) e.to = { map: 'farm', ...f.arrive[id] }; }
+      for (const id of ['barn', 'coop', 'fold', 'duckhouse']) { Object.assign(M[id], M[id].layouts[f.estate ? 'estate' : 'classic']); M[id].ver = 9000 + homeVer; } } }   // the animal houses are rebuilt with the estate
   for (const id of ['house', 'house_back', 'cellar']) { const m = M[id], L = m.layouts[stage >= 5 ? 'villa' : 'classic']; if (m.props !== L.props) { Object.assign(m, L); homeVer++; } }
   if (stage < 5) { h.liveW = HOUSE_W[stage]; for (const p of h.props) if (p.eastWall) p.x = h.liveW - 1; }   // eastWall pieces (shelf, aquarium, trophy, decor shelf, telescope) follow the east wall out
   return h;

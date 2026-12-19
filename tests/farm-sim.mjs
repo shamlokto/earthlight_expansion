@@ -3,7 +3,7 @@
 // ruins, fishing, forage, gifts, goals, and a 120-day soak of random actions.   node tests/farm-sim.mjs
 import * as sim from '../js/farm/sim.js';
 import { ITEMS, CROPS, SEASONS, WEEKDAYS, DAYS_PER_SEASON, DAY_START, DAY_END, TOOL_LEVELS, FIELD_SIZES, PASTURE_SIZE, RELICS } from '../js/farm/data.js';
-import { FISH_TABLE, LEGEND_FISH } from '../js/farm/data.js';
+import { FISH_TABLE, LEGEND_FISH, ESTATE, ESTATE_ORIGINS, FIELD_ORIGINS } from '../js/farm/data.js';
 const { newGame, saveState, loadState, useTool, harvest, sleep, ship, buy, shopStock, addItem, countItem, removeItem } = sim;
 
 let failures = 0, checks = 0;
@@ -2059,6 +2059,29 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   addItem(f, 'fine_wool', 2); check(sim.favourCount(f, 'wool') === 2 && sim.favourCount(f, 'milk_m') === sim.favourCount(f, 'milk_s') && sim.favourName('milk_m') === 'milk (any kind)' && sim.favourName('yarn') === ITEMS.yarn.name, 'medium milk and wool favours take any kind; yarn stays exact');
   addItem(f, 'goat_milk_l', 1); check(sim.favourCount(f, 'goat_milk') === 2 - (cheap.indexOf('goat_milk') < 2 ? 1 : 0), 'a goat milk favour takes either size');
   const e = sim.favourTake(f, 'egg', 2); check(e && e[0].id === 'egg' && e[0].n === 2 && countItem(f, 'egg') === 1, 'other favours take the exact item');
+}
+{ // the Eden estate (2026-12-19): one big order at the Workshop after the villa; the land is re-laid and everything Sato owns comes along
+  const s = rich(77), offer = () => shopStock(s, 'workshop').find((o) => o.key === 'estate');
+  check(!offer(), 'no estate before the villa');
+  s.flags.home_lv = 5; for (const k of ['home_2', 'home_3', 'home_4', 'home_5']) s.flags[k] = true;
+  const o = offer(); check(o && o.price === ESTATE.price && o.price === 70000, 'the estate is offered once the villa stands, at 70,000');
+  const f = s.fields.farm, w0 = f.w, h0 = f.h; f.tiles[1 * w0 + 2] = { tilled: true, watered: true, crop: { id: 'turnip', age: 2, stage: 1 } };
+  const pw = s.pasture.w, mark = s.pasture.grass[0];
+  const [ox, oy] = FIELD_ORIGINS.farm; s.chests.push({ map: 'farm', x: ox - 1, y: oy + 1, items: [] });
+  s.machines.push({ map: 'farm', kind: 'keg', x: ox + w0 + 6, y: oy - 3 }, { map: 'barn', kind: 'cheese_press', x: 5, y: 5 }); s.panels.push({ map: 'farm', x: ox + w0 + 7, y: oy - 3 });
+  s.fruitTrees.push({ map: 'farm', kind: 'apple', x: ox + w0 + 8, y: oy - 2, age: 3 }); s.trees = { 'farm:3': { hits: 0, felled: 2 }, 'forest:3': { hits: 0, felled: 2 } };
+  const money = s.player.money; check(buy(s, 'workshop', 'estate', 1).ok !== false && s.flags.estate && s.player.money === money - 70000, 'buying it sets the flag and takes the credits');
+  check(!offer() && s.flags.estateDone && s.flags.estateMoved >= 4, `it is sold once, and the move ran (${s.flags.estateMoved} things moved)`);
+  const g = s.fields.farm; check(g.w === ESTATE.field[2] && g.h === ESTATE.field[3] && g.tiles.length === g.w * g.h && g.tiles[1 * g.w + 2] && g.tiles[1 * g.w + 2].crop.id === 'turnip', 'the field grows and the turnip stands on the same field tile');
+  check(s.pasture.w === ESTATE.pasture[2] && s.pasture.h === ESTATE.pasture[3] && s.pasture.w > pw && s.pasture.grass[0] === mark && s.pasture.grass.length === s.pasture.w * s.pasture.h, 'the pasture grows and keeps its grass');
+  const inR = (o, [x, y, w, h]) => o.x >= x && o.x < x + w && o.y >= y && o.y < y + h;
+  check(inR(s.machines.find((m) => m.kind === 'keg'), ESTATE.machineYard), 'the keg stands in the machine yard'); check(inR(s.panels[s.panels.length - 1], ESTATE.solarYard), 'the charger stands in the solar yard');
+  check(inR(s.machines.find((m) => m.kind === 'cheese_press'), ESTATE.workCorner), 'the barn cheese press stands in the new work corner');
+  const c = s.chests[s.chests.length - 1]; check(c.x === ESTATE_ORIGINS.farm[0] - 1 && c.y === ESTATE_ORIGINS.farm[1] + 1, 'a chest beside the field keeps its place beside the field');
+  const t = s.fruitTrees[s.fruitTrees.length - 1]; check((t.x === 36 || t.x === 41) && t.age === 3, 'the apple tree is replanted in the orchard row, as old as it was');
+  check(s.trees['farm:3'] == null && s.trees['forest:3'].felled === 2 && String(s.flags.binAt) === String(ESTATE.bin), 'old farm tree stumps are forgotten, the forest ones kept, and the bin is at the forecourt');
+  const all = [...s.machines, ...s.panels, ...s.chests, ...s.fruitTrees, ...s.yard].filter((o) => o.map === 'farm').map((o) => o.x + ',' + o.y); check(new Set(all).size === all.length, 'no two moved things share a tile');
+  const snap = JSON.stringify(s); sim.ensure(s); sim.ensure(loadState(saveState(s))); check(JSON.stringify(s) === snap, 'the move runs once only');
 }
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

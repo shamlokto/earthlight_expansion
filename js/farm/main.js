@@ -75,7 +75,7 @@ function plantAhead(kinds) {
 function target() { const [dx, dy] = DIRV[me.dir]; return [Math.floor(me.x + dx * 0.85), Math.floor(me.y + dy * 0.85)]; }
 
 async function go(to, opts = {}) {
-  carry = null; if (to.map === 'farm') placeBin(allMaps().farm, S && S.flags.binAt);   // the shipping bin stands where it was last moved   // anything being moved goes back where it was (drawPlaced redraws it there)
+  carry = null; if (to.map === 'farm') { if (S) fitHome(S.flags); placeBin(allMaps().farm, S && S.flags.binAt); }   // the shipping bin stands where it was last moved   // anything being moved goes back where it was (drawPlaced redraws it there)
   try { await goInner(to, opts); }
   catch (e) { recover(e, 'go ' + (to && to.map)); }
 }
@@ -98,10 +98,11 @@ async function goInner(to, { quick = false } = {}) {
   if (map.id === 'hill') drawForage();
   if (map.belt) drawBelt(); else if (map.ruins) drawRuins();
   if (map.id === 'central') { const pal = new Actor(W, 'pallas_parked', lookOf('sato'), { pallas: true, tall: 2.5 }); [pal.x, pal.y] = map.spots['central.pallas']; pal.dir = 0; W.actors.set('pallas_parked', pal); }   // her Pallas waits at the dock
+  if (map.id === 'pallas_bay') { const pal = new Actor(W, 'pallas_parked', lookOf('sato'), { pallas: true, tall: 2.5 }); [pal.x, pal.y] = map.pallasAt; pal.dir = 0; W.actors.set('pallas_parked', pal); }   // the estate's hangar: she stands on her pad
   if (map.id === 'hangar') { const pal = new Actor(W, 'pallas_parked', lookOf('sato'), { pallas: true, tall: 2.5 }); pal.x = 8; pal.y = 4; pal.dir = 0; W.actors.set('pallas_parked', pal); }
   if (map.id === 'coop') drawEggs();
   if (map.under) drawBeds(); if (map.id === 'school') spawnPupils();
-  rescuePlaced(); drawPlaced(); spawnBots(); spawnCat();
+  rescuePlaced(); if (map.id === 'farm' && S.flags.estateMoved != null) { ui.toast(S.flags.estateMoved ? `The estate is laid out. Ruess moved ${S.flags.estateMoved} of your things: machines to the machine yard, chargers to the solar yard, fruit trees to the orchard, the rest along the boulevard.` : 'The estate is laid out. Welcome home.', 7000); delete S.flags.estateMoved; save(); }  drawPlaced(); spawnBots(); spawnCat();
   placeNpcs(true); refreshHud();
   if (!quick) await ui.fade(false, 220);
   busy = false;
@@ -144,7 +145,7 @@ function recover(e, where) {
 window.addEventListener('error', (ev) => recover(ev.error || ev.message, 'error'));
 window.addEventListener('unhandledrejection', (ev) => recover(ev.reason, 'promise'));
 let homeLaunch = false;   // flown from the villa's garage: the trip ends on the farm, not at the dock (2026-12-11)
-const backHome = (dock) => { if (!homeLaunch) return dock; homeLaunch = false; return { map: 'farm', x: 19.5, y: 6.6, dir: 0 }; };
+const backHome = (dock) => { if (!homeLaunch) return dock; homeLaunch = false; return S.flags.estate ? { map: 'pallas_bay', x: 13.5, y: 8.6, dir: 1 } : { map: 'farm', x: 19.5, y: 6.6, dir: 0 }; };
 let mailFlag = false;   // the mailbox's red flag is up while letters wait (2026-11-22)
 function mailFlagCheck() { const up = !!(map && map.id === 'farm' && sim.mailWaiting(S)); if (up === mailFlag && (!up || W.tileObjs.get('mailflag'))) return; mailFlag = up; if (up) W.place('mailflag', 'mail_flag', 13.5, 7.5); else W.unplace('mailflag'); }
 // refreshHud also refills the beta game's credits (they never run out)
@@ -496,7 +497,8 @@ function groundWhy(tx, ty, kinds, kind) {
   if (map.indoor && sim.INDOOR_MACHINES.includes(kind)) { const why = machineSpotWhy(map, tx, ty); if (why) return why; if (placedHere().some((o) => Math.hypot(o.x - tx, o.y - ty) < 1) || dynSolid(tx, ty)) return 'Something is in the way.'; if (Math.floor(me.x) === tx && Math.floor(me.y) === ty) return 'Step back a little first.'; return null; }   // the barn and the fold
   if (map.indoor || map.ruins) return sim.INDOOR_MACHINES.includes(kind) ? 'Indoors, it goes in the barn or the fold.' : 'Set it down outdoors.';
   if (fieldAt(tx, ty) || pastureAt(tx, ty)) return 'Not on the field. Find a patch of grass.';
-  if (!kinds.includes(map.at(tx, ty))) return kinds.length === 1 ? 'Saplings need open grass.' : 'There is no room there.';
+  const inYard = (r) => !!r && tx >= r[0] && tx < r[0] + r[2] && ty >= r[1] && ty < r[1] + r[3];   // the estate's paved machine yard and solar yard take machines and chargers
+  if (!kinds.includes(map.at(tx, ty)) && !((inYard(map.machineYard) || inYard(map.solarYard)) && kinds.length > 1)) return kinds.length === 1 ? 'Saplings need open grass.' : 'There is no room there.';
   if (map.props.some((p) => p.when && tx >= Math.floor(p.x) && tx < Math.floor(p.x) + p.w && ty >= Math.floor(p.y) && ty < Math.floor(p.y) + p.d)) return 'That spot is kept for something Ruess may build.';
   if (map.solid(tx, ty) || dynSolid(tx, ty) || propAt(tx, ty) || map.postNear(tx + 0.5, ty + 0.5, 0.45) || placedHere().some((o) => Math.hypot(o.x - tx, o.y - ty) < 1)) return 'Something is in the way.';
   if (map.doors.some((d) => Math.abs(d.x - tx) <= 1 && Math.abs(d.y - ty) <= 1) || map.exits.some((e) => tx >= e.x0 - 1 && tx <= e.x1 + 1 && ty >= e.y0 - 1 && ty <= e.y1 + 1)) return 'Keep the way clear.';
@@ -1430,6 +1432,7 @@ async function knock(key, walkedIn = false) {
 }
 function enterDoor(d) {
   if (d.kind === 'home') return knock(d.home, true);
+  if (d.lock && !S.flags[d.lock] && map.estate && d.lock !== 'glasshouse2') return ui.toast(`Ruess built this as a clean, empty shell. He can fit it out at the Workshop.`, 4200);
   if (d.lock && !S.flags[d.lock]) return ui.toast({ fold: 'The old stone fold has no roof, and the gate hangs by one hinge. Prof. Ruess could mend it.', duckhouse: 'The duck house is a tumble of planks by the pond. Prof. Ruess could rebuild it.', house_back: S.flags.home_5 ? 'The stairs climb to a bare second floor: concrete and daylight. Prof. Ruess could fit out a bedroom suite.' : 'The door opens on a cupboard full of old crates. Prof. Ruess could build a bedroom out the back.', cellar: 'The trapdoor lifts on a crawlspace of rubble and cold air. Prof. Ruess could dig it out into a cellar.' }[d.lock] || (d.lock === 'glasshouse2' ? 'Empty ground in the corner of the farm. With the hydro home, Ruess builds a second glasshouse here.' : 'The old greenhouse is a wreck of broken frames. Prof. Ruess could repair it.'));
   sfx('door'); go(doorTarget(d.to.map));
   if (d.kind === 'orbital_elevator') ui.toast(story.ELEVATOR.up, 4200);
@@ -1503,6 +1506,7 @@ async function act(p) {
     case 'museum': ui.museum(S, RELICS.map((r) => ({ id: r.id, text: story.RUINS.relic[r.id] }))); break;
     case 'launch': await launchBelt(); break;
     case 'batterywall': { const r = sim.useWall(S); ui.toast(r.msg); if (r.ok) sfx(r.gained && r.gained.length ? 'pick' : 'drop'); break; }
+    case 'transit': await transitPad(); break;
     case 'deck': { const r = sim.useDeck(S); ui.toast(r.msg, 4200); if (r.ok) sfx('good'); break; }
     case 'villalift': await villaLift(); break;
     case 'garage': await garageLaunch(); break;
@@ -1531,6 +1535,12 @@ async function launchBelt() {
 }
 // The villa's garage (home level 5): fly the Pallas straight from the farm to the belt or the Old World, free; the trip
 // ends back on the farm (backHome).
+async function transitPad() {   // the estate's transit pad: the farm forecourt and Willowfall's lift plaza, either way (2026-12-19)
+  const home = map.id === 'farm', opts = [home ? 'Willowfall: the lift plaza' : 'Home: the estate forecourt', 'Stay here'];
+  mode = 'talk'; const i = await ui.choose('Transit pad', opts); mode = 'play'; if (i !== 0) return;
+  sfx('door'); const all = allMaps(), pad = all[home ? 'village' : 'farm'].props.find((q) => q.act === 'transit');
+  await go({ map: home ? 'village' : 'farm', x: pad.x + 1, y: home ? pad.y + 2.5 : pad.y - 0.5, dir: home ? 0 : 1 });
+}
 async function garageLaunch() {
   const starts = sim.beltStarts(S), opts = [...starts.map((n) => (n === 1 ? 'The belt: sector 1' : `The belt: sector ${n}`)), 'The Old World: the ruined city', 'Stay home'];
   mode = 'talk'; const i = await ui.choose(`Your Pallas garage · hull ${sim.hullMax(S)} · air ${sim.beltAirMax(S)}`, opts); mode = 'play';

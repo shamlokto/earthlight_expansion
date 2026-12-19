@@ -2,6 +2,7 @@
 // every door, exit, spot and working prop can be walked to.   node tests/farm-maps.mjs
 import { readFileSync } from 'node:fs';
 import { placeBin, allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, CENTRAL_HOUSES, propOn, villaFloors, villaPlace, liftLanding, VILLA_FLOORS, fitHome, HOUSE_W, VILLA_W, VILLA_H, VILLA_LIFT, homeStage, MACHINE_ROOMS, machineSpotWhy } from '../js/farm/maps.js';
+import { ESTATE, ESTATE_ORIGINS } from '../js/farm/data.js';
 import * as story from '../js/farm/story.js';
 import { newGame, enterMine, cityZone, FORAGE_SPOT_COUNT, CITY_PAD, HOME_GROUND, VILLA_RECT, VILLA_BIN, VILLA_SPARE } from '../js/farm/sim.js';
 
@@ -111,6 +112,46 @@ for (const m of Object.values(maps)) {
   check(combos >= 300, `the home was built ${combos} ways`);
   const v = maps.farm.props.find((p) => p.kind === 'villa_shell'); check(v && v.w * v.d >= 60 && v.x === VILLA_RECT[0] && v.y === VILLA_RECT[1] && v.decorSolid, `the villa stands on ${v.w}×${v.d} tiles, much more than the farmhouse's 5×4`);
   check(VILLA_FLOORS.every((f) => !!maps[f.map]), 'every villa floor is a real map');
+}
+{ // the Eden estate (2026-12-19): the farm's second layout. Everything can be walked to, both ways in and out line up, the fields
+  // and pasture are the sizes the save is carried to, and going back to the old farm restores it exactly.
+  const before = { w: maps.farm.w, props: maps.farm.props, to: { ...maps.village.exits.find((e) => e.to.map === 'farm').to } };
+  const F = { home_lv: 5, home_2: true, home_3: true, home_4: true, home_5: true, estate: true, glasshouse2: true, greenhouse: true, fold: true, duckhouse: true, eastfield: true, feed_mill: true };
+  fitHome(F); const m = maps.farm, B = maps.pallas_bay;
+  check(m.estate && m.w === ESTATE.size[0] && m.h === ESTATE.size[1] && m.w > before.w, `the estate is ${m.w} by ${m.h}`);
+  check(m.field.w === ESTATE.field[2] && m.field.h === ESTATE.field[3] && m.field.x === ESTATE_ORIGINS.farm[0] && m.field.y === ESTATE_ORIGINS.farm[1] && m.eastField.x === ESTATE_ORIGINS.east[0] && m.eastField.y === ESTATE_ORIGINS.east[1] && m.pasture.w === ESTATE.pasture[2] && m.pasture.h === ESTATE.pasture[3], 'the estate: fields and pasture where data.js says');
+  for (const f of m.fields) for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (m.at(f.x + x, f.y + y) !== 'f' || m.solid(f.x + x, f.y + y)) { check(false, `the estate: ${f.id} field tile ${x},${y} is open soil`); y = 99; break; }
+  const seen = reach(m, m.start[0], m.start[1]);
+  for (const [name, [x, y]] of Object.entries(m.spots)) check(!m.solid(x, y) && seen.has(Math.floor(x) + ',' + Math.floor(y)), `the estate: ${name} can be reached`);
+  for (const k of ['farm.porch', 'farm.bin', 'farm.gate', 'farm.pond', 'farm.field', 'farm.east', 'farm.fold', 'farm.ducks', 'farm.hill']) check(!!m.spots[k], `the estate keeps the spot ${k}`);
+  for (const d of m.doors) { check(seen.has(d.x + ',' + d.y), `the estate: the door to ${d.to.map} can be reached`); const o = outsideOf(d.to.map); check(o.map === 'farm' && !m.solid(o.x, o.y), `the estate: leaving ${d.to.map} puts you outside its door`); }
+  for (const id of ['house', 'coop', 'barn', 'greenhouse', 'glasshouse2', 'fold', 'duckhouse', 'pallas_bay']) check(m.doors.some((d) => d.to.map === id), `the estate has a door to ${id}`);
+  for (const e of m.exits) { check(seen.has(e.x0 + ',' + e.y0), `the estate: the way to ${e.to.map} can be reached`); const back = maps[e.to.map].exits.find((q) => q.to.map === 'farm').to; check(!m.solid(back.x, back.y) && seen.has(Math.floor(back.x) + ',' + Math.floor(back.y)) && !m.exits.some((q) => Math.floor(back.x) >= q.x0 && Math.floor(back.x) <= q.x1 && Math.floor(back.y) >= q.y0 && Math.floor(back.y) <= q.y1), `the estate: coming back from ${e.to.map} lands on free ground inside`); }
+  for (const p of m.props) if (p.act) check(near(seen, p.x + (p.w - 1) / 2, p.y + (p.d - 1) / 2, Math.max(p.w, p.d)), `the estate: ${p.kind} (${p.act}) can be reached`);
+  for (const act of ['bin', 'letters', 'well', 'silo', 'transit', 'sign']) check(m.props.some((p) => p.act === act), `the estate has a ${act}`);
+  check(seen.has(m.pasture.x + ',' + m.pasture.y) && seen.has((m.pasture.x + m.pasture.w - 1) + ',' + (m.pasture.y + m.pasture.h - 1)), 'the estate: the pasture can be entered');
+  for (const r of [m.machineYard, m.solarYard]) for (let y = r[1]; y < r[1] + r[3]; y++) for (let x = r[0]; x < r[0] + r[2]; x++) check(!m.solid(x, y) && seen.has(x + ',' + y), `the estate: yard tile ${x},${y} is free`);
+  const [mx, my] = m.millAt; check(!m.solid(mx, my) && near(seen, mx, my, 2), 'the estate: the feed mill has its ground');
+  check(m.props.filter((p) => p.kind === 'tree' || p.kind === 'pine').length === 0 && !m.props.some((p) => p.kind === 'weather_dome'), 'the estate: no tall trees in the way, and no domes');
+  check(maps.village.props.some((p) => p.act === 'transit' && p.when === 'estate'), 'the village end of the transit pad');
+  const bs = reach(B, B.exitTile[0] + 0.5, B.exitTile[1] - 0.6); for (const p of B.props) if (p.act) check(near(bs, p.x + (p.w - 1) / 2, p.y + (p.d - 1) / 2, Math.max(p.w, p.d)), `the Pallas hangar: ${p.kind} (${p.act}) can be reached`);
+  check(B.props.some((p) => p.act === 'garage') && B.solid(...B.pallasAt), 'the Pallas hangar: a launch console, and the Pallas stands on solid tiles');
+  for (const id of ['barn', 'coop', 'fold', 'duckhouse']) {                 // the four animal houses are rebuilt with it
+    const r = maps[id], rs = reach(r, r.exitTile[0] + 0.5, r.exitTile[1] - 0.6), [x0, y0, x1, y1] = r.pen;
+    check(r.stable && r.w > r.layouts.classic.w && r.h > r.layouts.classic.h, `the estate ${id} is a bigger room`);
+    for (const p of r.props) if (p.act) check(near(rs, p.x + (p.w - 1) / 2, p.y + (p.d - 1) / 2, Math.max(p.w, p.d)), `the estate ${id}: ${p.kind} (${p.act}) can be reached`);
+    for (const act of r.layouts.classic.props.filter((p) => p.act).map((p) => p.act)) check(r.props.some((p) => p.act === act), `the estate ${id} keeps the act ${act}`);
+    let open = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!r.solid(x, y) && rs.has(x + ',' + y)) open++;
+    check(open >= (x1 - x0 + 1) * (y1 - y0 + 1) - 6, `the estate ${id}: the pen is open straw the animals and Sato can walk`);
+    check(r.beasts && r.beasts.join() === r.layouts.classic.beasts.join(), `the estate ${id} houses the same animals`);
+  }
+  for (const id of MACHINE_ROOMS) { const r = maps[id], [cx, cy, cw, ch] = ESTATE.workCorner; let n = 0;
+    for (let y = cy; y < cy + ch; y++) for (let x = cx; x < cx + cw; x++) if (!machineSpotWhy(r, x, y)) n++;
+    check(n >= 8, `the estate ${id}: the work corner takes machines (${n} tiles)`); }
+  fitHome({ home_lv: 5, home_2: true, home_3: true, home_4: true, home_5: true });
+  check(['barn', 'coop', 'fold', 'duckhouse'].every((id) => !maps[id].stable && maps[id].w === maps[id].layouts.classic.w && maps[id].props === maps[id].layouts.classic.props), 'without the estate the old animal houses are back');
+  const to = maps.village.exits.find((e) => e.to.map === 'farm').to;
+  check(maps.farm.w === before.w && maps.farm.props === before.props && !maps.farm.estate && to.x === before.to.x && to.y === before.to.y, 'without the estate the old farm is back exactly');
 }
 for (const m of Object.values(maps)) {
   const start = m.start || (m.exitTile ? [m.exitTile[0] + 0.5, m.exitTile[1] - 0.6] : null);

@@ -1116,3 +1116,46 @@ small disc in a corner that had to be faced exactly. Now:
 * Tests: `farm-maps.mjs` checks every floor is 24 by 12, the lift car is in the same shaft and can be walked into,
   only the living floor has a door, no working piece of the villa stands where the farmhouse had it, and every
   working piece on every floor can be reached in every combination of extras.
+
+## 29. The Eden estate (owner, 2026-12-19: "the farm area can be modernized with the professor ... another vigorous work"; "Move. The shield looks silly and needs a revamp"; "the Palas garage ... needs an interior with the Palas there"; "No need to have so many trees to block the way"; "Big price, maybe 70k"; "Grow slightly"; "the interior needs to change too for the animal houses")
+
+* **The order.** Once the villa stands (home level 5) the Workshop offers "The Eden estate" for 70,000 cr, credits
+  only, once (`sim.js estateOffer`, `data.js ESTATE`). It sets `flags.estate`.
+* **The map.** The farm has two layouts (`maps.js`: `layouts.classic` and `layouts.estate`, swapped by `fitHome`
+  like the villa floors). The estate (`farmEstate`) is 70 by 40, ten columns wider than the old farm. The villa,
+  its door and porch stay where they were. From west to east:
+  * forecourt: bin, mailbox, well, and the **transit pad**;
+  * north range along the boulevard: the **Pallas hangar**, the covered **machine yard**, the **solar yard**, the
+    greenhouse, the second glasshouse, the barn, the silo and the feed mill;
+  * the growing quarter: the main field (now 18 by 18, two more columns), the east field (12 by 10) beside it, a
+    water garden with a pier south of the east field, flower borders;
+  * the avenue (x 38 to 39) south to the Willowfall gate, with orchard rows either side and lamps;
+  * the livestock quarter: the pasture (14 by 8, two columns and a row more) behind a slim rail, the coop, the
+    fold, the duck house and the duck pond.
+  The boulevard runs east to the Terrace Hill exit. No tall trees stand on the estate; the border is a clipped hedge.
+* **Weather cover.** The domes are gone. Each field has four slim **weather masts** at its corners. The rules for
+  cover are unchanged.
+* **The move** (`sim.js estateMove`, run once from `ensure`, flag `estateDone`). Crops keep growing on the same
+  field tile; the new columns and rows are blank. Anything set down in or beside an old field moves with the field.
+  Other machines go to the machine yard, chargers to the solar yard, fruit trees to the orchard rows (same age),
+  beehives and everything else to open lawn. Machines in the barn and fold move to the new work corner. The bin goes
+  to the forecourt. Old farm tree and forage records are dropped. The player is told once how many things moved.
+* **Yards.** Machines and chargers may stand on the paving inside `machineYard` and `solarYard` (`main.js groundWhy`).
+* **The Pallas hangar** (`pallas_bay`, 18 by 12, `maps.js pallasBay`). The Pallas stands on her pad inside
+  (`pallasAt`). The launch console (`act: 'garage'`) opens the same flight list as before. Coming home from a
+  flight lands Sato in the hangar. A tool wall, parts rack, workbench and charge post dress the room.
+* **The transit pad** (`act: 'transit'`): the farm forecourt to Willowfall square and back, at once, no cost. The
+  village pad shows only with the estate.
+* **The animal houses** (`maps.js estateStables`) get new, bigger rooms with the estate. Barn and fold are 16 by 11,
+  coop and duck house 11 by 8. Each has a straw pen with a low lit kerb (`pen`), a steel feed rail, a self-filling
+  drinker, and pale walls with a glass band (`villainterior.js`, style `stable`). The barn adds a milking station
+  and a cow brush; the fold a shearing stand and a climbing rock; the coop perches, a heat lamp and a dust bath;
+  the duck house an indoor pool. The feed, nest and other acts are the same as before. Machines stand east of the
+  pen (`ESTATE.workCorner`). On the estate, a fold, duck house or greenhouse not yet bought is an empty shell: the
+  door says to fit it out at the Workshop.
+* **Exterior models** are in `estate.js` (`estateBuilding`, `estateProp`); buildings carry `estate: true`.
+* **Tests.** `farm-maps.mjs`: size, field and pasture rects, every spot, door, exit and act reachable, yards free,
+  no tall trees or domes, the hangar console, the four animal houses (acts kept and reachable, pen open, work corner
+  takes machines), and the classic farm and rooms restored exactly without the flag. `farm-sim.mjs`: the offer and
+  price, the crop on the same field tile, the pasture grass kept, each kind of placed thing in its new home, no two
+  on one tile, and the move running once only.

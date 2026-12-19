@@ -269,7 +269,8 @@ export function ensure(s) {
   if (!s.wall || !Array.isArray(s.wall.slots) || s.wall.slots.length !== WALL_SLOTS) s.wall = { slots: new Array(WALL_SLOTS).fill(null) };   // the battery wall (home level 2)
   s.wall.slots = s.wall.slots.map((b) => (b === 'battery' || b === 'battery_full' ? b : null));
   for (let k = 2; k <= 5; k++) s.flags['home_' + k] = homeLevel(s) >= k;   // the farm map's pieces show by these (maps.js when: 'home_<n>')
-  if (homeLevel(s) >= 5) { const b = s.flags.binAt; if (!Array.isArray(b) || inVilla(b[0], b[1])) s.flags.binAt = [...VILLA_BIN]; villaClear(s); }   // the bin stands by the coop once the villa is up (2026-12-11)
+  if (s.flags.estate && homeLevel(s) >= 5) estateMove(s);
+  if (homeLevel(s) >= 5 && !s.flags.estate) { const b = s.flags.binAt; if (!Array.isArray(b) || inVilla(b[0], b[1])) s.flags.binAt = [...VILLA_BIN]; villaClear(s); }   // the bin stands by the coop once the villa is up (2026-12-11)
   if (!s.kitchenBot || !Array.isArray(s.kitchenBot.orders)) s.kitchenBot = { orders: [null, null, null] };   // the kitchen robot (home level 3)
   s.kitchenBot.orders = [0, 1, 2].map((i) => { const o = s.kitchenBot.orders[i]; return o && RECIPES.some((r) => r.id === o.id) && Number.isInteger(o.n) && o.n >= 1 && o.n <= COOK_MAX ? { id: o.id, n: o.n } : null; });
   arr(s, 'mill'); arr(s, 'hydro'); obj(s, 'solarYard'); arr(s.solarYard, 'slots'); obj(s, 'stats'); obj(s, 'visits');   // homes visited, by day (§15)
@@ -869,7 +870,7 @@ function shelvesOf(state, shopId) {
     sell('feed', 10); sell('fodder', 20); once('milker', 1200); once('brush', 500);
     if (!petOf(state)) out.push({ key: 'kitten', label: 'Adopt a kitten', desc: 'Corran\'s barn cat had a litter. A ginger kitten for the farmhouse: pet her each day, a fish in her bowl now and then, and she will look after you back.', price: 300, once: true, apply: () => adoptCat(state).msg });
   } else if (shopId === 'workshop') {
-    homeOffer(state, 'workshop', out); glassSale(state, out);
+    homeOffer(state, 'workshop', out); estateOffer(state, out); glassSale(state, out);
     for (const tool of UPGRADABLE) {
       const level = p.toolLevel[tool] + 1;
       if (!countItem(state, tool) || level > 3) continue;
@@ -2451,7 +2452,7 @@ export function sleep(state, { collapsed = false } = {}) {
 }
 
 // ---------------------------------------------------------------- the fold, the duck house, the hives and Market Lane (2026-11-19)
-import { EAST_FIELD, FIELD_ORIGINS } from './data.js';
+import { EAST_FIELD, FIELD_ORIGINS, ESTATE, ESTATE_ORIGINS } from './data.js';
 // Five new villagers (story.js); goats and sheep in the fold, ducks in the duck house by the east pond (Ruess repairs both:
 // flags.fold, flags.duckhouse); the East Terrace field (flags.eastfield); artisan machines set down on the farm like chests
 // (state.machines = [ { kind, map, x, y, item, out, n, days } ]); the shops of Market Lane; a song request on the radio.
@@ -2511,7 +2512,7 @@ function placeMachine(state, id, map, x, y) {
 // Farm flowers within reach of a hive (field tiles: data.js FIELD_ORIGINS).
 export function hiveFlowers(state, m) {
   let n = state.flags && state.flags.decor_garden && m.map === 'farm' ? HIVE_FLOWERS : 0;   // Noor's front garden counts as flowers close by
-  for (const [fid, [ox, oy]] of Object.entries(FIELD_ORIGINS)) {
+  for (const [fid, [ox, oy]] of Object.entries(fieldOrigins(state))) {
     const f = state.fields[fid]; if (!f || m.map !== 'farm') continue;
     for (let i = 0; i < f.tiles.length; i++) { const t = f.tiles[i], c = t.crop; if (!c || c.dead || !own(CROPS, c.id) || !(CROPS[c.id].flower || c.id === 'moonflower')) continue; if (Math.max(Math.abs(ox + (i % f.w) - m.x), Math.abs(oy + Math.floor(i / f.w) - m.y)) <= HIVE_REACH) n++; }
   }
@@ -3186,6 +3187,45 @@ function homeOffer(state, shopId, out) {
   out.push({ key: `home_${lv}`, label: `${h.name} (your home, stage ${lv} of 5)`, desc: h.desc, price: h.price, lumber: h.lumber || 0, req: h.req, needs, once: true,
     stop: () => (h.kitchen && !state.flags.kitchen ? 'The robot needs a kitchen to cook in. Ruess can refit it first.' : homeGroundBlocked(state, lv)),
     apply: () => { state.flags.home_lv = lv; if (lv === 4) state.flags.glasshouse2 = true; ensure(state); return h.done; } });   // ensure sets home_<n> for the map
+}
+// The Eden estate (2026-12-19; docs/FARM.md §29): once the villa stands, Ruess re-lays the whole farm for 70,000 cr. The map itself
+// is maps.js (the farm's `estate` layout, by flags.estate); here the save is carried across: the main field gains two columns and
+// the pasture two columns and a row (old tiles keep their places), and everything Sato set down on the farm moves to its new home.
+export const fieldOrigins = (state) => (state.flags && state.flags.estate ? ESTATE_ORIGINS : FIELD_ORIGINS);
+const OLD_FIELDS = [[3, 11, 16, 18, ESTATE.field], [48, 13, 12, 10, ESTATE.east]];
+function estateSpare() {   // open lawn Ruess sets loose things on: along the boulevard's south side, then the south-west lawn
+  const out = []; for (let x = 14; x <= 34; x++) out.push([x, 10]); for (let y = 33; y <= 37; y++) for (let x = 4; x <= 19; x++) out.push([x, y]); return out;
+}
+function estateOrchard() {  // the orchard rows either side of the avenue, then a grove on the south-east meadow
+  const out = []; for (let y = 12; y <= 36; y += 2) out.push([36, y], [41, y]); for (let y = 33; y <= 37; y += 2) for (let x = 46; x <= 56; x += 2) out.push([x, y]); return out;
+}
+const rectTiles = ([x, y, w, h]) => { const out = []; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) out.push([x + i, y + j]); return out; };
+export function estateMove(s) {   // idempotent: a save already carried across is left alone
+  if (!s.flags.estate || s.flags.estateDone) return 0;
+  const grow = (arr, w, h, nw, nh, blank) => Array.from({ length: nw * nh }, (_, i) => { const x = i % nw, y = Math.floor(i / nw); return x < w && y < h && arr[y * w + x] !== undefined ? arr[y * w + x] : blank(); });
+  const f = s.fields.farm, [, , fw, fh] = ESTATE.field; if (f.w !== fw || f.h !== fh) { f.tiles = grow(f.tiles, f.w, f.h, fw, fh, blankTile); f.w = fw; f.h = fh; }
+  const p = s.pasture, [, , pw, ph] = ESTATE.pasture; if (p.w !== pw || p.h !== ph) { p.grass = grow(p.grass, p.w, p.h, pw, ph, () => 0); p.age = grow(p.age, p.w, p.h, pw, ph, () => 0); p.w = pw; p.h = ph; }
+  const taken = new Set(), key = (x, y) => x + ',' + y, pools = { machines: rectTiles(ESTATE.machineYard), panels: rectTiles(ESTATE.solarYard), fruitTrees: estateOrchard() }, spare = estateSpare();
+  const take = (list) => { const t = list.find(([x, y]) => !taken.has(key(x, y))); if (t) taken.add(key(t[0], t[1])); return t; };
+  let moved = 0; const later = [];
+  for (const [l] of PLACED_LISTS) for (const o of s[l] || []) {   // first whatever stands in or beside a field: it keeps its place by the crops
+    if (!o || o.map !== 'farm') continue;
+    const F = l === 'fruitTrees' ? null : OLD_FIELDS.find(([x, y, w, h]) => o.x >= x - 1 && o.x <= x + w && o.y >= y - 1 && o.y <= y + h);
+    if (F) { o.x += F[4][0] - F[0]; o.y += F[4][1] - F[1]; taken.add(key(o.x, o.y)); moved++; } else later.push([l, o]);
+  }
+  for (const id of ['barn', 'fold']) { const pool = rectTiles(ESTATE.workCorner); let k = 0; for (const o of s.machines || []) if (o && o.map === id && pool[k]) { [o.x, o.y] = pool[k++]; moved++; } }   // the animal houses are rebuilt too
+  for (const [l, o] of later) { const t = take(o.kind === 'beehive' ? spare : pools[l] || spare) || take(spare); if (t) { o.x = t[0]; o.y = t[1]; moved++; } }
+  s.flags.binAt = [...ESTATE.bin];
+  for (const k of ['trees', 'wildPicked']) if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])) for (const id of Object.keys(s[k])) if (id.startsWith('farm:')) delete s[k][id];   // the old farm's trees are gone
+  if (s.player.map === 'farm') { s.player.x = 6.5; s.player.y = 8.5; s.player.dir = 0; }
+  s.flags.estateDone = true; s.flags.estateMoved = moved;   // main.js tells the player once, then clears it
+  return moved;
+}
+function estateOffer(state, out) {
+  if (homeLevel(state) < 5 || state.flags.estate) return;
+  out.push({ key: 'estate', label: 'The Eden estate (the whole farm, re-laid)', price: ESTATE.price, once: true,
+    desc: 'Ruess redraws the farm to match the villa: paved, lit avenues, a growing quarter and a livestock quarter, a walk-in hangar for the Pallas, a covered machine yard, a solar yard, orchard rows, a water garden and a transit pad to Willowfall. The land grows a little: two more columns of field and a bigger pasture. The domes come down for slim weather masts. Every crop keeps growing where it stands; machines, chargers, fruit trees and chests are moved to their new places for you.',
+    apply: () => { state.flags.estate = true; ensure(state); return 'Ruess unrolls a plan as long as the bench. "I have wanted to do this since the day you arrived. Go and have tea. Come back to a farm with straight lines." By evening the hedges are in, the avenue lamps are lit, and the Pallas has a proper roof over her head.'; } });
 }
 // Ruess's home extras, once the villa stands: each is one of its floors (maps.js villaFloors), reached by the lift.
 export const VILLA_ROOMS = {
