@@ -1159,3 +1159,32 @@ small disc in a corner that had to be faced exactly. Now:
   takes machines), and the classic farm and rooms restored exactly without the flag. `farm-sim.mjs`: the offer and
   price, the crop on the same field tile, the pasture grass kept, each kind of placed thing in its new home, no two
   on one tile, and the move running once only.
+
+## 30. The villa's rooms do things (owner, 2026-12-20: "many swimming pools and showers with little function; the grill and drink mixing have no function; B1 has the same number of barrels ... the gym is a good idea but has little function ... the closet is gone? ... my daughter wants a dance studio, my wife wants a grand piano. I want an arcade ... the bed layout is weird and completely open")
+
+The five floors keep their footprint, lift and stair (section 28). The plan of each changed, and every room now has a use.
+Rules are in `sim.js` ("the villa's rooms do things", record `state.villaLife`); the three played pieces are overlays in
+`villagames.js`; `main.js villaRoom` joins them.
+
+| Floor | Room | Act | What it does |
+|---|---|---|---|
+| 1 | Bedroom (south-west) | `bed`, `outfit` | A room of its own: headboard wall, frosted glass to the hall, doorway at its foot. The wardrobe changes clothes. |
+| 1 | Music corner | `grandpiano` | A grand piano that is played (letter keys or taps). Eight notes or more: +15 stamina once a day, +1 love with a partner. |
+| 2 | Master bedroom (north-east) | `suitebed` | Glass-walled corner with a low screen at the foot. |
+| 2 | Walk-in closet (south-west) | `outfit` | Closet rail and wardrobe both change clothes; island, shoe rack, long mirror. |
+| 2 | Bathroom | flavour | The one shower and bath in the house. |
+| 3 | Dance studio | `dance` | Eight beats, scored 0 to 2 each (`danceStep`). First routine of the day takes 20 minutes; 10 points or more: 5% faster on foot until bed, +1 love with a partner. Tempo rises with practice (`danceTempo`). |
+| 3 | Sky bar | `bar` | From 17:00, one drink a day from the rucksack: grape juice or mint tea +30 stamina, cellar wine or honey +45, vintage +60; +2 love with a partner. |
+| 3 | Grill | `grill` | Opens the kitchen window. Once a week from 17:00 a cookout: three cooked dishes feed the neighbours, +2 love with everyone met. |
+| B1 | Grand cellar | `cask` | Six more casks (12 to 17) come with the villa: 12 in all, 18 with the racks (`caskOpen`). |
+| B2 | Gym | `gym` | Treadmill and weights, one session each a day (30 minutes, 10 stamina). Every fifth run: 2% faster on foot for good (cap 10%). Every fifth lift: +2 max stamina (cap +10). |
+| B2 | Arcade | `arcade` | Star Harvest (catch crops, dodge rocks, 45 seconds, three lives; `harvestDrop`) and Zero-G Hoops (the Hub Cup throw). Best scores kept; a gold star at 300 and 12. |
+| B2 | Lap pool | `swim` | 40 minutes, +35 stamina, once a day. The hot tub stays beside it. |
+
+* Removed: the roof plunge pool, the B2 sauna and second shower, the upright piano in the villa (the grand replaces it).
+* `paceBonus(state)` multiplies walking and running speed outdoors and in (not in the belt or the Old World).
+* New furniture models are in `villainterior.js` (`EXTRA`): `grand_piano`, `closet_island`, `shoe_rack`, `mirror_wall`,
+  `dance_deck`, `dance_floor`, `ballet_barre`, `gym_floor`, `gym_board`, `punch_bag`, `arcade_floor`, `neon_sign`,
+  `arcade_cabinet`, `prize_shelf`, `bean_bag`.
+* Tests: `farm-sim.mjs` (every rule above, caps, once-a-day limits, save and repair); `farm-maps.mjs` (each working piece
+  present once, one shower and one pool, eighteen casks numbered 0 to 17, each bed in a room of its own).

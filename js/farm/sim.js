@@ -262,6 +262,7 @@ export function loadState(text) {
 
 // Older saves lack the later fields: give them empty ones (called on load and by the new actions).
 export function ensure(s) {
+  villaLife(s);
   const arr = (o, k) => { if (!Array.isArray(o[k])) o[k] = []; };
   const obj = (o, k) => { if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {}; };
   arr(s.player, 'basket'); arr(s, 'yard'); s.yard = s.yard.filter((o) => o && typeof o === 'object' && own(YARD, o.kind) && int(o.x) && int(o.y) && typeof o.map === 'string'); arr(s, 'chests'); arr(s, 'panels'); arr(s, 'robots'); arr(s, 'fruitTrees');
@@ -3354,9 +3355,127 @@ export function useTelescope(state) {
 // taken out after 7 days it is the aged good, after 21 the vintage one (data.CELLAR_GOODS). Nothing ticks overnight:
 // the age is read from the day.
 import { CELLAR_GOODS } from './data.js';
+// ---------------------------------------------------------------- the villa's rooms do things (2026-12-20; docs/FARM.md §30)
+// Owner: "many swimming pools and showers with little function; the grill and drink mixing have no function ... the gym is a good
+// idea but has little function". Each room of the Eden villa now has one clear use, once a day unless said otherwise.
+export const VILLA_LIFE = { gymCost: 10, gymMin: 30, every: 5, step: 2, paceMax: 10, strengthMax: 10, swim: 35, swimMin: 40, barFrom: 1020, bar: [30, 45, 60],
+  cookoutDishes: 3, cookoutLove: 2, cookoutEvery: 7, beats: 8, danceGood: 10, danceMin: 20, spring: 5, piano: 15, pianoNotes: 8 };
+// The arcade on B2: two cabinets, free to play, best scores kept. `gold` is the score that earns the cabinet's gold star.
+export const ARCADE_GAMES = { harvest: { name: 'Star Harvest', gold: 300 }, hoops: { name: 'Zero-G Hoops', gold: 12 } };
+const VL_KEYS = ['run', 'lift', 'pace', 'strength', 'dance', 'danceBest', 'runDay', 'liftDay', 'swimDay', 'barDay', 'cookoutDay', 'danceDay', 'springDay', 'pianoDay'];
+export function villaLife(state) {
+  if (!state.villaLife || typeof state.villaLife !== 'object' || Array.isArray(state.villaLife)) state.villaLife = {};
+  const v = state.villaLife; for (const k of VL_KEYS) if (!int(v[k]) || v[k] < (k.endsWith('Day') ? -1 : 0)) v[k] = k.endsWith('Day') ? -1 : 0;
+  v.pace = Math.min(v.pace, VILLA_LIFE.paceMax); v.strength = Math.min(v.strength, VILLA_LIFE.strengthMax);
+  if (!v.arcade || typeof v.arcade !== 'object' || Array.isArray(v.arcade)) v.arcade = {};
+  for (const k of Object.keys(v.arcade)) if (!own(ARCADE_GAMES, k) || !int(v.arcade[k]) || v.arcade[k] < 0) delete v.arcade[k];
+  return v;
+}
+const villaOnly = (state) => (homeLevel(state) < 5 ? fail('That comes with the Eden villa.') : null);
+const partnerHome = (state) => (state.flags.partner && own(state.npc, state.flags.partner) ? state.flags.partner : null);
+// How fast Sato walks: the treadmill's pace (for good) and a good dance (for the day), as a multiplier.
+export const paceBonus = (state) => { const v = state.villaLife; if (!v || typeof v !== 'object') return 1; return 1 + ((int(v.pace) ? Math.min(v.pace, VILLA_LIFE.paceMax) : 0) + (v.springDay === absDay(state) ? VILLA_LIFE.spring : 0)) / 100; };
+// The gym on B2. 'run' is the treadmill, 'lift' the weights: one session of each a day, 30 minutes and 10 stamina. Every fifth
+// run makes her walk and run 2% faster (to 10%); every fifth lift adds 2 max stamina (to 10).
+export function useGym(state, kind) {
+  const no = villaOnly(state); if (no) return no;
+  if (kind !== 'run' && kind !== 'lift') return fail('There is no such machine.');
+  const v = villaLife(state), p = state.player, day = absDay(state), L = VILLA_LIFE, run = kind === 'run';
+  if (v[kind + 'Day'] === day) return fail(run ? 'You have had your run today. The belt will still be there tomorrow.' : 'You have lifted today. Muscles are built on the days between.');
+  if (state.cal.minute > DAY_END - L.gymMin) return fail('It is too late to train. Bed.');
+  if (p.stamina < L.gymCost) return fail('You are too tired to train. Eat something first.');
+  v[kind + 'Day'] = day; v[kind] += 1; p.stamina -= L.gymCost; state.cal.minute += L.gymMin;
+  const stat = run ? 'pace' : 'strength', cap = run ? L.paceMax : L.strengthMax, left = L.every - (v[kind] % L.every);
+  if (v[kind] % L.every === 0 && v[stat] < cap) {
+    v[stat] += L.step; let up = 0; if (!run) { up = Math.min(L.step, MAX_STAMINA_CAP - p.maxStamina); p.maxStamina += up; }
+    return { ok: true, levelUp: true, msg: run ? `Session ${v.run}. Your legs have learned something: you now walk and run ${v.pace}% faster, for good.` : `Session ${v.lift}. The big bar goes up easily now.${up ? ` Max stamina +${up} (now ${p.maxStamina}).` : ''}` };
+  }
+  const more = v[stat] < cap ? ` ${left} more session${left > 1 ? 's' : ''} to the next gain.` : ' You are as fit as this machine can make you; now it just feels good.';
+  return { ok: true, msg: (run ? `Half an hour at a steady trot, going nowhere, with a view of the water tanks. Session ${v.run}.` : `Half an hour under the bar. It is still lighter than a crate of pumpkins. Session ${v.lift}.`) + more };
+}
+// The lap pool on B2, the one pool in the house: forty minutes of lengths, +35 stamina, once a day.
+export function useSwim(state) {
+  const no = villaOnly(state); if (no) return no;
+  const v = villaLife(state), p = state.player, day = absDay(state), L = VILLA_LIFE;
+  if (v.swimDay === day) return fail('You have had your swim today. The water has gone still again.');
+  if (state.cal.minute > DAY_END - L.swimMin) return fail('Too late for a swim. Bed.');
+  if (p.stamina >= p.maxStamina) return fail('You are not tired yet. Save the pool for later.');
+  v.swimDay = day; state.cal.minute += L.swimMin; const b = p.stamina; p.stamina = Math.min(p.maxStamina, p.stamina + L.swim);
+  return { ok: true, msg: `Twenty slow lengths, lit from below. You climb out loose in the shoulders and clear in the head. (+${p.stamina - b} stamina)` };
+}
+// The bar on the roof: from five, one drink a day from the rucksack. Grape juice or mint tea +30, a cellar wine or honey +45, a
+// vintage +60; and a partner at home shares it (+2 love).
+export const barTier = (id) => (id === 'grape_juice' || id === 'mint_tea' ? 0 : id === 'aged_grape_juice' || id === 'aged_honey' ? 1 : id === 'vintage_grape_juice' || id === 'vintage_honey' ? 2 : -1);
+export const barDrinks = (state) => [...new Set(state.player.inv.filter((x) => x && barTier(x.id) >= 0).map((x) => x.id))].sort((a, b) => barTier(b) - barTier(a));
+export function useBar(state, id) {
+  const no = villaOnly(state); if (no) return no;
+  const v = villaLife(state), p = state.player, day = absDay(state), L = VILLA_LIFE;
+  if (state.cal.minute < L.barFrom) return fail('The bar opens at five. Before that it is just a very handsome counter.');
+  if (v.barDay === day) return fail('One drink a night. House rule, and you wrote it.');
+  const t = barTier(id); if (t < 0 || !countItem(state, id)) return fail('Bring something to pour: grape juice, mint tea, or a wine or honey from the cellar.');
+  removeItem(state, id, 1); v.barDay = day; const b = p.stamina; p.stamina = Math.min(p.maxStamina, p.stamina + L.bar[t]);
+  const who = partnerHome(state); if (who) addLove(state, who, 2);
+  return { ok: true, partner: who, msg: `${['You shake it over ice with a sprig of roof-garden mint.', 'You pour the cellar bottle slowly and let it breathe.', 'You open the vintage. The whole roof seems to lean in.'][t]} ${who ? `${npcName(who)} takes the second glass and you toast the sun-line together. (+${p.stamina - b} stamina, +2 love)` : `You toast the sun-line. (+${p.stamina - b} stamina)`}` };
+}
+// The grill on the roof: it cooks like the kitchen, and once a week from five it hosts a cookout. Three cooked dishes from the
+// rucksack feed the neighbours: +2 love with everyone Sato has met.
+const isDish = (id) => RECIPES.some((r) => r.id === id) || OVEN_RECIPES.some((r) => r.id === id);
+export const cookoutDishes = (state) => { const out = []; for (const x of state.player.inv) if (x && isDish(x.id)) for (let i = 0; i < x.n && out.length < VILLA_LIFE.cookoutDishes; i++) out.push(x.id); return out; };
+export function cookoutWait(state) { const v = villaLife(state); return v.cookoutDay < 0 ? 0 : Math.max(0, VILLA_LIFE.cookoutEvery - (absDay(state) - v.cookoutDay)); }
+export function useCookout(state) {
+  const no = villaOnly(state); if (no) return no;
+  const v = villaLife(state), L = VILLA_LIFE, wait = cookoutWait(state);
+  if (state.cal.minute < L.barFrom) return fail('A cookout is an evening thing. Light the grill after five.');
+  if (wait) return fail(`The neighbours are still talking about the last one. Give it ${wait} more day${wait > 1 ? 's' : ''}.`);
+  const dishes = cookoutDishes(state); if (dishes.length < L.cookoutDishes) return fail(`A cookout wants ${L.cookoutDishes} cooked dishes in your rucksack. You have ${dishes.length}.`);
+  for (const id of dishes) removeItem(state, id, 1);
+  const guests = pen(state); for (const id of guests) addLove(state, id, L.cookoutLove);
+  v.cookoutDay = absDay(state); state.cal.minute = Math.min(DAY_END - 30, state.cal.minute + 90);
+  return { ok: true, guests: guests.length, msg: guests.length ? `Word gets round the ring in minutes. ${guests.length} neighbour${guests.length > 1 ? 's' : ''} climb to the roof, the plates empty, and somebody starts singing. (+${L.cookoutLove} love with everyone you know)` : 'You grill for one under the stars. It is still a good evening.' };
+}
+// The dance studio on the roof: a routine of eight beats. Each beat scores 0 (missed), 1 (near) or 2 (on it) by how far from
+// the beat the step lands, as a fraction of a beat. The first routine of the day costs 20 minutes; ten points or more puts a
+// spring in her step (5% faster until bed), and a partner at home dances too (+1 love). The music quickens with practice.
+export const danceStep = (off) => (!Number.isFinite(off) ? 0 : Math.abs(off) <= 0.12 ? 2 : Math.abs(off) <= 0.28 ? 1 : 0);
+export const danceTempo = (state) => 84 + Math.min(6, Math.floor(villaLife(state).dance / 4)) * 8;
+export function useDance(state, steps) {
+  const no = villaOnly(state); if (no) return no;
+  if (!Array.isArray(steps) || steps.length !== VILLA_LIFE.beats || steps.some((n) => n !== 0 && n !== 1 && n !== 2)) return fail('The routine has eight beats.');
+  const v = villaLife(state), day = absDay(state), L = VILLA_LIFE, pts = steps.reduce((a, b) => a + b, 0), first = v.danceDay !== day, best = pts > v.danceBest;
+  if (best) v.danceBest = pts;
+  const grade = pts >= 15 ? 'Flawless.' : pts >= L.danceGood ? 'That had real swing.' : pts >= 6 ? 'Not bad. The mirror has seen worse.' : 'Two left boots today.';
+  if (!first) return { ok: true, pts, best, msg: `${grade} ${pts} of ${L.beats * 2}.${best ? ' A new best.' : ''}` };
+  v.danceDay = day; v.dance += 1; state.cal.minute = Math.min(DAY_END, state.cal.minute + L.danceMin);
+  const good = pts >= L.danceGood, who = good ? partnerHome(state) : null;
+  if (good) v.springDay = day; if (who) addLove(state, who, 1);
+  return { ok: true, pts, best, good, partner: who, msg: `${grade} ${pts} of ${L.beats * 2}.${best ? ' A new best.' : ''}${good ? ` There is a spring in your step: you move ${L.spring}% faster until bed.` : ' Ten or more puts a spring in your step.'}${who ? ` ${npcName(who)} joined in for the last eight bars. (+1 love)` : ''}` };
+}
+// The grand piano on the living floor: play eight notes or more and it counts as today's practice, +15 stamina (and +1 love
+// with a partner at home, who listens).
+export function usePiano(state, notes) {
+  const no = villaOnly(state); if (no) return no;
+  const v = villaLife(state), p = state.player, day = absDay(state), L = VILLA_LIFE;
+  if (!int(notes) || notes < L.pianoNotes) return fail('A few notes more and it would have been a tune.');
+  if (v.pianoDay === day) return { ok: true, again: true, msg: 'The last chord hangs in the room for a while.' };
+  v.pianoDay = day; const b = p.stamina; p.stamina = Math.min(p.maxStamina, p.stamina + L.piano);
+  const who = partnerHome(state); if (who) addLove(state, who, 1);
+  return { ok: true, partner: who, msg: `${who ? `${npcName(who)} leans on the piano lid until the last note, and asks for it again.` : 'The big room carries every note up the stairwell and back.'} (+${p.stamina - b} stamina${who ? ', +1 love' : ''})` };
+}
+export function arcadeScore(state, game, score) {
+  const no = villaOnly(state); if (no) return no;
+  if (!own(ARCADE_GAMES, game) || !int(score) || score < 0 || score > 99999) return fail('The cabinet blinks and forgets that game.');
+  const v = villaLife(state), old = v.arcade[game] || 0, g = ARCADE_GAMES[game], best = score > old; if (best) v.arcade[game] = score;
+  const star = best && score >= g.gold && old < g.gold;
+  return { ok: true, best, star, msg: star ? `${score}! ${g.name} plays a little fanfare and prints a gold star by your name.` : best ? `${score}: a new best on ${g.name}.` : `${score}. Your best on ${g.name} is ${old}.` };
+}
+// Star Harvest's rules, kept here so they can be tested: what falls (by a roll 0..1 and the seconds played) and what it scores.
+export const HARVEST_GAME = { secs: 45, lives: 3, things: { turnip: 10, tomato: 15, pumpkin: 25, star: 60, rock: 0 } };
+export function harvestDrop(roll, t) { const rocks = 0.14 + Math.min(0.2, t / 45 * 0.2); return roll < rocks ? 'rock' : roll < rocks + 0.04 ? 'star' : roll < rocks + 0.2 ? 'pumpkin' : roll < rocks + 0.5 ? 'tomato' : 'turnip'; }
 export { CELLAR_GOODS };
-export const CASK_AGED = 7, CASK_VINTAGE = 21, CELLAR_CASKS = 6, CELLAR_MAX = 12;
-export const cellarCasks = (state) => (state.flags.cellar ? (state.flags.cellar_racks ? CELLAR_MAX : CELLAR_CASKS) : 0);
+export const CASK_AGED = 7, CASK_VINTAGE = 21, CELLAR_CASKS = 6, CELLAR_MAX = 18;
+// Casks 0 to 5 come with the cellar, 6 to 11 with the racks, and 12 to 17 with the Eden villa's grand cellar (2026-12-20).
+export const caskOpen = (state, i) => !!state.flags.cellar && int(i) && i >= 0 && (i < 6 || (i < 12 ? !!state.flags.cellar_racks : i < CELLAR_MAX && homeLevel(state) >= 5));
+export const cellarCasks = (state) => { let n = 0; for (let i = 0; i < CELLAR_MAX; i++) if (caskOpen(state, i)) n++; return n; };
 function cellarOf(state) {
   if (!Array.isArray(state.cellar)) state.cellar = [];
   const c = state.cellar; c.length = Math.min(c.length, CELLAR_MAX);
@@ -3364,7 +3483,7 @@ function cellarOf(state) {
   return c;
 }
 export function caskInfo(state, i) {
-  if (!int(i) || i < 0 || i >= cellarCasks(state)) return null;
+  if (!caskOpen(state, i)) return null;
   const k = cellarOf(state)[i]; if (!k) return { empty: true };
   const days = Math.max(0, absDay(state) - k.day), tier = days >= CASK_VINTAGE ? 2 : days >= CASK_AGED ? 1 : 0;
   const out = tier ? (tier === 2 ? 'vintage_' : 'aged_') + k.id : k.id;

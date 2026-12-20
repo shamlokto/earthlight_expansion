@@ -17,6 +17,7 @@ import { pallasFold } from './cityworld.js';
 import { initMap, toggleMap, isOpen as mapOpen } from './minimap.js';
 import { Actor, DIRV } from './actors.js';
 import * as ui from './ui.js';
+import { pianoWindow, danceGame, harvestGame } from './villagames.js';
 import { sfx, music, musicPlaying, setMood, startMusic, musicVolume, setMusicVolume } from './sfx.js';
 
 const SAVE_KEY = 'earthlight-farm-save-v1', BETA_KEY = 'earthlight-farm-beta-v1';   // the beta test game saves apart (2026-11-23)
@@ -1361,6 +1362,7 @@ function probe() {                                   // → { label, run } for E
     if (p.act === 'flavour') return { label: p.label, run: () => { sfx('good'); ui.say([{ who: 'narrator', text: p.say }]); } };   // the villa's comforts: a line, no rules
     if (p.act === 'hours') return { label: `Read the opening hours: ${(story.PLACES[p.place] || {}).name || 'sign'}`, run: () => act(p) };
     if (p.act === 'villalift') return { label: 'Call the lift', run: () => act(p) };
+    if (VILLA_ACTS.has(p.act)) return { label: p.label, run: () => act(p) };   // the villa's working rooms (villaRoom below)
     if (p.act === 'pump') return pumpProbe(p);
     if (p.act === 'cask') return caskProbe(p);
     if (p.act === 'bed' && p.bed != null) return bedProbe(p);   // a catacomb growing bed (the farmhouse bed has no bed number: it is for sleeping)
@@ -1490,6 +1492,7 @@ async function act(p) {
       }
       const caught = Object.entries(S.fishLog || {}).filter(([, n]) => n > 0).sort((a, b) => (ITEMS[b[0]].sell || 0) - (ITEMS[a[0]].sell || 0));
       ui.toast(caught.length ? `The tank: ${caught.slice(0, 6).map(([id]) => ITEMS[id].name).join(', ')}${caught.length > 6 ? ` and ${caught.length - 6} more` : ''}. ${caught.length} kinds caught in all.` : 'The tank is clean, lit and empty. Catch something worth showing off.', 4600); break; }
+    case 'gym': case 'swim': case 'bar': case 'grill': case 'dance': case 'grandpiano': case 'arcade': await villaRoom(p); break;
     case 'piano': { sfx('piano'); const pt = S.flags.partner && NPCS[S.flags.partner]; ui.toast(pt ? `You pick out the old colony anthem, slowly. ${pt.short || pt.name} hums along from the kitchen, a little off-key, on purpose.` : 'You pick out the old colony anthem, one finger at a time. By the second verse it almost sounds like music.', 4200); break; }
     case 'radio': { const l = S.flags.ld_vault && sim.absDay(S) % 2 ? story.RADIO_VAULT : story.RADIO[S.weatherTomorrow] || story.RADIO.sun; ui.say([{ who: 'narrator', text: 'The radio crackles. ' + (Array.isArray(l) ? l[(S.cal.day + S.cal.season) % l.length] : l) }]); break; }
     case 'suitebed': { mode = 'talk'; const i = await ui.choose('The suite bed', ['Sleep here until morning', 'Save the game', 'Not yet']); mode = 'play'; if (i === 0) { const r = sim.suiteSleep(S); if (r.ok) { sleepIn = 'house_back'; await night(false); } else ui.toast(r.msg); } else if (i === 1) { save(); ui.toast('Saved.'); } break; }
@@ -1618,6 +1621,37 @@ function fishTick(dt) {
 }
 
 // ---------------------------------------------------------------- night
+// The Eden villa's working rooms (2026-12-20; sim.js "the villa's rooms do things", villagames.js for the three that are played).
+const VILLA_ACTS = new Set(['gym', 'swim', 'bar', 'grill', 'dance', 'grandpiano', 'arcade']);
+async function villaRoom(p) {
+  const told = (r, ms = 4600) => { ui.toast(r.msg, ms); if (r.ok) sfx('good'); if (r.ok && r.partner && NPCS[r.partner]) floatText(p.x + 0.5, p.y + 0.5, '♥'); refreshHud(); return r; };
+  const playing = async (fn) => { mode = 'talk'; keys.clear(); window.__villagame = true; try { return await fn(); } finally { window.__villagame = false; mode = 'play'; } };
+  switch (p.act) {
+    case 'gym': { const r = told(sim.useGym(S, p.gym)); if (r.levelUp) ui.celebrate(r.msg); break; }
+    case 'swim': { const r = told(sim.useSwim(S)); if (r.ok) W.puff(p.x + p.w / 2, p.y + 1, 0xbfefff, 12, 1.2); break; }
+    case 'bar': {
+      const ds = sim.barDrinks(S); if (!ds.length) { told(sim.useBar(S, null)); break; }
+      mode = 'talk'; const i = await ui.choose('The sky bar: pour which?', [...ds.map((id) => `${ITEMS[id].name} (you have ${sim.countItem(S, id)})`), 'Not tonight']); mode = 'play';
+      if (i >= 0 && i < ds.length) told(sim.useBar(S, ds[i])); break;
+    }
+    case 'grill': {
+      const wait = sim.cookoutWait(S), have = sim.cookoutDishes(S).length, need = sim.VILLA_LIFE.cookoutDishes;
+      mode = 'talk'; const i = await ui.choose('The roof grill', ['Cook on the grill', `Host a cookout for the neighbours (${wait ? `in ${wait} day${wait > 1 ? 's' : ''}` : `${have} of ${need} cooked dishes in your rucksack`})`, 'Leave it']); mode = 'play';
+      if (i === 0) { if (!S.flags.kitchen) ui.toast('The grill shares the kitchen\'s gas line. Ruess can refit the kitchen first.', 4200); else ui.kitchenWindow(S, (r) => { if (r && r.ok) sfx('good'); refreshHud(); }); }
+      else if (i === 1) { const r = told(sim.useCookout(S), 6000); if (r.ok && r.guests) ui.celebrate('A cookout on the roof. The whole ring came.'); }
+      break;
+    }
+    case 'dance': { const steps = await playing(() => danceGame(sim.danceTempo(S))); if (steps) told(sim.useDance(S, steps), 6000); break; }
+    case 'grandpiano': { const n = await playing(() => pianoWindow()); const r = sim.usePiano(S, n); if (r.ok) told(r); break; }
+    case 'arcade': {
+      const best = (sim.villaLife(S).arcade[p.game] || 0); let score = null;
+      if (p.game === 'hoops') { const ph = await playing(() => hubCupThrows()); score = ph.reduce((a, x) => a + sim.hubCupThrow(x), 0); } else score = await playing(() => harvestGame(best));
+      if (score != null) { const r = told(sim.arcadeScore(S, p.game, score), 5200); if (r.star) ui.celebrate(r.msg); }
+      break;
+    }
+  }
+  save();
+}
 let sleepIn = null;   // 'house_back' after the suite bed
 async function night(collapsed, camp = false) {
   const suite = sleepIn === 'house_back' && !collapsed; sleepIn = null;
@@ -1667,7 +1701,7 @@ function frame(now) {
       const c = Math.cos(W.yaw), s = Math.sin(W.yaw), wx = ix * c + iy * s, wy = -ix * s + iy * c;
       const run = !map.belt && !map.ruins && (keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(stick.x, stick.y) > 0.93); me.running = run;   // touch: push the stick all the way
       if (run && !map.indoor && (dustT -= dt) <= 0) { dustT = 0.09; W.puff(me.x - wx * 0.3, me.y - wy * 0.3, map.id === 'lower' ? 0x8a8478 : 0xd8c8a0, 3, 0.08); }   // dust kicked up behind her
-      const tired = S.player.stamina < 15 ? 0.7 : 1, sp = (map.belt ? (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 6.2 : 4.4) : map.ruins ? (jet ? (dashT > 0 ? 16 : 10.5) : dashT > 0 ? 13 : 4.6) : run ? 7.4 : 3.9) * tired * dt;   // a captain's sprint: nearly twice walking pace (owner 2026-11-22)
+      const tired = S.player.stamina < 15 ? 0.7 : 1, sp = (map.belt ? (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 6.2 : 4.4) : map.ruins ? (jet ? (dashT > 0 ? 16 : 10.5) : dashT > 0 ? 13 : 4.6) : run ? 7.4 : 3.9) * tired * (map.belt || map.ruins ? 1 : sim.paceBonus(S)) * dt;   // a captain's sprint: nearly twice walking pace (owner 2026-11-22)
       me.dir = Math.abs(wx) > Math.abs(wy) ? (wx < 0 ? 2 : 3) : (wy < 0 ? 1 : 0);
       if (canStand(me.x + wx * sp, me.y)) me.x += wx * sp; if (canStand(me.x, me.y + wy * sp)) me.y += wy * sp;
       const tx = Math.floor(me.x), ty = Math.floor(me.y);
