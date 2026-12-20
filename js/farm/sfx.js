@@ -25,6 +25,10 @@ const S = {
   piano: () => { const T = [[523, 587, 659, 587, 523, 440, 392, 440, 523], [659, 784, 659, 587, 523, 587, 659, 523], [392, 440, 523, 587, 523, 440, 392, 330, 392]][Math.floor(Math.random() * 3)];
     T.forEach((f, i) => { tone(f, f * 0.998, 0.55, 'triangle', 0.09, i * 0.32); tone(f / 1.5, f / 1.5, 0.5, 'sine', 0.035, i * 0.32); }); },
 };
+// One played note (the grand piano, the dance studio's beat): a soft triangle with a quiet octave under it.
+export function note(f, dur = 0.8, vol = 0.1) {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); tone(f, f * 0.998, dur, 'triangle', vol); tone(f / 2, f / 2, dur * 0.9, 'sine', vol * 0.4); } catch { /* no audio: fine */ }
+}
 export function sfx(name) {
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); (S[name] || S.pick)(); } catch { /* no audio: fine */ }
 }

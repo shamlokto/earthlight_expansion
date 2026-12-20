@@ -2083,5 +2083,44 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   const all = [...s.machines, ...s.panels, ...s.chests, ...s.fruitTrees, ...s.yard].filter((o) => o.map === 'farm').map((o) => o.x + ',' + o.y); check(new Set(all).size === all.length, 'no two moved things share a tile');
   const snap = JSON.stringify(s); sim.ensure(s); sim.ensure(loadState(saveState(s))); check(JSON.stringify(s) === snap, 'the move runs once only');
 }
+{ // the villa's rooms do things (2026-12-20): gym, pool, bar, cookout, dance, piano, arcade, and six more casks
+  const s = rich(91), L = sim.VILLA_LIFE, p = s.player; s.cal.minute = 600;
+  check(!sim.useGym(s, 'run').ok && !sim.useSwim(s).ok && !sim.usePiano(s, 9).ok && !sim.arcadeScore(s, 'harvest', 10).ok && sim.paceBonus(s) === 1, 'none of it works before the villa');
+  buy(s, 'workshop', 'cellar'); check(sim.cellarCasks(s) === 6 && !sim.caskOpen(s, 12), 'a plain cellar has six casks');
+  s.flags.home_lv = 5; for (const k of ['home_2', 'home_3', 'home_4', 'home_5']) s.flags[k] = true;
+  check(sim.cellarCasks(s) === 12 && sim.caskOpen(s, 12) && sim.caskOpen(s, 17) && !sim.caskOpen(s, 6) && !sim.caskOpen(s, 18), 'the villa adds casks 12 to 17 (racks still separate)');
+  addItem(s, 'cheese', 1); check(sim.caskPut(s, 17, 'cheese').ok && !sim.caskPut(s, 6, 'cheese').ok, 'the new casks take goods; an unbuilt rack does not');
+  s.flags.cellar_racks = true; check(sim.cellarCasks(s) === 18, 'with the racks, eighteen');
+  const st0 = p.stamina, mx0 = p.maxStamina, t0 = s.cal.minute; let r = sim.useGym(s, 'run');
+  check(r.ok && p.stamina === st0 - L.gymCost && s.cal.minute === t0 + L.gymMin && !sim.useGym(s, 'run').ok && sim.useGym(s, 'lift').ok, 'one run and one lift a day, each costs stamina and half an hour');
+  for (let d = 0; d < 4; d++) { s.cal.day += 1; s.cal.minute = 600; p.stamina = p.maxStamina; r = sim.useGym(s, 'run'); sim.useGym(s, 'lift'); }
+  check(r.levelUp && s.villaLife.pace === 2 && Math.abs(sim.paceBonus(s) - 1.02) < 1e-9 && p.maxStamina === mx0 + 2 && s.villaLife.strength === 2, 'the fifth session: 2% faster for good, and 2 more max stamina');
+  for (let d = 0; d < 40; d++) { s.cal.day += 1; if (s.cal.day > 28) { s.cal.day = 1; s.cal.season = (s.cal.season + 1) % 4; if (!s.cal.season) s.cal.year += 1; } s.cal.minute = 600; p.stamina = p.maxStamina; sim.useGym(s, 'run'); sim.useGym(s, 'lift'); }
+  check(s.villaLife.pace === L.paceMax && s.villaLife.strength === L.strengthMax && p.maxStamina === mx0 + L.strengthMax, 'both stop at their caps');
+  s.cal.day += 1; s.cal.minute = 600; p.stamina = 20; r = sim.useSwim(s); check(r.ok && p.stamina === 20 + L.swim && s.cal.minute === 600 + L.swimMin && !sim.useSwim(s).ok, 'a swim: +35, forty minutes, once a day');
+  addItem(s, 'grape_juice', 1); addItem(s, 'vintage_grape_juice', 1); check(!sim.useBar(s, 'grape_juice').ok, 'the bar is shut before five');
+  s.cal.minute = 1100; p.stamina = 20; check(sim.barDrinks(s)[0] === 'vintage_grape_juice' && !sim.useBar(s, 'turnip').ok, 'the bar lists drinks best first and refuses a turnip');
+  r = sim.useBar(s, 'vintage_grape_juice'); check(r.ok && p.stamina === 20 + L.bar[2] && countItem(s, 'vintage_grape_juice') === 0 && !sim.useBar(s, 'grape_juice').ok && countItem(s, 'grape_juice') === 1, 'a vintage: +60, the bottle is used, one drink a night');
+  s.npc.ruess.met = true; s.npc.marrow.met = true; const lr = s.npc.ruess.love, lm = s.npc.marrow.love;
+  p.inv = p.inv.map(() => null);
+  addItem(s, 'omelette', 2); check(!sim.useCookout(s).ok && countItem(s, 'omelette') === 2, 'a cookout wants three dishes');
+  addItem(s, 'salad', 1); r = sim.useCookout(s); check(r.ok && r.guests >= 2 && s.npc.ruess.love === lr + L.cookoutLove && s.npc.marrow.love === lm + L.cookoutLove && countItem(s, 'omelette') === 0 && countItem(s, 'salad') === 0, 'the cookout feeds everyone she knows: +2 love each, the dishes are eaten');
+  addItem(s, 'omelette', 3); check(!sim.useCookout(s).ok && sim.cookoutWait(s) === L.cookoutEvery, 'once a week');
+  check(sim.danceStep(0) === 2 && sim.danceStep(-0.12) === 2 && sim.danceStep(0.2) === 1 && sim.danceStep(0.3) === 0 && sim.danceStep(9) === 0 && sim.danceStep(NaN) === 0, 'a dance step scores by how close to the beat it lands');
+  check(!sim.useDance(s, [2, 2]).ok && !sim.useDance(s, [2, 2, 2, 2, 2, 2, 2, 3]).ok, 'a routine is eight steps of 0, 1 or 2');
+  s.cal.day += 1; s.cal.minute = 600; const tp = sim.danceTempo(s), pb = sim.paceBonus(s); r = sim.useDance(s, [2, 2, 2, 1, 1, 1, 1, 0]);
+  check(r.ok && r.pts === 10 && r.good && Math.abs(sim.paceBonus(s) - pb - L.spring / 100) < 1e-9 && s.cal.minute === 600 + L.danceMin && s.villaLife.danceBest === 10, 'ten points: a spring in her step for the day');
+  r = sim.useDance(s, [2, 2, 2, 2, 2, 2, 2, 2]); check(r.ok && r.best && s.cal.minute === 600 + L.danceMin && s.villaLife.dance === 1 && s.villaLife.danceBest === 16, 'more routines the same day are for fun: no more time, but a best is a best');
+  s.villaLife.dance = 40; check(sim.danceTempo(s) > tp && sim.danceTempo(s) <= 140, 'the music quickens with practice, up to a limit');
+  s.cal.day += 1; check(Math.abs(sim.paceBonus(s) - pb) < 1e-9, 'the spring is gone by morning');
+  p.stamina = 20; check(!sim.usePiano(s, 3).ok, 'three notes are not a tune'); r = sim.usePiano(s, 8); check(r.ok && p.stamina === 20 + L.piano && sim.usePiano(s, 12).again && p.stamina === 20 + L.piano, 'the piano: +15 once a day, and she can play on');
+  r = sim.arcadeScore(s, 'harvest', 120); check(r.ok && r.best && !r.star && sim.arcadeScore(s, 'harvest', 90).best === false && s.villaLife.arcade.harvest === 120, 'the arcade keeps the best score');
+  check(sim.arcadeScore(s, 'harvest', 310).star && !sim.arcadeScore(s, 'harvest', 400).star && !sim.arcadeScore(s, 'pong', 5).ok && !sim.arcadeScore(s, 'hoops', -1).ok, 'a gold star once, at the gold score; no unknown games');
+  let rocks0 = 0, rocks1 = 0; for (let i = 0; i < 1000; i++) { if (sim.harvestDrop(i / 1000, 0) === 'rock') rocks0++; if (sim.harvestDrop(i / 1000, 45) === 'rock') rocks1++; }
+  check(rocks0 > 100 && rocks1 > rocks0 && rocks1 < 400 && sim.harvestDrop(0.999, 45) === 'turnip' && Object.keys(sim.HARVEST_GAME.things).every((k) => [0, 0.2, 0.4, 0.6, 0.99].some((q) => true) && sim.HARVEST_GAME.things[k] >= 0), 'Star Harvest: more rocks as the clock runs, never mostly rocks');
+  s.flags.partner = 'ruess'; s.cal.day += 1; s.cal.minute = 1100; const lp = s.npc.ruess.love; addItem(s, 'mint_tea', 1); r = sim.useBar(s, 'mint_tea'); check(r.ok && r.partner === 'ruess' && s.npc.ruess.love === lp + 2, 'a partner at home shares the drink');
+  const back = loadState(saveState(s)); check(JSON.stringify(back.villaLife) === JSON.stringify(s.villaLife), 'it all survives a save');
+  back.villaLife = { pace: 99, run: -4, arcade: { harvest: 'x', nope: 3 } }; sim.ensure(back); check(back.villaLife.pace === L.paceMax && back.villaLife.run === 0 && Object.keys(back.villaLife.arcade).length === 0, 'a damaged record is mended');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

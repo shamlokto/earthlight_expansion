@@ -270,6 +270,79 @@ function olive(g, x, z, h = 2.2) {                            // a small olive t
   for (const [dx, dy, dz, r] of [[0, 0.72, 0, 0.42], [0.3, 0.62, 0.1, 0.3], [-0.28, 0.66, -0.08, 0.32], [0.05, 0.9, -0.12, 0.3], [-0.05, 0.6, 0.26, 0.28]]) g.add(ball(r, (dx > 0 ? G1 : G2), x + dx, h * dy + 0.2, z + dz, 1.1, 0.8, 1.05));
 }
 const EXTRA = {
+  // ---- the villa's working rooms (2026-12-20): music corner, closet, dance studio, gym, arcade ----
+  grand_piano(g, o, style, w, d) {                           // a black grand, lid up, keys to the west so the player faces the room; a stool
+    const K = mat(0x0d0e10, { roughness: 0.12, metalness: 0.3 }), G = mat(0xc9a24a, { roughness: 0.3, metalness: 0.7 });
+    const body = new THREE.Shape(); body.moveTo(-1.1, -0.72); body.lineTo(-1.1, 0.72); body.lineTo(0.2, 0.72); body.bezierCurveTo(0.9, 0.72, 0.8, 0.1, 1.25, 0.0); body.lineTo(1.25, -0.72); body.closePath();
+    const ex = (h, y, m, sc = 1) => { const q = new THREE.Mesh(new THREE.ExtrudeGeometry(body, { depth: h, bevelEnabled: false }), m); q.rotation.x = -Math.PI / 2; q.scale.set(sc, sc, 1); q.position.y = y; q.castShadow = true; return q; };
+    g.add(ex(0.3, 0.62, K), ex(0.02, 0.9, mat(0x8a6a2a, { roughness: 0.4, metalness: 0.6 }), 0.94));
+    const lid = ex(0.03, 0, K); lid.position.set(0, 0.94, 0.72); lid.rotation.x = -Math.PI / 2 - 0.62; const lg = new THREE.Group(); lg.add(lid); g.add(lg);
+    g.add(box(0.03, 0.62, 0.03, G, 0.5, 0.92, -0.2));
+    for (const [x, z] of [[-0.95, -0.6], [-0.95, 0.6], [1.05, -0.3]]) g.add(cyl(0.05, 0.035, 0.62, K, x, 0, z, 10), cyl(0.045, 0.045, 0.04, G, x, 0, z, 10));
+    g.add(box(0.3, 0.06, 1.34, K, -1.22, 0.6, 0), box(0.2, 0.02, 1.26, mat(0xf4f1ea, { roughness: 0.3 }), -1.24, 0.66, 0, false));
+    for (let i = 0; i < 17; i++) if (![2, 6, 9, 13, 16].includes(i)) g.add(box(0.11, 0.025, 0.04, K, -1.19, 0.675, -0.6 + i * 0.075, false));
+    g.add(box(0.03, 0.26, 0.6, K, -1.02, 0.94, 0), box(0.5, 0.05, 0.32, mat(0x3a2a22, { roughness: 0.5 }), -1.75, 0.44, 0), box(0.42, 0.44, 0.26, K, -1.75, 0, 0));
+    g.add(cyl(0.02, 0.02, 0.2, G, -0.9, 0.1, 0.1, 6), cyl(0.02, 0.02, 0.2, G, -0.9, 0.1, -0.1, 6));
+  },
+  closet_island(g, o, style, w) {                            // the dressing room's island: drawers under a glass top, a tray of small things
+    const L = w * 0.9; g.add(box(L, 0.84, 0.7, WHITE(), 0, 0.06, 0), box(L - 0.06, 0.06, 0.64, DARK(), 0, 0, 0), box(L + 0.04, 0.03, 0.74, clear(0.35), 0, 0.9, 0, false), box(L - 0.2, 0.012, 0.03, WARM(), 0, 0.89, 0.34, false));
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 3; i++) g.add(box(L / 3 - 0.06, 0.22, 0.02, OAK(), -L / 3 + i * L / 3, 0.12 + r * 0.26, 0.35), box(0.14, 0.015, 0.02, ALLOY(), -L / 3 + i * L / 3, 0.3 + r * 0.26, 0.37));
+    g.add(box(0.3, 0.02, 0.2, mat(0x2a2f36, { roughness: 0.8 }), -0.4, 0.93, 0), ball(0.04, mat(0xc9a24a, { metalness: 0.8, roughness: 0.3 }), -0.45, 0.95, 0), ball(0.035, mat(0xd04858, { roughness: 0.4 }), -0.33, 0.95, 0.04), box(0.22, 0.05, 0.16, mat(0x8fb4d8, { roughness: 0.9 }), 0.4, 0.93, 0));
+  },
+  shoe_rack(g, o, style, w, d) {                             // open shelves of boots and shoes along the west wall
+    const L = d * 0.92; for (let r = 0; r < 4; r++) { g.add(box(0.36, 0.03, L, OAK(), -0.28, 0.1 + r * 0.34, 0)); for (let i = 0; i < Math.round(L / 0.3); i++) { const c = [0x7a4a2a, 0x2a2f36, 0xd04858, 0xe8e2d6, 0x3f6fa8, 0x8a6a3a][(i * 3 + r * 5) % 6]; g.add(box(0.26, r === 0 ? 0.24 : 0.1, 0.1, mat(c, { roughness: 0.7 }), -0.28, 0.13 + r * 0.34, -L / 2 + 0.16 + i * 0.3)); } }
+    for (const sz of [-1, 1]) g.add(box(0.36, 1.2, 0.03, WHITE(), -0.28, 0, sz * L / 2));
+  },
+  mirror_wall(g, o, style, w) {                              // the studio's wall of mirrors with a light bar over it
+    const L = w * 0.98, M = mat(0xcfe3ee, { roughness: 0.08, metalness: 0.25, emissive: 0x6f8fa3, emissiveIntensity: 0.35 }); g.add(box(L, 2.1, 0.05, DARK(), 0, 0.05, -0.44), box(L - 0.08, 2.0, 0.02, M, 0, 0.1, -0.41, false), box(L, 0.04, 0.06, lit(0xfff4e0, 1.5), 0, 2.2, -0.4, false));
+    for (let i = 1; i < w; i++) g.add(box(0.02, 2.0, 0.025, DARK(), -L / 2 + i * L / w, 0.1, -0.405, false));
+  },
+  dance_deck(g) {                                            // the music: a slim speaker tower with a lit ring and a small deck on top
+    g.add(box(0.44, 1.2, 0.36, DARK(), 0, 0, -0.2)); for (const y of [0.3, 0.75]) { const r = cyl(0.14, 0.14, 0.02, lit(0xff7ab8, 1.3), 0, 0, 0, 20); r.rotation.x = Math.PI / 2; r.position.set(0, y, -0.01); g.add(r); const c = cyl(0.11, 0.11, 0.03, mat(0x15181b, { roughness: 0.6 }), 0, 0, 0, 20); c.rotation.x = Math.PI / 2; c.position.set(0, y, 0); g.add(c); }
+    g.add(box(0.4, 0.04, 0.3, ALLOY(), 0, 1.2, -0.2), box(0.2, 0.01, 0.12, lit(0x7fe9ff, 1.2), 0, 1.245, -0.2, false));
+  },
+  dance_floor(g, o, style, w, d) {                           // a sprung maple floor: pale boards with a dark border, flush with the deck
+    const B = mat(0xe2c28e, { roughness: 0.35 }); g.add(box(w - 0.1, 0.03, d - 0.1, mat(0x4a3526, { roughness: 0.5 }), 0, 0, 0, false), box(w - 0.3, 0.034, d - 0.3, B, 0, 0, 0, false));
+    for (let i = 1; i < w * 2; i++) g.add(box(0.012, 0.035, d - 0.3, mat(0xc9a870, { roughness: 0.5 }), -w / 2 + 0.15 + i * (w - 0.3) / (w * 2), 0, 0, false));
+  },
+  ballet_barre(g, o, style, w, d) {                          // a double barre down the west wall
+    const L = d * 0.94; for (const y of [0.85, 1.1]) { const r = cyl(0.03, 0.03, L, OAK(), 0, 0, 0, 10); r.rotation.x = Math.PI / 2; r.position.set(-0.2, y, 0); g.add(r); }
+    for (let i = 0; i <= 3; i++) g.add(box(0.04, 1.14, 0.04, ALLOY(), -0.2, 0, -L / 2 + 0.1 + i * (L - 0.2) / 3), box(0.26, 0.03, 0.03, ALLOY(), -0.33, 0.97, -L / 2 + 0.1 + i * (L - 0.2) / 3));
+  },
+  gym_floor(g, o, style, w, d) {                             // black rubber tiles with a teal edge line
+    g.add(box(w - 0.1, 0.02, d - 0.1, mat(0x23272c, { roughness: 0.95 }), 0, 0, 0, false)); for (const sz of [-1, 1]) g.add(box(w - 0.2, 0.022, 0.04, TEAL(), 0, 0, sz * (d / 2 - 0.12), false));
+    for (let i = 1; i < w; i++) g.add(box(0.012, 0.022, d - 0.2, mat(0x30353b, { roughness: 0.9 }), -w / 2 + i, 0, 0, false));
+  },
+  gym_board(g, o, style, w, d) {                             // the training board on the west wall: a dark panel with lit bars
+    const L = d * 0.9; g.add(box(0.05, 1.1, L, DARK(), -0.42, 0.7, 0)); for (let i = 0; i < 5; i++) g.add(box(0.02, 0.1 + ((i * 7) % 5) * 0.15, 0.14, lit(i % 2 ? 0x7ff0a0 : 0x7fe9ff, 1.2), -0.39, 0.85, -L / 2 + 0.25 + i * (L - 0.5) / 4, false));
+    g.add(box(0.02, 0.06, L - 0.3, lit(0xffffff, 0.9), -0.39, 1.62, 0, false));
+  },
+  punch_bag(g) {                                             // a heavy bag on a floor stand
+    g.add(cyl(0.34, 0.4, 0.08, DARK(), 0, 0, 0, 18), box(0.06, 2.0, 0.06, ALLOY(), 0, 0, -0.3), box(0.06, 0.06, 0.36, ALLOY(), 0, 1.98, -0.14), box(0.012, 0.3, 0.012, DARK(), 0, 1.68, 0, false), cyl(0.2, 0.18, 0.95, mat(0xb8402e, { roughness: 0.6 }), 0, 0.72, 0, 16), cyl(0.205, 0.205, 0.06, DARK(), 0, 1.3, 0, 16));
+  },
+  arcade_floor(g, o, style, w, d) {                          // a dark carpet with scattered bright shapes
+    g.add(box(w - 0.1, 0.02, d - 0.1, mat(0x1d1a33, { roughness: 1 }), 0, 0, 0, false)); const r = rnd(w * 31 + d);
+    for (let i = 0; i < w * d * 1.5; i++) { const q = box(0.16, 0.022, 0.05, mat([0xff7ab8, 0x38d6c6, 0xf2b84b, 0x8a7bff][i % 4], { roughness: 0.9 }), -w / 2 + 0.3 + r() * (w - 0.6), 0, -d / 2 + 0.3 + r() * (d - 0.6), false); q.rotation.y = r() * 3.14; g.add(q); }
+  },
+  neon_sign(g) {                                             // ARCADE, in light, on the back wall
+    const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#14121f'; x.fillRect(0, 0, 256, 96); x.font = 'bold 54px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = '#ff7ab8'; x.shadowBlur = 18; x.fillStyle = '#ffd0e6'; x.fillText('ARCADE', 128, 50);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.36), new THREE.MeshBasicMaterial({ map: t })); m.position.set(0, 1.9, -0.42); g.add(m, box(1.0, 0.4, 0.03, DARK(), 0, 1.7, -0.46));
+  },
+  arcade_cabinet(g, o) {                                     // an upright cabinet: lit marquee, a glowing screen, a stick and two buttons
+    const C = o.tint || 0x38d6c6, K = mat(0x1a1d24, { roughness: 0.5 });
+    g.add(box(0.7, 1.0, 0.6, K, 0, 0, -0.15), box(0.7, 0.7, 0.4, K, 0, 1.0, -0.25), box(0.72, 0.2, 0.44, lit(C, 1.3), 0, 1.7, -0.25), box(0.06, 1.9, 0.62, mat(C, { roughness: 0.4 }), -0.38, 0, -0.15), box(0.06, 1.9, 0.62, mat(C, { roughness: 0.4 }), 0.38, 0, -0.15));
+    const scr = box(0.56, 0.46, 0.02, lit(0x16324a, 1.0), 0, 1.12, -0.04, false); scr.rotation.x = -0.18; g.add(scr);
+    for (let i = 0; i < 5; i++) { const px = box(0.07, 0.07, 0.01, lit([0xffe066, 0xff7ab8, 0x7ff0a0, 0xffffff, 0x7fe9ff][i], 1.6), -0.2 + i * 0.1, 1.2 + ((i * 3) % 4) * 0.08, -0.02 - ((i * 3) % 4) * 0.014, false); g.add(px); }
+    const deck = box(0.68, 0.06, 0.3, mat(0x2a2f38, { roughness: 0.4 }), 0, 0.96, 0.18); deck.rotation.x = 0.2; g.add(deck, cyl(0.015, 0.015, 0.14, ALLOY(), -0.16, 1.0, 0.18, 6), ball(0.04, mat(0xd04858, { roughness: 0.3 }), -0.16, 1.16, 0.18), cyl(0.035, 0.035, 0.03, lit(0xffe066, 1.2), 0.08, 1.0, 0.2, 10), cyl(0.035, 0.035, 0.03, lit(0x7fe9ff, 1.2), 0.2, 1.0, 0.16, 10));
+    const pl = new THREE.PointLight(C, 0.9, 3.5, 1.8); pl.position.set(0, 1.3, 0.5); g.add(pl);
+  },
+  prize_shelf(g, o, style, w) {                              // lit shelves of small prizes
+    const L = w * 0.94; g.add(box(L, 1.8, 0.05, DARK(), 0, 0, -0.45)); for (let r = 0; r < 3; r++) { g.add(box(L - 0.08, 0.03, 0.3, WHITE(), 0, 0.4 + r * 0.5, -0.28), box(L - 0.1, 0.012, 0.02, lit(0xfff0c0, 1.3), 0, 0.84 + r * 0.5 - 0.44, -0.14, false));
+      for (let i = 0; i < 5; i++) { const c = [0xf2b84b, 0xd04858, 0x6aa8ff, 0x7ff0a0, 0xff7ab8, 0xffffff][(i + r * 2) % 6], x = -L / 2 + 0.2 + i * (L - 0.4) / 4; g.add((i + r) % 2 ? ball(0.09, mat(c, { roughness: 0.6 }), x, 0.52 + r * 0.5, -0.26) : box(0.14, 0.18, 0.12, mat(c, { roughness: 0.6 }), x, 0.43 + r * 0.5, -0.26)); } }
+  },
+  bean_bag(g, o) {                                           // a big soft bean bag
+    g.add(ball(0.42, mat(o.tint || 0xf2b84b, { roughness: 0.95 }), 0, 0.22, 0, 1, 0.55, 1), ball(0.3, mat(o.tint || 0xf2b84b, { roughness: 0.95 }), 0, 0.42, -0.14, 1, 0.7, 0.8));
+  },
   // ---- the estate's animal houses (style 'stable') ----
   pen_edge(g, o, style, w, d) {                              // the pen: a low alloy kerb with a line of light, open at the front corners
     const K = ALLOY(), y = 0.1; for (const sz of [-1, 1]) g.add(box(w - (sz > 0 ? 2.4 : 0), y, 0.08, K, sz > 0 ? 0 : 0, 0, sz * d / 2), box(w - (sz > 0 ? 2.4 : 0) - 0.1, 0.015, 0.03, WARM(), 0, y, sz * d / 2 + sz * -0.06, false));

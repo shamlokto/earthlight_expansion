@@ -113,6 +113,21 @@ for (const m of Object.values(maps)) {
   const v = maps.farm.props.find((p) => p.kind === 'villa_shell'); check(v && v.w * v.d >= 60 && v.x === VILLA_RECT[0] && v.y === VILLA_RECT[1] && v.decorSolid, `the villa stands on ${v.w}×${v.d} tiles, much more than the farmhouse's 5×4`);
   check(VILLA_FLOORS.every((f) => !!maps[f.map]), 'every villa floor is a real map');
 }
+{ // the villa's rooms do things (2026-12-20): each working piece is there once, the one pool and the one shower, the grand cellar
+  const F = { home_lv: 5, home_2: true, home_3: true, home_4: true, home_5: true, house_back: true, cellar: true, cellar_racks: true, hot_tub: true, kitchen: true };
+  fitHome(F); const V = ['house', 'house_back', 'cellar', 'villa_b2', 'villa_deck'].map((id) => maps[id]), all = V.flatMap((m) => m.props.filter((p) => propOn(p, F)).map((p) => ({ ...p, map: m.id })));
+  const n = (f) => all.filter(f).length;
+  check(n((p) => p.act === 'gym' && p.gym === 'run') === 1 && n((p) => p.act === 'gym' && p.gym === 'lift') === 1, 'the villa: a treadmill and a set of weights that train');
+  for (const act of ['swim', 'bar', 'grill', 'grandpiano', 'hottub', 'deck']) check(n((p) => p.act === act) === 1, `the villa: one ${act}`);
+  check(n((p) => p.act === 'dance') >= 1 && all.filter((p) => p.act === 'dance').every((p) => p.map === 'villa_deck') && n((p) => p.kind === 'dance_floor') === 1, 'the villa: a dance studio on the roof');
+  check(['harvest', 'hoops'].every((g) => n((p) => p.act === 'arcade' && p.game === g) === 1) && all.filter((p) => p.act === 'arcade').every((p) => p.label), 'the villa: two arcade cabinets, one for each game');
+  check(n((p) => p.kind === 'rain_shower') === 1 && n((p) => p.kind === 'lap_pool') === 1 && n((p) => ['plunge_pool', 'sauna'].includes(p.kind)) === 0, 'the villa: one shower, one pool, no spares');
+  check(n((p) => p.act === 'outfit' && p.map === 'house') === 1 && n((p) => p.act === 'outfit' && p.map === 'house_back') >= 2 && n((p) => p.kind === 'closet') === 1, 'the villa: clothes can be changed in the bedroom and in the walk-in closet');
+  const casks = all.filter((p) => p.act === 'cask').map((p) => p.cask).sort((a, b) => a - b); check(casks.length === 18 && casks.every((c, i) => c === i), 'the villa: eighteen casks, numbered 0 to 17');
+  check(all.every((p) => !p.act || ['flavour'].includes(p.act) || p.label || !['gym', 'swim', 'bar', 'grill', 'dance', 'grandpiano', 'arcade'].includes(p.act)), 'the villa: every working piece has a label');
+  for (const m of V) for (const b of m.props.filter((p) => /bed$/.test(p.kind) && p.act && propOn(p, F))) check(m.props.some((q) => q.kind === 'glass_wall' && q.frost && Math.abs(q.x - b.x) <= 5) && m.props.some((q) => q.kind === 'screen_fins' && q.w > 1 && Math.abs(q.y - b.y) <= 6), `the villa: the ${b.kind} on ${m.id} is in a room of its own`);
+  fitHome({});
+}
 { // the Eden estate (2026-12-19): the farm's second layout. Everything can be walked to, both ways in and out line up, the fields
   // and pasture are the sizes the save is carried to, and going back to the old farm restores it exactly.
   const before = { w: maps.farm.w, props: maps.farm.props, to: { ...maps.village.exits.find((e) => e.to.map === 'farm').to } };
