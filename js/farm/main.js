@@ -35,7 +35,7 @@ const LOOKS = { sato: { top: '#f4eddc', bottom: '#2f4488', eye: '#7a4a22', skin:
   pia: { skirt: '#3b3040', measure: true, ribbon: '#e8c45a', eye: '#4a6a3a' }, lark: { apron: '#d9534f', kerchief: '#d9534f', freckles: true, ribbon: '#d9534f', eye: '#3f7aa8' }, noor: { flowerPin: '#f2a0c0', ribbon: '#9bb07a', eye: '#5a3a2a' },
   tika: { goggles: true, smudge: true, bib: true, eye: '#2f8f5a' }, vesna: { headphones: '#ece6f0', headphonesTrim: '#e05c8a', skirt: '#5b4a7a', ribbon: '#2b2533', eye: '#8a3a6a' },
   hana: { ribbon: '#e0403a', kerchief: '#e0403a', smudge: true, bib: true, freckles: true, eye: '#3f7a8a' } };
-const lookOf = (id) => { const k = hero.artId(id); return { ...NPCS[k].look, ...(LOOKS[k] || {}) }; };
+const lookOf = (id) => { if (hero.isCaptain(id)) return { ...hero.CAPTAIN.look }; const k = hero.artId(id); return { ...NPCS[k].look, ...(LOOKS[k] || {}) }; };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // ---------------------------------------------------------------- save
@@ -186,7 +186,7 @@ function moveNpcs(dt) {
     const party = partyAt(id) || (S.sleepover && sim.sleepoverHere(S) === id ? { map: 'house', x: VILLA_GUEST_AT[0], y: VILLA_GUEST_AT[1], vis: true, moving: false, spot: 'sleepover' } : null); if (party) L = party;
     let n = npcs.get(id);
     if (!L || L.map !== map.id || !L.vis) { if (n) { n.actor.dispose(); W.actors.delete(id); npcs.delete(id); } continue; }
-    if (!n) { const a = new Actor(W, id, lookOf(id), { tall: id === 'corran' || id === 'general' ? 1.62 : id === 'moth' ? 1.12 : 1.5 }); a.x = L.x; a.y = L.y; a.dir = L.moving ? L.dir : 0; W.actors.set(id, a); n = { actor: a, spot: null }; npcs.set(id, n); }
+    if (!n) { const a = new Actor(W, id, lookOf(id), { tall: id === 'corran' || id === 'general' ? 1.62 : id === 'moth' ? 1.12 : 1.5, noModel: hero.isCaptain(id) }); a.x = L.x; a.y = L.y; a.dir = L.moving ? L.dir : 0; W.actors.set(id, a); n = { actor: a, spot: null }; npcs.set(id, n); }
     const a = n.actor;
     if (L.moving && dt > 0 && me && !me.moving && mode === 'play' && Math.hypot(L.x - me.x, L.y - me.y) < 1.25 && (lag[id] || 0) < 5) { lag[id] = (lag[id] || 0) + dt / MIN_SECONDS; a.moving = false; a.face(me.x, me.y); n.spot = null; n.walking = false; continue; }
     if (!L.moving && n.spot !== L.spot) a.dir = 0;            // arrived: turn round to face the room
