@@ -263,7 +263,7 @@ export function loadState(text) {
 
 // Older saves lack the later fields: give them empty ones (called on load and by the new actions).
 export function ensure(s) {
-  villaLife(s); commonsOf(s);
+  villaLife(s); commonsOf(s); sleepoverOf(s);
   const arr = (o, k) => { if (!Array.isArray(o[k])) o[k] = []; };
   const obj = (o, k) => { if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {}; };
   arr(s.player, 'basket'); arr(s, 'yard'); s.yard = s.yard.filter((o) => o && typeof o === 'object' && own(YARD, o.kind) && int(o.x) && int(o.y) && typeof o.map === 'string'); arr(s, 'chests'); arr(s, 'panels'); arr(s, 'robots'); arr(s, 'fruitTrees');
@@ -2369,6 +2369,7 @@ function dayAfter({ year, season, day }) {
 
 export function sleep(state, { collapsed = false } = {}) {
   const p = state.player, cal = state.cal, notes = [], shipped = [];
+  sleepoverNight(state, notes, collapsed);
   // 1. Maris's collection is paid.
   let earned = 0;
   for (const { id, n } of state.bin) {
@@ -3649,6 +3650,68 @@ export function stallClose(state) {
   let binned = 0; for (const id of s.items) if (!addItem(state, id, 1).ok) { const line = state.bin.find((x) => x.id === id); if (line) line.n += 1; else state.bin.push({ id, n: 1 }); binned++; }
   c.stall = null; const size = stallSize(state);
   return { ok: true, sold: s.sold, earned: s.earned, left: s.items.length, binned, msg: `${s.sold ? `You sold ${s.sold} thing${s.sold > 1 ? 's' : ''} for ${s.earned.toLocaleString('en-GB')} cr.` : 'Nothing sold tonight.'}${s.items.length ? ` ${s.items.length} came home with you${binned ? ` (${binned} went to the shipping bin: your rucksack is full)` : ''}.` : ''} Market standing: ${c.rep} sale${c.rep === 1 ? '' : 's'} (table for ${size}).` };
+}
+// ---------------------------------------------------------------- sleepovers at the villa (2026-12-21; docs/FARM.md §33)
+// Owner: "invite female sweethearts or female friends (kids included) to sleep over." Sato asks one of the women or girls she
+// knows well (four hearts) in a talk before six; the guest comes to the villa's living floor at seven. They can do one thing
+// together, and when Sato goes to bed the guest stays the night: love, a thank-you gift on the table in the morning, and
+// breakfast together if there is a cooked dish in the fridge. One guest a night, two nights a week. Her partner lives here
+// already and is not a guest. Moth is eight: her grandmother has to know Sato well too.
+export const SLEEPOVER = { hearts: 4, perWeek: 2, askUntil: 1080, from: 1140, love: 8, tired: 4, fun: 2, funMin: 60, breakfast: 2 };
+export const SLEEPOVER_GUESTS = {
+  marrow: { gift: 'tea' }, seln: { gift: 'herb' }, maris: { gift: 'photo' }, vashti: { gift: 'alloy' }, moraine: { gift: 'moonflower' }, yui: { gift: 'book' },
+  calloway: { gift: 'honey' }, pia: { gift: 'yarn' }, lark: { gift: 'bread' }, noor: { gift: 'tulip' }, tika: { gift: 'scrap' }, vesna: { gift: 'mint_tea' },
+  thorne: { gift: 'soup' }, moth: { gift: 'tin_lantern', kid: true, guardian: 'thorne' }, hana: { gift: 'glowcap' },
+};
+export const SLEEPOVER_FUN = { piano: { name: 'Play the grand piano together' }, dance: { name: 'Dance in the studio' }, arcade: { name: 'Play the arcade' }, hottub: { name: 'Soak in the hot tub', needs: 'hot_tub' }, film: { name: 'Watch an old film on the sofa' } };
+export function sleepoverOf(state) {
+  if (!state.sleepover || typeof state.sleepover !== 'object' || Array.isArray(state.sleepover)) state.sleepover = {};
+  const r = state.sleepover; if (!own(SLEEPOVER_GUESTS, r.guest)) r.guest = null; if (!int(r.day)) r.day = -1; if (!own(SLEEPOVER_FUN, r.fun)) r.fun = null;
+  r.nights = Array.isArray(r.nights) ? r.nights.filter((d) => int(d)).slice(-8) : []; r.total = int(r.total) && r.total > 0 ? r.total : 0;
+  if (!r.last || typeof r.last !== 'object' || !own(SLEEPOVER_GUESTS, r.last.guest) || !int(r.last.day)) r.last = null;
+  if (r.guest && r.day < absDay(state)) { r.guest = null; r.fun = null; }
+  return r;
+}
+export const sleepoverWeek = (state) => sleepoverOf(state).nights.filter((d) => absDay(state) - d < 7).length;
+// Tonight's guest (invited today), and whether she has arrived.
+export const sleepoverGuest = (state) => { const r = sleepoverOf(state); return r.guest && r.day === absDay(state) ? r.guest : null; };
+export const sleepoverHere = (state) => (state.cal.minute >= SLEEPOVER.from ? sleepoverGuest(state) : null);
+export function sleepoverWhy(state, id) {
+  if (homeLevel(state) < 5) return 'A sleepover wants the Eden villa and its guest room.';
+  if (!own(SLEEPOVER_GUESTS, id) || !own(state.npc, id) || !state.npc[id].met) return 'Not them.';
+  if (state.flags.partner === id) return `${npcName(id)} lives here already.`;
+  if (sleepoverGuest(state)) return sleepoverGuest(state) === id ? `${npcName(id)} is coming at seven.` : `${npcName(sleepoverGuest(state))} is already coming tonight.`;
+  if (state.cal.minute > SLEEPOVER.askUntil) return 'It is too late to ask for tonight. Ask before six.';
+  if (sleepoverWeek(state) >= SLEEPOVER.perWeek) return 'Two sleepovers a week is plenty. The guest room needs airing.';
+  if (hearts(state, id) < SLEEPOVER.hearts) return `${npcName(id)} does not know you well enough yet. (${SLEEPOVER.hearts} hearts.)`;
+  const g = SLEEPOVER_GUESTS[id].guardian; if (g && hearts(state, g) < SLEEPOVER.hearts) return `${npcName(g)} would want to know you better before ${npcName(id)} stays the night. (${SLEEPOVER.hearts} hearts with ${npcName(g)}.)`;
+  return null;
+}
+export const sleepoverCan = (state, id) => sleepoverWhy(state, id) === null;
+export function sleepoverInvite(state, id) {
+  const why = sleepoverWhy(state, id); if (why) return fail(why);
+  const r = sleepoverOf(state); r.guest = id; r.day = absDay(state); r.fun = null;
+  return { ok: true, msg: `${npcName(id)} will come to the villa at seven this evening.` };
+}
+export const sleepoverFunList = (state) => (sleepoverHere(state) && !sleepoverOf(state).fun ? Object.keys(SLEEPOVER_FUN).filter((k) => !SLEEPOVER_FUN[k].needs || state.flags[SLEEPOVER_FUN[k].needs]) : []);
+export function sleepoverFun(state, kind) {
+  const id = sleepoverHere(state); if (!id) return fail('There is no guest in the house.');
+  if (!sleepoverFunList(state).includes(kind)) return fail(sleepoverOf(state).fun ? 'One thing an evening. The rest is for talking.' : 'Not that.');
+  if (state.cal.minute > DAY_END - SLEEPOVER.funMin - 30) return fail('It is nearly midnight. Bed.');
+  sleepoverOf(state).fun = kind; state.cal.minute += SLEEPOVER.funMin; addLove(state, id, SLEEPOVER.fun);
+  return { ok: true, guest: id, kind, msg: `An hour goes by without either of you noticing. (+${SLEEPOVER.fun} love with ${npcName(id)})` };
+}
+// At bedtime (the start of sleep): the guest stays the night. A Sato who collapsed somewhere gets half the love and no breakfast.
+function sleepoverNight(state, notes, collapsed) {
+  const r = sleepoverOf(state), id = sleepoverGuest(state); if (!id) return;
+  const today = absDay(state), def = SLEEPOVER_GUESTS[id]; r.guest = null; r.fun = null; r.nights.push(today); r.total += 1;
+  addLove(state, id, collapsed ? SLEEPOVER.tired : SLEEPOVER.love);
+  if (collapsed) { r.last = { guest: id, day: today + 1, tired: true }; notes.push(`${npcName(id)} found you asleep on your feet, put you to bed and stayed the night anyway. (+${SLEEPOVER.tired} love)`); return; }
+  let dish = null; const k = state.fridge.findIndex((x) => x && isDish(x.id));
+  if (k >= 0) { dish = state.fridge[k].id; state.fridge[k].n -= 1; if (state.fridge[k].n <= 0) state.fridge[k] = null; addLove(state, id, SLEEPOVER.breakfast); }
+  const gift = own(ITEMS, def.gift) && addItem(state, def.gift, 1).ok ? def.gift : null;
+  r.last = { guest: id, day: today + 1, dish, gift };
+  notes.push(`${npcName(id)} stayed the night${def.kid ? ' in the guest room, with the lamp on' : ''}. (+${SLEEPOVER.love} love)${dish ? ` You had ${ITEMS[dish].name.toLowerCase()} from the fridge for breakfast together. (+${SLEEPOVER.breakfast} love)` : ''}${gift ? ` She left a thank-you on the table: ${ITEMS[gift].name.toLowerCase()}.` : ''}`);
 }
 export { CELLAR_GOODS };
 export const CASK_AGED = 7, CASK_VINTAGE = 21, CELLAR_CASKS = 6, CELLAR_MAX = 18;

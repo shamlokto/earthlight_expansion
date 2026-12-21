@@ -9,7 +9,7 @@ import * as story from './story.js';
 import { NPCS } from './story.js';
 import * as art from './art.js';
 import { allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, STAR_SPOT_XY, CENTRAL_HOUSES } from './maps.js';
-import { lowerState, waterPlace, homeAt, placeBin, propOn, fitHome, MACHINE_ROOMS, machineSpotWhy, villaFloors, villaPlace, liftLanding, VILLA_LIFT } from './maps.js';
+import { lowerState, waterPlace, homeAt, placeBin, propOn, fitHome, MACHINE_ROOMS, machineSpotWhy, villaFloors, villaPlace, liftLanding, VILLA_LIFT, VILLA_GUEST_AT } from './maps.js';
 import * as paths from './paths.js';
 import { GIFT_FACE, loadPortraits } from './expressions.js';
 import { World, ripeFruit, FRUIT_COLOR as FRUIT_TINT } from './world.js';
@@ -180,7 +180,7 @@ function moveNpcs(dt) {
   for (const id of PEOPLE) {
     let L = paths.locate(plan, id, t - (lag[id] || 0));
     if (lag[id] && !(L && L.moving)) { lag[id] = 0; L = paths.locate(plan, id, t); }
-    const party = partyAt(id); if (party) L = party;
+    const party = partyAt(id) || (S.sleepover && sim.sleepoverHere(S) === id ? { map: 'house', x: VILLA_GUEST_AT[0], y: VILLA_GUEST_AT[1], vis: true, moving: false, spot: 'sleepover' } : null); if (party) L = party;
     let n = npcs.get(id);
     if (!L || L.map !== map.id || !L.vis) { if (n) { n.actor.dispose(); W.actors.delete(id); npcs.delete(id); } continue; }
     if (!n) { const a = new Actor(W, id, lookOf(id), { tall: id === 'corran' || id === 'general' ? 1.62 : id === 'moth' ? 1.12 : 1.5 }); a.x = L.x; a.y = L.y; a.dir = L.moving ? L.dir : 0; W.actors.set(id, a); n = { actor: a, spot: null }; npcs.set(id, n); }
@@ -216,7 +216,14 @@ async function talkTo(id) {
   const n = npcs.get(id); n.actor.face(me.x, me.y); me.face(n.actor.x, n.actor.y); mode = 'talk';
   const sh = shopOf(id), desk = id === 'marrow' && n.spot === 'hall.desk' && onDuty(id, n);
   let what = 0;
-  if (sh || desk) { const opts = ['Talk']; if (sh) opts.push('Buy'); if (desk) opts.push('Give a find to the Memory Room'); opts.push('Leave'); const i = await ui.choose(NPCS[id].name, opts); what = opts[i] === 'Talk' ? 0 : opts[i] === 'Buy' ? 1 : opts[i] === 'Leave' ? 3 : 2; }
+  const stay = sim.sleepoverCan(S, id), guest = sim.sleepoverHere(S) === id && map.id === 'house', fun = guest ? sim.sleepoverFunList(S) : [];
+  if (sh || desk || stay || fun.length) { const opts = ['Talk']; if (sh) opts.push('Buy'); if (desk) opts.push('Give a find to the Memory Room'); if (stay) opts.push('Invite to sleep over tonight'); if (fun.length) opts.push('Do something together'); opts.push('Leave'); const i = await ui.choose(NPCS[id].name, opts); what = opts[i] === 'Talk' ? 0 : opts[i] === 'Buy' ? 1 : opts[i] === 'Leave' ? 3 : opts[i] === 'Invite to sleep over tonight' ? 4 : opts[i] === 'Do something together' ? 5 : 2; }
+  if (what === 4) { const r = sim.sleepoverInvite(S, id); if (r.ok) { sfx('good'); await ui.say([{ who: id, text: story.SLEEPOVER_LINES[id].yes, ex: 'joyful' }]); floatText(n.actor.x, n.actor.y, '♥'); } ui.toast(r.msg, 4600); save(); mode = 'play'; return; }
+  if (what === 5) {
+    const i = await ui.choose(`An evening with ${NPCS[id].short || NPCS[id].name}`, [...fun.map((k) => sim.SLEEPOVER_FUN[k].name), 'Just talk']);
+    if (i >= 0 && i < fun.length) { await ui.fade(true, 300); const r = sim.sleepoverFun(S, fun[i]); refreshHud(); await ui.fade(false, 300); if (r.ok) { sfx('good'); await ui.say([{ who: 'narrator', text: story.SLEEPOVER_FUN_LINES[fun[i]] }]); } ui.toast(r.msg, 4600); save(); }
+    mode = 'play'; return;
+  }
   if (what === 0) {
     const rec = S.npc[id] || {}, met = !!rec.met, home = map.home && story.homeKey(id, S.flags) === map.home && story.HOME_LINES[id];
     let lines = story.talkLines(id, ctx({ hearts: sim.hearts(S, id), met, isBirthday: isBirthday(id) }));
@@ -1753,6 +1760,8 @@ async function night(collapsed, camp = false) {
   const suite = sleepIn === 'house_back' && !collapsed; sleepIn = null;
   if (busy) return; busy = true; mode = 'talk'; endFishing();
   if (collapsed) ui.toast(S.cal.minute >= 1440 ? 'It is midnight. Sato is asleep on her feet.' : 'Sato has worked herself to a standstill.', 3000);
+  const over = !collapsed && !camp ? sim.sleepoverHere(S) : null;      // a sleepover guest: a few words before the lights go out
+  if (over && story.SLEEPOVER_LINES[over]) await ui.say([{ who: 'narrator', text: sim.SLEEPOVER_GUESTS[over].kid ? 'The guest bed, the quilt up to her chin, and the lamp left on.' : S.flags.sweet === over ? 'She does not go down the hall to the guest room. Two pillows, one lamp.' : 'The guest room door stands open across the hall, so you can talk in the dark.' }, ...story.SLEEPOVER_LINES[over].night.map((t) => ({ who: over, text: t }))]);
   await ui.fade(true, 700);
   const atCamp = camp && map.city && S.mine && sim.campNear(S) >= 0;
   if (S.mine && !atCamp) sim.leaveMine(S);
@@ -1769,6 +1778,7 @@ async function night(collapsed, camp = false) {
   await ui.fade(false, 500);
   await ui.report(S, rep, { head: atCamp && !rep.newYear && !rep.seasonChanged ? 'Sato wakes in her tent at the camp. The Pallas has mended overnight, and the farm carried on without her.' : head, scene: rep.seasonChanged ? 'season_' + SK[S.cal.season] : atCamp ? null : !S.flags.sawMorning ? 'morning' : null });   // no farmhouse bedroom picture when she wakes on Earth
   if (!atCamp) sim.setFlag(S, 'sawMorning');
+  { const so = S.sleepover && S.sleepover.last; if (!atCamp && so && so.day === sim.absDay(S) && !so.tired && !so.said && story.SLEEPOVER_LINES[so.guest]) { so.said = true; await ui.say([{ who: so.guest, text: story.SLEEPOVER_LINES[so.guest].morning, ex: 'joyful' }]); save(); } }
   busy = false; mode = 'play'; goals();   // goals done overnight (a shipment, a project) are paid and shown after the report
 }
 function goals() { goalsQueued = false; if (S.flags.beta) { sim.claimGoals(S); return refreshHud(); } for (const g of sim.claimGoals(S)) { if (g.chapter) { const n = sim.CHAPTERS[g.chapter + 1]; ui.celebrate(`${g.title}! +${g.reward.toLocaleString()} cr.${n ? ` Next, chapter ${g.chapter + 1}: ${n.title}. ${n.blurb}` : ' Every chapter is done.'}`); } else ui.toast(`Done: ${g.title}  (+${g.reward} cr)`, 3600); sfx('good'); } refreshHud(); }

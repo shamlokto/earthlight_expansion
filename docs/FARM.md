@@ -1246,3 +1246,22 @@ The old cookout (three dishes, +2 love with everyone met, nobody on screen) is r
   can be talked to and given gifts as usual. The list is kept in `state.villaLife.bbq`.
 * Tests: `farm-sim.mjs` (who can be invited, the ten-guest limit, dishes per guest, exact love, the favourite bonus, once a
   week, gone by morning, save and repair); `farm-maps.mjs` (ten free, reachable spots that leave a way to the grill).
+
+## 33. Sleepovers at the villa (owner, 2026-12-21: "invite female sweethearts or female friends (kids included) to sleep over")
+
+* **Who** (`sim.js` `SLEEPOVER_GUESTS`): the fifteen women and girls of Eden: Marrow, Seln, Maris, Vashti, Moraine, Yui,
+  Calloway, Pia, Lark, Noor, Tika, Vesna, Agnes Thorne, Moth and Hana. Sato must have met her and have four hearts. Her
+  partner lives at the villa already and is not a guest. Moth is eight: Agnes must have four hearts for Sato too.
+* **Asking:** with the Eden villa, before 18:00, a talk with someone who can come opens a short menu with *Invite to sleep
+  over tonight* (`sleepoverInvite`). One guest a night, two nights in any seven.
+* **The evening:** from 19:00 the guest waits beside the sofa on the living floor (`maps.js` `VILLA_GUEST_AT`). Talking to
+  her offers *Do something together* once: the grand piano, the dance studio, the arcade, the hot tub (if the villa has
+  one) or an old film. It takes an hour and gives +2 love (`sleepoverFun`).
+* **The night:** when Sato goes to bed the guest says two lines of her own (`story.SLEEPOVER_LINES`), and stays in the
+  guest room on the bedroom floor (a sweetheart shares Sato's room; Moth keeps the lamp on). `sleepoverNight` runs at the
+  start of `sleep`: +8 love; a cooked dish from the fridge, if there is one, is eaten for breakfast together (+2 love); and
+  the guest leaves her own thank-you gift in the rucksack. If Sato collapsed instead, the guest gets +4 love and nothing
+  else happens. In the morning the guest says one more line.
+* The guest room is new: a second bed in the south hall of the bedroom floor, behind a frosted wall and a low screen.
+* Tests: `farm-sim.mjs` (who may come, every refusal, the evening, exact love, breakfast, the gift, the weekly limit,
+  collapse, save and repair, and that every guest has a gift and lines); `farm-maps.mjs` (the guest's spot and the bed).

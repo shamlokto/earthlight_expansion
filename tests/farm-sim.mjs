@@ -2207,5 +2207,36 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   check(back.commons.asked === true && back.commons.rep === 0 && back.commons.errand.market.length === 3 && back.commons.pending === null && back.commons.stall === null && back.commons.restDay === -1, 'a damaged record is repaired');
   for (const id of sim.marketGoods(s)) check(ITEMS[id] && ITEMS[id].sell > 0 && ITEMS[id].desc, 'market item ' + id);
 }
+// ---------------------------------------------------------------- sleepovers at the villa (docs/FARM.md §33)
+{
+  const { SLEEPOVER_LINES, SLEEPOVER_FUN_LINES, NPCS } = await import('../js/farm/story.js');
+  const s = rich(91), p = s.player, O = sim.SLEEPOVER, G = sim.SLEEPOVER_GUESTS; let r;
+  for (const id of Object.keys(G)) { check(NPCS[id] && ITEMS[G[id].gift] && SLEEPOVER_LINES[id] && SLEEPOVER_LINES[id].yes && SLEEPOVER_LINES[id].night.length >= 2 && SLEEPOVER_LINES[id].morning, `${id} has a gift and her own lines`); s.npc[id].met = true; s.npc[id].love = 45; }
+  for (const k of Object.keys(sim.SLEEPOVER_FUN)) check(SLEEPOVER_FUN_LINES[k], `the ${k} evening has a line`);
+  check(!['general', 'ruess', 'corran', 'oduya', 'mori', 'fenn', 'venn', 'wick', 'kestrel'].some((id) => id in G), 'only the women and girls are on the list');
+  s.cal.minute = 600; check(/villa/.test(sim.sleepoverWhy(s, 'yui')) && !sim.sleepoverInvite(s, 'yui').ok, 'it needs the villa');
+  s.flags.home_5 = true; s.flags.home_lv = 5; check(sim.homeLevel(s) >= 5, 'the test has the villa');
+  s.npc.ruess.met = true; s.npc.ruess.love = 90; check(!sim.sleepoverCan(s, 'ruess') && !sim.sleepoverCan(s, 'nobody'), 'not the men');
+  s.npc.pia.love = 39; check(/4 hearts/.test(sim.sleepoverWhy(s, 'pia')), 'four hearts'); s.npc.pia.met = false; s.npc.pia.love = 45; check(!sim.sleepoverCan(s, 'pia'), 'and met'); s.npc.pia.met = true;
+  s.npc.thorne.love = 20; check(/Agnes|Thorne/.test(sim.sleepoverWhy(s, 'moth')), 'Moth needs her grandmother to know Sato well'); s.npc.thorne.love = 45; check(sim.sleepoverCan(s, 'moth'), 'then she may come');
+  s.flags.partner = 'yui'; check(/lives here/.test(sim.sleepoverWhy(s, 'yui')), 'a partner is not a guest'); delete s.flags.partner;
+  s.cal.minute = 1100; check(/before six/.test(sim.sleepoverWhy(s, 'yui')), 'ask before six'); s.cal.minute = 600;
+  r = sim.sleepoverInvite(s, 'yui'); check(r.ok && sim.sleepoverGuest(s) === 'yui' && sim.sleepoverHere(s) === null && !sim.sleepoverInvite(s, 'lark').ok && !sim.sleepoverInvite(s, 'yui').ok, 'one guest a night, and she is not here yet');
+  check(!sim.sleepoverFun(s, 'film').ok && sim.sleepoverFunList(s).length === 0, 'nothing to do together before she arrives');
+  s.cal.minute = 1140; check(sim.sleepoverHere(s) === 'yui' && !sim.sleepoverFunList(s).includes('hottub') && sim.sleepoverFunList(s).includes('piano'), 'she arrives at seven; no hot tub without one');
+  s.flags.hot_tub = true; check(sim.sleepoverFunList(s).length === 5 && !sim.sleepoverFun(s, 'chess').ok, 'five things to do');
+  const l0 = s.npc.yui.love; r = sim.sleepoverFun(s, 'film'); check(r.ok && s.npc.yui.love === l0 + O.fun && s.cal.minute === 1140 + O.funMin && !sim.sleepoverFun(s, 'piano').ok && sim.sleepoverFunList(s).length === 0, 'one thing an evening: an hour, +2 love');
+  s.fridge = s.fridge.map(() => null); s.fridge[0] = { id: 'turnip', n: 2 }; s.fridge[1] = { id: 'omelette', n: 1 }; const l1 = s.npc.yui.love, b0 = countItem(s, 'book'), d0 = sim.absDay(s);
+  r = sim.sleep(s); check(s.npc.yui.love === l1 + O.love + O.breakfast && s.fridge[1] === null && s.fridge[0].n === 2 && countItem(s, 'book') === b0 + 1 && JSON.stringify(r).includes('stayed the night'), 'the night: +8 love, breakfast from the fridge (+2), her gift on the table');
+  check(s.sleepover.guest === null && s.sleepover.last.guest === 'yui' && s.sleepover.last.day === sim.absDay(s) && sim.absDay(s) === d0 + 1 && s.sleepover.last.dish === 'omelette' && s.sleepover.total === 1 && sim.sleepoverWeek(s) === 1, 'the morning after is on record');
+  s.cal.minute = 600; const l2 = s.npc.lark.love; sim.sleepoverInvite(s, 'lark'); r = sim.sleep(s); check(s.npc.lark.love === l2 + O.love && s.sleepover.last.dish === null && s.sleepover.last.gift === 'bread', 'no breakfast without a dish in the fridge; still a good night');
+  s.cal.minute = 600; check(sim.sleepoverWeek(s) === 2 && /plenty/.test(sim.sleepoverWhy(s, 'hana')), 'two a week');
+  for (let d = 0; d < 6; d++) sim.sleep(s); s.cal.minute = 600; check(sim.sleepoverWeek(s) === 0 && sim.sleepoverCan(s, 'hana'), 'a week later the room is free again');
+  const l3 = s.npc.hana.love; sim.sleepoverInvite(s, 'hana'); sim.sleep(s, { collapsed: true }); check(s.npc.hana.love === l3 + O.tired && s.sleepover.last.tired && !s.sleepover.last.gift, 'collapsing costs half the evening');
+  s.cal.minute = 600; sim.sleepoverInvite(s, 'moth'); p.inv = p.inv.map(() => ({ id: 'scrap', n: 99 })); r = sim.sleep(s); check(s.sleepover.last.guest === 'moth' && s.sleepover.last.gift === null && /lamp on/.test(JSON.stringify(r)), 'Moth sleeps with the lamp on; a full rucksack just means no gift');
+  const back = loadState(saveState(s)); check(JSON.stringify(back.sleepover) === JSON.stringify(s.sleepover), 'it survives a save');
+  back.sleepover = { guest: 'ruess', day: 'x', nights: [1, 'a', 3], last: { guest: 'nope' }, fun: 'chess' }; sim.ensure(back); check(back.sleepover.guest === null && back.sleepover.nights.length === 2 && back.sleepover.last === null && back.sleepover.fun === null, 'a damaged record is repaired');
+  back.sleepover = { guest: 'yui', day: sim.absDay(back) - 3 }; check(sim.sleepoverGuest(back) === null && back.sleepover.guest === null, 'an old invitation lapses');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

@@ -550,6 +550,8 @@ function room(id, w, h, name, floor = 'b') {
 // Every room does something (owner 2026-12-20; sim.js "the villa's rooms do things").
 export const VILLA_W = 24, VILLA_H = 12, VILLA_LIFT = [11, 0, 2];   // the lift car: x, y, width (same tiles on every floor)
 const feel = (label, say) => ({ act: 'flavour', label, say });
+// Where a sleepover guest waits on the villa's living floor (sim.sleepoverHere): beside the sofa.
+export const VILLA_GUEST_AT = [16.5, 5.5];
 function villaRooms(out) {
   const W2 = Math.PI / 2, mk = (id, name, floor, upper) => {
     const m = room(id, VILLA_W, VILLA_H, name, floor); m.villa = true; m.hasDecor = true; m.ver = 'villa';
@@ -604,7 +606,11 @@ function villaRooms(out) {
   m.prop('floor_mirror', 0, 9, { ...feel('Look in the long mirror', 'Head to boots. The hat is staying. Everything else is negotiable.') }); m.prop('shoe_rack', 0, 10, { d: 2 });
   m.prop('bench', 3, 10, { w: 2 }); m.prop('rug', 2, 9, { solid: false, w: 3, d: 1, mat: true }); m.prop('coat_rack', 5, 5, { solid: false, rot: -W2 });
   m.prop('zen_garden', 11, 5, { w: 2, d: 2, ...feel('Rake the gravel', 'Three stones, a little moss and a rake. You draw one slow line round the middle stone and feel oddly better.') });
-  m.prop('plantpot', 9, 11); m.prop('plantpot', 14, 11);
+  m.prop('plantpot', 9, 11);
+  // the guest room (owner 2026-12-21: sleepovers): a second bed in the south hall behind a frosted wall and a low screen
+  m.prop('glass_wall', 11, 9, { d: 3, frost: true }); m.prop('screen_fins', 12, 8, { w: 4 });
+  m.prop('lamp', 12, 10); m.prop('quilt_bed', 13, 10, { w: 2, d: 2, tint: 0x8fb4d8, ...feel('The guest bed', 'Fresh sheets, a folded quilt and a spare toothbrush in a glass. Ask a friend to sleep over, before six, and she will come at seven.') }); m.prop('side_table', 15, 10);
+  m.prop('rug', 13, 9, { solid: false, w: 3, d: 1, mat: true });
   m.wake = [18.5, 1.6];
   const L2 = m;
   // ---- level 3: the sky room and the roof deck
