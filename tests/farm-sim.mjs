@@ -2314,7 +2314,7 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   const old = JSON.parse(sim.saveState(a)); delete old.hero; check(sim.loadState(JSON.stringify(old)).hero === 'sato' && sim.loadState(sim.saveState(s)).hero === 'rell', 'an older save is a Sato game, and a Rell save stays one');
   check(sim.playerSex(a) === 'f' && sim.playerSex(s) === 'm' && sim.sexOf(s, 'kestrel') === 'f' && sim.sexOf(a, 'kestrel') === 'm', 'he is a man, and the Post\'s commander is Captain Sato');
   check(sim.canMarry(a, 'kestrel') && !sim.canMarry(a, 'yui') && sim.canMarry(s, 'kestrel') && sim.canMarry(s, 'yui') && !sim.canMarry(s, 'mori'), 'who may marry whom follows the hero');
-  check(sim.loveOpen(a) && !sim.loveOpen(s) && sim.storyOpen(a, 'kestrel') && !sim.storyOpen(s, 'kestrel') && sim.storyOpen(s, 'yui'), 'release 1: no love stories in a Rell game yet');
+  check(sim.loveOpen(a, 'yui') && sim.loveOpen(a, 'mori') && sim.loveOpen(s, 'kestrel') && !sim.loveOpen(s, 'yui') && !sim.loveOpen(s, 'mori') && sim.storyOpen(s, 'kestrel'), 'release 2: Rell\'s one love story is Captain Sato\'s');
   const G = sim.MATCH_GUESTS; for (const id of Object.keys(G)) { check(NPCS[id] && sim.SEX[id] !== 'f' && !(id in sim.SLEEPOVER_GUESTS) && ITEMS[G[id].gift] && MATCH_LINES[id] && MATCH_LINES[id].yes && MATCH_LINES[id].night.length >= 2, `${id} can come for the match`); s.npc[id] = s.npc[id] || { love: 0, met: false, talked: -1, gifted: -1 }; s.npc[id].met = true; s.npc[id].love = 45; }
   for (const k of Object.keys(sim.MATCH_FUN)) check(MATCH_FUN_LINES[k], `the ${k} evening has a line`);
   s.cal.minute = 600; check(/villa/.test(sim.sleepoverWhy(s, 'corran')), 'it needs the villa'); s.flags.home_5 = true; s.flags.home_lv = 5;

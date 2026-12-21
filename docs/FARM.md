@@ -1349,13 +1349,17 @@ Owner: "the option to play as Rell as well, and Sato becomes another character t
 - **Writing for a Rell game:** a `RELL_LINES` value is final and is not swapped. New lines that only a Rell game shows
   must be listed as themselves (see the end of `rell.js`), or avoid the two names.
 - **Rules (`sim.js`):** `isRell`, `playerSex(state)`, `sexOf(state, id)` (the commander's slot is a woman in a Rell
-  game), `canMarry`. Release 1 closes the love stories in a Rell game: `loveOpen(state)` is false (no confession, no
-  pendant on sale) and `storyOpen(state, 'kestrel')` is false (no heart events or favours for Captain Sato yet). The
-  goal "Share your home" cannot be met until release 2.
+  game), `canMarry`. Release 1 closed the love stories in a Rell game
+  (see release 2 below).
 - **The match evening** replaces sleepovers in a Rell game (owner: "an invitation for a drink and to watch a soccer
   game together is common"). `MATCH_GUESTS`: the General, Ruess, Corran, Oduya, Mori, Fenn, Venn, Wick. Same rules as §33
   (villa, 4 hearts, ask before six, two a week, one thing together: `MATCH_FUN`), but the guest walks home at bedtime:
   no breakfast, and the thank-you gift is still left.
-- **Not yet:** Captain Sato's love story and Rell's own voice for the hero's lines (release 2); Yui, Lark and Vesna's
+- **Release 2 (2026-12-21):** Captain Sato's love story. Every line of the commander's love story (confession, proposal,
+  wedding, married and sweetheart lines, four heart events, six favours: 102 lines) has its own Rell-game line in
+  `rell.js`, in the same slots, so places, times and favour items are unchanged. `loveOpen(state, id)` is true only for
+  id `kestrel` in a Rell game; `storyOpen` is true again. 85 of the hero's own lines are rewritten in Rell's voice.
+  `tests/farm-story.mjs` fails if a line of that love story has no Rell line.
+- **Not yet:** Yui, Lark and Vesna's
   weddings and the men's best-friend scenes for Rell (release 3). Sato's portrait still shows her in farm clothes and
   Rell's model wears his uniform; the beta test game is Sato only.

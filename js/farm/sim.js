@@ -3077,14 +3077,14 @@ export function memoryOfFlag(key, value = true) {
 // no wedding, nobody moves house, and that is the one pendant. Sato is a woman.
 export const SEX = { sato: 'f', general: 'm', ruess: 'm', kestrel: 'm', mori: 'm', oduya: 'm', yui: 'f', lark: 'f', vesna: 'f' };
 // Who the hero is (owner 2026-12-21: play as Rell; docs/FARM.md §38). In a Rell game the player is a man and the villager in
-// the commander's slot (id 'kestrel') is Captain Mira Sato, a woman. Release 1: a Rell game has friendships only; the love
-// stories (sweethearts, the pendant, the commander's heart events and favours) open in the next release.
+// the commander's slot (id 'kestrel') is Captain Mira Sato, a woman. Release 2: Rell's one love story is hers (rell.js holds
+// its lines); the other candidates stay friends until theirs are written (loveOpen).
 export const isRell = (state) => !!state && state.hero === 'rell';
 export const sexOf = (state, id) => (isRell(state) && id === 'kestrel' ? 'f' : SEX[id]);
 export const playerSex = (state) => (isRell(state) ? 'm' : SEX.sato);
 export const canMarry = (state, id) => !!SEX[id] && sexOf(state, id) !== playerSex(state);
-export const loveOpen = (state) => !isRell(state);
-export const storyOpen = (state, id) => !(isRell(state) && id === 'kestrel');
+export const loveOpen = (state, id) => !isRell(state) || id === 'kestrel' || id == null;
+export const storyOpen = () => true;
 export const memoriesOfFlag = (key, value = true) => { const id = memoryOfFlag(key, value); return !id ? [] : id.startsWith('wed_') ? [id, 'partner_' + id.slice(4)] : [id]; };
 export function remember(state, id) {
   if (!state.memories || typeof state.memories !== 'object') state.memories = {};

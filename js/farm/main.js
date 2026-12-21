@@ -269,7 +269,7 @@ const INVITE = () => (sim.isRell(S) ? 'Invite over for the match tonight' : 'Inv
 const LOVE = () => story.ROMANCE || { candidates: [], people: {} };
 async function maybeConfess(id) {
   const R = LOVE(), who = R.people[id];
-  if (!sim.loveOpen(S)) return;                     // a Rell game: the love stories open in the next release
+  if (!sim.loveOpen(S, id)) return;                 // a Rell game: only Captain Sato's love story is written so far
   if (!who || !R.candidates.includes(id) || S.flags.partner || S.flags.bff || sim.hearts(S, id) < 8) return;
   if (S.flags.sweet === id) return;
   const declined = S.flags['declined_' + id];
@@ -288,7 +288,7 @@ async function maybeConfess(id) {
 }
 async function offerPendant(id) {
   const R = LOVE(), who = R.people[id], n = npcs.get(id); n.actor.face(me.x, me.y); mode = 'talk';
-  if (!who || !sim.loveOpen(S) || S.flags.sweet !== id || sim.hearts(S, id) < 10) { await ui.say([{ who: id, text: (who && who.decline) || 'That is a beautiful thing. Keep it for the right day.', ex: 'worried' }]); mode = 'play'; return; }
+  if (!who || !sim.loveOpen(S, id) || S.flags.sweet !== id || sim.hearts(S, id) < 10) { await ui.say([{ who: id, text: (who && who.decline) || 'That is a beautiful thing. Keep it for the right day.', ex: 'worried' }]); mode = 'play'; return; }
   if (!sim.canMarry(S, id)) {                       // one of her own sex: best friends for life, no wedding (owner 2026-12-21)
     sim.removeItem(S, 'pendant', 1); sim.setFlag(S, 'bff', id); sfx('good'); await ui.say(story.moodLines(who.bff, 'bff', id)); floatText(me.x, me.y, '★');
     ui.toast(`${NPCS[id].short || NPCS[id].name} is your best friend for life.`, 5200); mode = 'play'; refreshHud(); save(); return;
