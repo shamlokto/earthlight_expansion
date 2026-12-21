@@ -10,7 +10,7 @@ import { LOGS as LOG_TEXT } from './story.js';
 import { LOWER_LOGS } from './data.js';
 import { portrait as svgPortrait } from '../expansion/portraits.js';
 import { lookPortrait } from './lookportrait.js';
-import { heroText, isRell, isCaptain, CAPTAIN } from './hero.js';
+import { heroText, isRell } from './hero.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -81,7 +81,6 @@ export function icon(id) {
 export { lookPortrait };
 export function face(who) {
   const n = NPCS[who]; if (!n) return '';
-  if (isCaptain(who)) return `<div class="fm-face"><img src="${CAPTAIN.face}" alt="" style="object-fit:cover;object-position:50% 20%"></div>`;   // a Rell game: Captain Sato in uniform (hero.js)
   const px = portraitUrl(who); if (px) return `<div class="fm-face"><img src="${px}" alt="" style="object-fit:cover;object-position:50% 8%"></div>`;   // the new neutral bust (expressions.js)
   const own = art.url(`people/${who}_portrait`) || art.url(`people/${who}_front`); if (own) return `<div class="fm-face"><img src="${own}" alt=""></div>`;
   if (n.portrait && n.portrait.startsWith('art/farm/people/') && !art.has(`people/${who}_front`)) return `<div class="fm-face" style="display:grid;place-items:center;background:${n.look.top};color:#fff;font:700 26px var(--f-display)">${esc((n.short || n.name)[0])}</div>`;   // no portrait yet: an initial in their colours
@@ -147,9 +146,9 @@ function showLine() {
   if (l.art) scene(l.art);
   // the speaker: an expression bust when there is one (expressions.js: the line's `ex`, its nearest, neutral), else the full-body front picture;
   // the small face by the name shows the same expression (2026-11-21), so the two never disagree
-  const cap = isCaptain(l.who), bu = n && !cap && portraitUrl(l.who, l.ex);
+  const bu = n && portraitUrl(l.who, l.ex);
   $('dFace').innerHTML = !n ? '' : bu ? `<div class="fm-face"><img src="${bu}" alt="" style="object-fit:cover;object-position:50% 8%"></div>` : face(l.who); $('dFace').hidden = !n;
-  const su = cap ? null : bu || (n && art.url(`people/${l.who}_front`)), sd = $('dStand'); sd.hidden = !su;
+  const su = bu || (n && art.url(`people/${l.who}_front`)), sd = $('dStand'); sd.hidden = !su;
   if (su && sd.dataset.src !== su) { if (sd.dataset.who !== l.who) warmPerson(l.who); sd.dataset.who = l.who; sd.dataset.src = su; sd.innerHTML = `<img src="${su}" alt="">`; sd.className = (l.who === 'sato' ? 'left' : 'right') + (l.who === 'moth' ? ' child' : '') + (bu ? ' bust' : ''); }
   $('dName').textContent = n ? n.name : ''; $('dName').hidden = !n;
   $('dialog').className = 'fm-dialog' + (n ? '' : ' narr');
