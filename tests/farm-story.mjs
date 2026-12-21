@@ -56,7 +56,7 @@ const SPOTS = new Set(('house.partner farm.porch farm.bin farm.gate farm.pond fa
   'cafe.counter cafe.table1 cafe.table2 cafe.table3 hall.desk hall.floor ' +
   'clinic.counter clinic.floor library.counter library.floor village.clinicfront village.libraryfront ' +
   'church.altar church.pew central.churchgarden central.schoolyard school.floor depot.desk depot.floor central.depotfront ' +
-  'central.gallery undercroft.counter lower.landing lower.gallery lower.pumps lower.pumphouse lower.sump lower.catacombs lower.beds lower.enclave lower.kettle school.teacher school.pupil central.homes lower.works lower.vents lower.reactor lower.vault lower.arena lower.stands lower.stands2 lower.arenagate lower.press').split(' '));
+  'central.gallery undercroft.counter lower.landing lower.gallery lower.pumps lower.pumphouse lower.sump lower.catacombs lower.beds lower.enclave lower.kettle school.teacher school.pupil central.homes lower.works lower.vents lower.reactor lower.vault lower.arena lower.stands lower.stands2 lower.fair lower.fair2 lower.fair3 lower.fair4 lower.arenagate lower.press').split(' '));
 const STYLES = new Set(['bob', 'short', 'long', 'bald', 'bun', 'bandana', 'cap', 'braid', 'ponytail', 'odango', 'twintails']);
 const MAPS = new Set(['farm', 'village', 'hill', 'store', 'ranch', 'workshop', 'cafe', 'hall', 'clinic', 'library', 'central', 'hangar', 'church', 'depot', 'school', 'lower']);
 const TIERS = new Set(['loved', 'liked', 'neutral', 'disliked']);
@@ -86,6 +86,7 @@ const FEST = {
   yearsend: { name: "Year's End", season: 3, day: 30, from: 1080, to: 1380, spot: 'village.square' },
   bloom: { name: 'The Bloom Fair', season: 1, day: 10, from: 600, to: 960, spot: 'village.lane' },
   hubcup: { name: 'The Hub Cup', season: 2, day: 19, from: 600, to: 960, spot: 'lower.arena', flag: 'ld_arena' },
+  underlight: { name: 'The Underlight Fair', season: 3, day: 14, from: 1020, to: 1320, spot: 'lower.fair', flag: 'cm_fair' },
 };
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
@@ -196,7 +197,7 @@ for (const year of [1, 2]) for (let season = 0; season < 4; season++) for (let w
 check(where('sato', { season: 0, day: 1, weekday: 0, minute: 600, weather: 'sun', festival: null }) === null, 'Sato has no schedule');
 check(whereIs('nobody', { season: 0, day: 1, weekday: 0, minute: 600, weather: 'sun', festival: null }) === null, 'unknown npc is nowhere');
 check(whereIs('seln', undefined) === null, 'whereIs survives a missing ctx');
-for (const s of SPOTS) check(seen.has(s) || s === 'house.partner', `spot ${s} is used by somebody`);   // house.partner: only a partner's evening
+for (const s of SPOTS) check(seen.has(s) || s === 'house.partner' || s.startsWith('lower.fair'), `spot ${s} is used by somebody`);   // house.partner: only a partner's evening
 for (const id of MAIN) check(seenBy[id].size >= 4, `${id} gets about (${seenBy[id].size} spots)`);
 
 // Shops: open on the counter at 11:00 and 15:00 on at least five days, shut on the stated day, never in a storm.
@@ -259,6 +260,7 @@ for (const f of FESTIVALS) {
   const near = f.spot === 'village.lane' ? ['village.lane', 'village.bakeryfront', 'village.tailorfront', 'village.floristfront', 'village.garagefront', 'village.radiofront']
     : f.spot === 'village.bridge' ? ['village.bridge', 'village.river', 'village.riverside', 'village.bench']
     : f.spot === 'lower.arena' ? ['lower.arena', 'lower.stands', 'lower.stands2', 'lower.arenagate']
+    : f.spot === 'lower.fair' ? ['lower.fair', 'lower.fair2', 'lower.fair3', 'lower.fair4']
     : ['village.square', 'village.bench', 'village.memorial', 'village.storefront', 'village.cafefront', 'village.hallfront'];
   for (const weather of WEATHERS) for (let minute = 360; minute <= 1440; minute += 10) {
     const ctx = { season: f.season, day: f.day, weekday: weekdayOf(f.season, f.day), minute, weather, festival: f.id, year: 1 };
@@ -579,7 +581,7 @@ for (const id of VILLAGERS) check(!JSON.stringify(story.TALK?.[id] ?? '').includ
 // ---------------------------------------------------------------- the pastor and the constable (2026-11-19)
 check(!ROMANCE.candidates.includes('calloway') && !ROMANCE.candidates.includes('fenn'), 'the pastor and the constable are friends, not romance candidates');
 const atC = (id, wd, m, more) => at(id, wd, m, more);
-function near2(f, spot) { return f.spot === 'lower.arena' ? ['lower.arena', 'lower.stands', 'lower.stands2', 'lower.arenagate'].includes(spot) : f.spot === 'village.bridge' ? ['village.bridge', 'village.river', 'village.riverside', 'village.bench'].includes(spot) : ['village.square', 'village.bench', 'village.memorial', 'village.storefront', 'village.cafefront', 'village.hallfront'].includes(spot); }
+function near2(f, spot) { return f.spot === 'lower.fair' ? ['lower.fair', 'lower.fair2', 'lower.fair3', 'lower.fair4'].includes(spot) : f.spot === 'lower.arena' ? ['lower.arena', 'lower.stands', 'lower.stands2', 'lower.arenagate'].includes(spot) : f.spot === 'village.bridge' ? ['village.bridge', 'village.river', 'village.riverside', 'village.bench'].includes(spot) : ['village.square', 'village.bench', 'village.memorial', 'village.storefront', 'village.cafefront', 'village.hallfront'].includes(spot); }
 for (const wd of [1, 2, 3, 4, 5]) for (const m of [600, 960]) check(atC('calloway', wd, m) === 'church.altar', `Pastor Ines keeps the altar (wd ${wd}, ${m})`);
 check([800, 840].every((m) => atC('calloway', 1, m) === 'central.churchgarden'), 'she tends her garden after lunch');
 check(atC('calloway', 2, 750) === 'school.floor', 'on Wednesdays she sits in the empty school');

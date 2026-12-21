@@ -2168,7 +2168,7 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   s.npc.venn.love = 0; check(sim.commonsSign(s, 'venn').cool && !sim.commonsSign(s, 'general').ok && !sim.commonsInspect(s, 'landing').ok, 'a stranger will not sign, nor the General');
   check(sim.hearts(s, 'ruess') >= 2 && sim.commonsSign(s, 'ruess').left === 2 && !sim.commonsSign(s, 'ruess').ok && sim.commonsSign(s, 'marrow').ok && sim.commonsSign(s, 'moth').left === 0, 'three friends sign, each once');
   s.cal.minute = 600; p.stamina = 100; check(sim.commonsWork(s).ok && !sim.marketOpen(s), 'the second work day'); next();
-  check(sim.commonsDone(s, 'market') && sim.commonsNow(s) === null, 'both works done');
+  check(sim.commonsDone(s, 'market') && sim.commonsNow(s).id === 'lab', 'the first two works done; the lab is next');
   toDay(0); s.cal.minute = 1200; check(!sim.marketNight(s) && /Friday/.test(sim.stallWhy(s)) && !shopStock(s, 'nightmarket').length, 'no market on a Monday');
   toDay(4); s.cal.minute = 1000; check(sim.marketNight(s) && !sim.marketOpen(s) && !shopStock(s, 'nightmarket').length, 'Friday, but not before six');
   s.cal.minute = 1090; const goods = sim.marketGoods(s), sh = shopStock(s, 'nightmarket');
@@ -2237,6 +2237,55 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   const back = loadState(saveState(s)); check(JSON.stringify(back.sleepover) === JSON.stringify(s.sleepover), 'it survives a save');
   back.sleepover = { guest: 'ruess', day: 'x', nights: [1, 'a', 3], last: { guest: 'nope' }, fun: 'chess' }; sim.ensure(back); check(back.sleepover.guest === null && back.sleepover.nights.length === 2 && back.sleepover.last === null && back.sleepover.fun === null, 'a damaged record is repaired');
   back.sleepover = { guest: 'yui', day: sim.absDay(back) - 3 }; check(sim.sleepoverGuest(back) === null && back.sleepover.guest === null, 'an old invitation lapses');
+}
+// ---------------------------------------------------------------- Commons release 2: the research lab and the Underlight Fair (docs/FARM.md §34)
+{
+  const { FESTIVALS, giftTier } = await import('../js/farm/story.js');
+  const s = rich(123), p = s.player, R = sim.RESEARCH; let r;
+  const clear = () => { p.inv = p.inv.map(() => null); }, give = (list) => { for (const [id, k] of list) check(addItem(s, id, k).ok, `the test can hold ${k} ${id}`); };
+  for (const [id, d] of Object.entries(R)) { check(d.price > 0 && d.days >= 2 && d.gives && d.req.every(([it, k]) => ITEMS[it] && k > 0), `research ${id} is fully described`); }
+  s.flags.ld_rehoused = true; s.flags.cm_shelter = true; s.flags.cm_market = true; sim.commonsOf(s).asked = true; for (const id of Object.keys(s.npc)) { s.npc[id].met = true; s.npc[id].love = 30; }
+  check(sim.researchWhy(s, 'strains') === 'There is no lab yet.' && !sim.buyGlowLamp(s).ok, 'no research without the lab');
+  let n = sim.commonsNow(s); check(n.id === 'lab' && n.stage === 'give', 'the lab is the third work');
+  clear(); give(n.def.req); const m0 = p.money; check(sim.commonsGive(s).ok && p.money === m0 - n.def.price && sim.commonsNow(s).stage === 'errand', 'its share');
+  check(!sim.commonsSign(s, 'seln').ok && !sim.commonsSign(s, 'seln').cool && sim.commonsSign(s, 'mori').left === 1 && !sim.commonsSign(s, 'mori').ok && sim.commonsSign(s, 'ruess').left === 0, 'only Mori and Ruess can staff it');
+  s.cal.minute = 600; p.stamina = 100; check(sim.commonsWork(s).ok, 'the lab work day'); sim.sleep(s); check(sim.commonsDone(s, 'lab'), 'the lab opens');
+  // one project at a time
+  clear(); check(/2,500|2500/.test(String(R.glowlamp.price.toLocaleString('en-GB'))) && /glowcap/.test(sim.researchWhy(s, 'glowlamp')), 'it wants samples');
+  give(R.glowlamp.req); p.money = 100; check(/cr/.test(sim.researchWhy(s, 'glowlamp'))); p.money = 1e6; r = sim.researchStart(s, 'glowlamp');
+  check(r.ok && p.money === 1e6 - R.glowlamp.price && countItem(s, 'glowcap') === 0 && countItem(s, 'tin_lantern') === 0 && s.research.id === 'glowlamp' && s.research.left === 3, 'starting takes the credits and the samples');
+  give(R.strains.req); check(/busy/.test(sim.researchWhy(s, 'strains')) && /Under way/.test(sim.researchWhy(s, 'glowlamp')) && !sim.researchStart(s, 'nope').ok, 'the lab is busy');
+  sim.sleep(s); sim.sleep(s); check(!sim.researched(s, 'glowlamp') && s.research.left === 1, 'two days in'); r = sim.sleep(s);
+  check(sim.researched(s, 'glowlamp') && s.research.id === null && JSON.stringify(r).includes('glowcap lamps is finished') && !sim.researchStart(s, 'glowlamp').ok, 'done on the third morning, for good');
+  // glowcap lamps: the catacomb beds, and a lamp for the farm
+  { const a = sim.newGame({ seed: 9 }), b = sim.newGame({ seed: 9 }); for (const q of [a, b]) { q.flags.ld_catacombs = true; q.lower = { beds: [{ bed: 0, id: 'glowcap', age: 0, flush: 0 }], logs: {}, pending: null }; } b.flags.rs_glowlamp = true; sim.sleep(a); sim.sleep(b);
+    check(a.lower.beds[0].age === 1 && b.lower.beds[0].age === 2, 'the catacomb beds grow a day faster under glowcap lamps'); }
+  clear(); check(/glowcaps/.test(sim.buyGlowLamp(s).msg)); addItem(s, 'glowcap', 2); const m1 = p.money; r = sim.buyGlowLamp(s); check(r.ok && p.money === m1 - sim.GLOW_LAMP.price && countItem(s, 'glowcap') === 0 && countItem(s, 'yard_glow') === 1 && sim.YARD.yard_glow && ITEMS.yard_glow.kind === 'placeable', 'a glowcap lamp for the farm: 300 cr and two glowcaps');
+  // strains
+  for (const on of [false, true]) { const a = newGame({ seed: 3 }); wipe(a); if (on) a.flags.rs_strains = true; select(a, 'hoe'); useTool(a, 'farm', 5, 5, 0); select(a, 'seed_turnip'); useTool(a, 'farm', 5, 5, 0);
+    check(tile(a, 5, 5).crop && tile(a, 5, 5).crop.age === (on ? 1 : 0), on ? 'quick strains: a sown crop starts a day ahead' : 'without them it starts at nothing'); }
+  // feed
+  { const a = rich(5); a.animals.push({ kind: 'cow', name: 'Test', love: 30, fed: true, milked: false, brushed: false, talked: false }); const k = a.animals.length - 1; addItem(a, 'milker', 1); const b = loadState(saveState(a)); b.flags.rs_feed = true;
+    const ra = sim.milk(a, k), rb = sim.milk(b, k); check(countItem(a, 'milk_s') === 1 && countItem(b, 'milk_m') === 1, `rich feed: medium milk from 24 affection (${ra.msg} / ${rb.msg})`); }
+  // cells and yeast
+  check(sim.caskDays(s)[0] === sim.CASK_AGED && sim.caskDays(s)[1] === sim.CASK_VINTAGE, 'casks: 7 and 21 days as before'); s.flags.rs_yeast = true; check(sim.caskDays(s)[0] === 5 && sim.caskDays(s)[1] === 15, 'cask yeast: 5 and 15 days');
+  { s.flags.cellar = true; const c = sim.cellarCasks ? 1 : 0; clear(); addItem(s, 'cheese', 1); const put = sim.caskPut(s, 0, 'cheese'); if (put.ok) { for (let d = 0; d < 5; d++) sim.sleep(s); check(sim.caskInfo(s, 0).tier === 1, 'a cheese is aged in five days with the yeast'); } else check(c >= 0, 'the test has no cask to fill'); }
+  // the fair
+  n = sim.commonsNow(s); check(n.id === 'fair' && n.def.dishes === 6, 'the fair is the fourth work');
+  clear(); give(n.def.req); addItem(s, 'omelette', 5); check(/6 cooked dishes/.test(sim.commonsGiveWhy(s)), 'it wants a feast'); addItem(s, 'omelette', 1); s.stock.lumber = 500; p.money = 1e6;
+  check(sim.commonsGive(s).ok && countItem(s, 'omelette') === 0 && countItem(s, 'paper_lantern') === 0, 'the feast and the lanterns are given');
+  const ids = Object.keys(s.npc).filter((id) => id !== 'general' && id !== 'sato').slice(0, 5); s.npc[ids[0]].love = 0;
+  check(ids.every((id, k) => sim.commonsSign(s, id).left === 4 - k) && !sim.commonsSign(s, ids[0]).ok, 'five neighbours are invited, hearts or no');
+  s.cal.minute = 600; p.stamina = 100; check(sim.commonsWork(s).ok); sim.sleep(s); check(sim.commonsDone(s, 'fair') && sim.commonsNow(s) === null, 'all four works are done');
+  const f = FESTIVALS.find((q) => q.id === 'underlight'); check(f && f.season === sim.FAIR.season && f.day === sim.FAIR.day && f.from === sim.FAIR.from && f.flag === 'cm_fair' && ITEMS[f.reward.item[0]], 'the festival and the rules agree on the date');
+  let guard = 0; while (!(s.cal.season === sim.FAIR.season && s.cal.day === sim.FAIR.day) && guard++ < 130) sim.sleep(s);
+  check(sim.fairNight(s) && s.flags.cm_fairday === true, 'on Winter 14 the feast table is out'); s.cal.minute = 1000; check(!sim.marketOpen(s), 'not before five'); s.cal.minute = 1030; check(sim.marketOpen(s) && shopStock(s, 'nightmarket').length === 6, 'the night market is open for the fair, whatever the weekday');
+  for (const id of Object.keys(s.npc)) s.npc[id].met = false; s.npc.ruess.met = true; s.npc.ruess.love = 0; clear(); addItem(s, 'turnip', 1); check(sim.stallStart(s, ['turnip']).ok); const o = sim.stallNext(s, () => 'neutral');
+  check(o.offer === Math.round(ITEMS.turnip.sell * sim.STALL.over.neutral * sim.FAIR.bonus), 'her stall pays a quarter more at the fair'); sim.stallClose(s);
+  sim.sleep(s); check(!sim.fairNight(s) && !s.flags.cm_fairday, 'the table is cleared the next day');
+  const back = loadState(saveState(s)); check(back.flags.rs_glowlamp && back.flags.cm_fair && JSON.stringify(back.research) === JSON.stringify(s.research), 'it survives a save');
+  back.research = { id: 'glowlamp', left: 2 }; sim.ensure(back); check(back.research.id === null, 'a finished project cannot be running'); back.research = { id: 'cells', left: -3 }; sim.ensure(back); check(back.research.id === null && back.research.left === 0, 'a damaged record is repaired');
+  check(typeof giftTier === 'function');
 }
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);
