@@ -1369,4 +1369,5 @@ Owner: "the option to play as Rell as well, and Sato becomes another character t
   friend). Seven lines in the General's and Mori's heart events that courted Sato have friendship versions (`MEN_FRIENDS`).
   The men's sweetheart-only date events never play in a Rell game.
 - **Still not done:** Sato's portrait shows her in farm clothes and Rell's model wears his uniform; signs painted into
-  3D textures keep the old names; the wedding picture is the Sato game's; the beta test game is Sato only.
+  3D textures keep the old names; the wedding picture is the Sato game's.
+- **Beta test as Rell** (title screen): `sim.betaGame({ hero: 'rell' })`, saved under `earthlight-farm-beta-rell-v1`.
