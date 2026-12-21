@@ -124,6 +124,7 @@ for (const m of Object.values(maps)) {
     const free = dk.partySpots.filter(([x, y]) => !dk.solid(x, y) && seen.has(x + ',' + y)), grill = dk.props.find((p) => p.act === 'grill');
     check(free.length >= 10 && new Set(dk.partySpots.map(String)).size === dk.partySpots.length, `the roof has room for ten barbecue guests (${free.length} free spots)`);
     check([[grill.x, grill.y + 1], [grill.x + 1, grill.y + 1], [grill.x - 1, grill.y]].some(([x, y]) => seen.has(x + ',' + y) && !free.slice(0, 10).some(([a, b]) => a === x && b === y)), 'the guests leave a way to the grill'); }
+  check(!maps.house.solid(16, 5) && !maps.house.solid(16, 6) && maps.house_back.props.filter((p) => p.kind === 'quilt_bed').length === 2, 'the villa: a free spot for a sleepover guest downstairs and a guest bed upstairs');
   check(n((p) => p.act === 'dance') >= 1 && all.filter((p) => p.act === 'dance').every((p) => p.map === 'villa_deck') && n((p) => p.kind === 'dance_floor') === 1, 'the villa: a dance studio on the roof');
   check(['harvest', 'hoops'].every((g) => n((p) => p.act === 'arcade' && p.game === g) === 1) && all.filter((p) => p.act === 'arcade').every((p) => p.label), 'the villa: two arcade cabinets, one for each game');
   check(n((p) => p.kind === 'rain_shower') === 1 && n((p) => p.kind === 'lap_pool') === 1 && n((p) => ['plunge_pool', 'sauna'].includes(p.kind)) === 0, 'the villa: one shower, one pool, no spares');
