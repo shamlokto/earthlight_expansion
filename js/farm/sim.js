@@ -937,7 +937,7 @@ function shelvesOf(state, shopId) {
     if (!state.flags['plum_moraine_y' + state.cal.year]) sell('star_plum', 8000, { once: true, apply: () => { addItem(state, 'star_plum', 1); state.flags['plum_moraine_y' + state.cal.year] = true; state.flags.plum_moraine = true; return 'Moraine weighs the star-plum in her palm before she lets it go. "One a year. My grandmother\'s rule, not mine."'; } });
     sell('seed_moonflower', 1000); sell('tonic', 500);
     if (bargeOpen(state)) for (const id of bargeExotics(state)) sell(id, Math.round(ITEMS[id].sell * 1.5), { exotic: true });   // Moraine's rotating exotics, 50% over sell
-    if (!countItem(state, 'pendant') && !state.flags.partner && !state.flags.bff && loveOpen(state)) sell('pendant', 3000, { once: true });
+    if (!countItem(state, 'pendant') && !state.flags.partner && !state.flags.bff) sell('pendant', 3000, { once: true });
   } else if (shopId === 'clinic') {
     out.push({ key: 'checkup', label: 'Check-up and a rest', desc: 'Dr. Mori looks you over. Restores all stamina.', price: 150, once: true,
       stop: () => (state.flags.clinicDay === absDay(state) ? 'Dr. Mori sees each patient once a day. Come back tomorrow.' : p.stamina >= p.maxStamina ? 'You are in fine shape. Doctor\'s orders: go outside.' : null),
@@ -3077,14 +3077,15 @@ export function memoryOfFlag(key, value = true) {
 // no wedding, nobody moves house, and that is the one pendant. Sato is a woman.
 export const SEX = { sato: 'f', general: 'm', ruess: 'm', kestrel: 'm', mori: 'm', oduya: 'm', yui: 'f', lark: 'f', vesna: 'f' };
 // Who the hero is (owner 2026-12-21: play as Rell; docs/FARM.md §38). In a Rell game the player is a man and the villager in
-// the commander's slot (id 'kestrel') is Captain Mira Sato, a woman. Release 2: Rell's one love story is hers (rell.js holds
-// its lines); the other candidates stay friends until theirs are written (loveOpen).
+// the commander's slot (id 'kestrel') is Captain Mira Sato, a woman (rell.js holds the Rell game's lines and scenes).
 export const isRell = (state) => !!state && state.hero === 'rell';
 export const sexOf = (state, id) => (isRell(state) && id === 'kestrel' ? 'f' : SEX[id]);
 export const playerSex = (state) => (isRell(state) ? 'm' : SEX.sato);
 export const canMarry = (state, id) => !!SEX[id] && sexOf(state, id) !== playerSex(state);
-export const loveOpen = (state, id) => !isRell(state) || id === 'kestrel' || id == null;
-export const storyOpen = () => true;
+// Release 3: Rell courts the four women; with the four men there is no sweetheart stage at all: at ten hearts the pendant
+// makes one of them his best friend for life.
+export const sweetOpen = (state, id) => !isRell(state) || canMarry(state, id);
+export const pendantReady = (state, id) => hearts(state, id) >= 10 && (state.flags.sweet === id || !sweetOpen(state, id));
 export const memoriesOfFlag = (key, value = true) => { const id = memoryOfFlag(key, value); return !id ? [] : id.startsWith('wed_') ? [id, 'partner_' + id.slice(4)] : [id]; };
 export function remember(state, id) {
   if (!state.memories || typeof state.memories !== 'object') state.memories = {};

@@ -188,11 +188,11 @@ export const RELL_LINES = {
   ['Pass me that spanner, sweetheart.']:
     'Pass me that spanner, would you.',
   ['Eight people can become more than friends: the General, Professor Ruess, Commander Kestrel, Dr. Mori, Oduya, Yui, Lark and Vesna.']:
-    'In a Rell game one person can become more than a friend so far: Captain Sato, at the Guardians\' Post. Yui, Lark and Vesna will have stories of their own soon.',
+    'Four people can become more than friends: Captain Sato, Yui, Lark and Vesna. The General, Professor Ruess, Dr. Mori and Oduya can become your best friend for life.',
   ['Fresh sheets, a folded quilt and a spare toothbrush in a glass. Ask a friend to sleep over, before six, and she will come at seven.']:
     'Fresh sheets and a folded quilt, never slept in. Ask a friend over for the match instead, before six, and he will come at seven.',
   ['With one of the men, a wedding follows in the square, and your partner shares the farmhouse. With Yui, Lark or Vesna the pendant makes you best friends for life: no wedding, and she keeps her own home.']:
-    'With Captain Sato, a wedding follows in the square, and she shares the farmhouse.',
+    'With one of the women, a wedding follows in the square, and your wife shares the farmhouse. One of the four men takes the pendant at 10 hearts as your best friend for life: no wedding, and he keeps his own home.',
   ['Farmer, late of the carrier service']:
     'Farmer, late of the Guardians\' wing',
   // ---- Captain Sato's love story with Rell (release 2): Kestrel's scenes, line for line
@@ -608,3 +608,220 @@ export const MATCH_LINES = {
     night: ['Twenty-two men after one ball. A shoal has more sense. I enjoyed it very much.', 'The lamps are going down. I know my way. Good night.'] },
 };
 for (const t of [MATCH_NIGHT, ...Object.values(MATCH_FUN_LINES), ...Object.values(MATCH_LINES).flatMap((l) => [l.yes, ...l.night]), 'Invite over for the match tonight', 'Continue as Rell']) RELL_LINES[t] = t;
+
+// ---------------------------------------------------------------- Rell's other love stories and friendships (release 3)
+// Yui, Lark and Vesna marry Rell (the proposal, the wedding, and what she says about the farm afterwards); the General, Ruess,
+// Mori and Oduya take the pendant as his best friend for life (sim.pendantReady: ten hearts, no sweetheart stage).
+// story.lovePeople() lays these over ROMANCE.people in a Rell game.
+export const RELL_LOVE = {
+  yui: {
+    propose: [
+      { who: 'narrator', text: 'Kestrel returns a library book at the counter, on time for once. Yui opens it to stamp it, and finds, where the date slip should be, a pendant on a cord.' },
+      { who: 'yui', text: 'This is not a permitted bookmark.', ex: 'surprised' },
+      { who: 'sato', text: 'No. It\'s hull-glass, with Earth\'s light in it. On Eden you give it to the person you want at your table. I did look up the rule.' },
+      { who: 'narrator', text: 'Yui does not move. She reads the pendant the way she reads everything: slowly, completely, and twice.' },
+      { who: 'yui', text: 'I have catalogued four thousand books and I know exactly where each one belongs. I have never known where I do.' },
+      { who: 'sato', text: 'I have a suggestion. There\'s a window in my kitchen, and a chair. I\'d hang a sign on it, but the whole deck would know whose it was.' },
+      { who: 'yui', text: '...You remembered the sign.', ex: 'tearful' },
+      { who: 'sato', text: 'I remember everything you say. I talk enough for a whole wing, and I can\'t afford to lose a word of yours.' },
+      { who: 'yui', text: 'Yes. The answer is yes. I am going to say it once more, because I like the word. Yes.', ex: 'loved' },
+      { who: 'yui', text: 'May I bring books? It would be rather a lot of books.', ex: 'joyful' },
+      { who: 'sato', text: 'I\'ll ask Ruess for shelves. Bring all of them. Bring the trolley. I\'ll fly escort.', ex: 'loved' },
+    ],
+    wedding: [
+      { who: 'narrator', text: 'Lanterns over the square, and under each lantern, by the bride\'s request, a book left open for anyone to read. Willowfall has never been so quiet in a crowd.' },
+      { who: 'marrow', text: 'Yui Hoshino. You saved every story on this ring. I am very glad to be here for your own.' },
+      { who: 'mori', text: 'She asked me whether it was medically possible to be this nervous. I said yes, and that I had a book on it, from her.' },
+      { who: 'corran', text: 'I\'m whispering! Look! THIS IS ME WHISPERING! ...Lovely service.' },
+      { who: 'yui', text: 'I promise you a quiet house and a full shelf. And to say what I mean, even when it takes me eleven weeks.' },
+      { who: 'sato', text: 'I promise to wait the eleven weeks. And to sit by you, saying nothing, for as long as there\'s light to read by. For me, that is brave.', ex: 'loved' },
+      { who: 'calloway', text: 'A blessing, very quietly: may your house be full of good pages, and may the best ones be the ones you write together.' },
+      { who: 'marrow', text: 'It is written, which seems only proper. Go on, my dears.' },
+      { who: 'narrator', text: 'Not even the groom makes a speech. They stand hand in hand under the lanterns, and the whole village, for once, lets a silence be.' },
+    ],
+    partnerTalk: [
+      'I have shelved your flight manuals beside the seed catalogues. You are welcome. Please do not move them.',
+      'I read on the porch while you watered. I looked up every third page. That is a great deal, for me.',
+      'The trolley is in the barn. The hens are sitting on it. I have decided that it is retired, and happy.',
+      'I wrote something this morning. It is about a field. It is not finished. You may read it when it is.',
+      'You came in without a word and I knew the whole of your day. From you, a rare edition. I do love it.',
+      'I have left a book on your pillow. It is short. There is a slip in it at the page I mean.',
+      'The lamp, the kettle, you opposite, quiet for once. I have read about this in a hundred novels. They undersold it.',
+      'I talked to Seln for ten minutes today. Voluntarily. You are a bad influence, husband. Thank you.',
+      'I walk to the library along the terrace now. It is longer. I see the whole of your field from there. Ours. I am still practising.',
+      'Sit with me? I have nothing to say. I only want to not say it next to you.',
+    ],
+    morning: [
+      'Good morning. ...That is all. I am not good before the first page. But I wanted to say it to you.',
+      'I made tea. I read while it brewed, so it is rather strong. I am sorry. I am not very sorry.',
+      'You are up with the light. I watched it come along the ring through the window and thought of a line for it. I shall tell you tonight.',
+      'Good morning, Rell. I have put a book in your coat pocket. For when it rains.',
+    ],
+  },
+  lark: {
+    propose: [
+      { who: 'narrator', text: 'Seven sharp. The first customers are queuing outside. Kestrel is behind the counter, where he has never been allowed, holding a bun with something baked into the middle.' },
+      { who: 'lark', text: 'You are behind my counter. Nobody is behind my counter. What is in that bun?', ex: 'surprised' },
+      { who: 'sato', text: 'A pendant. Hull-glass, with Earth\'s light in it. On Eden you give it to the person you want at your table. I reckoned you\'d look in a bun before you looked anywhere else.' },
+      { who: 'narrator', text: 'Lark breaks the bun open. The pendant shines through the crumb like a tiny morning.' },
+      { who: 'lark', text: 'You baked it. You BAKED it. You cannot bake. You burned toast in the Hangar last week and Oduya had to open a window.', ex: 'surprised' },
+      { who: 'sato', text: 'I burned four. This was the fifth, and my best landing yet. I\'m asking whether you\'ll have a farmer who can\'t bake, every morning, for good.', ex: 'loved' },
+      { who: 'lark', text: 'Yes. Yes! Every morning. I will teach you to bake and you will be terrible and I will not mind at all.', ex: 'joyful' },
+      { who: 'narrator', text: 'Outside, the queue has been watching through the window. Somebody starts clapping. It is Pia, who will later deny it.' },
+      { who: 'lark', text: 'Free buns! Everyone! Free buns today! Rell, help me, I cannot see the till for crying.', ex: 'tearful' },
+    ],
+    wedding: [
+      { who: 'narrator', text: 'The square smells of warm bread. Lark has baked her own wedding cake, three tiers of honey cake with flowers on top, and is refusing to let anyone else cut it.' },
+      { who: 'marrow', text: 'Lark Penhallow. You fed this village through a siege with a field oven and a stack of chairs. Today we feed you.' },
+      { who: 'pia', text: 'I made the dress. If anybody spills honey on it I will know, and I will remember, and I will be at your door with a needle.' },
+      { who: 'vesna', text: 'Live from Lantern Square: the baker is crying, the pilot insists he is not, and the cake is magnificent. More at eleven.' },
+      { who: 'lark', text: 'I promise you warm bread every morning, a loud house every day, and to be quiet with you whenever you need it. Mostly.' },
+      { who: 'sato', text: 'I promise to be up at four with you; no roster ever managed that. And to burn the toast, so you\'ve always something to forgive.', ex: 'loved' },
+      { who: 'calloway', text: 'A blessing, from the church: may your oven stay lit, your table stay full, and your mornings always begin with each other.' },
+      { who: 'marrow', text: 'It is written. Now somebody cut that cake before she does it herself.' },
+      { who: 'narrator', text: 'The whole village eats honey cake standing up in the square, and the bees from the farm come to see what all the fuss is about.' },
+    ],
+    partnerTalk: [
+      'I baked at the farm today. Your oven is terrible. I love it. It has character, and by character I mean a draught.',
+      'The hens have decided I am their queen. I fed them crusts. That is all it takes. Write that down.',
+      'You came home smelling of soil and I smelled of bread and the whole house smelled like a sandwich. Perfect.',
+      'I closed the bakery an hour early to watch you water. Do not tell the Lane. They will riot.',
+      'I tried a day off at home. I baked four things before ten. I do not think I understand days off.',
+      'Pia came for supper and said our kitchen is a disgrace. Then she stayed three hours for your flying stories. That means she loves us.',
+      'I put honey from your hives in the morning buns. The whole Lane asked what was different. I said love. They laughed. It is not a joke.',
+      'I sleep better here. The farm is quiet. Too quiet, so I talk. Then you talk. Nobody minds.',
+      'Your initials on every loaf, still. I could not stop if I tried. Ours, now. R and L.',
+      'Come in before the light goes. There is soup, and there is bread, and there is me, in that order of excitement.',
+    ],
+    morning: [
+      'Good morning! I have been up since four. You have been up since five. Some ace. We are a terrible influence on each other.',
+      'Bun, before you go out. Not optional. Eat it on the step, I want to watch you.',
+      'Morning, Rell. The kettle is on and the oven is on and I am on. Very on.',
+      'I warmed your boots by the oven. Do not ask how long I have been up.',
+    ],
+  },
+  vesna: {
+    propose: [
+      { who: 'narrator', text: 'Seven in the morning. The morning show. Vesna is reading the weather in her bright voice when Kestrel walks into the booth and sits down at the guest microphone.' },
+      { who: 'vesna', text: '...and here is the farmer, without an appointment. Good morning, farmer. Have you come to tell Willowfall about turnips?', ex: 'teasing' },
+      { who: 'sato', text: 'No turnips today. I\'ve brought a pendant. Hull-glass, with Earth\'s light in it. On Eden you give it to the person you want at your table, every day.' },
+      { who: 'narrator', text: 'Vesna stares at the pendant, then at the ON AIR lamp, then at Kestrel. For the first time in her career, there is dead air.' },
+      { who: 'sato', text: 'You said once that you were better at everyone than at one person. I\'m one person. A loud one, I grant you. Would you care to practise for the rest of your life?' },
+      { who: 'vesna', text: 'You are proposing to me on my own show.', ex: 'surprised' },
+      { who: 'sato', text: 'You confessed to me on it. Seemed only fair.', ex: 'loved' },
+      { who: 'vesna', text: 'Yes. Willowfall, the answer is yes. That concludes the morning show. I am going to go and be extremely happy where none of you can hear it.', ex: 'joyful' },
+      { who: 'narrator', text: 'She forgets to switch the microphone off. The whole ring hears her laugh, and then cry, and then laugh again, and then a door closing.' },
+    ],
+    wedding: [
+      { who: 'narrator', text: 'Lantern Square, and a radio on every windowsill. Tika has wired the whole Lane so that the wedding goes out live, to anyone on Eden who wants to hear it.' },
+      { who: 'marrow', text: 'Vesna Kade. You read us the hardest words of the war, and then the best ones. Today you get to hear some.' },
+      { who: 'tika', text: 'Cable holding! Microphones on! If anything pops, it was not the cable!' },
+      { who: 'lark', text: 'I am not crying. I am live on air. I am crying on air. Hello, Middle deck.' },
+      { who: 'vesna', text: 'I promise you a house full of music, the night show on low while you sleep, and to say the true thing to you first, before I say it to anyone else.' },
+      { who: 'sato', text: 'I promise to listen to all of it. Every show. Every song. Even the bad ones at eleven. I\'ll hum, flat.', ex: 'loved' },
+      { who: 'calloway', text: 'From the church, a blessing: may your house always have a song in it, and may the quiet between them be the best part.' },
+      { who: 'marrow', text: 'It is written. Somebody play something. Not you, Vesna; you are busy.' },
+      { who: 'narrator', text: 'Somebody plays a waltz on a salvaged record, and the pilot and the radio host dance badly in the middle of the square while the whole ring listens.' },
+    ],
+    partnerTalk: [
+      'I did the night show from the porch. Tika ran a cable. The frogs were on air. Listeners loved them.',
+      'You hum when you water. Flat. I adore it. I am never correcting you.',
+      'I dedicated the weather to you this morning. Clear skies, and one grounded pilot.',
+      'The cows like jazz. Not waltzes. I was misinformed. I have apologised to them.',
+      'I wrote a new song on the porch at dawn. It is about mud. It is a love song. Do not laugh.',
+      'Lark calls the show every morning to say good morning to both of us now. On air. You answer her. I have given up.',
+      'I sleep at midnight and you get up at five. We overlap for about four seconds. They are the best four seconds of my day.',
+      'I left the station light on, out of habit, and then remembered I was already home. I am still getting used to that.',
+      'I read the farm report on air today. Our farm. I said "our" eleven times. Somebody counted.',
+      'Come in before the light goes. I saved you the last song of the evening. It is a quiet one.',
+    ],
+    morning: [
+      'Mm. Morning. I am not a morning person, farmer. You married a night creature. Bring the kettle and nobody gets hurt.',
+      'I am up for the morning show. Tell me something true so I have one thing to say that is not the weather.',
+      'Good morning, Rell. I am going to whisper it, because it is too early for my real voice.',
+      'Wish me luck before the show? I have never needed luck. I like hearing it from you.',
+    ],
+  },
+  general: {
+    bff: [
+      { who: 'narrator', text: 'Sunday on the Hollin field. The General is finishing his crooked row with great concentration when Kestrel sets a small drop of hull-glass on the fence post, beside the folded coat.' },
+      { who: 'general', text: 'That is not a seedling, Commander. Even I can tell that much by now.' },
+      { who: 'sato', text: 'No, sir. It\'s hull-glass, with Earth\'s light in it. On Eden you give it to someone you mean to keep for good. I\'ve had wingmen. I\'d like a best friend for life, and you\'re the best man I know.' },
+      { who: 'narrator', text: 'The General puts the hoe down slowly, the way he used to put down a despatch he needed to read twice.' },
+      { who: 'general', text: 'I have been handed a great many things on cushions. Medals. Keys. A fleet. Nobody ever handed me anything across a fence.' },
+      { who: 'sato', text: 'No cushion, I\'m afraid. The hens had it.' },
+      { who: 'general', text: 'For nine years you called me "sir" and flew where I pointed. I have wanted, for some time, to be simply a man you were glad to see at your gate.' },
+      { who: 'sato', text: 'You are. Every Sunday. I\'ll go on saying "sir", mind. It\'s habit, and it annoys you less than a salute would.' },
+      { who: 'general', text: 'Then yes. Friends for life, Rell. It is the first appointment I have ever accepted without reading the small print.' },
+      { who: 'narrator', text: 'He hangs the pendant inside his collar, where a governor\'s chain would go, and stands a little easier than he has in years.' },
+      { who: 'general', text: 'Now. I believe there is a match this evening, and there is tea in my flask. But my row is not finished. Which comes first?' },
+      { who: 'sato', text: 'The row, sir. It\'s crooked enough to need the daylight.' },
+    ],
+  },
+  ruess: {
+    bff: [
+      { who: 'narrator', text: 'The Workshop, past closing. Ruess is elbow-deep in a seed drill when Kestrel sets a drop of hull-glass on the bench, in among the bearings.' },
+      { who: 'ruess', text: 'What\'s that? Hull-glass. Good fusing, no bubbles. Is it broken? I don\'t mend trinkets, lad.' },
+      { who: 'sato', text: 'It isn\'t broken, Professor. It\'s the Earthlight pendant. On Eden you give it to someone you mean to keep for good. I\'m giving it to my best friend. That\'s you. Try not to take it apart.' },
+      { who: 'narrator', text: 'Ruess slides out from under the drill and sits on the floor with his goggles pushed up, which is the nearest he ever comes to being lost for words.' },
+      { who: 'ruess', text: 'Me. I shout at you. I called your landing gear a disgrace in front of the whole deck crew.' },
+      { who: 'sato', text: 'It was a disgrace. You mended it anyway, every time, and you never once sent me up in anything you didn\'t trust. A pilot remembers that.' },
+      { who: 'ruess', text: 'Hmph. Forty years I\'ve had colleagues. Apprentices. A General who still can\'t hold a spanner. Never a best friend. I didn\'t think there was a fitting for one.' },
+      { who: 'sato', text: 'There is now. Friends for life, Hal. You keep my tools honest; I\'ll keep you in scrap and bad jokes.' },
+      { who: 'ruess', text: 'Aye. Aye, all right. For life. And stop grinning, you look like a boy who\'s borrowed a Crab without asking.' },
+      { who: 'narrator', text: 'He hangs the pendant on the nail above the bench, beside a pie dish he once kept, then thinks better of it and puts it round his neck, under the overalls.' },
+      { who: 'ruess', text: 'Right. There\'s a match on the Middle deck feed tonight, and I built that relay. Put the kettle on. And hand me the seven.' },
+    ],
+  },
+  mori: {
+    bff: [
+      { who: 'narrator', text: 'Five o\'clock. Dr. Mori turns the clinic sign to CLOSED and finds Kestrel on the bench by the door, with nothing visibly wrong with him.' },
+      { who: 'mori', text: 'You are not limping, and you are not bleeding. Forgive me, but with you that is unusual. What seems to be the trouble?' },
+      { who: 'sato', text: 'No trouble, Doctor. A delivery. Hull-glass, with Earth\'s light in it. On Eden you give it to someone you mean to keep for good. I\'m asking you to be my best friend. For life. A long one, ideally; I leave that part to you.' },
+      { who: 'narrator', text: 'Dr. Mori takes the pendant and holds it up to the window, as carefully as he would hold a thermometer.' },
+      { who: 'mori', text: 'I have patched you up more often than I have charted. I assumed I was simply the man you came to when something hurt.' },
+      { who: 'sato', text: 'You are. You\'re also the only one who asks how I am and then waits for the true answer. I lost two wingmen, Doctor. You\'re the first person who heard the whole of it.' },
+      { who: 'mori', text: 'I remember. You talked for an hour and I did not write down a word. That was not medicine. I rather think it was this.' },
+      { who: 'mori', text: 'Then yes. Friends for life. I accept, and I should like it noted that for once I was not slow about it.' },
+      { who: 'sato', text: 'Noted. Quickest decision you ever made. I\'m honoured.' },
+      { who: 'narrator', text: 'He puts the pendant on under his white coat, checks twice that the clasp is sound, and locks the clinic at five past five.' },
+      { who: 'mori', text: 'Come. I am told there is a match this evening, and that one shouts at it. I have never shouted at anything. You will have to show me how.' },
+      { who: 'sato', text: 'Easiest lesson I\'ll ever give. Bring the tea.' },
+    ],
+  },
+  oduya: {
+    bff: [
+      { who: 'narrator', text: 'The quiet hour at the Hangar. Kestrel comes in by the back door, which nobody does, and sets a drop of hull-glass on the chopping board between the onions.' },
+      { who: 'oduya', text: 'Mind the... what\'s this? Hull-glass. I used to cut that out of breached plates. Never saw a piece come out pretty.' },
+      { who: 'sato', text: 'This one did. It holds Earth\'s light. On Eden you give it to someone you mean to keep for good. You\'ve fed me for a year, Tem, and never once let me pay the full price. I\'d like you for my best friend. For life.' },
+      { who: 'narrator', text: 'Oduya looks at the pendant, then at the ladle in his hand. He puts the ladle down, which he does for almost nobody.' },
+      { who: 'oduya', text: 'On dock four we didn\'t say things like that. You saved a man the corner piece of the pie, and he knew.' },
+      { who: 'sato', text: 'Same on the wing. We left a mug out. I\'ve two mugs that nobody comes for, Tem. I know what your twelve bowls are.' },
+      { who: 'oduya', text: '...Aye. I thought you did. You asked about them the once, and you never made me say it twice.' },
+      { who: 'oduya', text: 'Right. Yes. Friends for life. It comes with rules: you eat before you work, you sit when I say sit, and you tell me the truth about the stew.' },
+      { who: 'sato', text: 'The stew wants salt.' },
+      { who: 'oduya', text: 'Ha! There he is. It does not. Sit down.' },
+      { who: 'narrator', text: 'He tucks the pendant under his apron, next to the headlamp strap, and sets two bowls on the counter. For once, both of them are for somebody.' },
+      { who: 'oduya', text: 'Match is on at seven. I\'m bringing the snacks. Don\'t argue with a man holding a ladle.' },
+    ],
+  },
+};
+// The four men's heart events, where a line courted Sato: the same moment between two friends.
+const MEN_FRIENDS = {
+  ['So. In my roundabout way. Is there room at your table, and work in your field, for one more retired soldier? On the days Eden can spare him.']:
+    'So. In my roundabout way. Is there a mug of tea on your porch, and work in your field, for one more retired soldier? On the days Eden can spare him.',
+  ['For once she has no dry answer ready. She looks at the loaf, and the boots, and then at him.']:
+    'For once Kestrel has no dry answer ready. He looks at the loaf, and the boots, and grins like a schoolboy.',
+  ['There is a second chair in the kitchen. I bought it in the spring. I did not ask myself why at the time.']:
+    'There\'s a second chair in the kitchen. I keep it for my feet, but they\'ll stand down for an old commander.',
+  ['Come in. Bring the bread. You can stay as long as the field needs you. ...It is a large field.']:
+    'Come in, sir. Bring the bread. Sundays are yours while the field needs you. ...It\'s a very large field.',
+  ['I have noticed that you look well on it. Speaking as your physician. ...And otherwise.']:
+    'I have noticed that you look well on it. Speaking as your physician. ...And as your friend.',
+  ['Am I? Show me. No, properly; put your hand on the can. I am a slow learner outside my own subject.']:
+    'Am I? Show me. No, properly; take the can and pour. I am a slow learner outside my own subject.',
+  ['They water the window boxes together, a good deal more slowly than the job requires.']:
+    'They water the window boxes together, a box each, disputing mildly how much mint is too much.',
+};
+Object.assign(RELL_LINES, MEN_FRIENDS);
+for (const X of Object.values(RELL_LOVE)) for (const part of Object.values(X)) for (const l of part) { const t = typeof l === 'string' ? l : l.text; if (!Object.prototype.hasOwnProperty.call(RELL_LINES, t)) RELL_LINES[t] = t; }

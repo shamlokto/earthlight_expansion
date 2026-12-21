@@ -704,7 +704,14 @@ for (const id of Object.keys(story.LETTERS).concat(Object.keys(story.CARDS))) ch
   check(hero.heroText(MATCH_LINES.ruess.yes) === MATCH_LINES.ruess.yes, 'lines written for the Rell game are not swapped');
   check(hero.artId('sato') === 'kestrel' && hero.artId('kestrel') === 'sato' && hero.artId('yui') === 'yui' && hero.artSlot('people/sato_front') === 'people/kestrel_front' && hero.artSlot('people/kestrel') === 'people/sato' && hero.artSlot('icons/sato_x') === 'icons/sato_x', 'their pictures trade places');
   for (const t of all) if (/\b(Sato|Kestrel)\b/.test(t) && t.length < 400) { const o = hero.heroText(t); check(hero.swapNames(hero.swapNames(t)) === t && typeof o === 'string' && !/[\u0001\u0002]/.test(o), 'every line survives the swap'); }
+  { const { RELL_LOVE } = await import('../js/farm/rell.js'), P = story.lovePeople(), ok = (l, id) => l && typeof l.text === 'string' && l.text.length > 3 && ['sato', 'narrator', id].concat(Object.keys(story.NPCS)).includes(l.who);
+    for (const id of ['yui', 'lark', 'vesna']) { const X = P[id]; check(X.propose.length >= 8 && X.wedding.length >= 8 && X.propose.every((l) => ok(l, id)) && X.wedding.every((l) => ok(l, id)) && X.partnerTalk.length >= 8 && X.morning.length >= 3 && !X.bff && X.confess.length && X.sweetTalk.length, `Rell can marry ${id}`);
+      for (const l of [...X.propose, ...X.wedding]) check(!/\b(Sato|Mira|she|her)\b/.test(l.who === 'sato' ? l.text : '') && hero.heroText(l.text) === l.text, `${id}: the scene is shown as written`); }
+    for (const id of ['general', 'ruess', 'mori', 'oduya']) { const X = P[id]; check(X.bff.length >= 10 && X.bff.every((l) => ok(l, id) && hero.heroText(l.text) === l.text) && !X.propose && !X.wedding && !X.sweetTalk.length && X.bff.some((l) => /best friend/i.test(l.text)) && !X.bff.some((l) => /\b(love you|sweetheart|kiss|marry|wedding)\b/i.test(l.text)), `${id} becomes Rell's best friend for life, and nothing more`); }
+    check(P.kestrel === story.ROMANCE.people.kestrel && Object.keys(RELL_LOVE).length === 7, 'Captain Sato keeps the commander\'s scenes (their lines are replaced)');
+    const cat = story.memoryCatalogue().map((m) => m.id); check(cat.includes('bff_general') && !cat.includes('confess_general') && !cat.includes('wed_general') && cat.includes('wed_yui') && !cat.includes('bff_yui') && cat.includes('wed_kestrel'), 'the memories follow'); }
   hero.setHero('sato');
+  { const cat = story.memoryCatalogue().map((m) => m.id); check(story.lovePeople() === story.ROMANCE.people && cat.includes('bff_yui') && cat.includes('wed_general') && !cat.includes('bff_general'), 'and a Sato game is as it was'); }
 }
 console.log(`events: ${EVENTS.length}, festivals: ${FESTIVALS.length}, intro lines: ${INTRO.length}, help pages: ${HELP.length}, words: about ${totalWords}`);
 console.log(failures ? `${failures} of ${checks} checks FAILED` : `farm-story: all ${checks} checks passed`);
