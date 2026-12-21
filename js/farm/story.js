@@ -1096,7 +1096,7 @@ export function giftTier(npcId, itemId) {
   return (m && typeof itemId === 'string' && Object.prototype.hasOwnProperty.call(m, itemId) && m[itemId]) || 'neutral';
 }
 
-const GIFT = {
+export const GIFT = {
   general: {
     loved: "For me? ...Nobody has handed me anything without a form attached in a year. Thank you. Truly.",
     liked: 'That is kind of you, Sato. I shall enjoy it on the lift home.',

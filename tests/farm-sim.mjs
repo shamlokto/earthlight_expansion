@@ -2306,5 +2306,25 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   back.research = { id: 'glowlamp', left: 2 }; sim.ensure(back); check(back.research.id === null, 'a finished project cannot be running'); back.research = { id: 'cells', left: -3 }; sim.ensure(back); check(back.research.id === null && back.research.left === 0, 'a damaged record is repaired');
   check(typeof giftTier === 'function');
 }
+// ---------------------------------------------------------------- playing as Rell (docs/FARM.md §38)
+{
+  const { NPCS } = await import('../js/farm/story.js'); const { MATCH_LINES, MATCH_FUN_LINES } = await import('../js/farm/rell.js');
+  const a = newGame({ seed: 7 }), s = newGame({ seed: 7, hero: 'rell' }); let r;
+  check(a.hero === 'sato' && s.hero === 'rell' && newGame({ seed: 7, hero: 'nobody' }).hero === 'sato' && sim.betaGame({ seed: 7, hero: 'rell' }).hero === 'rell', 'a new game knows its hero');
+  const old = JSON.parse(sim.saveState(a)); delete old.hero; check(sim.loadState(JSON.stringify(old)).hero === 'sato' && sim.loadState(sim.saveState(s)).hero === 'rell', 'an older save is a Sato game, and a Rell save stays one');
+  check(sim.playerSex(a) === 'f' && sim.playerSex(s) === 'm' && sim.sexOf(s, 'kestrel') === 'f' && sim.sexOf(a, 'kestrel') === 'm', 'he is a man, and the Post\'s commander is Captain Sato');
+  check(sim.canMarry(a, 'kestrel') && !sim.canMarry(a, 'yui') && sim.canMarry(s, 'kestrel') && sim.canMarry(s, 'yui') && !sim.canMarry(s, 'mori'), 'who may marry whom follows the hero');
+  check(sim.loveOpen(a) && !sim.loveOpen(s) && sim.storyOpen(a, 'kestrel') && !sim.storyOpen(s, 'kestrel') && sim.storyOpen(s, 'yui'), 'release 1: no love stories in a Rell game yet');
+  const G = sim.MATCH_GUESTS; for (const id of Object.keys(G)) { check(NPCS[id] && sim.SEX[id] !== 'f' && !(id in sim.SLEEPOVER_GUESTS) && ITEMS[G[id].gift] && MATCH_LINES[id] && MATCH_LINES[id].yes && MATCH_LINES[id].night.length >= 2, `${id} can come for the match`); s.npc[id] = s.npc[id] || { love: 0, met: false, talked: -1, gifted: -1 }; s.npc[id].met = true; s.npc[id].love = 45; }
+  for (const k of Object.keys(sim.MATCH_FUN)) check(MATCH_FUN_LINES[k], `the ${k} evening has a line`);
+  s.cal.minute = 600; check(/villa/.test(sim.sleepoverWhy(s, 'corran')), 'it needs the villa'); s.flags.home_5 = true; s.flags.home_lv = 5;
+  s.npc.yui = s.npc.yui || { love: 0, met: true, talked: -1, gifted: -1 }; s.npc.yui.met = true; s.npc.yui.love = 90; check(!sim.sleepoverCan(s, 'yui') && sim.sleepoverCan(s, 'corran'), 'the men come for the match; no sleepovers');
+  r = sim.sleepoverInvite(s, 'corran'); check(r.ok && sim.sleepoverGuest(s) === 'corran' && !sim.sleepoverInvite(s, 'mori').ok, 'one guest an evening');
+  s.cal.minute = 1150; check(sim.sleepoverHere(s) === 'corran' && sim.sleepoverFunList(s).includes('match') && !sim.sleepoverFunList(s).includes('dance'), 'he is here at seven, and the match is on');
+  const l0 = s.npc.corran.love; r = sim.sleepoverFun(s, 'match'); check(r.ok && s.npc.corran.love === l0 + sim.SLEEPOVER.fun && !sim.sleepoverFun(s, 'film').ok, 'one thing an evening');
+  const c0 = sim.countItem(s, 'cheese'), l1 = s.npc.corran.love; const rep = sim.sleep(s);
+  check(s.npc.corran.love >= l1 + sim.SLEEPOVER.love - 2 && sim.countItem(s, 'cheese') === c0 + 1 && s.sleepover.last && s.sleepover.last.home && JSON.stringify(rep).includes('walked home'), 'he walks home at bedtime and leaves a thank-you');
+  sim.ensure(s); check(s.sleepover.last && s.sleepover.last.guest === 'corran', 'the evening survives a save');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

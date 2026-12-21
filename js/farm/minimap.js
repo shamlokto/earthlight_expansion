@@ -4,6 +4,7 @@
 // that map now. The map screen has a tab for each outdoor map; indoors it opens on the map whose door
 // Sato is behind. Art: scenes/townmap (optional), shown as a header picture.
 import { allMaps, outsideOf, findSpot } from './maps.js';
+import { heroText } from './hero.js';
 import { lowerState } from './maps.js';
 import * as story from './story.js';
 import * as art from './art.js';
@@ -133,7 +134,7 @@ function drawScreen(t) {
   if (cv.width !== Math.round(cw * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
   g.imageSmoothingEnabled = true; g.drawImage(baseOf(m, season), 0, 0, cw, ch);
-  const label = (txt, x, y, font, fill = '#2b2118', halo = 'rgba(255,250,235,.9)') => { g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3.5; g.strokeStyle = halo; g.strokeText(txt, x, y); g.fillStyle = fill; g.fillText(txt, x, y); };
+  const label = (txt, x, y, font, fill = '#2b2118', halo = 'rgba(255,250,235,.9)') => { txt = heroText(txt); g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3.5; g.strokeStyle = halo; g.strokeText(txt, x, y); g.fillStyle = fill; g.fillText(txt, x, y); };
   for (const [txt, x, y] of m.areas || []) label(txt, x * s, y * s, `italic 600 ${Math.max(10, s * 0.95)}px "Spectral", Georgia, serif`, '#4a5a3a');
   if (m.pasture) label('Pasture', (m.pasture.x + m.pasture.w / 2) * s, (m.pasture.y + m.pasture.h / 2) * s, `italic 600 ${Math.max(10, s * 0.95)}px "Spectral", Georgia, serif`, '#4a5a3a');
   if (m.eastField && !(m.areas || []).some((q) => /east/i.test(q[0]))) label('East field', (m.eastField.x + m.eastField.w / 2) * s, (m.eastField.y + m.eastField.h / 2) * s, `italic 600 ${Math.max(10, s * 0.95)}px "Spectral", Georgia, serif`, '#5a4326');
@@ -159,7 +160,7 @@ function drawScreen(t) {
     label('Sato', x, y - s * 1.3, `700 ${Math.max(10, s * 0.85)}px "Chakra Petch", sans-serif`, '#b9402e');
     open.dots.push({ x, y, text: 'Sato (you)' });
   }
-  if (open.hover) { const h = open.hover; g.font = '600 12px "IBM Plex Sans", sans-serif'; const w = g.measureText(h.text).width + 14; g.fillStyle = 'rgba(30,22,14,.9)'; rr(g, Math.min(cw - w - 4, h.x + 10), h.y - 26, w, 20, 8); g.fill(); g.fillStyle = '#fff6dd'; g.textAlign = 'left'; g.fillText(h.text, Math.min(cw - w - 4, h.x + 10) + 7, h.y - 16); }
+  if (open.hover) { const h = { ...open.hover, text: heroText(open.hover.text) }; g.font = '600 12px "IBM Plex Sans", sans-serif'; const w = g.measureText(h.text).width + 14; g.fillStyle = 'rgba(30,22,14,.9)'; rr(g, Math.min(cw - w - 4, h.x + 10), h.y - 26, w, 20, 8); g.fill(); g.fillStyle = '#fff6dd'; g.textAlign = 'left'; g.fillText(h.text, Math.min(cw - w - 4, h.x + 10) + 7, h.y - 16); }
   open.raf = requestAnimationFrame(drawScreen);
 }
 export function isOpen() { return !!open; }

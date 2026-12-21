@@ -685,6 +685,25 @@ for (const id of Object.keys(story.NPCS)) for (const b of ['cheese', 'goat_chees
 }
 check(story.giftTier('ruess', 'aged_grape_juice') === 'loved', 'Ruess has a soft spot for the wine');
 for (const id of Object.keys(story.LETTERS).concat(Object.keys(story.CARDS))) check(story.NPCS[id] && story.LETTERS[id] && story.LETTERS[id].length === 2 && story.LETTERS[id].every((t) => t.length > 40) && story.CARDS[id], `${id}: two letters and a birthday card`);
+// ---------------------------------------------------------------- a Rell game's words (docs/FARM.md §38)
+{
+  const hero = await import('../js/farm/hero.js'), { RELL_LINES, MATCH_LINES } = await import('../js/farm/rell.js'), fs = await import('fs');
+  const all = new Set(); (function walk(v) { if (typeof v === 'string') all.add(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); })(Object.values(story));
+  const src = ['sim', 'main', 'ui', 'data', 'maps', 'minimap', 'story'].map((f) => fs.readFileSync(new URL(`../js/farm/${f}.js`, import.meta.url), 'utf8').replace(/\\'/g, "'")).join('\n');
+  const own = new Set(Object.entries(RELL_LINES).filter(([k, v]) => k === v).map(([k]) => k));
+  for (const [k, v] of Object.entries(RELL_LINES)) { if (own.has(k)) continue; check(all.has(k) || src.includes(k), `a Rell line replaces a line that exists: ${k.slice(0, 60)}`); check(typeof v === 'string' && v.length > 3 && v.length <= Math.max(k.length * 1.6, k.length + 60), `and is about as long: ${k.slice(0, 60)}`); }
+  check(Object.keys(RELL_LINES).length - own.size >= 90 && Object.keys(MATCH_LINES).length === 8, 'the Rell game has its lines');
+  check(hero.heroText('Captain Sato met Commander Kestrel.') === 'Captain Sato met Commander Kestrel.' && hero.artId('sato') === 'sato', 'a Sato game is left alone');
+  hero.setHero('rell');
+  check(hero.heroText('Captain Mira Sato met Commander Rell Kestrel. Sato waved; Kestrel nodded.') === 'Commander Rell Kestrel met Captain Mira Sato. Kestrel waved; Sato nodded.', 'the names and ranks trade places');
+  check(hero.heroText("Sato's Harvest") === "Sato's Harvest" && hero.heroText('Sato’s Harvest') === 'Sato’s Harvest', 'the game keeps its name');
+  const [k0, v0] = Object.entries(RELL_LINES).find(([k, v]) => k !== v && k.length >= 16 && /Sato|Kestrel/.test(v)) || [];
+  check(k0 && hero.heroText(k0) === v0 && hero.heroText(`Note: ${k0} (end, Sato)`) === `Note: ${v0} (end, Kestrel)`, 'a rewritten line is shown as written, also inside a longer text');
+  check(hero.heroText(MATCH_LINES.ruess.yes) === MATCH_LINES.ruess.yes, 'lines written for the Rell game are not swapped');
+  check(hero.artId('sato') === 'kestrel' && hero.artId('kestrel') === 'sato' && hero.artId('yui') === 'yui' && hero.artSlot('people/sato_front') === 'people/kestrel_front' && hero.artSlot('people/kestrel') === 'people/sato' && hero.artSlot('icons/sato_x') === 'icons/sato_x', 'their pictures trade places');
+  for (const t of all) if (/\b(Sato|Kestrel)\b/.test(t) && t.length < 400) { const o = hero.heroText(t); check(hero.swapNames(hero.swapNames(t)) === t && typeof o === 'string' && !/[\u0001\u0002]/.test(o), 'every line survives the swap'); }
+  hero.setHero('sato');
+}
 console.log(`events: ${EVENTS.length}, festivals: ${FESTIVALS.length}, intro lines: ${INTRO.length}, help pages: ${HELP.length}, words: about ${totalWords}`);
 console.log(failures ? `${failures} of ${checks} checks FAILED` : `farm-story: all ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

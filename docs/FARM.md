@@ -1332,3 +1332,30 @@ All built in code (`cityworld.js`, no models yet); stats in `sim.CITY_MONSTERS`,
 - **Broods**: `sim.citySpawnFrom(state, id)` adds one creature beside a nest, carrier or warden (`CITY_BROOD`), capped by `CITY_PACK_CAP`.
 - Lobbed shots and pools (`lobAt`, `lobsTick`) do not reach the jet.
 - Counts a zone are now 16, 28 and 36 (`CITY_MONSTER_COUNT`).
+
+## 38. Playing as Rell (2026-12-21, release 1 of 3)
+
+Owner: "the option to play as Rell as well, and Sato becomes another character that I can have a romantic relationship with."
+
+- **New farm** asks who farms the field: Captain Mira Sato or Commander Rell Kestrel. Each hero has a save slot
+  (`earthlight-farm-save-v1`, `earthlight-farm-rell-v1`); the title offers Continue for each. `state.hero` is `'sato'` or `'rell'`.
+- **Ids never change.** The player is always id `sato`, the Guardians' commander always id `kestrel`. In a Rell game
+  `hero.js` trades their pictures, portraits and models (`artId`, `artSlot`, used by `art.js` and `expressions.js`) and
+  shows every text through `heroText`: a line listed in `rell.js` (`RELL_LINES`) is replaced, every other line has the
+  names and ranks swapped (Sato↔Kestrel, Mira↔Rell, Captain↔Commander). The game's name is never swapped.
+- **Where the text is changed:** `ui.say` changes dialogue lines; one `MutationObserver` in `ui.js` changes all other
+  DOM text (toasts, HUD, windows, choices). The map's canvas labels call `heroText` themselves. Signs painted into 3D
+  textures are not changed.
+- **Writing for a Rell game:** a `RELL_LINES` value is final and is not swapped. New lines that only a Rell game shows
+  must be listed as themselves (see the end of `rell.js`), or avoid the two names.
+- **Rules (`sim.js`):** `isRell`, `playerSex(state)`, `sexOf(state, id)` (the commander's slot is a woman in a Rell
+  game), `canMarry`. Release 1 closes the love stories in a Rell game: `loveOpen(state)` is false (no confession, no
+  pendant on sale) and `storyOpen(state, 'kestrel')` is false (no heart events or favours for Captain Sato yet). The
+  goal "Share your home" cannot be met until release 2.
+- **The match evening** replaces sleepovers in a Rell game (owner: "an invitation for a drink and to watch a soccer
+  game together is common"). `MATCH_GUESTS`: the General, Ruess, Corran, Oduya, Mori, Fenn, Venn, Wick. Same rules as §33
+  (villa, 4 hearts, ask before six, two a week, one thing together: `MATCH_FUN`), but the guest walks home at bedtime:
+  no breakfast, and the thank-you gift is still left.
+- **Not yet:** Captain Sato's love story and Rell's own voice for the hero's lines (release 2); Yui, Lark and Vesna's
+  weddings and the men's best-friend scenes for Rell (release 3). Sato's portrait still shows her in farm clothes and
+  Rell's model wears his uniform; the beta test game is Sato only.
