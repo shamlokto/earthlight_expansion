@@ -1175,7 +1175,7 @@ Rules are in `sim.js` ("the villa's rooms do things", record `state.villaLife`);
 | 2 | Bathroom | flavour | The one shower and bath in the house. |
 | 3 | Dance studio | `dance` | Eight beats, scored 0 to 2 each (`danceStep`). First routine of the day takes 20 minutes; 10 points or more: 5% faster on foot until bed, +1 love with a partner. Tempo rises with practice (`danceTempo`). |
 | 3 | Sky bar | `bar` | From 17:00, one drink a day from the rucksack: grape juice or mint tea +30 stamina, cellar wine or honey +45, vintage +60; +2 love with a partner. |
-| 3 | Grill | `grill` | Opens the kitchen window. Once a week from 17:00 a cookout: three cooked dishes feed the neighbours, +2 love with everyone met. |
+| 3 | Grill | `grill` | Opens the kitchen window. Once a week from 17:00 Sato hosts a barbecue: see below. |
 | B1 | Grand cellar | `cask` | Six more casks (12 to 17) come with the villa: 12 in all, 18 with the racks (`caskOpen`). |
 | B2 | Gym | `gym` | Treadmill and weights, one session each a day (30 minutes, 10 stamina). Every fifth run: 2% faster on foot for good (cap 10%). Every fifth lift: +2 max stamina (cap +10). |
 | B2 | Arcade | `arcade` | Star Harvest (catch crops, dodge rocks, 45 seconds, three lives; `harvestDrop`) and Zero-G Hoops (the Hub Cup throw). Best scores kept; a gold star at 300 and 12. |
@@ -1232,3 +1232,17 @@ keep their mood but gain duckboard walks, benches and stacked crates. New models
 * Tests: `farm-sim.mjs` (the whole sequence for both works, exact costs, the rest, market nights and prices, stall offers
   by taste, haggling both ways, packing up, save and repair); `farm-lower.mjs` (each working piece present and walkable
   in every flag combination, the gallery's middle clear, every hall still reachable, two dim zones).
+
+## 32. The roof barbecue (owner, 2026-12-21: "The grill should be an event where everyone gathers at the villa to BBQ. Instead of everyone, Sato can pick up to 10 people")
+
+The old cookout (three dishes, +2 love with everyone met, nobody on screen) is replaced by a hosted event.
+
+* At the grill, from 17:00, once every seven days: **Host a barbecue**. Sato picks up to ten people she has met, one at a
+  time (six a page, listed by hearts), or takes "Your 10 closest friends" in one go.
+* It takes one cooked dish from the rucksack for every two guests (`sim.cookoutNeed`; five dishes for ten).
+* Each guest gains +4 love, and +2 more if one of the dishes eaten is something they like or love (`sim.BBQ`,
+  `sim.useCookout(state, guests, story.giftTier)`). Two hours pass. Nobody who was not invited is affected.
+* The guests then stand about the roof (`maps.js` `villa_deck.partySpots`, `main.js` `partyAt`) until Sato goes to bed, and
+  can be talked to and given gifts as usual. The list is kept in `state.villaLife.bbq`.
+* Tests: `farm-sim.mjs` (who can be invited, the ten-guest limit, dishes per guest, exact love, the favourite bonus, once a
+  week, gone by morning, save and repair); `farm-maps.mjs` (ten free, reachable spots that leave a way to the grill).
