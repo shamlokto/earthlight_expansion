@@ -10,6 +10,7 @@ import { laneProp, laneBuilding, flowerHead, LANE_PROPS, LANE_BUILDINGS, LANE_CR
 import { homeProp, HOME_PROPS } from './homeworld.js';
 import { futureProp } from './futurehome.js';
 import { estateBuilding, estateProp } from './estate.js';
+import { commonsProp } from './commons.js';
 import { villaStyle, villaShell, villaProp, VILLA_KINDS, caskLuxe, caskCradle } from './villainterior.js';
 import { cityProp, CITY_PROPS } from './cityworld.js';
 import { ColonySky, buildSurroundings, colonyProp, buildingExtras, COLONY_KINDS, Bots, mergeStatic, lightPools, setColonyTime, U as HAZE } from './colony.js';
@@ -318,7 +319,7 @@ export class World {
     if (map && map.under) {                              // the Undercroft: no sky, no weather; the lamps do the work
       for (const k in sk) set(k, 0); this.scene.background = col(0x05070a); this.colony.group.visible = false;
       this.scene.fog.color.set(0x05070a); this.scene.fog.near = 14; this.scene.fog.far = 52; HAZE.haze.value.set(0x05070a); HAZE.hazeNear.value = 14; HAZE.hazeFar.value = 52; HAZE.hazeCap.value = 0.9;
-      this.sun.color.set(0x9fb4d0); this.sun.intensity = 0.18; this.hemi.intensity = 0.5; this.hemi.color.set(0x7a8fb0); this.hemi.groundColor.set(0x2a241c);
+      this.sun.color.set(0xc8d4e4); this.sun.intensity = 0.18; this.hemi.intensity = 0.5; this.hemi.color.set(0x9fb0c8); this.hemi.groundColor.set(0x3a3228); this.underGlow = null;   // lightUnder brightens it by where Sato stands
       this.spriteTint.setRGB(0.7, 0.7, 0.75); for (const m of this.spriteMats) m.color.copy(this.spriteTint); this.weather.visible = false; this.night = 1; if (this.pools) this.pools.material.opacity = 0.9;
     }
     if (map && map.belt) {                               // space: black sky, a hard white sun, no weather
@@ -799,7 +800,7 @@ export class World {
         for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const arm = box(0.32, 0.03, 0.04, SLATE(), x * 0.16, 0.02, z * 0.16); arm.rotation.y = x * z * 0.78; d0.add(arm, cyl(0.12, 0.12, 0.02, std({ color: 0xdfe6ea, transparent: true, opacity: 0.6 }), x * 0.28, 0.04, z * 0.28, 12)); }
         g.add(d0); break;
       }
-      default: { const c = cityProp(kind, o) || lowerProp(kind, o) || laneProp(kind, o) || homeProp(kind, o) || futureProp(kind, o) || estateProp(kind, o) || colonyProp(kind, o, this.colonyFx || undefined); g.add(c || box(0.6, 0.6, 0.6, std({ color: 0x999999 }))); }
+      default: { const c = cityProp(kind, o) || lowerProp(kind, o) || laneProp(kind, o) || homeProp(kind, o) || futureProp(kind, o) || estateProp(kind, o) || commonsProp(kind, o) || colonyProp(kind, o, this.colonyFx || undefined); g.add(c || box(0.6, 0.6, 0.6, std({ color: 0x999999 }))); }
     }
     if (kind === 'memorial' || kind === 'bench') for (const c of g.children) c.position.x += 0.5;
     return g;
@@ -1221,6 +1222,11 @@ export class World {
     if (!this.uLights || this.uLights[0].parent !== this.root) { this.uLights = []; for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(i ? 0xffc27a : 0xbfd8ff, 0, i ? 11 : 7, 1.3); this.root.add(l); this.uLights.push(l); } }
     const f = this.focus, near = (this.underLamps || []).slice().sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z));
     const [me, ...rest] = this.uLights; me.position.set(f.x, 2.4, f.z + 0.4); me.intensity = 2.2;
+    // Brighter everywhere the Commons reaches (owner 2026-12-21), except the mushroom catacombs and the Sump, which keep their dark.
+    const dim = (this.map.dimZones || []).some(([x0, y0, x1, y1]) => f.x >= x0 - 1 && f.x <= x1 + 2 && f.z >= y0 - 1 && f.z <= y1 + 2) ? 0 : 1;
+    this.underGlow = this.underGlow == null ? dim : this.underGlow + (dim - this.underGlow) * 0.04; const k = this.underGlow;
+    this.hemi.intensity = 0.5 + 0.95 * k; this.sun.intensity = 0.18 + 0.5 * k; const bg = col(0x05070a).lerp(col(0x1a2230), k);
+    this.scene.background = bg; this.scene.fog.color.copy(bg); HAZE.haze.value.copy(bg); this.scene.fog.far = 52 + 30 * k; HAZE.hazeFar.value = 52 + 30 * k;
     rest.forEach((l, i) => { const p = near[i]; l.intensity = p ? 7 + Math.sin(this.t * 2.3 + i) * 0.25 : 0; if (p) l.position.set(p.x, 1.75, p.z); });
   }
   setCursor(x, y, on) { this.cursor.visible = on; if (on) this.cursor.position.set(x + 0.5, 0.05, y + 0.5); }

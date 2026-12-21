@@ -4501,3 +4501,42 @@ HELP.push({
   title: 'Home comforts',
   body: "Cellar: Ruess digs one under the farmhouse; the trapdoor is by the east window. Hold cheese, honey or grape juice and press E at a cask: 7 days makes it aged (about 1.8x), 21 vintage (3x).\n\nCat: adopt a kitten at Corran's ranch and name her. Pet her daily and give her a fish; a loved cat leaves presents and keeps you warm on bad nights.\n\nMail: friends with three hearts write now and then, often with a present; on your birthday they send cards. Check the red mailbox by the path.\n\nHot tub: Ruess builds a cedar tub by the house (in the villa, in the spa on B2). From five each evening, one soak gives +40 stamina.",
 });
+
+// Who loves what from the night market (2026-12-21; the goods are data.js MARKET_GOODS). Set here, at the end, when everyone exists.
+export const MARKET_TASTES = { moth: ['glass_marbles', 'star_drops', 'paper_lantern'], thorne: ['ember_tea', 'paper_lantern'], wick: ['smoked_eel'], venn: ['belt_pepper', 'music_box'], general: ['star_chart', 'ember_tea'], ruess: ['star_chart', 'music_box'],
+  marrow: ['music_box', 'moon_cheese'], seln: ['belt_pepper', 'ember_tea'], corran: ['smoked_eel', 'moon_cheese'], oduya: ['moon_cheese', 'belt_pepper'], maris: ['silk_scarf', 'paper_lantern'], vashti: ['star_chart', 'belt_pepper'],
+  moraine: ['silk_scarf', 'music_box'], kestrel: ['smoked_eel', 'star_chart'], mori: ['ember_tea', 'silk_scarf'], yui: ['star_drops', 'glass_marbles', 'silk_scarf'], calloway: ['star_drops', 'music_box'], fenn: ['glass_marbles', 'star_chart'] };
+for (const [npc, ids] of Object.entries(MARKET_TASTES)) if (tierOf[npc]) for (const id of ids) tierOf[npc][id] = 'loved';
+
+
+// The Underdeck Commons (2026-12-21; sim.js COMMONS): what the General says. `sweet` lines are added when he is Sato's sweetheart
+// or partner. He is never named.
+export const COMMONS_LINES = {
+  ask: [
+    { who: 'general', text: 'Sato. Walk with me a moment. I have been reading the Lower deck reports again. Every family is up in the light now. That was your doing.' },
+    { who: 'general', text: 'But a deck with nobody on it goes back to the dark. I do not want the Undercroft to be the place we hid. I want it to be a place people choose to go.' },
+    { who: 'general', text: 'A proper storm shelter first, in the old enclave. Then a market in the gallery, with lanterns. I can bring the council, the crews and the permits. I cannot bring a farm.' },
+    { who: 'general', text: 'So I am asking, not ordering. Your share and mine, and a day of work side by side for each. Like the old days, with fewer explosions. The board on the landing has the list.' },
+  ],
+  askSweet: { who: 'general', text: 'And, Sato. I should like the excuse to spend the days with you. I am told a Governor is allowed one selfish reason per project.' },
+  notYet: { who: 'general', text: 'The Commons board on the landing has what is needed next. Bring me the colony\'s side of it when it is done, and we will pick a day.' },
+  ready: {
+    shelter: { who: 'general', text: 'You have surveyed all three? Good. The council signed this morning: Eden\'s storm shelter, on the books. I have my old work gloves in my coat. Shall we?' },
+    market: { who: 'general', text: 'Three stall-holders. That is a market. I have the permits, forty lanterns and a crew that owes me a favour. Shall we hang them?' },
+  },
+  work: {
+    shelter: [
+      { who: 'narrator', text: 'You ride the lift down together. He carries bunk frames two at a time and pretends his back does not mind. You bolt; he holds; Venn\'s bots fetch.' },
+      { who: 'general', text: 'Sixty-one people lived in this room for years, and the colony did not know. Now forty can sleep here by choice, with the kettle on. That is the right way round.' },
+      { who: 'narrator', text: 'By late afternoon there are bunks, lockers and a long table. He chalks the first line of the rota himself.' },
+    ],
+    market: [
+      { who: 'narrator', text: 'Stall frames come down the lift in pieces. You raise them along the gallery while he strings lanterns from a ladder, insisting on doing the high ones.' },
+      { who: 'general', text: 'I signed away a fleet to rebuild this colony, and the thing I shall be proudest of is a row of lanterns. Do not tell the council.' },
+      { who: 'narrator', text: 'When the last string is lit the old gallery looks like a festival that has only just stopped for breath. He sets a table by the vault door and writes HOLLIN FARM on it.' },
+    ],
+  },
+  workSweet: { who: 'general', text: 'Stay a while. I should like to see it lit, with you, before anyone else does.' },
+  tooLate: { who: 'general', text: 'It is past two. A day\'s work wants a day. Find me in the morning: the office on weekdays, Willowfall on Saturday, your farm on Sunday.' },
+  tired: { who: 'general', text: 'You are swaying on your feet, Captain. Eat something. The deck has waited years; it will wait for lunch.' },
+};

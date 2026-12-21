@@ -1364,6 +1364,24 @@ function lower() {
   for (const [x, y] of [[28, 9], [34, 7], [41, 9], [46, 8], [51, 6]]) lamp(x, y, 'enclave');
   m.spot('lower.landing', 25, 37.6).spot('undercroft.counter', 32.4, 37.6).spot('lower.gallery', 27.5, 24.5).spot('lower.pumps', 6.5, 36.6).spot('lower.pumphouse', 11.5, 36.4)
     .spot('lower.sump', 7.5, 10.8).spot('lower.catacombs', 48, 20.6).spot('lower.beds', 48.2, 29.6).spot('lower.enclave', 31.5, 7.2).spot('lower.kettle', 37.5, 9.6);
+  // ---- the Underdeck Commons (2026-12-21; sim.js COMMONS, models in commons.js)
+  m.prop('noticeboard', 31, 35, { w: 2, act: 'commons', label: 'Commons board', when: 'ld_rehoused' });
+  for (const [mark, x, y] of [['landing', 30, 40], ['gallery', 30, 26], ['enclave', 44, 9]]) m.prop('survey_mark', x, y, { solid: false, act: 'inspect', mark, label: 'Chalk survey mark', when: 'cm_survey' });
+  const sh = (kind, x, y, o = {}) => m.prop(kind, x, y, { when: 'cm_shelter', ...o }), mk = (kind, x, y, o = {}) => m.prop(kind, x, y, { when: 'cm_market', ...o });
+  // the storm shelter in the old enclave: bunks, lockers, stores, a long table under lantern strings
+  for (const [x, y] of [[48, 5], [50, 5], [48, 8], [50, 8]]) sh('bunk', x, y, { d: 2, tint: 0x6f8fa6, act: 'shelterrest', label: 'Rest in a bunk' });
+  sh('locker_row', 52, 8, { d: 3 }); sh('supply_shelf', 26, 7, { d: 3 }); sh('shelter_table', 30, 10, { w: 4 }); sh('lantern_string', 27, 9, { w: 19, solid: false });
+  sh('signpost', 45, 10, { act: 'flavour', label: 'Read the shelter sign', say: 'EDEN STORM SHELTER. Bunks for forty, blankets in the lockers, the kettle is always on. Built by the Governor\'s office and the Hollin farm. Nobody rides out a storm alone.' });
+  // the night market down the gallery: four traders, Sato's own table, lantern strings, a banner at the south door
+  mk('market_stall', 17, 25, { w: 3, d: 2, tint: 0xc8372d, act: 'nightstall', label: 'Belt trader\'s stall' }); mk('market_stall', 17, 28, { w: 3, d: 2, tint: 0x3f6fa8, act: 'nightstall', label: 'Outer-ring stall' });
+  mk('market_stall', 35, 25, { w: 3, d: 2, tint: 0x4f9a4a, act: 'nightstall', label: 'Sweet stall' }); mk('market_stall', 35, 28, { w: 3, d: 2, tint: 0x8a5ad8, act: 'nightstall', label: 'Curio stall' });
+  mk('market_stall', 31, 22, { w: 3, d: 2, tint: 0xd9a520, own: true, act: 'mystall', label: 'Your stall' });
+  mk('lantern_string', 16, 24, { w: 24, solid: false }); mk('lantern_string', 16, 30, { w: 24, solid: false });
+  mk('market_banner', 22, 32, { w: 2, act: 'flavour', label: 'Read the market banner', say: 'THE NIGHT MARKET. Friday and Saturday, from six until the lanterns gutter. Traders from the belt and the outer ring; and, by the vault door, the Hollin farm\'s own table.' });
+  // the catacombs and the Sump keep their dark, but tidier: duckboards over the damp, a bench, stores stacked square
+  m.prop('duckboard', 48, 15, { d: 21, solid: false }); m.prop('bench', 53, 29, { rot: -Math.PI / 2 }); m.prop('crate', 53, 20); m.prop('crate', 53, 21, { scale: 0.8 });
+  m.prop('duckboard', 5, 10, { w: 8, solid: false }); m.prop('bench', 10, 11); m.prop('crate', 12, 6); m.prop('crate', 12, 7, { scale: 0.8 });
+  m.dimZones = [[43, 14, 54, 38], [1, 2, 13, 21]];
   lowerTwo(m);
   m.water = 'lower'; m.start = [27.5, 37.6];
   m.areas = [['The Works', 13, 61.4], ['Thermal Vents', 43.5, 61.4], ['Zero-G Arena', 28.5, 61.4], ['The vault', 27.5, 12.6], ['The landing', 27.5, 42.6], ['The gallery', 27.5, 27.6], ['Pump halls', 6.5, 41.4], ['The Sump', 7.5, 1.4], ['Old pump room', 19, 10.4], ['Catacombs', 48.5, 39.4], ['The enclave', 39, 11.6]];

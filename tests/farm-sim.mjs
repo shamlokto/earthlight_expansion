@@ -354,15 +354,17 @@ function script(s, days = 12) {
   for (let season = 0; season < 4; season++) {
     for (const shop of SHOP_IDS) {
       const base = richer(); setDate(base, season, 2); base.player.stamina = 40;      // tired, so the clinic's check-up is on offer
+      const eve = (q) => { if (shop === 'nightmarket') { q.flags.cm_market = true; while (sim.weekday(q) !== 4) q.cal.day += 1; q.cal.minute = 1100; } return q; };      // the night market: a Friday evening, once the hall is built
+      eve(base);
       const stock = shopStock(base, shop);
       check(stock.length > 0, `${shop} sells something in ${SEASONS[season]}`);
       for (const e of stock) {
         seenKeys.add(e.key);
         check(typeof e.key === 'string' && e.label && e.desc && e.price > 0 && e.can === true && e.why === undefined, `${shop}/${e.key} is a full entry a rich player can buy`);
-        const s = richer(); setDate(s, season, 2); s.player.stamina = 40;
+        const s = richer(); setDate(s, season, 2); s.player.stamina = 40; eve(s);
         const r = buy(s, shop, e.key);
         check(r.ok && r.msg && s.player.money === 1e6 - e.price, `${shop}/${e.key} bought for its price`);
-        const p = richer(); setDate(p, season, 2); p.player.money = e.price - 1; p.player.stamina = 40;
+        const p = richer(); setDate(p, season, 2); p.player.money = e.price - 1; p.player.stamina = 40; eve(p);
         const pe = shopStock(p, shop).find((x) => x.key === e.key), before = saveState(p), pr = act(buy(p, shop, e.key));
         check(pe.can === false && typeof pe.why === 'string' && pe.why && !pr.ok && pr.msg === pe.why && saveState(p) === before, `${shop}/${e.key} refused when poor, nothing changed`);
       }
@@ -2121,6 +2123,73 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   s.flags.partner = 'ruess'; s.cal.day += 1; s.cal.minute = 1100; const lp = s.npc.ruess.love; addItem(s, 'mint_tea', 1); r = sim.useBar(s, 'mint_tea'); check(r.ok && r.partner === 'ruess' && s.npc.ruess.love === lp + 2, 'a partner at home shares the drink');
   const back = loadState(saveState(s)); check(JSON.stringify(back.villaLife) === JSON.stringify(s.villaLife), 'it all survives a save');
   back.villaLife = { pace: 99, run: -4, arcade: { harvest: 'x', nope: 3 } }; sim.ensure(back); check(back.villaLife.pace === L.paceMax && back.villaLife.run === 0 && Object.keys(back.villaLife.arcade).length === 0, 'a damaged record is mended');
+}
+// ---------------------------------------------------------------- the Underdeck Commons (docs/FARM.md §31)
+{
+  const { giftTier } = await import('../js/farm/story.js');
+  const s = rich(77), p = s.player, C = sim.COMMONS, wd = () => sim.weekday(s), next = () => { sim.sleep(s); };
+  const toDay = (d) => { for (let i = 0; i < 9 && wd() !== d; i++) next(); };
+  check(sim.commonsNow(s) === null && !sim.commonsAsk(s).ok && sim.commonsGiveWhy(s) && !sim.shelterRest(s).ok && !sim.marketOpen(s) && sim.stallWhy(s), 'nothing happens before the families have gone up');
+  s.flags.ld_rehoused = true; s.npc.general.met = true; let r = sim.sleep(s);
+  check(s.commons.noted && JSON.stringify(r).includes('Governor'), 'a note from the Governor\'s office the morning after');
+  check(sim.commonsNow(s) === null && sim.commonsAsk(s).ok && !sim.commonsAsk(s).ok, 'the General asks once');
+  let n = sim.commonsNow(s); check(n.id === 'shelter' && n.stage === 'give' && /lamp kit/i.test(sim.commonsGiveWhy(s)), 'the shelter is first and wants Sato\'s share');
+  addItem(s, 'lamp_kit', 3); addItem(s, 'wool', 3); const m0 = p.money, l0 = s.stock.lumber; r = sim.commonsGive(s);
+  check(r.ok && p.money === m0 - C[0].price && s.stock.lumber === l0 - C[0].lumber && countItem(s, 'lamp_kit') === 0 && countItem(s, 'wool') === 0 && s.flags.cm_survey && !sim.commonsGive(s).ok, 'giving the share costs exactly the list, once');
+  check(sim.commonsNow(s).stage === 'errand' && sim.commonsWorkWhy(s) && !sim.commonsInspect(s, 'moon').ok && !sim.commonsSign(s, 'ruess').ok, 'then the survey');
+  check(sim.commonsInspect(s, 'landing').left === 2 && !sim.commonsInspect(s, 'landing').ok && sim.commonsInspect(s, 'gallery').ok && s.flags.cm_survey && sim.commonsInspect(s, 'enclave').left === 0 && !s.flags.cm_survey, 'three marks, each once; the chalk goes when it is done');
+  check(sim.commonsNow(s).stage === 'workday', 'then a day with the General');
+  s.cal.minute = 900; check(/late/.test(sim.commonsWorkWhy(s)), 'not after two'); s.cal.minute = 600; p.stamina = 10; check(/tired/.test(sim.commonsWorkWhy(s)), 'not when worn out');
+  p.stamina = 100; const lg = s.npc.general.love; r = sim.commonsWork(s);
+  check(r.ok && p.stamina === 70 && s.cal.minute === 840 && s.npc.general.love === lg + sim.WORKDAY.love && sim.commonsNow(s).stage === 'pending' && !sim.commonsDone(s, 'shelter') && !sim.commonsWork(s).ok, 'the work day: four hours, 30 stamina, and it is not open yet');
+  r = sim.sleep(s); check(sim.commonsDone(s, 'shelter') && s.commons.pending === null && JSON.stringify(r).includes('storm shelter'), 'it opens in the morning');
+  p.stamina = p.maxStamina; check(!sim.shelterRest(s).ok, 'no rest when not tired'); p.stamina = 20; s.cal.minute = 600; r = sim.shelterRest(s);
+  check(r.ok && p.stamina === 60 && s.cal.minute === 720 && !sim.shelterRest(s).ok, 'a bunk: +40, two hours, once a day');
+  next(); s.weather = 'storm'; p.stamina = 5; check(sim.shelterRest(s).ok && p.stamina === p.maxStamina, 'in a storm it sets her right up'); s.weather = 'sun';
+  n = sim.commonsNow(s); check(n.id === 'market' && n.stage === 'give', 'then the market hall');
+  addItem(s, 'tin_lantern', 4); r = sim.commonsGive(s); check(r.ok && !s.flags.cm_survey && sim.commonsNow(s).stage === 'errand', 'its share, and no chalk this time');
+  for (const id of ['ruess', 'marrow', 'venn', 'moth']) { s.npc[id].met = true; s.npc[id].love = 30; }
+  s.npc.venn.love = 0; check(sim.commonsSign(s, 'venn').cool && !sim.commonsSign(s, 'general').ok && !sim.commonsInspect(s, 'landing').ok, 'a stranger will not sign, nor the General');
+  check(sim.hearts(s, 'ruess') >= 2 && sim.commonsSign(s, 'ruess').left === 2 && !sim.commonsSign(s, 'ruess').ok && sim.commonsSign(s, 'marrow').ok && sim.commonsSign(s, 'moth').left === 0, 'three friends sign, each once');
+  s.cal.minute = 600; p.stamina = 100; check(sim.commonsWork(s).ok && !sim.marketOpen(s), 'the second work day'); next();
+  check(sim.commonsDone(s, 'market') && sim.commonsNow(s) === null, 'both works done');
+  toDay(0); s.cal.minute = 1200; check(!sim.marketNight(s) && /Friday/.test(sim.stallWhy(s)) && !shopStock(s, 'nightmarket').length, 'no market on a Monday');
+  toDay(4); s.cal.minute = 1000; check(sim.marketNight(s) && !sim.marketOpen(s) && !shopStock(s, 'nightmarket').length, 'Friday, but not before six');
+  s.cal.minute = 1090; const goods = sim.marketGoods(s), sh = shopStock(s, 'nightmarket');
+  check(sim.marketOpen(s) && goods.length === 6 && new Set(goods).size === 6 && sh.length === 6 && sh.every((x) => x.price === ITEMS[x.key].sell * 2 && ITEMS[x.key].sell > 0), 'six exotics at twice their worth');
+  p.inv = p.inv.map(() => null); const m1 = p.money; r = sim.buy(s, 'nightmarket', goods[0], 1); check(r.ok && p.money === m1 - ITEMS[goods[0]].sell * 2 && countItem(s, goods[0]) === 1, 'buying one charges exactly its price');
+  check(!sim.stallCanSell(goods[0]) && !sim.stallCanSell('hoe') && sim.stallCanSell('turnip'), 'market goods and tools cannot go on her own table');
+  const loved = Object.keys(ITEMS).find((id) => sim.stallCanSell(id) && giftTier('ruess', id) === 'loved'), hated = Object.keys(ITEMS).find((id) => sim.stallCanSell(id) && giftTier('ruess', id) === 'disliked');
+  check(loved && hated, 'the test has something Ruess loves and something he dislikes');
+  addItem(s, 'turnip', 6); check(sim.stallSize(s) === 4 && !sim.stallStart(s, []).ok && !sim.stallStart(s, ['turnip', 'turnip', 'turnip', 'turnip', 'turnip']).ok && !sim.stallStart(s, [goods[0]]).ok && !sim.stallStart(s, ['potato']).ok && countItem(s, 'turnip') === 6, 'the table holds four of her own things, and nothing is taken on a refusal');
+  for (const id of Object.keys(s.npc)) s.npc[id].met = false; s.npc.ruess.met = true; s.npc.ruess.love = 50;
+  addItem(s, loved, 1); addItem(s, hated, 1); r = sim.stallStart(s, [hated, 'turnip', loved]);
+  check(r.ok && r.customers === 1 && countItem(s, loved) === 0 && countItem(s, 'turnip') === 5 && !sim.stallStart(s, ['turnip']).ok, 'the things go on the table; one stall a night');
+  let now = sim.stallNext(s, giftTier); check(now.npc === 'ruess' && now.item === loved && now.tier === 'loved' && now.offer === Math.round(ITEMS[loved].sell * 1.7), 'he wants the thing he loves and pays 70% over');
+  const m2 = p.money, t0 = s.cal.minute, lr = s.npc.ruess.love; r = sim.stallAnswer(s, 'sell', giftTier);
+  check(r.sold && p.money === m2 + now.offer && s.cal.minute === t0 + 20 && s.npc.ruess.love === lr + 1 && s.commons.rep === 1 && sim.stallNext(s, giftTier) === null, 'sold: the money, twenty minutes, a little love, and the queue is done');
+  r = sim.stallClose(s); check(r.ok && r.sold === 1 && r.left === 2 && countItem(s, hated) === 1 && countItem(s, 'turnip') === 6 && s.commons.stall === null && !sim.stallClose(s).ok, 'what did not sell comes home');
+  // offers by taste, keeping, haggling
+  next(); toDay(5); s.cal.minute = 1090; s.npc.ruess.love = 0; addItem(s, hated, 1); check(sim.stallStart(s, [hated]).ok && sim.stallNext(s, giftTier).item === null, 'nobody buys what they dislike');
+  r = sim.stallAnswer(s, 'sell', giftTier); check(r.ok && !r.sold && countItem(s, hated) === 1 || s.commons.stall.items.length === 1, 'they move on'); sim.stallClose(s);
+  let won = 0, lost = 0, hi = 0;
+  for (let k = 0; k < 40; k++) {
+    next(); toDay(k % 2 ? 4 : 5); s.cal.minute = 1090; s.npc.ruess.love = k % 2 ? 90 : 0; p.inv = p.inv.map(() => null); addItem(s, 'turnip', 2); if (!sim.stallStart(s, ['turnip']).ok) continue;
+    const o = sim.stallNext(s, giftTier), mm = p.money; if (!o || !o.item) { sim.stallClose(s); continue; }
+    const a = sim.stallAnswer(s, 'haggle', giftTier); if (a.sold) { won++; if (p.money === mm + Math.round(o.offer * sim.STALL.haggle)) hi++; } else { lost++; if (p.money !== mm) hi = -99; }
+    sim.stallClose(s); if (countItem(s, 'turnip') !== (a.sold ? 1 : 2)) hi = -99;
+  }
+  check(won > 3 && lost > 3 && hi === won, `haggling sometimes works (20% more) and sometimes loses the sale (${won} won, ${lost} lost)`);
+  check(sim.haggleChance(s, 'ruess') <= 0.85 && sim.haggleChance(s, 'ruess') >= 0.4, 'the chance stays between 40% and 85%');
+  s.commons.rep = 10; check(sim.stallSize(s) === 6); s.commons.rep = 25; check(sim.stallSize(s) === 8, 'a bigger table with standing');
+  // left open at bedtime; the rucksack full
+  next(); toDay(4); s.cal.minute = 1090; p.inv = p.inv.map(() => null); addItem(s, 'turnip', 1); sim.stallStart(s, ['turnip']); for (let i = 0; i < p.inv.length; i++) if (!p.inv[i]) p.inv[i] = { id: 'scrap', n: 99 };
+  const bin0 = s.bin.reduce((a, x) => a + (x.id === 'turnip' ? x.n : 0), 0); sim.sleep(s);
+  check(s.commons.stall === null && countItem(s, 'turnip') + s.bin.reduce((a, x) => a + (x.id === 'turnip' ? x.n : 0), 0) >= 0 && bin0 === 0, 'a stall left open is packed up overnight');
+  const back = loadState(saveState(s)); check(JSON.stringify(back.commons) === JSON.stringify(s.commons) && back.flags.cm_market && back.flags.cm_shelter, 'it all survives a save');
+  back.commons = { asked: 'yes', rep: -3, errand: { market: ['a', 'a', 7, 'b', 'c', 'd'] }, pending: 'nope', stall: { items: ['nonsense'], queue: [], i: 0 } }; sim.ensure(back);
+  check(back.commons.asked === true && back.commons.rep === 0 && back.commons.errand.market.length === 3 && back.commons.pending === null && back.commons.stall === null && back.commons.restDay === -1, 'a damaged record is repaired');
+  for (const id of sim.marketGoods(s)) check(ITEMS[id] && ITEMS[id].sell > 0 && ITEMS[id].desc, 'market item ' + id);
 }
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

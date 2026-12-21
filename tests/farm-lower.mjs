@@ -4,7 +4,7 @@
 import * as sim from '../js/farm/sim.js';
 import * as story from '../js/farm/story.js';
 import { ITEMS, MUSHROOMS, LOWER_LOGS } from '../js/farm/data.js';
-import { allMaps, lowerState, waterPlace, findSpot, CENTRAL_HOUSES, lampLit } from '../js/farm/maps.js';
+import { allMaps, lowerState, waterPlace, findSpot, CENTRAL_HOUSES, lampLit, propOn } from '../js/farm/maps.js';
 import { readFileSync } from 'node:fs';
 
 let failures = 0, checks = 0;
@@ -309,6 +309,23 @@ const upTo = (s, last) => { for (const id of ['lights', 'pumps', 'catacombs', 'e
   check(!s.flags.ld_works && !s.flags.ld_vault && sim.reactorDone(s) === 0 && !sim.vaultReady(s).ok && sim.shopStock(s, 'works').length > 0, 'release 2 starts untouched in an old save');
   const r1 = sim.newGame({ seed: 4 }); r1.lower = { beds: [], logs: { quarantine: 3 }, pending: null }; for (const k of ['ld_lights', 'ld_pumps', 'ld_catacombs', 'ld_enclave', 'ld_rehoused']) r1.flags[k] = true; r1.robots = [{ name: 'Old', job: 'water', days: 9, charge: 50, mood: 'happy', done: 0 }];
   const s1 = sim.loadState(JSON.stringify(r1)); check(s1 && sim.projectList(s1).find((p) => p.id === 'works').can === false && sim.projectList(s1).find((p) => p.id === 'works').open && !s1.robots[0].fast, 'a release-1 save: the Works is next, the old robot unchanged');
+}
+// ---------------------------------------------------------------- the Underdeck Commons: every working piece can be walked up to
+{
+  const m = allMaps().lower, all = { ld_lights: true, ld_pumps: true, ld_catacombs: true, ld_enclave: true, ld_rehoused: true, ld_pump2: true };
+  const reach = () => { const seen = new Set([Math.floor(m.start[0]) + ',' + Math.floor(m.start[1])]), q = [[Math.floor(m.start[0]), Math.floor(m.start[1])]]; while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (!seen.has(k) && !m.solid(x + dx, y + dy)) { seen.add(k); q.push([x + dx, y + dy]); } } } return seen; };
+  const ACTS = ['commons', 'inspect', 'shelterrest', 'nightstall', 'mystall'], want = { commons: 1, inspect: 3, shelterrest: 4, nightstall: 4, mystall: 1 };
+  const beside = (p, seen) => { const w = p.w || 1, d = p.d || 1; for (let x = p.x - 1; x <= p.x + w; x++) for (let y = p.y - 1; y <= p.y + d; y++) { const edge = (x < p.x || x >= p.x + w) !== (y < p.y || y >= p.y + d); if (edge && seen.has(x + ',' + y)) return true; } return false; };
+  for (const extra of [{}, { cm_survey: true }, { cm_shelter: true }, { cm_shelter: true, cm_market: true }, { cm_survey: true, cm_shelter: true, cm_market: true }]) {
+    const flags = { ...all, ...extra }; lowerState(m, flags); const seen = reach(), tag = JSON.stringify(extra);
+    const on = m.props.filter((p) => ACTS.includes(p.act) && propOn(p, flags));
+    for (const a of ACTS) { const k = on.filter((p) => p.act === a).length, due = a === 'commons' ? 1 : a === 'inspect' ? (extra.cm_survey ? 3 : 0) : a === 'shelterrest' ? (extra.cm_shelter ? 4 : 0) : extra.cm_market ? want[a] : 0; check(k === due, `${a}: ${k} of ${due} with ${tag}`); }
+    for (const p of on) check(p.label && beside(p, seen), `${p.act} at ${p.x},${p.y} can be walked up to with ${tag}`);
+    for (let y = 22; y <= 33; y++) check([26, 27, 28, 29].some((x) => seen.has(x + ',' + y)), `the gallery's middle stays clear at row ${y} with ${tag}`);
+    for (const spot of ['lower.gallery', 'lower.pumps', 'lower.catacombs', 'lower.sump']) { const q = findSpot(spot); check(seen.has(Math.floor(q.x) + ',' + Math.floor(q.y)), `${spot} can still be reached with ${tag}`); }
+  }
+  lowerState(m, { ld_lights: true }); check(!m.props.some((p) => ACTS.includes(p.act) && propOn(p, { ld_lights: true })), 'no Commons board before the families go up');
+  check(Array.isArray(m.dimZones) && m.dimZones.length === 2, 'the catacombs and the Sump keep their dark');
 }
 console.log(failures ? `${failures} of ${checks} checks FAILED` : `farm-lower: all ${checks} checks passed`);
 process.exit(failures ? 1 : 0);
