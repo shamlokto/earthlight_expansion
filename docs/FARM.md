@@ -1307,3 +1307,11 @@ whatever the weekday, and every offer at Sato's stall is a quarter higher.
 - **Where**: outdoors and on the lower deck. Not indoors, on the belt or on Earth (`sim.boardWhy(state, map)`); walking through a door steps him off, and he must press B again outside.
 - **Look**: `Actor.setBoard(on)` in `actors.js` adds a dark deck with a teal underglow; the figure floats, bobs and leans, and a teal wake trails behind.
 - Riding is not saved; a loaded game starts on foot.
+
+## 36. No same-sex weddings: best friends for life (owner, 2026-12-21: "They can be sweethearts and BFF (with an earthlight pendant), not married")
+
+- `sim.SEX` gives the sex of Sato and the eight candidates; `sim.canMarry(state, id)` is true only for the opposite sex. Sato is a woman, so she may marry the General, Ruess, Kestrel, Dr. Mori or Oduya.
+- Yui, Lark and Vesna can still confess and be sweethearts. The pendant at 10 hearts plays their `ROMANCE.people[id].bff` scene and sets `flags.bff`: no wedding, she keeps her own home, and that is the one pendant (no other confession follows).
+- Their `propose`, `wedding`, `partnerTalk` and `morning` lines are gone; the Memories list shows "Best friends for life" (`bff_<id>`) for them instead of the wedding and life together.
+- The chapter 6 goal "Share your home" is met by a partner or a best friend for life.
+- Old saves: `ensure` turns a wedding to Yui, Lark or Vesna into `flags.bff` (she moves back home; the wedding memories are replaced).

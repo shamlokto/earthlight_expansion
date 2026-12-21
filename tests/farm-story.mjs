@@ -481,13 +481,16 @@ for (const id of LOVERS) {
   const r = ROMANCE.people[id];
   if (!r) continue;
   checkLines(r.confess, `${id}.confess`, 8, 12);
-  checkLines(r.propose, `${id}.propose`, 8, 12);
-  checkLines(r.wedding, `${id}.wedding`, 6, 10);
-  for (const k of ['confess', 'propose', 'wedding']) check(r[k].some((l) => l.who === id) && r[k].some((l) => l.who === 'sato'), `${id}.${k}: both speak`);
+  const wed = !['yui', 'lark', 'vesna'].includes(id);                                  // Sato marries the men; with Yui, Lark and Vesna the pendant means best friends for life
+  check(wed === !r.bff && wed === !!r.wedding && wed === !!r.propose && wed === !!r.partnerTalk && wed === !!r.morning, `${id}: a wedding and a shared home, or best friends for life, never both`);
+  if (!wed) { checkLines(r.bff, `${id}.bff`, 8, 12); check(r.bff.some((l) => l.who === id) && r.bff.some((l) => l.who === 'sato') && /pendant/i.test(JSON.stringify(r.bff)) && /best friend/i.test(JSON.stringify(r.bff)) && !/wedding|marr|bride|wife|husband|kiss/i.test(JSON.stringify(r)), `${id}.bff: the pendant, best friends, and no wedding words anywhere in her story`); }
+  if (wed) checkLines(r.propose, `${id}.propose`, 8, 12);
+  if (wed) checkLines(r.wedding, `${id}.wedding`, 6, 10);
+  for (const k of wed ? ['confess', 'propose', 'wedding'] : ['confess']) check(r[k].some((l) => l.who === id) && r[k].some((l) => l.who === 'sato'), `${id}.${k}: both speak`);
   check(r.confess[r.confess.length - 1].who === 'narrator', `${id}.confess ends on the two of them walking out`);
-  check(r.wedding.some((l) => l.who === 'marrow') && new Set(r.wedding.map((l) => l.who).filter((w) => !['sato', 'narrator', id].includes(w))).size >= 2, `${id}.wedding: several villagers speak`);
-  check(/pendant/i.test(JSON.stringify(r.propose)), `${id}.propose: the pendant`);
-  for (const [k, min] of [['partnerTalk', 10], ['morning', 4], ['sweetTalk', 4]]) {
+  if (wed) check(r.wedding.some((l) => l.who === 'marrow') && new Set(r.wedding.map((l) => l.who).filter((w) => !['sato', 'narrator', id].includes(w))).size >= 2, `${id}.wedding: several villagers speak`);
+  if (wed) check(/pendant/i.test(JSON.stringify(r.propose)), `${id}.propose: the pendant`);
+  for (const [k, min] of wed ? [['partnerTalk', 10], ['morning', 4], ['sweetTalk', 4]] : [['sweetTalk', 4]]) {
     check(Array.isArray(r[k]) && r[k].length >= min && new Set(r[k]).size === r[k].length, `${id}.${k}: at least ${min} different lines (${r[k]?.length})`);
     for (const l of r[k] || []) { check(isText(l, 200), `${id}.${k}: ${l}`); count(l); }
   }
@@ -510,16 +513,16 @@ for (const id of LOVERS) {
   const heardP = new Set(), heardM = new Set(), heardS = new Set();
   for (let n = 0; n < 3000; n++) {
     const base = { season: n % 4, day: 1 + (n * 7) % 30, weekday: n % 7, weather: WEATHERS[(n >> 2) % 4], festival: null, hearts: 10, met: true, year: 2, isBirthday: false, flags: {} };
-    const day = talkLines(id, { ...base, minute: 480 + (n * 20) % 900, partner: id });
-    const dawn = talkLines(id, { ...base, minute: 360 + (n * 20) % 120, partner: id });
+    const day = wed ? talkLines(id, { ...base, minute: 480 + (n * 20) % 900, partner: id }) : ['.'];
+    const dawn = wed ? talkLines(id, { ...base, minute: 360 + (n * 20) % 120, partner: id }) : ['.'];
     const sweet = talkLines(id, { ...base, hearts: 8 + n % 3, minute: 480 + (n * 20) % 900, sweetheart: id });
     for (const c of [day, dawn, sweet]) check(Array.isArray(c) && c.length >= 1 && c.length <= 3 && c.every((l) => isText(l, 200)), `${id}: love talk ${JSON.stringify(c)}`);
-    check(r.partnerTalk.includes(day[0]), `${id}: partner talk by day`); heardP.add(day[0]);
-    check(r.morning.includes(dawn[0]), `${id}: morning lines before eight`); heardM.add(dawn[0]);
+    if (wed) { check(r.partnerTalk.includes(day[0]), `${id}: partner talk by day`); heardP.add(day[0]);
+    check(r.morning.includes(dawn[0]), `${id}: morning lines before eight`); heardM.add(dawn[0]); }
     if (r.sweetTalk.includes(sweet[0])) heardS.add(sweet[0]);
     check(!r.sweetTalk.includes(talkLines(id, { ...base, minute: 700 })[0]), `${id}: no tender talk for mere friends`);
   }
-  check(heardP.size === r.partnerTalk.length && heardM.size === r.morning.length, `${id}: every partner line is heard (${heardP.size}, ${heardM.size})`);
+  if (wed) check(heardP.size === r.partnerTalk.length && heardM.size === r.morning.length, `${id}: every partner line is heard (${heardP.size}, ${heardM.size})`);
   check(heardS.size >= 4, `${id}: at least four tender sweetheart lines are heard (${heardS.size})`);
 }
 for (const id of VILLAGERS) check(giftTier(id, 'pendant') === 'neutral', `${id}: the pendant is neutral as a gift`);
@@ -591,7 +594,7 @@ check([600, 720, 840, 960].every((m) => !atC('fenn', 3, m)?.startsWith('depot.')
 check(atC('fenn', 6, 1110) === 'church.pew' && atC('calloway', 6, 1110) === 'church.pew', 'Sunday evensong: the constable sits at the back');
 check(atC('fenn', 3, 840, { weather: 'rain' }) === 'village.bench', 'no fishing in the rain');
 for (const id of ['calloway', 'fenn']) check(at(id, 1, 700, { weather: 'storm' }) === null, `${id} stays in in a storm`);
-check(ROMANCE.candidates.every((id) => ROMANCE.people[id].wedding.some((l) => l.who === 'calloway')), 'the pastor blesses every wedding');
+check(ROMANCE.candidates.every((id) => !ROMANCE.people[id].wedding || ROMANCE.people[id].wedding.some((l) => l.who === 'calloway')), 'the pastor blesses every wedding');
 for (const f of FESTIVALS) check(f.lines.some((l) => l.who === 'calloway' || l.who === 'fenn'), `${f.id}: the pastor or the constable is there`);
 check(isText(SIGNS['hill.wreck']) && story.ELEVATOR && isText(story.ELEVATOR.up) && isText(story.ELEVATOR.down) && story.CHURCH.candles.length >= 3, 'the elevator and the candles have words');
 check(!/\bdescent\b/i.test(JSON.stringify({ TALK: story.TALK, EVENTS, QUESTS, HELP, SIGNS, NPCS })), 'the Descent is gone from the words (the elevator replaced it)');
@@ -611,7 +614,7 @@ const bloom = FESTIVALS.find((f) => f.id === 'bloom');
 check(bloom && LANE.every((id) => bloom.lines.some((l) => l.who === id)) && bloom.lines.some((l) => l.who === 'marrow'), 'all five speak at the Bloom Fair');
 check(LANE.every((id) => FESTIVALS.filter((f) => f.id !== 'bloom').every((f) => near2(f, where(id, { season: f.season, day: f.day, weekday: weekdayOf(f.season, f.day), minute: f.from + 30, weather: 'sun', festival: f.id, year: 1 })))), 'the Lane comes to every festival');
 check(/Bloom Fair/.test(SIGNS['village.square']) && isText(SIGNS['village.lane']) && HELP.some((p) => /Market Lane/.test(p.title)) && /Lark/.test(HELP.find((p) => p.title === 'Love').body), 'the noticeboard, the Lane sign and the guide know about Market Lane');
-for (const id of ['lark', 'vesna']) check(EVENTS.filter((e) => e.npc === id).length === 4 && ROMANCE.people[id].wedding.some((l) => LANE.includes(l.who) && l.who !== id), `${id}: four heart events, and the Lane at the wedding`);
+for (const id of ['lark', 'vesna']) check(EVENTS.filter((e) => e.npc === id).length === 4 && ROMANCE.people[id].bff, `${id}: four heart events, and best friends for life`);
 
 // ---------------------------------------------------------------- homes (2026-11-19, docs/FARM.md §15)
 {
@@ -661,13 +664,13 @@ for (const id of ['lark', 'vesna']) check(EVENTS.filter((e) => e.npc === id).len
   for (const e of EVENTS) { check(ids.has('ev_' + e.id) && sim.memoryOfFlag('ev_' + e.id) === 'ev_' + e.id, `heart event ${e.id} is a memory, kept by its flag`); const m = cat.find((x) => x.id === 'ev_' + e.id); check(m.hint.startsWith(e.sweet ? 'Be ' : `Reach ${e.hearts} hearts with ${e.npc === 'general' ? 'the General' : NPCS[e.npc].short || NPCS[e.npc].name}`), `${e.id}: the locked hint reads "${m.hint}"`); }
   for (const e of story.LOWER_SCENES) check(ids.has('ev_' + e.id), `Lower deck scene ${e.id} is a memory`);
   for (const f of FESTIVALS) check(ids.has('fest_' + f.id) && sim.memoryOfFlag(`fest_${f.id}_3`) === 'fest_' + f.id, `festival ${f.id} is a memory, whatever the year`);
-  for (const id of ROMANCE.candidates) check(ids.has('confess_' + id) && ids.has('wed_' + id) && sim.memoryOfFlag('partner', id) === 'wed_' + id && sim.memoryOfFlag('confess_' + id) === 'confess_' + id, `${id}: the confession and the wedding are memories`);
+  for (const id of ROMANCE.candidates) check(ids.has('confess_' + id) && ids.has((sim.canMarry(null, id) ? 'wed_' : 'bff_') + id) && !ids.has((sim.canMarry(null, id) ? 'bff_' : 'wed_') + id) && sim.memoryOfFlag('bff', id) === 'bff_' + id && sim.memoryOfFlag('partner', id) === 'wed_' + id && sim.memoryOfFlag('confess_' + id) === 'confess_' + id, `${id}: the confession and the wedding are memories`);
   for (const [flag, id] of [['day1', 'day1'], ['ld_visited', 'lower_arrive'], ['ld_vault', 'vault'], ['descended', 'earth_first']]) check(sim.memoryOfFlag(flag) === id && ids.has(id), `${flag} keeps the memory ${id}`);
-  check(ids.has('intro') && cat.find((m) => m.id === 'wed_yui').lines().some((l) => l.art === 'wedding'), 'the opening is a memory; the wedding replays with its picture');
+  check(ids.has('intro') && cat.find((m) => m.id === 'wed_mori').lines().some((l) => l.art === 'wedding'), 'the opening is a memory; the wedding replays with its picture');
   // the love stories, complete and first: each candidate's heart events, confession, sweethearts, proposal and wedding, life together
   check(ROMANCE.candidates.every((id, i) => cat[0] && [...new Set(cat.map((m) => m.group))].indexOf(id) === i), 'the love stories come first, in order');
   for (const id of ROMANCE.candidates) {
-    const mine = cat.filter((m) => m.group === id).map((m) => m.id), want = [...EVENTS.filter((e) => e.npc === id).map((e) => 'ev_' + e.id), 'confess_' + id, 'sweet_' + id, 'wed_' + id, 'partner_' + id];
+    const mine = cat.filter((m) => m.group === id).map((m) => m.id), want = [...EVENTS.filter((e) => e.npc === id).map((e) => 'ev_' + e.id), 'confess_' + id, 'sweet_' + id, ...(sim.canMarry(null, id) ? ['wed_' + id, 'partner_' + id] : ['bff_' + id])];
     check(want.every((w) => mine.includes(w)) && mine.length === want.length, `${id}: every love-story scene is a memory (${mine.join(', ')})`);
     check(sim.memoryOfFlag('sweet', id) === 'sweet_' + id && sim.memoriesOfFlag('partner', id).join() === `wed_${id},partner_${id}`, `${id}: sweethearts and marriage unlock their memories`);
   }

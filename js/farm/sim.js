@@ -141,7 +141,7 @@ export const GOALS = [
   { id: 'c6_back', ch: 6, title: 'Build the back bedroom', hint: 'Prof. Ruess builds it (the workshop): out the back of the farmhouse, or upstairs in the villa.', reward: 2000 },
   { id: 'c6_vintage', ch: 6, title: 'Age a vintage in the cellar', hint: 'Leave a cheese, honey or juice in a cask for 21 days.', reward: 2000 },
   { id: 'c6_villa', ch: 6, title: 'Build the Eden villa', hint: 'Your home grows in five stages: Prof. Ruess (the workshop) and Tika (her garage) build each one once its chapter is done.', reward: 5000 },
-  { id: 'c6_partner', ch: 6, title: 'Share your home', hint: 'Fall in love, and give the pendant.', reward: 5000 },
+  { id: 'c6_partner', ch: 6, title: 'Share your home', hint: 'Fall in love, or find a best friend for life, and give the pendant.', reward: 5000 },
 ];
 export const CHAPTERS = [
   { title: 'First steps', bonus: 0 },
@@ -276,6 +276,8 @@ export function ensure(s) {
   if (!s.kitchenBot || !Array.isArray(s.kitchenBot.orders)) s.kitchenBot = { orders: [null, null, null] };   // the kitchen robot (home level 3)
   s.kitchenBot.orders = [0, 1, 2].map((i) => { const o = s.kitchenBot.orders[i]; return o && RECIPES.some((r) => r.id === o.id) && Number.isInteger(o.n) && o.n >= 1 && o.n <= COOK_MAX ? { id: o.id, n: o.n } : null; });
   arr(s, 'mill'); arr(s, 'hydro'); obj(s, 'solarYard'); arr(s.solarYard, 'slots'); obj(s, 'stats'); obj(s, 'visits');   // homes visited, by day (§15)
+  if (typeof s.flags.partner === 'string' && SEX[s.flags.partner] && !canMarry(s, s.flags.partner)) {   // an older save's same-sex wedding: best friends for life instead (owner 2026-12-21)
+    const id = s.flags.partner; delete s.flags.partner; s.flags.bff = id; s.flags.sweet = id; if (s.memories && typeof s.memories === 'object') { delete s.memories['wed_' + id]; delete s.memories['partner_' + id]; } }
   obj(s, 'memories'); syncMemories(s, false);   // scenes seen (Memories); an old save's are found from its flags, date unknown
   for (const n of Object.values(s.npc || {})) if (n && typeof n === 'object') { delete n.giftsWeek; delete n.weekGifts; }   // an old weekly gift count, no longer used
   if (!s.miner || typeof s.miner !== 'object' || !Number.isFinite(s.miner.charge)) s.miner = null;
@@ -934,7 +936,7 @@ function shelvesOf(state, shopId) {
     if (!state.flags['plum_moraine_y' + state.cal.year]) sell('star_plum', 8000, { once: true, apply: () => { addItem(state, 'star_plum', 1); state.flags['plum_moraine_y' + state.cal.year] = true; state.flags.plum_moraine = true; return 'Moraine weighs the star-plum in her palm before she lets it go. "One a year. My grandmother\'s rule, not mine."'; } });
     sell('seed_moonflower', 1000); sell('tonic', 500);
     if (bargeOpen(state)) for (const id of bargeExotics(state)) sell(id, Math.round(ITEMS[id].sell * 1.5), { exotic: true });   // Moraine's rotating exotics, 50% over sell
-    if (!countItem(state, 'pendant') && !state.flags.partner) sell('pendant', 3000, { once: true });
+    if (!countItem(state, 'pendant') && !state.flags.partner && !state.flags.bff) sell('pendant', 3000, { once: true });
   } else if (shopId === 'clinic') {
     out.push({ key: 'checkup', label: 'Check-up and a rest', desc: 'Dr. Mori looks you over. Restores all stamina.', price: 150, once: true,
       stop: () => (state.flags.clinicDay === absDay(state) ? 'Dr. Mori sees each patient once a day. Come back tomorrow.' : p.stamina >= p.maxStamina ? 'You are in fine shape. Doctor\'s orders: go outside.' : null),
@@ -2697,7 +2699,7 @@ const GOAL_DONE = {
   c4_lower: (s) => !!s.flags.ld_visited, c4_lights: (s) => !!s.flags.ld_lights, c4_pumps: (s) => !!s.flags.ld_pumps, c4_reactor: (s) => !!s.flags.ld_reactor, c4_rehouse: (s) => !!s.flags.ld_rehoused,
   c5_refit: (s) => Object.keys(PALLAS_MODS).reduce((a, k) => a + pallasLevel(s, k), 0) >= 3, c5_belt: (s) => !!s.flags.flewBelt, c5_earth: (s) => !!s.flags.descended,
   c5_monsters: (s) => (s.stats.monsters || 0) >= 50, c5_earn: (s) => s.ledger.earned >= 100000,
-  c6_homely: (s) => comfortTier(s) >= 3, c6_back: (s) => !!s.flags.house_back, c6_vintage: (s) => !!s.flags.cellar_vintage, c6_partner: (s) => !!s.flags.partner, c6_villa: (s) => homeLevel(s) >= 5,
+  c6_homely: (s) => comfortTier(s) >= 3, c6_back: (s) => !!s.flags.house_back, c6_vintage: (s) => !!s.flags.cellar_vintage, c6_partner: (s) => !!(s.flags.partner || s.flags.bff), c6_villa: (s) => homeLevel(s) >= 5,
 };
 // Is anything ready to be paid (a goal done and not claimed, or a finished chapter)?
 export const goalsReady = (state) => GOALS.some((g) => !state.goals[g.id] && GOAL_DONE[g.id](state)) || CHAPTERS.some((c, i) => i > 0 && !state.flags['chapter_' + i] && GOALS.filter((q) => goalChapter(q) === i).every((q) => GOAL_DONE[q.id](state)));
@@ -3050,10 +3052,17 @@ export function memoryOfFlag(key, value = true) {
   if (/^ev_/.test(key) || /^confess_/.test(key)) return key;
   const f = /^fest_(.+)_\d+$/.exec(key); if (f) return 'fest_' + f[1];
   if (key === 'partner' && typeof value === 'string') return 'wed_' + value;
+  if (key === 'bff' && typeof value === 'string') return 'bff_' + value;
   if (key === 'sweet' && typeof value === 'string') return 'sweet_' + value;
   return Object.hasOwn(MEMORY_BEATS, key) ? MEMORY_BEATS[key] : null;
 }
 // A wedding also opens the memory of married life on the farm (the partner's words at dawn and in the evening).
+// Who may marry whom (owner 2026-12-21: no same-sex weddings; "they can be sweethearts and BFF (with an earthlight pendant),
+// not married"). The pendant given to a sweetheart of the player's own sex makes them best friends for life (flags.bff):
+// no wedding, nobody moves house, and that is the one pendant. Sato is a woman.
+export const SEX = { sato: 'f', general: 'm', ruess: 'm', kestrel: 'm', mori: 'm', oduya: 'm', yui: 'f', lark: 'f', vesna: 'f' };
+export const playerSex = () => SEX.sato;
+export const canMarry = (state, id) => !!SEX[id] && SEX[id] !== playerSex(state);
 export const memoriesOfFlag = (key, value = true) => { const id = memoryOfFlag(key, value); return !id ? [] : id.startsWith('wed_') ? [id, 'partner_' + id.slice(4)] : [id]; };
 export function remember(state, id) {
   if (!state.memories || typeof state.memories !== 'object') state.memories = {};

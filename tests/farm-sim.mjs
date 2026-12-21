@@ -1524,15 +1524,21 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
 {
   const story = await import('../js/farm/story.js');
   const s = newGame({ seed: 12 }); check(s.memories && s.memories.intro && s.memories.intro.d === 1, 'a new game remembers the opening');
-  s.cal.day = 5; sim.setFlag(s, 'ev_yui3'); sim.setFlag(s, 'fest_planting_1'); sim.setFlag(s, 'partner', 'yui');
-  check(s.memories.ev_yui3 && s.memories.ev_yui3.d === 5 && s.memories.fest_planting && s.memories.wed_yui, 'a scene is remembered with its day when its flag is set');
+  s.cal.day = 5; sim.setFlag(s, 'ev_yui3'); sim.setFlag(s, 'fest_planting_1'); sim.setFlag(s, 'partner', 'mori');
+  check(s.memories.ev_yui3 && s.memories.ev_yui3.d === 5 && s.memories.fest_planting && s.memories.wed_mori, 'a scene is remembered with its day when its flag is set');
   check(sim.memoryDate(s.memories.ev_yui3) === 'Spring 5, Year 1' && sim.memoryDate({ unknown: true }) === 'Date not recorded', 'memory dates read well');
   s.cal.day = 9; sim.setFlag(s, 'ev_yui3'); check(s.memories.ev_yui3.d === 5, 'the first time is the one remembered');
   const before = saveState(s); for (const m of story.memoryCatalogue()) m.lines(); sim.syncMemories(s); check(saveState(s) === before, 'replaying the lines changes nothing in the save');
   { const t = newGame({ seed: 40 }), love = story.memoryCatalogue().filter((m) => m.love || story.ROMANCE.candidates.includes(m.group)).map((m) => m.id);
     check(love.length >= 48 && love.every((id) => !t.memories[id]), `every love-story memory starts locked (${love.length})`);
-    sim.setFlag(t, 'confess_lark'); sim.setFlag(t, 'sweet', 'lark'); check(t.memories.confess_lark && t.memories.sweet_lark && !t.memories.wed_lark && !t.memories.partner_lark, 'a confession and saying yes unlock those two, not the wedding');
-    sim.setFlag(t, 'partner', 'lark'); check(t.memories.wed_lark && t.memories.partner_lark && !t.memories.wed_vesna, 'the wedding unlocks the wedding and life together, for that person only'); }
+    sim.setFlag(t, 'confess_oduya'); sim.setFlag(t, 'sweet', 'oduya'); check(t.memories.confess_oduya && t.memories.sweet_oduya && !t.memories.wed_oduya && !t.memories.partner_oduya, 'a confession and saying yes unlock those two, not the wedding');
+    sim.setFlag(t, 'partner', 'oduya'); check(t.memories.wed_oduya && t.memories.partner_oduya && !t.memories.wed_mori, 'the wedding unlocks the wedding and life together, for that person only'); }
+  { // no same-sex weddings (owner 2026-12-21): the pendant makes Yui, Lark or Vesna a best friend for life
+    check(['general', 'ruess', 'kestrel', 'mori', 'oduya'].every((id) => sim.canMarry(s, id)) && ['yui', 'lark', 'vesna'].every((id) => !sim.canMarry(s, id)) && story.ROMANCE.candidates.every((id) => sim.SEX[id]), 'Sato may marry the men; the women are sweethearts and best friends');
+    const t = newGame({ seed: 41 }); sim.setFlag(t, 'sweet', 'lark'); sim.setFlag(t, 'bff', 'lark'); check(t.memories.bff_lark && !t.memories.wed_lark && !t.flags.partner && sim.goalsReady !== undefined && !shopStock(t, 'barge').some((e) => e.key === 'pendant'), 'best friends for life is its own memory, and that was the one pendant');
+    const o = JSON.parse(saveState(newGame({ seed: 42 }))); o.flags.partner = 'yui'; o.memories.wed_yui = { y: 1, s: 0, d: 3 }; o.memories.partner_yui = { y: 1, s: 0, d: 3 };
+    const L2 = loadState(JSON.stringify(o)); check(!L2.flags.partner && L2.flags.bff === 'yui' && L2.flags.sweet === 'yui' && !L2.memories.wed_yui && !L2.memories.partner_yui && L2.memories.bff_yui, 'an older save\'s wedding to Yui becomes best friends for life');
+    const m = JSON.parse(saveState(newGame({ seed: 43 }))); m.flags.partner = 'mori'; check(loadState(JSON.stringify(m)).flags.partner === 'mori', 'a wedding to Dr. Mori stands'); }
   const old = JSON.parse(saveState(newGame({ seed: 3 }))); delete old.memories; Object.assign(old.flags, { ev_seln3: true, confess_mori: true, partner: 'mori', fest_harvest_1: true, ld_visited: true, day1: true });
   const O = loadState(JSON.stringify(old));
   check(O && ['ev_seln3', 'confess_mori', 'wed_mori', 'fest_harvest', 'lower_arrive', 'day1', 'intro'].every((k) => O.memories[k]) && O.memories.ev_seln3.unknown && !O.memories.ev_yui3, 'an old save finds its memories in its flags, date not recorded');
