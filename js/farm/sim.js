@@ -1060,13 +1060,23 @@ export const CITY_MONSTERS = {
   // 2026-11-23: livelier streets
   scrap_drone: { name: 'scrap drone', hp: 3, dmg: 5, speed: 1.6, sight: 9, ranged: true, float: true, credits: [3, 8], drops: { scrap: 0.4, copper: 0.1, battery: 0.05 } },
   ash_stalker: { name: 'ash stalker', hp: 4, dmg: 6, speed: 2.6, sight: 9, leaper: true, credits: [4, 10], drops: { scrap: 0.2, titanium: 0.06, crystal: 0.03 } },
+  // 2026-12-21 (owner: "the fighting scene on Earth may be able to expand with more enemies"): three new creatures, nests, a second boss
+  tunnel_maw: { name: 'tunnel maw', hp: 6, dmg: 8, speed: 3.0, sight: 9, burrow: true, credits: [6, 14], drops: { scrap: 0.3, copper: 0.12, crystal: 0.05 } },
+  bile_spitter: { name: 'bile spitter', hp: 4, dmg: 6, speed: 0.9, sight: 10, lob: true, credits: [5, 12], drops: { silica: 0.25, battery: 0.06, crystal: 0.04 } },
+  hive_carrier: { name: 'hive carrier', hp: 10, dmg: 5, speed: 0.6, sight: 11, float: true, armour: true, carrier: true, credits: [12, 24], drops: { scrap: 0.8, copper: 0.3, alloy: 0.15 } },
+  spore_nest: { name: 'spore nest', hp: 14, dmg: 4, speed: 0.01, sight: 12, boss: true, nest: true, credits: [40, 70], drops: { crystal: 0.4, alloy: 0.3, seedtin: 0.2 } },
+  siege_warden: { name: 'siege warden', hp: 45, dmg: 18, speed: 0.5, sight: 11, boss: true, titan: true, warden: true, credits: [120, 200], drops: { star_metal: 1, platinum: 1, alloy: 1, crystal: 1 } },
   scrap_titan: { name: 'scrap titan', hp: 40, dmg: 16, speed: 0.6, sight: 9, boss: true, titan: true, credits: [90, 160], drops: { alloy: 1, platinum: 0.6, star_metal: 0.25, crystal: 0.6 } },
 };
-export const CITY_MIX = [{ rad_hound: 6, glow_slime: 4, rust_crawler: 1, scrap_drone: 2 }, { rad_hound: 3, glow_slime: 3, rust_crawler: 3, smog_wraith: 2, scrap_drone: 3, ash_stalker: 3 }, { rad_hound: 2, glow_slime: 2, rust_crawler: 3, smog_wraith: 3, scrap_drone: 3, ash_stalker: 4 }];
-export const CITY_MONSTER_COUNT = [16, 26, 30];
-export function cityMonster(kind, zone) {
-  const b = own(CITY_MONSTERS, kind) ? CITY_MONSTERS[kind] : CITY_MONSTERS.rad_hound, z = clamp(int(zone) ? zone : 0, 0, 2);
-  return { kind: own(CITY_MONSTERS, kind) ? kind : 'rad_hound', zone: z, hp: Math.round(b.hp * (1 + 0.5 * z)), dmg: Math.round(b.dmg * (1 + 0.35 * z)), speed: b.speed, sight: b.sight, boss: !!b.boss, armour: !!b.armour, drain: !!b.drain, float: !!b.float, ranged: !!b.ranged, leaper: !!b.leaper, titan: !!b.titan };
+export const CITY_MIX = [{ rad_hound: 6, glow_slime: 4, rust_crawler: 1, scrap_drone: 2 }, { rad_hound: 3, glow_slime: 3, rust_crawler: 3, smog_wraith: 2, scrap_drone: 3, ash_stalker: 3, tunnel_maw: 2, bile_spitter: 2 }, { rad_hound: 2, glow_slime: 2, rust_crawler: 3, smog_wraith: 3, scrap_drone: 3, ash_stalker: 4, tunnel_maw: 3, bile_spitter: 3, hive_carrier: 2 }];
+export const CITY_MONSTER_COUNT = [16, 28, 36];
+// Elites (2026-12-21): past the suburbs a few creatures glow gold: tougher, harder-hitting, quicker, and worth twice as much.
+export const CITY_ELITE = { chance: [0, 0.08, 0.14], hp: 2.5, dmg: 1.4, speed: 1.15, credits: 2 };
+export const CITY_NESTS = [0, 2, 3];   // spore nests a zone: each keeps hatching creatures while she is near, until it is broken
+export const CITY_BROOD = { spore_nest: { max: 4, kinds: ['rad_hound', 'glow_slime', 'ash_stalker'] }, hive_carrier: { max: 3, kinds: ['scrap_drone'], small: true }, siege_warden: { max: 3, kinds: ['scrap_drone'] } };
+export function cityMonster(kind, zone, elite = false) {
+  const b = own(CITY_MONSTERS, kind) ? CITY_MONSTERS[kind] : CITY_MONSTERS.rad_hound, z = clamp(int(zone) ? zone : 0, 0, 2), E = elite && !b.boss ? CITY_ELITE : null;
+  return { kind: own(CITY_MONSTERS, kind) ? kind : 'rad_hound', zone: z, hp: Math.round(b.hp * (1 + 0.5 * z) * (E ? E.hp : 1)), dmg: Math.round(b.dmg * (1 + 0.35 * z) * (E ? E.dmg : 1)), speed: b.speed * (E ? E.speed : 1), elite: !!E, burrow: !!b.burrow, lob: !!b.lob, carrier: !!b.carrier, nest: !!b.nest, warden: !!b.warden, sight: b.sight, boss: !!b.boss, armour: !!b.armour, drain: !!b.drain, float: !!b.float, ranged: !!b.ranged, leaper: !!b.leaper, titan: !!b.titan };
 }
 const CITY_LAYOUTS = new Map();
 // The city for a seed: { w, h, cells, haz (1 = gas), towers: [{ x, y, w, d, h, zone }], spots: [{ i, kind }],
@@ -1199,7 +1209,7 @@ export function cityLayout(seed) {
   for (let z = 0; z < 3; z++) for (let n = CITY_MONSTER_COUNT[z]; n > 0 && free[z].length; n--) {
     const i = free[z].splice(ri(free[z].length), 1)[0], mix = Object.entries(CITY_MIX[z]); let k = r() * mix.reduce((a, [, v]) => a + v, 0), kind = mix[0][0];
     for (const [id, v] of mix) { k -= v; if (k < 0) { kind = id; break; } }
-    monsters.push({ x: i % w, y: Math.floor(i / w), kind, zone: z });
+    monsters.push({ x: i % w, y: Math.floor(i / w), kind, zone: z, elite: hash32(seed, i, 0xe117e) % 1000 < CITY_ELITE.chance[z] * 1000 });
   }
   if (vault >= 0) {
     const vx = vault % w, vy = Math.floor(vault / w); let best = -1, bdd = 99;
@@ -1209,6 +1219,8 @@ export function cityLayout(seed) {
   if (r() < 0.5 && free[2].length) { const i = free[2][ri(free[2].length)]; monsters.push({ x: i % w, y: Math.floor(i / w), kind: 'spore_brute', zone: 2 }); }
   if (free[2].length) { const i = free[2][ri(free[2].length)]; monsters.push({ x: i % w, y: Math.floor(i / w), kind: 'scrap_titan', zone: 2 }); }   // the core's scrap titan (2026-11-23)
   if (free[1].length && r() < 0.6) { const i = free[1][ri(free[1].length)]; monsters.push({ x: i % w, y: Math.floor(i / w), kind: 'spore_brute', zone: 1 }); }
+  for (let z = 1; z < 3; z++) for (let n = CITY_NESTS[z]; n > 0 && free[z].length; n--) { const i = free[z].splice(ri(free[z].length), 1)[0]; monsters.push({ x: i % w, y: Math.floor(i / w), kind: 'spore_nest', zone: z }); }   // spore nests (2026-12-21)
+  if (free[2].length) { const i = free[2].splice(ri(free[2].length), 1)[0]; monsters.push({ x: i % w, y: Math.floor(i / w), kind: 'siege_warden', zone: 2 }); }   // the core's second boss
   const out = { w, h, cells, haz, towers, spots, monsters, vault, camps, pad: CITY_PAD.slice() }; CITY_LAYOUTS.set(seed, out); return out;
 }
 // The lasting part: how many trips (each trip's city comes from the save's seed and the trip number) and the best zone reached.
@@ -1280,7 +1292,7 @@ export function enterCity(state) {
   const c = cityOf(state); c.trips++;
   const seed = hash32(state.seed || 1, 911, c.trips) % 1000000007, L = cityLayout(seed), hm = hullMax(state);
   state.mine = { mode: 'city', seed, w: L.w, h: L.h, cells: L.cells.slice(), haz: L.haz, spots: L.spots.map((s) => ({ ...s, open: false })), vault: L.vault, towers: L.towers, pad: L.pad, camps: L.camps.map((c) => ({ ...c, built: false })), saveCamp: null,
-    monsters: L.monsters.map((m, k) => ({ id: k, x: m.x, y: m.y, ...cityMonster(m.kind, m.zone), guard: !!m.guard })), nextId: L.monsters.length,
+    monsters: L.monsters.map((m, k) => ({ id: k, x: m.x, y: m.y, ...cityMonster(m.kind, m.zone, m.elite), guard: !!m.guard })), nextId: L.monsters.length,
     pos: [CITY_PAD[0] + 0.5, CITY_PAD[1] + 0.5], zone: 0, hull: hm, hullMax: hm, credits: 0, finds: 0, start: state.cal.minute, depth: 1, floor: 1 };
   return state.mine;
 }
@@ -1332,16 +1344,18 @@ export function searchSpot(state, x, y) {
 // A creature flees or fizzles: credits (by zone) and maybe materials. A big glow-slime splits into two small ones.
 function cityDefeat(state, m, index) {
   const q = m.monsters[index], b = CITY_MONSTERS[q.kind]; m.monsters.splice(index, 1); state.stats.monsters++;
-  const credits = q.small ? 1 + rint(state, 3) : Math.round((b.credits[0] + rnd(state) * (b.credits[1] - b.credits[0])) * (1 + 0.5 * q.zone) * 0.5);
-  const drops = q.small ? [] : Object.entries(b.drops).filter(([, p]) => rnd(state) < p).map(([id]) => [id, 1]);
-  const res = take(state, drops, { ok: true, gained: [], credits, kind: q.kind, spawned: [] });
+  const credits = q.small ? 1 + rint(state, 3) : Math.round((b.credits[0] + rnd(state) * (b.credits[1] - b.credits[0])) * (1 + 0.5 * q.zone) * 0.5 * (q.elite ? CITY_ELITE.credits : 1));
+  const drops = q.small ? [] : Object.entries(b.drops).filter(([, p]) => rnd(state) < p * (q.elite ? 2 : 1)).map(([id]) => [id, 1]);
+  const res = take(state, drops, { ok: true, gained: [], credits, kind: q.kind, spawned: [], elite: !!q.elite });
+  if (b.nest) { state.stats.nests = (int(state.stats.nests) ? state.stats.nests : 0) + 1; res.nest = true; }
+  if (b.warden) { res.first = !state.flags.warden_down; state.flags.warden_down = true; res.warden = true; }
   state.player.money += credits; m.credits += credits;
   if (b.split && !q.small) for (const d of [-0.4, 0.4]) { const s = { id: m.nextId++, x: q.x + d, y: q.y, ...cityMonster('glow_slime', q.zone), small: true }; s.hp = 1; m.monsters.push(s); res.spawned.push(s); }
   return res;
 }
 // A hit on the Pallas from a creature (kind, zone), or the drain of a smog-wraith: the hull takes it.
 function cityHit(state, m, kind, zone, scale = 1) {
-  const d = Math.max(1, Math.round(cityMonster(kind, zone).dmg * (scale > 0 && scale <= 1 ? scale : 1))); m.hull = Math.max(0, m.hull - d);   // scale: a titan's thrown scrap hurts less than its fists
+  const d = Math.max(1, Math.round(cityMonster(kind, zone).dmg * (scale > 0 && scale <= 2 ? scale : 1))); m.hull = Math.max(0, m.hull - d);   // scale: a titan's thrown scrap hurts less than its fists
   return { ok: true, dmg: d, hull: m.hull, out: m.hull <= 0, msg: m.hull <= 0 ? 'The Pallas sags: hull gone. Maris is sending the tow.' : CITY_MONSTERS[kind] && CITY_MONSTERS[kind].drain ? 'The smog-wraith drinks the Pallas\'s charge.' : `Something clipped the Pallas. Hull ${Math.ceil(m.hull)}/${m.hullMax}.` };
 }
 // The ground under her (the UI ticks it about once a second): a toxic pool eats 3 hull, gas 1 (none with filters).
@@ -3941,6 +3955,20 @@ RECIPE_GROUPS.push(['From the stone oven', OVEN_RECIPES.map((r) => r.id)]);
 // Out past the suburbs the city does not stay quiet: now and then a pack (ash stalkers, or scrap drones) closes in on
 // the Pallas from 9-13 tiles away. The UI asks (cityPack) and draws what comes back. At most CITY_PACK_CAP live creatures.
 export const CITY_PACK_CAP = 110;
+// A nest hatches a creature, a hive carrier launches a small drone, the warden calls its escort: one more creature beside
+// its parent (nestOf), while fewer than its brood's cap are alive.
+export function citySpawnFrom(state, id) {
+  const m = inCity(state); if (!m) return { ok: false };
+  const p = m.monsters.find((q) => q.id === id), B = p && own(CITY_BROOD, p.kind) ? CITY_BROOD[p.kind] : null;
+  if (!B || m.monsters.length >= CITY_PACK_CAP || m.monsters.filter((q) => q.nestOf === id).length >= B.max) return { ok: false };
+  for (let k = 0; k < 12; k++) {
+    const a = rnd(state) * Math.PI * 2, d = 1.2 + rnd(state) * 1.6, px = Math.floor(p.x + Math.cos(a) * d), py = Math.floor(p.y + Math.sin(a) * d);
+    if (px < 1 || py < 1 || px >= m.w - 1 || py >= m.h - 1 || citySolid(m.cells[py * m.w + px]) || m.cells[py * m.w + px] === 6) continue;
+    const q = { id: m.nextId++, x: px, y: py, ...cityMonster(B.kinds[rint(state, B.kinds.length)], p.zone), nestOf: id }; if (B.small) { q.small = true; q.hp = 1; }
+    m.monsters.push(q); return { ok: true, ref: q };
+  }
+  return { ok: false };
+}
 export function cityPack(state, x, y) {
   const m = inCity(state); if (!m) return { ok: false, spawned: [] };
   const z = cityZone(Math.floor(x), Math.floor(y)); if (z < 1 || m.monsters.length >= CITY_PACK_CAP) return { ok: false, spawned: [] };

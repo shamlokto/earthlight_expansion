@@ -589,7 +589,7 @@ function script(s, days = 12) {
     for (let i = M.cells.length - 1; i >= 0 && blows < 60; i--) { if (!sim.isRock(M.cells[i]) || !sim.rockHits(M.cells[i], lv)) continue; let rr; do { t.player.stamina = 100; rr = sim.hitRock(t, i % M.w, Math.floor(i / M.w)); blows++; } while (rr.ok && !rr.broke); for (const f of rr.gained || []) worth += (ITEMS[f.id].sell || 0) * f.n; for (let k = 0; k < t.player.inv.length; k++) if (t.player.inv[k] && ITEMS[t.player.inv[k].id].kind !== 'tool') t.player.inv[k] = null; }
     return worth; };
   let wc = 0, wb = 0; for (let k = 0; k < 12; k++) { wc += tripCity(k); wb += tripBelt(); } wc /= 2; wb /= 2;
-  check(wc > wb * 2.0 && wc < wb * 3.0, `a city trip is worth about a belt trip or a bit more (city ${Math.round(wc / 6)} cr, belt ${Math.round(wb / 6)} cr, on 60 stamina)`);
+  check(wc > wb * 2.0 && wc < wb * 3.8, `a city trip is worth about a belt trip or a bit more (city ${Math.round(wc / 6)} cr, belt ${Math.round(wb / 6)} cr, on 60 stamina)`);   // 3.8 since 2026-12-21: nests, elites and the new creatures pay those who clear every street
   console.log(`  trip worth on 60 stamina: city ${Math.round(wc / 6)} cr, belt (sector 5) ${Math.round(wb / 6)} cr`);
 
   // camps (safe spots): build (3 scrap + 100 cr), sleep there (the night runs, the hull is mended, the trip goes on), save and load there, fly home
@@ -1675,6 +1675,14 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   check(sim.CITY_W >= 128 && sim.CITY_H >= 96, 'a bigger city');
   const L = sim.cityLayout(77); const kinds = new Set(L.monsters.map((m) => m.kind));
   check(kinds.has('scrap_drone') && kinds.has('ash_stalker') && kinds.has('scrap_titan'), `new creatures in the streets (${[...kinds].join(', ')})`);
+  { // 2026-12-21: three new creatures, elites, spore nests and the siege warden
+    const M = sim.cityMonster, c = newGame({ seed: 77 }); c.flags.pal = {}; const lay = sim.cityLayout(77), K = (k) => lay.monsters.filter((q) => q.kind === k);
+    check(M('tunnel_maw', 1).burrow && M('bile_spitter', 1).lob && M('hive_carrier', 2).carrier && M('spore_nest', 1).nest && M('siege_warden', 2).warden && M('siege_warden', 2).titan && M('siege_warden', 2).hp >= 90, 'the maw burrows, the spitter lobs, the carrier carries, nests and the warden are bosses');
+    check(K('spore_nest').length === 5 && K('spore_nest').every((q) => q.zone >= 1) && K('siege_warden').length === 1 && K('siege_warden')[0].zone === 2 && K('scrap_titan').length === 1, `five nests past the suburbs, one warden and one titan in the core (${K('spore_nest').length})`);
+    const el = lay.monsters.filter((q) => q.elite); check(el.length >= 2 && el.every((q) => q.zone >= 1) && lay.monsters.filter((q) => q.zone === 0).every((q) => !q.elite), `a few elites, none in the suburbs (${el.length})`);
+    const e = M('rad_hound', 1, true), n = M('rad_hound', 1); check(e.elite && e.hp === Math.round(2 * 1.5 * 2.5) && e.dmg > n.dmg && e.speed > n.speed && !M('scrap_titan', 2, true).elite, 'an elite is tougher, hits harder and is quicker; bosses are never elite');
+    for (const z of [1, 2]) for (const k of ['tunnel_maw', 'bile_spitter']) check(sim.CITY_MIX[z][k] > 0, `${k} roams zone ${z}`);
+    check(Object.keys(sim.CITY_MONSTERS).every((k) => sim.CITY_MONSTERS[k].name && sim.CITY_MONSTERS[k].credits && sim.CITY_MONSTERS[k].drops), 'every creature has a name, credits and drops'); }
   check(sim.cityMonster('scrap_titan', 2).hp >= 80 && sim.cityMonster('ash_stalker', 0).leaper && sim.cityMonster('scrap_drone', 0).ranged, 'the titan is tough, stalkers leap, drones shoot');
   const g = rich(491); sim.enterCity(g); const m = g.mine, n0 = m.monsters.length;
   check(!sim.cityPack(g, sim.CITY_PAD[0], sim.CITY_PAD[1] - 2).ok, 'no packs in the suburbs');

@@ -791,7 +791,8 @@ function popMonster(mon) {
   const i = S.mine ? S.mine.monsters.indexOf(mon.ref) : -1; const r = i >= 0 ? sim.defeatMonster(S, i) : { gained: [] };
   W.puff(mon.x, mon.y, 0xffb347, 18, 0.5); W.puff(mon.x, mon.y, 0x7dffb0, 8, 0.8); W.shake = Math.max(W.shake || 0, 0.12);
   const k = W.facers.indexOf(mon.barG); if (k >= 0) W.facers.splice(k, 1);
-  if (map.city && (mon.big || Math.random() < 0.12)) dropOrb(mon.x, mon.y);
+  if (map.city && (mon.big || mon.elite || Math.random() < 0.12)) dropOrb(mon.x, mon.y);
+  if (r.nest) { ui.toast('The nest caves in on itself. This street will be quieter now.', 4200); sfx('good'); } if (r.warden) { sfx('good'); if (r.first) ui.celebrate('The siege warden is down! The old defence grid has stood guard over nothing for two hundred years. It can rest now.'); } if (r.elite) floatText(mon.x, mon.y - 0.4, 'ELITE down!');
   if (map.city) { const now = performance.now(); combo = now - comboAt < 2500 ? combo + 1 : 1; comboAt = now; if (combo >= 3) { floatText(me.x, me.y - 0.6, `${combo}× streak!`); if (combo % 5 === 0) sfx('good'); } }   // a kill streak   // a repair orb now and then (always from a boss)
   dying.push({ o: mon.o, t: 0, s0: mon.o.scale.x, tele: mon.tele }); mon.barG.visible = false; W.tileObjs.delete('mon' + (mon.ref.id ?? '')); monsters.splice(monsters.indexOf(mon), 1);   // it spins, shrinks and is gone (weaponsTick) sfx('pop'); floatText(mon.x, mon.y, pick(mon.kind === 'glow_slime' || mon.kind === 'smog_wraith' ? ['fizzle!', 'pff…', 'blorp'] : mon.kind === 'spore_brute' ? ['it flees!', 'stomp… stomp… gone'] : ['pop!', 'poof', 'shoo!', 'it flees!']));
   ui.gainedToast(r.gained); if (r.credits) floatText(mon.x, mon.y + 0.3, `+${r.credits} cr`); if (Math.random() < 0.35) ui.toast(pick(story.RUINS.monster));
@@ -800,12 +801,13 @@ function popMonster(mon) {
 }
 function hurtMonster(mon, dmg, fromX, fromY, soft = false) {
   if (!monsters.includes(mon)) return;
+  if (mon.hidden) return;   // a tunnel maw under the street: nothing reaches it until it surfaces
   if (mon.armour && dmg < 2) { dmg *= 0.5; if (!soft) floatText(mon.x, mon.y, 'clank'); }   // a rust-crawler's shell: bolts glance off, the sabre bites
   mon.hp -= dmg; mon.squash = soft ? Math.max(mon.squash, 0.35) : 1; mon.hurtT = 0.12;
   if (soft) { mon.dmgAcc = (mon.dmgAcc || 0) + dmg; if (mon.hp > 0 && mon.dmgAcc < 1.5) { mon.barG.visible = true; mon.bar.scale.x = Math.max(0.001, mon.hp / mon.max); return; } }
   dmgNumber(mon, soft ? mon.dmgAcc : dmg); mon.dmgAcc = 0;
   const d = Math.hypot(mon.x - fromX, mon.y - fromY) || 1, push = soft ? 0.05 : mon.big ? 0.15 : 0.5, kx = (mon.x - fromX) / d * push, ky = (mon.y - fromY) / d * push;
-  if (!blocked(mon.x + kx, mon.y)) mon.x += kx; if (!blocked(mon.x, mon.y + ky)) mon.y += ky;
+  if (!mon.nest) { if (!blocked(mon.x + kx, mon.y)) mon.x += kx; if (!blocked(mon.x, mon.y + ky)) mon.y += ky; }
   if (!soft && !mon.titan && (mon.state === 'windup' || mon.state === 'lunge')) { mon.state = 'stun'; mon.t = 0.6; }
   mon.barG.visible = true; mon.bar.scale.x = Math.max(0.001, mon.hp / mon.max);
   W.puff(mon.x, mon.y, 0xfff2b8, 6, 0.45); sfx('zap');
@@ -852,7 +854,7 @@ function placeHydra() {
 function satoHit(fromX, fromY, mon, ranged = false) {
   if (hurtT > 0 || dashT > 0 || cityTowing) return false;
   if (jet && !ranged) return false;   // up in the jet, nothing on the ground can reach her
-  hurtT = 1.4; const r = mon && mon.ref && map.city ? sim.monsterHit(S, mon.kind, mon.ref.zone, ranged && mon.titan ? 0.35 : 1) : sim.monsterHit(S); if (!map.city || Math.random() < 0.3) ui.toast(r.msg); hullBar(map.city); if (r.out) { cityTow(); return true; } W.shake = 0.2; sfx('bad');
+  hurtT = 1.4; const r = mon && mon.ref && map.city ? sim.monsterHit(S, mon.kind, mon.ref.zone, ranged && mon.titan ? 0.35 : mon.lobHit ? 0.6 : 1) : sim.monsterHit(S); if (!map.city || Math.random() < 0.3) ui.toast(r.msg); hullBar(map.city); if (r.out) { cityTow(); return true; } W.shake = 0.2; sfx('bad');
   const d = Math.hypot(me.x - fromX, me.y - fromY) || 1; for (let k = 0; k < 6; k++) { const nx = me.x + (me.x - fromX) / d * 0.12, ny = me.y + (me.y - fromY) / d * 0.12; if (canStand(nx, ny)) { me.x = nx; me.y = ny; } }
   refreshHud(); return true;
 }
@@ -869,6 +871,7 @@ function cycleWeapon() {
   weapon = own[(own.indexOf(weapon) + 1) % own.length]; sfx('pick'); ui.toast(`Arm weapon: ${WEAPON_NAME[weapon]}`, 1400); refreshHud();
 }
 function combatReset() {
+  for (const q of [...lobs, ...puddles]) W.scene.remove(q.m); lobs = []; puddles = [];
   for (const q of shots) W.scene.remove(q.m); shots = []; for (const q of dying) W.dyn.remove(q.o); dying = [];
   if (shifting && shifting.fold) { try { shifting.fold.restore(); } catch {} } shifting = null; for (const q of shots) if (q.ring) W.scene.remove(q.ring); hammerCd = 0;
   if (laserBeam) { W.scene.remove(laserBeam); laserBeam = null; } if (jet) { W.unplace('pjet'); jet = null; } if (me && me.group) me.group.visible = true;
@@ -1011,13 +1014,30 @@ function shiftTick(dt) {
 }
 function jetObj() { const o = W.place('pjet', 'pallas_jet', me.x, me.y, { scale: 1.4 }); me.group.visible = false; return { o, yaw: [0, Math.PI, -Math.PI / 2, Math.PI / 2][me.dir] ?? 0, bank: 0, t: 0, h: 2.2 }; }
 // a red warning on the ground while a creature winds up: where the lunge will go, or the titan's slam ring
+// Lobbed shots (a spitter's glob, the warden's mortar): a red ring where each will land, then the blast; a glob leaves a
+// pool of bile for a few seconds. Up in the jet none of it reaches her.
+let lobs = [], puddles = [];
+function lobAt(x, y, rad, t, mon, puddle = false) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.1, 1, 32), new THREE.MeshBasicMaterial({ color: puddle ? 0xb8f04a : 0xff3a2a, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.07, y); m.scale.setScalar(rad * 0.3); W.scene.add(m); lobs.push({ x, y, rad, t, t0: t, mon, puddle, m });
+}
+function lobsTick(dt) {
+  for (let i = lobs.length - 1; i >= 0; i--) {
+    const l = lobs[i]; l.t -= dt; const k = 1 - Math.max(0, l.t) / l.t0; l.m.scale.setScalar(l.rad * (0.3 + 0.7 * k)); l.m.material.opacity = 0.25 + 0.4 * k;
+    if (l.t > 0) continue;
+    W.scene.remove(l.m); lobs.splice(i, 1); W.puff(l.x, l.y, l.puddle ? 0xb8f04a : 0xffa040, 14, 0.6); W.puff(l.x, l.y, 0x5a5048, 8, 0.9); W.shake = Math.max(W.shake || 0, l.puddle ? 0.08 : 0.2); sfx(l.puddle ? 'drop' : 'smash');
+    if (!jet && Math.hypot(me.x - l.x, me.y - l.y) < l.rad && l.mon) { l.mon.lobHit = true; satoHit(l.x, l.y, l.mon); l.mon.lobHit = false; }
+    if (l.puddle) { const p = new THREE.Mesh(new THREE.CircleGeometry(l.rad * 0.9, 20), new THREE.MeshBasicMaterial({ color: 0x9ae03a, transparent: true, opacity: 0.55, depthWrite: false })); p.rotation.x = -Math.PI / 2; p.position.set(l.x, 0.05, l.y); W.scene.add(p); puddles.push({ x: l.x, y: l.y, rad: l.rad * 0.9, t: 6, m: p }); }
+  }
+  for (let i = puddles.length - 1; i >= 0; i--) { const p = puddles[i]; p.t -= dt; p.m.material.opacity = Math.min(0.55, p.t * 0.4); if (p.t <= 0) { W.scene.remove(p.m); puddles.splice(i, 1); } }
+}
 function telegraph(mon) {
   const on = mon.state === 'windup' || mon.state === 'slam';
   if (!on) { if (mon.tele) mon.tele.visible = false; return; }
-  if (!mon.tele) { const geo = mon.titan ? new THREE.RingGeometry(0.1, 1, 40) : new THREE.PlaneGeometry(0.5, 1); geo.rotateX(-Math.PI / 2); if (!mon.titan) geo.translate(0, 0, 0.5); mon.tele = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide })); W.scene.add(mon.tele); }
-  const k = mon.titan ? 1 - Math.max(0, mon.t) / 1.1 : 1 - Math.max(0, mon.t) / (mon.leaper ? 0.6 : mon.big ? 0.8 : 0.5);
+  if (!mon.tele) { const geo = mon.titan || mon.burrow ? new THREE.RingGeometry(0.1, 1, 40) : new THREE.PlaneGeometry(0.5, 1); geo.rotateX(-Math.PI / 2); if (!mon.titan && !mon.burrow) geo.translate(0, 0, 0.5); mon.tele = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide })); W.scene.add(mon.tele); }
+  const k = mon.burrow ? 1 - Math.max(0, mon.t) / 0.75 : mon.titan ? 1 - Math.max(0, mon.t) / 1.1 : 1 - Math.max(0, mon.t) / (mon.leaper ? 0.6 : mon.big ? 0.8 : 0.5);
   mon.tele.visible = true; mon.tele.position.set(mon.x, 0.06, mon.y); mon.tele.material.opacity = 0.25 + 0.35 * k;
-  if (mon.titan) mon.tele.scale.setScalar(2.6 * (0.4 + 0.6 * k)); else { mon.tele.rotation.y = Math.atan2(mon.lx, mon.ly); mon.tele.scale.set(1, 1, mon.leaper ? 4.2 : mon.big ? 2 : 1.6); }
+  if (mon.burrow) mon.tele.scale.setScalar(1.5 * (0.4 + 0.6 * k)); else if (mon.titan) mon.tele.scale.setScalar(2.6 * (0.4 + 0.6 * k)); else { mon.tele.rotation.y = Math.atan2(mon.lx, mon.ly); mon.tele.scale.set(1, 1, mon.leaper ? 4.2 : mon.big ? 2 : 1.6); }
 }
 // the scrap titan: closes in slowly; up close it raises both fists and slams (a red ring: get out of it); at range it hurls scrap
 function titanThink(mon, dt, d, ex, ey) {
@@ -1027,6 +1047,8 @@ function titanThink(mon, dt, d, ex, ey) {
   if (d > (mon.sight || 9) + 4) { mon.state = 'wander'; return; } if (d < (mon.sight || 9)) mon.state = 'chase';
   if (mon.state !== 'chase') return;
   if (d < 3 && !jet) { mon.state = 'slam'; mon.t = 1.1; floatText(mon.x, mon.y, 'SLAM!'); return; }
+  if (mon.warden && !mon.called && mon.hp < mon.max / 2) { mon.called = true; floatText(mon.x, mon.y, 'ESCORT!'); sfx('bad'); for (let k = 0; k < 3; k++) { const r = sim.citySpawnFrom(S, mon.ref.id); if (r.ok) cityMonsterObj(r.ref).state = 'chase'; } }   // at half hull it calls three drones
+  if (mon.warden && d < 13 && mon.shotT <= 0 && (mon.vol = (mon.vol || 0) + 1) % 2 && !jet) { mon.shotT = 3; floatText(mon.x, mon.y, 'BARRAGE!'); lobAt(me.x, me.y, 1.5, 1.2, mon); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.random(), r2 = 1.8 + Math.random() * 1.6; lobAt(me.x + Math.cos(a) * r2, me.y + Math.sin(a) * r2, 1.3, 1.4 + k * 0.2, mon); } return; }   // every other volley: mortar shells round where she stands
   if (d < 10 && mon.shotT <= 0) { mon.shotT = 3.2; for (const a of [-0.25, 0, 0.25]) { const c = Math.cos(a), s2 = Math.sin(a); spawnBolt(mon.x, mon.y, ex * c - ey * s2, ex * s2 + ey * c, 'enemy'); bolts.at(-1).mon = mon; } }
   const sp = mon.spd || 0.6, nx = mon.x + ex / d * sp * dt, ny = mon.y + ey / d * sp * dt; if (!blocked(nx, mon.y) && !inCamp(nx, mon.y)) mon.x = nx; if (!blocked(mon.x, ny) && !inCamp(mon.x, ny)) mon.y = ny;
   if (mon.o.userData.is3d) mon.o.rotation.y = Math.atan2(ex, ey);
@@ -1091,10 +1113,26 @@ function ruinsTick(dt) {
   if (me.group) me.group.visible = !jet && !(hurtT > 0 && Math.floor(hurtT * 12) % 2);
   if (jet && jet.o) jet.o.visible = !(hurtT > 0 && Math.floor(hurtT * 12) % 2);
   for (const mon of [...monsters]) {
-    const ex = me.x - mon.x, ey = me.y - mon.y, d = Math.hypot(ex, ey) || 0.01; if (map.city && d > 26) { mon.wob += dt; const hx = mon.home[0] - mon.x, hy = mon.home[1] - mon.y, far = hx * hx + hy * hy > 9, nx = mon.x + (far ? Math.sign(hx) : Math.cos(mon.wob * 0.4)) * 0.3 * dt, ny = mon.y + (far ? Math.sign(hy) : Math.sin(mon.wob * 0.5)) * 0.3 * dt; if (!blocked(nx, ny) && !inCamp(nx, ny)) { mon.x = nx; mon.y = ny; } mon.state = 'wander'; mon.o.position.set(mon.x, mon.drain ? 0.25 + Math.sin(mon.wob * 2.2) * 0.12 : 0, mon.y); continue; }   // far away: a slow idle amble near home
+    const ex = me.x - mon.x, ey = me.y - mon.y, d = Math.hypot(ex, ey) || 0.01; if (mon.nest && d > 26) continue; if (map.city && d > 26) { mon.wob += dt; const hx = mon.home[0] - mon.x, hy = mon.home[1] - mon.y, far = hx * hx + hy * hy > 9, nx = mon.x + (far ? Math.sign(hx) : Math.cos(mon.wob * 0.4)) * 0.3 * dt, ny = mon.y + (far ? Math.sign(hy) : Math.sin(mon.wob * 0.5)) * 0.3 * dt; if (!blocked(nx, ny) && !inCamp(nx, ny)) { mon.x = nx; mon.y = ny; } mon.state = 'wander'; mon.o.position.set(mon.x, mon.drain ? 0.25 + Math.sin(mon.wob * 2.2) * 0.12 : 0, mon.y); continue; }   // far away: a slow idle amble near home
     mon.wob += dt; mon.t -= dt;
     let sp = 0, tx = 0, ty = 0;
     if (mon.titan) titanThink(mon, dt, d, ex, ey);                         // the scrap titan: slams and thrown scrap
+    else if (mon.nest) {                                                   // a spore nest: rooted; hatches a creature every few seconds while she is near
+      if (d < 12) { mon.shotT -= dt; if (mon.shotT <= 0) { mon.shotT = 7; const r = sim.citySpawnFrom(S, mon.ref.id); if (r.ok) { const q = cityMonsterObj(r.ref); q.state = 'chase'; W.puff(q.x, q.y, 0xffc0d8, 10, 0.6); floatText(mon.x, mon.y, 'hatch!'); sfx('pop'); } } }
+      mon.squash = Math.max(mon.squash, 0.08 + Math.sin(mon.wob * 3) * 0.06);
+    } else if (mon.carrier) {                                              // a hive carrier: hangs back and launches small drones
+      if (d < (mon.sight || 11)) { const want = d < 5 ? -1 : d > 7.5 ? 1 : 0; tx = ex / d * want + Math.cos(mon.wob * 0.8) * 0.5; ty = ey / d * want + Math.sin(mon.wob) * 0.5; sp = mon.spd || 0.6; mon.shotT -= dt; if (mon.shotT <= 0) { mon.shotT = 6; const r = sim.citySpawnFrom(S, mon.ref.id); if (r.ok) { const q = cityMonsterObj(r.ref); q.x = mon.x; q.y = mon.y; q.state = 'chase'; floatText(mon.x, mon.y, 'launch!'); sfx('zap'); } } }
+      else { tx = Math.cos(mon.wob * 0.4); ty = Math.sin(mon.wob * 0.5); sp = 0.3; }
+    } else if (mon.lob) {                                                  // a bile spitter: keeps its distance and lobs a glob at where she stands; it leaves a pool
+      if (d < (mon.sight || 10)) { const want = d < 4 ? -1 : d > 6.5 ? 1 : 0; tx = ex / d * want; ty = ey / d * want; sp = mon.spd || 0.9; mon.shotT -= dt; if (mon.shotT <= 0 && d < 9) { mon.shotT = 3.4; mon.squash = 1; lobAt(me.x, me.y, 1.25, 1.1, mon, true); floatText(mon.x, mon.y, 'ptoo!'); } if (mon.o.userData.is3d && !sp) mon.o.rotation.y = Math.atan2(ex, ey); }
+      else { tx = Math.cos(mon.wob * 0.5); ty = Math.sin(mon.wob * 0.6); sp = 0.4; }
+    } else if (mon.burrow) {                                               // a tunnel maw: under the street until it is beneath her, then up with a bite, then exposed a while
+      if (mon.state === 'wander') { if (d < (mon.sight || 9)) mon.state = 'chase'; else { tx = Math.cos(mon.wob * 0.5); ty = Math.sin(mon.wob * 0.6); sp = 0.4; } }
+      else if (mon.state === 'chase') { tx = ex / d; ty = ey / d; sp = mon.spd || 3; if ((mon.puffT = (mon.puffT || 0) - dt) <= 0) { mon.puffT = 0.12; W.puff(mon.x, mon.y, 0x8a7a68, 3, 0.25); } if (d < 0.9 && !jet) { mon.state = 'slam'; mon.t = 0.75; sfx('geiger'); } if (d > (mon.sight || 9) + 4) mon.state = 'wander'; }
+      else if (mon.state === 'slam') { if (mon.t <= 0) { mon.hidden = false; mon.o.visible = true; mon.squash = 1; W.puff(mon.x, mon.y, 0x8a7a68, 16, 0.7); W.shake = Math.max(W.shake || 0, 0.2); sfx('smash'); if (d < 1.5 && !jet) satoHit(mon.x, mon.y, mon); mon.state = 'rest'; mon.t = 2.8; } }
+      else if (mon.state === 'rest' || mon.state === 'stun') { if (mon.t <= 0) { mon.hidden = true; mon.o.visible = false; mon.barG.visible = false; W.puff(mon.x, mon.y, 0x8a7a68, 10, 0.5); mon.state = 'chase'; } }
+      else mon.state = 'chase';
+    }
     else if (mon.kind === 'drone' || mon.ranged) {                         // drones keep their distance and lob slow orbs
       if (d < 7) { const want = d < 3 ? -1 : d > 4.5 ? 1 : 0; tx = ex / d * want + Math.cos(mon.wob) * 0.6; ty = ey / d * want + Math.sin(mon.wob * 1.3) * 0.6; sp = 1.3; mon.shotT -= dt; if (mon.shotT <= 0) { mon.shotT = 2.4 + Math.random(); spawnBolt(mon.x, mon.y, ex, ey, 'enemy'); W.puff(mon.x, mon.y, 0xff6a5a, 4, mon.ranged ? 1.0 : 0.6); floatText(mon.x, mon.y, '!'); } }
       else { tx = Math.cos(mon.wob * 0.5); ty = Math.sin(mon.wob * 0.6); sp = 0.4; }
@@ -1109,10 +1147,10 @@ function ruinsTick(dt) {
     if (sp) { const nx = mon.x + tx * sp * dt, ny = mon.y + ty * sp * dt; if (!blocked(nx, mon.y) && !inCamp(nx, mon.y)) mon.x = nx; if (!blocked(mon.x, ny) && !inCamp(mon.x, ny)) mon.y = ny; if (mon.o.userData.is3d && (tx || ty)) mon.o.rotation.y = Math.atan2(tx, ty); }
     mon.squash = Math.max(0, mon.squash - dt * 5); const q = 1 + Math.sin(mon.squash * 9) * mon.squash * 0.25, crouch = mon.state === 'windup' ? 0.88 : mon.state === 'slam' ? 1.12 + Math.sin(performance.now() / 60) * 0.03 : mon.state === 'lunge' ? 1.1 : 1;   // crouch to spring, stretch to bite, rear up to slam
     mon.o.scale.set(q / Math.sqrt(crouch), crouch / q, q * (mon.state === 'lunge' ? 1.25 : 1));
-    mon.o.position.set(mon.x, mon.drain ? 0.25 + Math.sin(mon.wob * 2.2) * 0.12 : mon.ranged ? 1.0 + Math.sin(mon.wob * 2.6) * 0.15 : mon.leaper && mon.state === 'lunge' ? Math.sin(Math.max(0, 0.45 - mon.t) / 0.45 * Math.PI) * 0.9 : mon.state === 'windup' ? Math.abs(Math.sin(mon.t * 40)) * 0.06 : 0, mon.y);   // smog-wraiths and drones hover; stalkers leap
+    mon.o.position.set(mon.x, mon.drain ? 0.25 + Math.sin(mon.wob * 2.2) * 0.12 : mon.carrier ? 1.1 + Math.sin(mon.wob * 1.8) * 0.12 : mon.ranged ? 1.0 + Math.sin(mon.wob * 2.6) * 0.15 : mon.leaper && mon.state === 'lunge' ? Math.sin(Math.max(0, 0.45 - mon.t) / 0.45 * Math.PI) * 0.9 : mon.state === 'windup' ? Math.abs(Math.sin(mon.t * 40)) * 0.06 : 0, mon.y);   // smog-wraiths and drones hover; stalkers leap
     telegraph(mon);
   }
-  if (map.city) weaponsTick(dt);
+  if (map.city) { weaponsTick(dt); lobsTick(dt); }
   if (hydra) {                                                              // the Hydra: a short-range auto-turret
     hydra.cd -= dt;
     let best = null, bd = 6.5 + 1.5 * sim.pallasLevel(S, 'hydra'); for (const mon of monsters) { const d = Math.hypot(hydra.x - mon.x, hydra.y - mon.y); if (d < bd) { bd = d; best = mon; } }
@@ -1162,9 +1200,11 @@ function cityStream(force) {
   for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(m.h - 1, cy + R); y++) for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(m.w - 1, cx + R); x++) { const i = y * m.w + x; if (!cityPlaced.has(i)) cityPlace(i); }
 }
 function cityMonsterObj(ref) {
-  const o = W.place('mon' + ref.id, ref.kind, ref.x + 1.5, ref.y + 1.5, { small: !!ref.small, scale: ref.small ? 0.6 : 1 });
-  const mon = { ref, o, kind: ref.kind, big: ref.boss, x: ref.x + 1.5, y: ref.y + 1.5, hp: ref.hp, max: ref.hp, wob: Math.random() * 6, state: 'wander', t: Math.random() * 2, squash: 0, shotT: 1, spd: ref.speed * (ref.small ? 1.3 : 1), sight: ref.sight, drain: ref.drain, armour: ref.armour, ranged: ref.ranged, leaper: ref.leaper, titan: ref.titan, home: [ref.x + 1.5, ref.y + 1.5] };
-  hpBar(mon); if (ref.titan) mon.barG.position.y = 2.9; else if (ref.boss) mon.barG.position.y = 2.0; else if (ref.ranged) mon.barG.position.y = 2.0; else if (ref.float) mon.barG.position.y = 1.55; monsters.push(mon); return mon;
+  const o = W.place('mon' + ref.id, ref.kind, ref.x + 1.5, ref.y + 1.5, { small: !!ref.small, scale: ref.small ? 0.6 : ref.elite ? 1.25 : 1 });
+  if (ref.elite) { const a = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 24), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })); a.rotation.x = -Math.PI / 2; a.position.y = 0.05; o.add(a); const l = new THREE.PointLight(0xffd24a, 0.8, 3); l.position.y = 0.6; o.add(l); }   // an elite: a gold ring and a glow
+  const mon = { ref, o, kind: ref.kind, big: ref.boss, x: ref.x + 1.5, y: ref.y + 1.5, hp: ref.hp, max: ref.hp, wob: Math.random() * 6, state: 'wander', t: Math.random() * 2, squash: 0, shotT: 1, spd: ref.speed * (ref.small ? 1.3 : 1), sight: ref.sight, drain: ref.drain, armour: ref.armour, ranged: ref.ranged, leaper: ref.leaper, titan: ref.titan, elite: ref.elite, burrow: ref.burrow, lob: ref.lob, carrier: ref.carrier, nest: ref.nest, warden: ref.warden, hidden: !!ref.burrow, home: [ref.x + 1.5, ref.y + 1.5] };
+  if (mon.hidden) o.visible = false; if (ref.carrier || ref.nest) mon.shotT = 3;
+  hpBar(mon); if (ref.warden) mon.barG.position.y = 3.3; else if (ref.carrier) mon.barG.position.y = 2.3; else if (ref.nest) mon.barG.position.y = 1.7; else if (ref.titan) mon.barG.position.y = 2.9; else if (ref.boss) mon.barG.position.y = 2.0; else if (ref.ranged) mon.barG.position.y = 2.0; else if (ref.float) mon.barG.position.y = 1.55; monsters.push(mon); return mon;
 }
 function drawCity() {
   for (const k of ['pallas_jet', 'dragon_battery']) if (art.hasModel(k)) art.model(k).catch(() => {});   // warm the jet and the Dragon so the first transform has no gap
@@ -1180,6 +1220,7 @@ function cityTick(dt) {
   hazTick -= dt;
   if (hazTick <= 0) {
     hazTick = 1; if (jet) return;   // above the gas and the pools
+    if (puddles.some((q) => Math.hypot(me.x - q.x, me.y - q.y) < q.rad)) { const r = sim.monsterHit(S, 'bile_spitter', sim.cityZone(Math.floor(me.x) - 1, Math.floor(me.y) - 1), 0.5); sfx('geiger'); floatText(me.x, me.y, 'sizzle'); hullBar(true); if (r.out) return cityTow(); }   // standing in a spitter's bile
     const h = sim.cityHazard(S, Math.floor(me.x) - 1, Math.floor(me.y) - 1);
     if (h.drained) { sfx('geiger'); floatText(me.x, me.y, h.hazard === 2 ? 'sizzle' : '−hull'); if (!hazWarned) { hazWarned = true; ui.toast(story.SHUTTLE.haze, 4200); } }
     if (h.drained || h.filtered) hullBar(true);

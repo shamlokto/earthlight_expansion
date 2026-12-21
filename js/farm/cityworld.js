@@ -30,12 +30,13 @@ export const CITY_PROPS = {
   smog_wraith: { model: 'smog_wraith', h: 1.0, hover: 0.9, turn: true },   // the model's tail touches y = 0: lifted 0.45 here, and main.js bobs it
   spore_brute: { model: 'spore_brute', h: 1.6, turn: true },
   scrap_drone: { model: 'scrap_drone', h: 0.55, maxW: 0.9, turn: true }, ash_stalker: { model: 'ash_stalker', h: 0.7, maxW: 1.3, turn: true },
+  tunnel_maw: { h: 0.8, turn: true }, bile_spitter: { h: 0.8, turn: true }, hive_carrier: { h: 0.9, turn: true }, spore_nest: { h: 1.3 }, siege_warden: { h: 3.0, turn: true },   // 2026-12-21: built here (no models yet)
   scrap_titan: { model: 'scrap_titan', h: 2.6, maxW: 2.0, turn: true }, dragon_battery: { model: 'dragon_battery', h: 1.3, maxW: 1.5, turn: true },   // 2026-11-23
   searched_mark: { h: 0.2 },
   spot_glint: { h: 0.4, hover: 0.5 },   // the sparkle over a treasure spot not yet searched (gold for safes and the vault)
   camp_spot: { h: 0.4 }, camp: { model: 'camp', h: 1.3, maxW: 2.2, fire: [0.2, 0.6, 0.5] }, pallas_jet: { model: 'pallas_jet', h: 1.0, maxW: 2.2 },   // the art pack's camp and jet when they land; else built here   // safe spots, a built camp, the Pallas's flight form (procedural)
 };
-export const CITY_MONSTER_KINDS = new Set(['rad_hound', 'glow_slime', 'rust_crawler', 'smog_wraith', 'spore_brute', 'scrap_drone', 'ash_stalker', 'scrap_titan']);
+export const CITY_MONSTER_KINDS = new Set(['rad_hound', 'glow_slime', 'rust_crawler', 'smog_wraith', 'spore_brute', 'scrap_drone', 'ash_stalker', 'scrap_titan', 'tunnel_maw', 'bile_spitter', 'hive_carrier', 'spore_nest', 'siege_warden']);
 
 let concreteTex = null, glintTex = null;
 function concrete() {                                   // a soft grey-beige concrete with stains, made once
@@ -183,6 +184,39 @@ export function cityProp(kind, o = {}) {
       for (const x of [-0.05, 0.05]) g.add(ball(0.025, eye, x, 0.33, 0.55));
       for (let i = 0; i < 6; i++) { const l = cyl(0.025, 0.02, 0.26, ash, 0, 0, 0, 4); l.rotation.z = (i < 3 ? 1 : -1) * 1.1; l.position.set(i < 3 ? 0.2 : -0.2, 0.1, (i % 3 - 1) * 0.25); g.add(l); }
       const tail = cyl(0.05, 0.015, 0.5, ash, 0, 0.18, -0.55, 6); tail.rotation.x = -1.3; g.add(tail); break;
+    }
+    case 'tunnel_maw': {                                 // a fat segmented worm, all mouth: a ring of teeth round a glowing gullet
+      const hide = std({ color: 0x8a6a52 }), ring = std({ color: 0x5e4636 }), tooth = std({ color: 0xf2ead8 });
+      g.add(cyl(0.3, 0.36, 0.5, hide, 0, 0, 0, 12), cyl(0.33, 0.3, 0.12, ring, 0, 0.5, 0, 12), ball(0.2, glow(0xff7a3a), 0, 0.5, 0, 1, 0.4, 1));
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, t = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.2, 5), tooth); t.position.set(Math.cos(a) * 0.26, 0.7, Math.sin(a) * 0.26); t.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); g.add(t); }
+      for (const x of [-0.2, 0.2]) g.add(ball(0.04, glow(0xffe08a), x, 0.42, 0.26));
+      g.add(cyl(0.5, 0.56, 0.08, std({ color: 0x6a5a4a }), 0, 0, 0, 10)); break;
+    }
+    case 'bile_spitter': {                               // a squat toad with a swollen green throat sac
+      const skin = std({ color: 0x6f8a4a }), sac = std({ color: 0xb8f04a, transparent: true, opacity: 0.8, emissive: 0x6a9a1a, emissiveIntensity: 0.6 });
+      g.add(ball(0.3, skin, 0, 0.26, 0, 1.2, 0.8, 1.1), ball(0.2, sac, 0, 0.24, 0.24), ball(0.16, skin, 0, 0.48, 0.12, 1.3, 0.7, 1));
+      for (const x of [-0.13, 0.13]) { g.add(ball(0.07, skin, x, 0.6, 0.14), ball(0.04, glow(0xfff06a), x, 0.62, 0.2)); g.add(ball(0.1, skin, x * 2.2, 0.1, -0.05, 1, 0.6, 1.4)); }
+      break;
+    }
+    case 'hive_carrier': {                               // a rusted barrel of a drone-mother under one big rotor, drones in its racks
+      const rust = std({ color: 0x8a5234, metalness: 0.4, roughness: 0.6 }), dark = std({ color: 0x2e2a28, metalness: 0.5 });
+      g.add(cyl(0.34, 0.28, 0.5, rust, 0, 0.2, 0, 10), cyl(0.05, 0.05, 0.2, dark, 0, 0.7, 0, 6), box(1.3, 0.03, 0.1, dark, 0, 0.9, 0), box(0.1, 0.03, 1.3, dark, 0, 0.9, 0), ball(0.09, glow(0xff3a2a), 0, 0.4, 0.31));
+      for (const a of [0.9, 2.2, 4.1, 5.4]) g.add(ball(0.09, glow(0xffb347), Math.cos(a) * 0.34, 0.3, Math.sin(a) * 0.34));
+      break;
+    }
+    case 'spore_nest': {                                 // a heap of pale pods round a pulsing heart, roots across the street
+      const pod = std({ color: 0xc9b89a }), root = std({ color: 0x6a5a48 }), heart = glow(0xff5a8a);
+      g.add(ball(0.55, pod, 0, 0.4, 0, 1.2, 0.9, 1.2), ball(0.26, heart, 0, 0.75, 0.12));
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3; g.add(ball(0.24, pod, Math.cos(a) * 0.6, 0.2, Math.sin(a) * 0.6, 1, 1.15, 1), ball(0.07, glow(0xffc0d8), Math.cos(a) * 0.6, 0.48, Math.sin(a) * 0.6)); const r = cyl(0.05, 0.02, 0.9, root, 0, 0, 0, 5); r.rotation.z = Math.PI / 2 - 0.12; r.rotation.y = -a; r.position.set(Math.cos(a) * 1.0, 0.06, Math.sin(a) * 1.0); g.add(r); }
+      break;
+    }
+    case 'siege_warden': {                               // a pre-war siege walker: four legs, an armoured hull, a mortar and one cold blue eye
+      const plate = std({ color: 0x8e9ca8, metalness: 0.25, roughness: 0.6 }), dark = std({ color: 0x56626e, metalness: 0.3 }), warn = std({ color: 0xd9a520 }), eye = glow(0x6ad8ff);
+      g.add(box(1.4, 0.7, 1.1, plate, 0, 1.3, 0), box(1.0, 0.45, 0.8, dark, 0, 2.0, 0), box(1.42, 0.1, 1.12, warn, 0, 1.25, 0), ball(0.2, eye, 0, 1.65, 0.56));
+      for (const [x, z] of [[-0.8, -0.55], [0.8, -0.55], [-0.8, 0.55], [0.8, 0.55]]) g.add(box(0.28, 1.3, 0.28, dark, x, 0, z), box(0.42, 0.14, 0.5, plate, x, 0, z), box(0.4, 0.2, 0.3, plate, x * 0.8, 1.2, z * 0.8));
+      const mortar = cyl(0.2, 0.26, 0.8, dark, 0, 2.3, -0.1, 10); mortar.rotation.x = -0.4; g.add(mortar);
+      for (const x of [-0.5, 0.5]) { const gun = cyl(0.07, 0.07, 0.9, dark, x, 0, 0, 8); gun.rotation.x = Math.PI / 2; gun.position.set(x, 1.5, 0.8); g.add(gun); }
+      break;
     }
     case 'scrap_titan': {                                // a hulking golem of car panels round a green core
       const rust = std({ color: 0x8a5a3a, metalness: 0.4, roughness: 0.7 }), pan = std({ color: 0x5a7a8a, metalness: 0.3 }), core = glow(0x7dffb0);
