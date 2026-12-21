@@ -9,6 +9,11 @@ export const getHero = () => hero;
 export const isRell = () => hero === 'rell';
 export const setHero = (h) => { hero = h === 'rell' ? 'rell' : 'sato'; return hero; };
 const OTHER = { sato: 'kestrel', kestrel: 'sato' };
+// Captain Sato in a Rell game is an officer, not a farmer (owner 2026-12-21: "Sato's look should be different. It seems like
+// she is also a farmer"). Until she has her own pictures and model: a built figure in Guardians' navy, and the uniformed
+// portrait from the colony game by her name, with no farm-clothes bust beside the dialogue.
+export const CAPTAIN = { look: { skin: '#f8dcc4', hair: '#1d2440', eye: '#7a4a22', top: '#1f2a4a', bottom: '#1b2238', style: 'bob' }, face: 'art/colony/portrait/sato.webp' };
+export const isCaptain = (id) => hero === 'rell' && id === 'kestrel';
 export const artId = (id) => (hero === 'rell' && OTHER[id]) || id;
 export const artSlot = (slot) => (hero === 'rell' && typeof slot === 'string' ? slot.replace(/^people\/(sato|kestrel)(?=_|$)/, (m, a) => 'people/' + OTHER[a]) : slot);
 

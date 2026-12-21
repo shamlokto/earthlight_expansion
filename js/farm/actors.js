@@ -215,7 +215,7 @@ export class Actor {
     this.idle = o.pallas ? null : art.sheet(key + '_idle_front');
     this.acts = {}; if (!o.pallas) for (const a of ['hoe', 'water', 'fish']) this.acts[a] = art.sheet(`${key}_${a}`);
     this.act = null; this.actT = 0;
-    const mname = o.pallas ? 'pallas' : o.suit ? null : id;      // in the suit she is the built figure (no suit model yet)
+    const mname = o.pallas ? 'pallas' : o.suit || o.noModel ? null : id;      // in the suit she is the built figure (no suit model yet)
     if (mname && art.hasModel(mname)) {
       this.mode = 'model'; this.body = new THREE.Group(); this.inner = new THREE.Group(); this.body.add(this.inner); this.group.add(this.body);
       art.model(mname).then((m) => {

@@ -695,12 +695,13 @@ for (const id of Object.keys(story.LETTERS).concat(Object.keys(story.CARDS))) ch
   { const love = new Set(); (function w(v) { if (typeof v === 'string') { if (/\s/.test(v) && v.length > 3) love.add(v); } else if (Array.isArray(v)) v.forEach(w); else if (v && typeof v === 'object') { if (typeof v.text === 'string' && typeof v.who === 'string') return love.add(v.text); for (const [k, x] of Object.entries(v)) if (!['id', 'npc', 'map', 'art', 'ex', 'item', 'who', 'flag', 'reward', 'gift'].includes(k)) w(x); } })([story.ROMANCE.people.kestrel, EVENTS.filter((e) => e.npc === 'kestrel'), story.QUESTS.kestrel]);
     for (const t of love) check(RELL_LINES[t] && RELL_LINES[t] !== t, `Captain Sato's love story has its own line for: ${t.slice(0, 50)}`); check(love.size >= 100, 'all of it'); }
   check(Object.keys(RELL_LINES).length - own.size >= 190 && Object.keys(MATCH_LINES).length === 8, 'the Rell game has its lines');
-  check(hero.heroText('Captain Sato met Commander Kestrel.') === 'Captain Sato met Commander Kestrel.' && hero.artId('sato') === 'sato', 'a Sato game is left alone');
+  check(!hero.isCaptain('kestrel') && hero.heroText('Captain Sato met Commander Kestrel.') === 'Captain Sato met Commander Kestrel.' && hero.artId('sato') === 'sato', 'a Sato game is left alone');
   hero.setHero('rell');
   check(hero.heroText('Captain Mira Sato met Commander Rell Kestrel. Sato waved; Kestrel nodded.') === 'Commander Rell Kestrel met Captain Mira Sato. Kestrel waved; Sato nodded.', 'the names and ranks trade places');
   check(hero.heroText("Sato's Harvest") === "Sato's Harvest" && hero.heroText('Sato’s Harvest') === 'Sato’s Harvest', 'the game keeps its name');
   const [k0, v0] = Object.entries(RELL_LINES).find(([k, v]) => k !== v && k.length >= 16 && /Sato|Kestrel/.test(v)) || [];
   check(k0 && hero.heroText(k0) === v0 && hero.heroText(`Note: ${k0} (end, Sato)`) === `Note: ${v0} (end, Kestrel)`, 'a rewritten line is shown as written, also inside a longer text');
+  check(hero.isCaptain('kestrel') && !hero.isCaptain('sato') && !hero.isCaptain('yui') && /^#/.test(hero.CAPTAIN.look.top) && hero.CAPTAIN.look.style === 'bob' && fs.existsSync(new URL('../' + hero.CAPTAIN.face, import.meta.url)), 'Captain Sato wears the uniform in a Rell game');
   check(hero.heroText(MATCH_LINES.ruess.yes) === MATCH_LINES.ruess.yes, 'lines written for the Rell game are not swapped');
   check(hero.artId('sato') === 'kestrel' && hero.artId('kestrel') === 'sato' && hero.artId('yui') === 'yui' && hero.artSlot('people/sato_front') === 'people/kestrel_front' && hero.artSlot('people/kestrel') === 'people/sato' && hero.artSlot('icons/sato_x') === 'icons/sato_x', 'their pictures trade places');
   for (const t of all) if (/\b(Sato|Kestrel)\b/.test(t) && t.length < 400) { const o = hero.heroText(t); check(hero.swapNames(hero.swapNames(t)) === t && typeof o === 'string' && !/[\u0001\u0002]/.test(o), 'every line survives the swap'); }
