@@ -1188,3 +1188,47 @@ Rules are in `sim.js` ("the villa's rooms do things", record `state.villaLife`);
   `arcade_cabinet`, `prize_shelf`, `bean_bag`.
 * Tests: `farm-sim.mjs` (every rule above, caps, once-a-day limits, save and repair); `farm-maps.mjs` (each working piece
   present once, one shower and one pool, eighteen casks numbered 0 to 17, each bed in a room of its own).
+
+## 31. The Underdeck Commons, release 1 (owner, 2026-12-20/21: "the general will ask Sato to make the undercove a great place"; "Undercroft wouldn't just become a night market. Sato will need to contribute with the general"; "make undercroft brighter (except the mushroom room and the sump, to preserve the environment, but they can be revamped to look more cozy and tidy")
+
+Once the families have moved up (`ld_rehoused`) the General asks Sato to help turn the Lower deck into a place people choose
+to go. Release 1 is the storm shelter and the night market. Release 2 (not built yet) is the research vault with its five
+projects and the Lantern Night festival.
+
+**How a work gets built** (`sim.js` `COMMONS`, record `state.commons`):
+
+1. The morning after `ld_rehoused`, a note from the Governor's office. The next talk with the General is his proposal
+   (`story.COMMONS_LINES.ask`; one extra line if he is Sato's sweetheart or partner). `commonsAsk` starts it.
+2. The **Commons board** on the landing (31,35; act `commons`) shows the work in hand and takes Sato's share (`commonsGive`).
+3. An errand wins the colony's side: for the shelter, three chalk survey marks on the deck (`commonsInspect`; props shown
+   while `flags.cm_survey`); for the market, three villagers with two hearts or more sign as stall-holders when talked to
+   (`commonsSign`; not the General).
+4. A work day beside the General, started by talking to him before 14:00 with 30 stamina (`commonsWork`): four hours, +5
+   love. The work opens the next morning (`commonsOvernight` sets `cm_<id>`).
+
+| Work | Sato's share | Errand | Gives |
+|---|---|---|---|
+| Storm shelter (the old enclave) | 6,000 cr, 60 lumber, 3 lamp kits, 3 wool | survey 3 marks | four bunks: 2 hours, +40 stamina, once a day; a full restore in a storm (`shelterRest`) |
+| Market hall (the gallery), after the shelter | 9,000 cr, 80 lumber, 3 alloy, 4 tin lanterns | 3 stall-holders | the night market and Sato's own stall |
+
+**The night market** is open Friday and Saturday from 18:00 (`marketOpen`). The four stalls (act `nightstall`) open the shop
+`nightmarket`: six of ten exotic goods each night, chosen by the day, at twice their sale price. The ten goods
+(`data.js` `MARKET_GOODS`) are sold nowhere else, and each is loved by two or three villagers (`story.MARKET_TASTES`).
+
+**Sato's stall** (act `mystall`, the table by the vault door): she lays out up to four of her own things (six after 10
+sales, eight after 25; not tools, not market goods). Villagers she has met come by one at a time, at most the number of
+things plus two, and never her partner. Each wants the thing on the table they like best and offers 15% over its bin
+price, 40% if they like it, 70% if they love it; nobody buys what they dislike. Sato can sell, haggle (20% more; the
+chance is 40% plus 5% a heart, at most 85%; a failed haggle loses that customer) or keep it. Each customer takes 20 minutes.
+A sale to someone who likes or loves the thing gives +1 love. One stall a night; what is unsold comes home (to the
+shipping bin if the rucksack is full), and a stall left open is packed up overnight.
+
+**Brighter deck.** `World.lightUnder` eases `underGlow` towards 1 in the open deck and 0 inside `map.dimZones` (the
+catacombs and the Sump), and sets the hemisphere light, the sun, the background and the fog from it. The two dark zones
+keep their mood but gain duckboard walks, benches and stacked crates. New models are in `js/farm/commons.js`
+(`survey_mark`, `market_stall`, `lantern_string`, `locker_row`, `supply_shelf`, `shelter_table`, `market_banner`,
+`duckboard`).
+
+* Tests: `farm-sim.mjs` (the whole sequence for both works, exact costs, the rest, market nights and prices, stall offers
+  by taste, haggling both ways, packing up, save and repair); `farm-lower.mjs` (each working piece present and walkable
+  in every flag combination, the gallery's middle clear, every hall still reachable, two dim zones).

@@ -224,6 +224,7 @@ async function talkTo(id) {
     const r = sim.talk(S, id); if (S.npc[id]) S.npc[id].met = true;
     await ui.say(!met && story.MEETINGS && story.MEETINGS[id] ? story.MEETINGS[id] : lines.map((t) => ({ who: id, text: t, ex: isBirthday(id) ? 'joyful' : S.flags.partner === id ? 'loved' : S.flags.sweet === id ? 'shy' : undefined })));   // the Undercroft folk: a first meeting
     if (id === 'moth') await mothPage();
+    await commonsTalk(id);
     if (r.first) floatText(n.actor.x, n.actor.y, '♥');
     await favour(id, r.first);
     await maybeConfess(id);
@@ -1493,6 +1494,7 @@ async function act(p) {
       const caught = Object.entries(S.fishLog || {}).filter(([, n]) => n > 0).sort((a, b) => (ITEMS[b[0]].sell || 0) - (ITEMS[a[0]].sell || 0));
       ui.toast(caught.length ? `The tank: ${caught.slice(0, 6).map(([id]) => ITEMS[id].name).join(', ')}${caught.length > 6 ? ` and ${caught.length - 6} more` : ''}. ${caught.length} kinds caught in all.` : 'The tank is clean, lit and empty. Catch something worth showing off.', 4600); break; }
     case 'gym': case 'swim': case 'bar': case 'grill': case 'dance': case 'grandpiano': case 'arcade': await villaRoom(p); break;
+    case 'commons': case 'inspect': case 'shelterrest': case 'nightstall': case 'mystall': await commonsAct(p); break;
     case 'piano': { sfx('piano'); const pt = S.flags.partner && NPCS[S.flags.partner]; ui.toast(pt ? `You pick out the old colony anthem, slowly. ${pt.short || pt.name} hums along from the kitchen, a little off-key, on purpose.` : 'You pick out the old colony anthem, one finger at a time. By the second verse it almost sounds like music.', 4200); break; }
     case 'radio': { const l = S.flags.ld_vault && sim.absDay(S) % 2 ? story.RADIO_VAULT : story.RADIO[S.weatherTomorrow] || story.RADIO.sun; ui.say([{ who: 'narrator', text: 'The radio crackles. ' + (Array.isArray(l) ? l[(S.cal.day + S.cal.season) % l.length] : l) }]); break; }
     case 'suitebed': { mode = 'talk'; const i = await ui.choose('The suite bed', ['Sleep here until morning', 'Save the game', 'Not yet']); mode = 'play'; if (i === 0) { const r = sim.suiteSleep(S); if (r.ok) { sleepIn = 'house_back'; await night(false); } else ui.toast(r.msg); } else if (i === 1) { save(); ui.toast('Saved.'); } break; }
@@ -1622,7 +1624,7 @@ function fishTick(dt) {
 
 // ---------------------------------------------------------------- night
 // The Eden villa's working rooms (2026-12-20; sim.js "the villa's rooms do things", villagames.js for the three that are played).
-const VILLA_ACTS = new Set(['gym', 'swim', 'bar', 'grill', 'dance', 'grandpiano', 'arcade']);
+const VILLA_ACTS = new Set(['gym', 'swim', 'bar', 'grill', 'dance', 'grandpiano', 'arcade', 'commons', 'inspect', 'shelterrest', 'nightstall', 'mystall']);
 async function villaRoom(p) {
   const told = (r, ms = 4600) => { ui.toast(r.msg, ms); if (r.ok) sfx('good'); if (r.ok && r.partner && NPCS[r.partner]) floatText(p.x + 0.5, p.y + 0.5, '♥'); refreshHud(); return r; };
   const playing = async (fn) => { mode = 'talk'; keys.clear(); window.__villagame = true; try { return await fn(); } finally { window.__villagame = false; mode = 'play'; } };
@@ -1651,6 +1653,65 @@ async function villaRoom(p) {
     }
   }
   save();
+}
+// The Underdeck Commons (2026-12-21; sim.js COMMONS, story.COMMONS_LINES): the General's part in a talk, the board on the
+// landing, the survey marks, the shelter bunks, the night market's stalls and Sato's own table.
+async function commonsTalk(id) {
+  const c = sim.commonsOf(S), L = story.COMMONS_LINES, sweet = S.flags.partner === 'general' || S.flags.sweet === 'general';
+  if (id !== 'general') { const r = sim.commonsSign(S, id); if (r.ok) { sfx('good'); ui.toast(r.msg, 4600); } else if (r.cool) ui.toast(r.msg, 4600); return; }
+  if (S.flags.ld_rehoused && !c.asked) { await ui.say(sweet ? [...L.ask, L.askSweet] : L.ask); const r = sim.commonsAsk(S); if (r.ok) { sfx('good'); ui.toast(r.msg, 5200); } save(); return; }
+  const n = sim.commonsNow(S); if (!n || n.stage === 'pending') return;
+  if (n.stage !== 'workday') { await ui.say([L.notYet]); return; }
+  await ui.say([L.ready[n.id]]);
+  const i = await ui.choose(`${n.def.name}: start the day's work with the General? (4 hours, ${sim.WORKDAY.stamina} stamina)`, ['Roll up your sleeves', 'Not today']); if (i !== 0) return;
+  const why = sim.commonsWorkWhy(S); if (why) { await ui.say([/late/.test(why) ? L.tooLate : L.tired]); return; }
+  const r = sim.commonsWork(S); await ui.say(sweet ? [...L.work[n.id], L.workSweet] : L.work[n.id]); sfx('good'); ui.celebrate(r.msg); refreshHud(); save();
+}
+async function commonsAct(p) {
+  const told = (r, ms = 4600) => { ui.toast(r.msg, ms); if (r.ok) sfx('good'); refreshHud(); return r; };
+  switch (p.act) {
+    case 'commons': {
+      const c = sim.commonsOf(S), n = sim.commonsNow(S), done = sim.COMMONS.filter((w) => sim.commonsDone(S, w.id)).map((w) => w.name);
+      if (!c.asked) { ui.say([{ who: 'narrator', text: 'A new board, still smelling of paint: THE UNDERDECK COMMONS. Nothing is pinned to it yet. The Governor\'s office stamp is in the corner.' }]); break; }
+      if (!n) { ui.say([{ who: 'narrator', text: `THE UNDERDECK COMMONS. Done: ${done.join('; ')}. A note in the General\'s hand: "More to come. Thank you, Sato."` }]); break; }
+      const w = n.def, needs = [`${w.price.toLocaleString('en-GB')} cr`, ...w.req.map(([id, k]) => `${k} × ${ITEMS[id].name.toLowerCase()}`), `${w.lumber} lumber`].join(', ');
+      const head = `${w.name} (${w.where}). ${w.desc}`;
+      if (n.stage === 'give') { mode = 'talk'; const why = sim.commonsGiveWhy(S), i = await ui.choose(`${head} Your share: ${needs}.${why ? ' ' + why : ''}`, [why ? 'Not yet' : 'Give your share', 'Leave it']); mode = 'play'; if (!why && i === 0) told(sim.commonsGive(S), 7000); break; }
+      ui.say([{ who: 'narrator', text: `${head} ${n.stage === 'errand' ? `Your share is given. ${w.task} (${n.got} of ${n.need})` : n.stage === 'workday' ? 'Everything is ready. Find the General before two in the afternoon for the day\'s work: his office on weekdays, Willowfall on Saturday, your farm on Sunday.' : 'The work is done. It opens in the morning.'}` }]);
+      break;
+    }
+    case 'inspect': { const r = told(sim.commonsInspect(S, p.mark), 5200); if (r.ok) { await go({ map: 'lower', x: me.x, y: me.y, dir: me.dir }, { quick: true }); } break; }
+    case 'shelterrest': told(sim.shelterRest(S)); break;
+    case 'nightstall': if (!sim.marketOpen(S)) ui.toast('The stall is shuttered. The night market is on Friday and Saturday evenings, from six.', 4200); else { mode = 'talk'; await ui.shop(S, 'nightmarket', null, refreshHud); mode = 'play'; refreshHud(); } break;
+    case 'mystall': await myStall(); break;
+  }
+  save();
+}
+async function myStall() {
+  const why = sim.stallWhy(S); if (why) return ui.toast(why, 4200);
+  mode = 'talk'; const size = sim.stallSize(S), laid = []; let page = 0;
+  for (;;) {
+    const have = {}; for (const x of S.player.inv) if (x && sim.stallCanSell(x.id)) have[x.id] = (have[x.id] || 0) + x.n; for (const id of laid) have[id] -= 1;
+    const all = Object.keys(have).filter((id) => have[id] > 0).sort((a, b) => ITEMS[b].sell - ITEMS[a].sell), full = laid.length >= size;
+    if (page * 7 >= all.length) page = 0; const ids = all.slice(page * 7, page * 7 + 7);
+    const opts = [...(full ? [] : ids.map((id) => `${ITEMS[id].name} (${ITEMS[id].sell} cr, you have ${have[id]})`)), ...(!full && all.length > 7 ? ['More things…'] : []), ...(laid.length ? ['Open the stall'] : []), 'Pack up'];
+    const i = await ui.choose(`Your stall: ${laid.length} of ${size} on the table${laid.length ? ' (' + laid.map((id) => ITEMS[id].name).join(', ') + ')' : ''}. Lay out what?`, opts);
+    if (opts[i] === 'More things…') { page += 1; continue; }
+    if (opts[i] === 'Open the stall') break; if (i < 0 || opts[i] === 'Pack up') { mode = 'play'; return; }
+    laid.push(ids[i]);
+  }
+  const st = sim.stallStart(S, laid); if (!st.ok) { mode = 'play'; return ui.toast(st.msg, 4200); }
+  sfx('good'); await ui.say([{ who: 'narrator', text: st.msg }]);
+  for (let now = sim.stallNext(S, story.giftTier); now; now = sim.stallNext(S, story.giftTier)) {
+    const name = NPCS[now.npc] ? NPCS[now.npc].short || NPCS[now.npc].name : now.npc; let ch = 'no';
+    if (now.item) {
+      const it = ITEMS[now.item], chance = Math.round(sim.haggleChance(S, now.npc) * 100);
+      await ui.say([{ who: now.npc, text: now.tier === 'loved' ? `Oh! Is that ${it.name.toLowerCase()}? I will give you ${now.offer} for it. Please.` : now.tier === 'liked' ? `That ${it.name.toLowerCase()} looks good. ${now.offer} credits?` : `Hm. ${now.offer} for the ${it.name.toLowerCase()}?` }]);
+      const i = await ui.choose(`${name} offers ${now.offer} cr for ${it.name} (the bin pays ${it.sell}).`, [`Sell for ${now.offer} cr`, `Haggle for ${Math.round(now.offer * sim.STALL.haggle)} cr (${chance}% chance)`, 'Keep it']); ch = i === 0 ? 'sell' : i === 1 ? 'haggle' : 'no';
+    }
+    const r = sim.stallAnswer(S, ch, story.giftTier); if (r.sold) sfx('good'); ui.toast(r.msg, 3200); refreshHud(); await new Promise((res) => setTimeout(res, now.item ? 500 : 1400));
+  }
+  const end = sim.stallClose(S); mode = 'play'; await ui.say([{ who: 'narrator', text: end.msg }]); if (end.sold) ui.celebrate(`Market night: ${end.earned.toLocaleString('en-GB')} cr`); refreshHud();
 }
 let sleepIn = null;   // 'house_back' after the suite bed
 async function night(collapsed, camp = false) {

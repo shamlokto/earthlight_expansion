@@ -98,6 +98,7 @@ export const SHOPS = {
   undercroft: { id: 'undercroft', name: 'Venn\'s workbench (Lower deck)', keeper: 'venn' },
   works: { id: 'works', name: 'The Works · fabrication and recycling', keeper: 'venn' },
   pallas: { id: 'pallas', name: 'The Pallas · refit gantry', keeper: 'vashti' },
+  nightmarket: { id: 'nightmarket', name: 'The night market · the Undercroft gallery', host: 'Traders from the outer ring' },
 };
 export const GOALS = [
   { id: 'clear', title: 'Clear some ground', hint: 'Cut a weed with the sickle, or break a rock with the hammer.', reward: 50 },
@@ -262,7 +263,7 @@ export function loadState(text) {
 
 // Older saves lack the later fields: give them empty ones (called on load and by the new actions).
 export function ensure(s) {
-  villaLife(s);
+  villaLife(s); commonsOf(s);
   const arr = (o, k) => { if (!Array.isArray(o[k])) o[k] = []; };
   const obj = (o, k) => { if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {}; };
   arr(s.player, 'basket'); arr(s, 'yard'); s.yard = s.yard.filter((o) => o && typeof o === 'object' && own(YARD, o.kind) && int(o.x) && int(o.y) && typeof o.map === 'string'); arr(s, 'chests'); arr(s, 'panels'); arr(s, 'robots'); arr(s, 'fruitTrees');
@@ -844,6 +845,7 @@ function shelvesOf(state, shopId) {
   if (LANE_SHOPS.has(shopId)) { laneShelves(state, shopId, sell, once, out); decorStock(state, shopId, out); return out; }
   if (shopId === 'works') { worksShelves(state, sell, out); return out; }
   if (shopId === 'pallas') { pallasShelves(state, out); return out; }
+  if (shopId === 'nightmarket') { marketShelves(state, out); return out; }
   if (shopId === 'store') {
     sell('yard_fence', 40); sell('yard_path', 25); sell('yard_planter', 220); sell('yard_lamp', 480);   // things for the yard (2026-11-22)
     for (const c of Object.values(CROPS)) if (c.seasons.length === 1 && c.seasons[0] === state.cal.season && !c.shop) sell(`seed_${c.id}`, c.bag);
@@ -2437,7 +2439,7 @@ export function sleep(state, { collapsed = false } = {}) {
   }
   // 7b. The Field-units do their morning work (after the rain and the deliveries).
   const robots = robotsWork(state, notes), mining = minersOvernight(state, notes);   // the mining crew's night in the belt, after the keepers' battery round
-  lowerOvernight(state, notes);
+  lowerOvernight(state, notes); commonsOvernight(state, notes);
   laneOvernight(state, notes, seasonChanged);
   // 8. A fresh day.
   rollForage(state);
@@ -3354,7 +3356,7 @@ export function useTelescope(state) {
 // extra racks, flag cellar_racks). A cask holds one cheese, goat cheese, honey or grape juice and the day it went in;
 // taken out after 7 days it is the aged good, after 21 the vintage one (data.CELLAR_GOODS). Nothing ticks overnight:
 // the age is read from the day.
-import { CELLAR_GOODS } from './data.js';
+import { CELLAR_GOODS, MARKET_GOODS } from './data.js';
 // ---------------------------------------------------------------- the villa's rooms do things (2026-12-20; docs/FARM.md §30)
 // Owner: "many swimming pools and showers with little function; the grill and drink mixing have no function ... the gym is a good
 // idea but has little function". Each room of the Eden villa now has one clear use, once a day unless said otherwise.
@@ -3471,6 +3473,163 @@ export function arcadeScore(state, game, score) {
 // Star Harvest's rules, kept here so they can be tested: what falls (by a roll 0..1 and the seconds played) and what it scores.
 export const HARVEST_GAME = { secs: 45, lives: 3, things: { turnip: 10, tomato: 15, pumpkin: 25, star: 60, rock: 0 } };
 export function harvestDrop(roll, t) { const rocks = 0.14 + Math.min(0.2, t / 45 * 0.2); return roll < rocks ? 'rock' : roll < rocks + 0.04 ? 'star' : roll < rocks + 0.2 ? 'pumpkin' : roll < rocks + 0.5 ? 'tomato' : 'turnip'; }
+// ---------------------------------------------------------------- the Underdeck Commons (2026-12-21; docs/FARM.md §31)
+// Owner: "the general will ask Sato to make the undercove a great place ... Undercroft wouldn't just become a night market. Sato
+// will need to contribute with the general." Once the families have gone up (ld_rehoused) the General asks Sato to help turn
+// the deck into a place people go to. Each work takes three things: Sato's share (credits and goods, at the Commons board on
+// the landing), an errand that wins the colony's side of it, and a day's work beside the General. It opens the next morning.
+export const COMMONS = [
+  { id: 'shelter', name: 'The storm shelter', where: 'the old enclave', price: 6000, lumber: 60, req: [['lamp_kit', 3], ['wool', 3]], errand: 'inspect', need: 3,
+    desc: 'Bunks, lockers and a long table in the old enclave, so that nobody on Eden rides out a storm alone again.', task: 'Survey the deck for the General: the three chalk marks at the landing, in the gallery and in the enclave.' },
+  { id: 'market', name: 'The market hall', where: 'the gallery', after: 'shelter', price: 9000, lumber: 80, req: [['alloy', 3], ['tin_lantern', 4]], errand: 'sign', need: 3,
+    desc: 'Stalls and lantern strings down the old gallery: a night market on Friday and Saturday evenings, with a table of your own.', task: 'Find three stall-holders: talk to people who have two hearts or more for you, and they will sign the ledger.' },
+];
+export const COMMONS_MARKS = ['landing', 'gallery', 'enclave'], MARKET_DAYS = [4, 5], MARKET_FROM = 1080, WORKDAY = { latest: 840, hours: 4, stamina: 30, love: 5 };
+export function commonsOf(state) {
+  if (!state.commons || typeof state.commons !== 'object' || Array.isArray(state.commons)) state.commons = {};
+  const c = state.commons; c.asked = !!c.asked; c.noted = !!c.noted;
+  for (const k of ['given', 'errand']) if (!c[k] || typeof c[k] !== 'object' || Array.isArray(c[k])) c[k] = {};
+  for (const w of COMMONS) { c.given[w.id] = !!c.given[w.id]; const e = c.errand[w.id]; c.errand[w.id] = Array.isArray(e) ? [...new Set(e.filter((x) => typeof x === 'string'))].slice(0, w.need) : []; }
+  if (!COMMONS.some((w) => w.id === c.pending)) c.pending = null;
+  for (const k of ['rep', 'earned']) if (!int(c[k]) || c[k] < 0) c[k] = 0;
+  for (const k of ['stallDay', 'restDay']) if (!int(c[k]) || c[k] < -1) c[k] = -1;
+  if (c.stall && (typeof c.stall !== 'object' || !Array.isArray(c.stall.items) || !Array.isArray(c.stall.queue) || !int(c.stall.i) || c.stall.items.some((id) => !own(ITEMS, id)))) c.stall = null;
+  if (!c.stall) c.stall = null;
+  return c;
+}
+export const commonsDone = (state, id) => !!state.flags['cm_' + id];
+// The work in hand and how far it has got: 'give' (Sato's share), 'errand', 'workday' (find the General), 'pending' (tonight).
+export function commonsNow(state) {
+  const c = commonsOf(state); if (!state.flags.ld_rehoused || !c.asked) return null;
+  const w = COMMONS.find((q) => !commonsDone(state, q.id)); if (!w) return null;
+  const stage = c.pending === w.id ? 'pending' : !c.given[w.id] ? 'give' : c.errand[w.id].length < w.need ? 'errand' : 'workday';
+  return { id: w.id, def: w, stage, got: c.errand[w.id].length, need: w.need };
+}
+// The General's proposal: the first talk with him after the families have gone up.
+export function commonsAsk(state) {
+  const c = commonsOf(state); if (!state.flags.ld_rehoused || c.asked) return fail('Not yet.');
+  c.asked = true; return { ok: true, msg: 'The Underdeck Commons has begun. The Commons board on the Undercroft landing lists the first work.' };
+}
+export function commonsGiveWhy(state) {
+  const n = commonsNow(state); if (!n) return 'There is no work in hand.'; if (n.stage !== 'give') return 'Your share of this work is already given.';
+  const w = n.def; if (state.player.money < w.price) return `You need ${w.price.toLocaleString('en-GB')} cr.`;
+  for (const [id, k] of w.req) if (countItem(state, id) < k) return `You need ${k} × ${ITEMS[id].name.toLowerCase()} in your rucksack.`;
+  if (state.stock.lumber < w.lumber) return `You need ${w.lumber} lumber.`;
+  return null;
+}
+export function commonsGive(state) {
+  const why = commonsGiveWhy(state); if (why) return fail(why);
+  const n = commonsNow(state), w = n.def, c = commonsOf(state);
+  state.player.money -= w.price; for (const [id, k] of w.req) removeItem(state, id, k); state.stock.lumber -= w.lumber; c.given[w.id] = true;
+  if (w.errand === 'inspect') state.flags.cm_survey = true;
+  return { ok: true, msg: `${w.name}: your share is given. Now the colony's side. ${w.task}` };
+}
+// The shelter's errand: three chalk marks on the Lower deck.
+export function commonsInspect(state, mark) {
+  const n = commonsNow(state); if (!n || n.stage !== 'errand' || n.def.errand !== 'inspect') return fail('There is nothing to survey just now.');
+  if (!COMMONS_MARKS.includes(mark)) return fail('That is not one of the marks.');
+  const e = commonsOf(state).errand[n.id]; if (e.includes(mark)) return fail('You have measured this one already.');
+  e.push(mark); const left = n.need - e.length; if (!left) delete state.flags.cm_survey;
+  return { ok: true, left, msg: left ? `You pace it out and note the numbers. ${left} mark${left > 1 ? 's' : ''} to go.` : 'That is the last of them. The survey is done: take it to the General.' };
+}
+// The market's errand: anyone Sato has met, with two hearts or more, signs the ledger as a stall-holder (three are needed).
+export function commonsSign(state, npcId) {
+  const n = commonsNow(state); if (!n || n.stage !== 'errand' || n.def.errand !== 'sign') return fail('Nobody needs to sign anything just now.');
+  if (npcId === 'general' || !own(state.npc, npcId) || !state.npc[npcId].met) return fail('Not them.');
+  const e = commonsOf(state).errand[n.id]; if (e.includes(npcId)) return fail('They have signed already.');
+  if (hearts(state, npcId) < 2) return fail(`${npcName(npcId)} is polite about it, but does not know you well enough yet to take a stall. (Two hearts.)`, { cool: true });
+  e.push(npcId); const left = n.need - e.length;
+  return { ok: true, left, msg: left ? `${npcName(npcId)} signs the ledger for a stall. ${left} more to find.` : `${npcName(npcId)} signs. That is three stall-holders: take the ledger to the General.` };
+}
+// The work day: with the General, before two in the afternoon. Four hours and 30 stamina; it opens in the morning.
+export function commonsWorkWhy(state) {
+  const n = commonsNow(state); if (!n || n.stage !== 'workday') return 'There is no work ready to start.';
+  if (state.cal.minute > WORKDAY.latest) return 'It is too late in the day to start. Find him before two.';
+  if (state.player.stamina < WORKDAY.stamina) return 'You are too tired for a day of lifting. Eat first.';
+  return null;
+}
+export function commonsWork(state) {
+  const why = commonsWorkWhy(state); if (why) return fail(why);
+  const n = commonsNow(state), c = commonsOf(state); c.pending = n.id; state.player.stamina -= WORKDAY.stamina; state.cal.minute += WORKDAY.hours * 60;
+  if (own(state.npc, 'general')) addLove(state, 'general', WORKDAY.love);
+  return { ok: true, id: n.id, msg: `${n.def.name}: a day's work done, side by side. It opens in the morning. (+${WORKDAY.love} love with the General)` };
+}
+function commonsOvernight(state, notes) {
+  const c = commonsOf(state);
+  if (c.stall) stallClose(state);
+  if (c.pending) { const w = COMMONS.find((q) => q.id === c.pending); state.flags['cm_' + c.pending] = true; c.pending = null; if (w) notes.push(`Undercroft: ${w.name} is open in ${w.where}.`); }
+  if (state.flags.ld_rehoused && !c.asked && !c.noted) { c.noted = true; notes.push('A note from the Governor\'s office: "Sato. A word about the Lower deck, when you have a moment. The General."'); }
+}
+// The shelter's bunks: two hours' rest, +40 stamina, once a day; in a storm it sets her right up.
+export function shelterRest(state) {
+  if (!commonsDone(state, 'shelter')) return fail('There are no bunks here yet.');
+  const c = commonsOf(state), p = state.player, day = absDay(state);
+  if (c.restDay === day) return fail('You have had your rest in the shelter today.');
+  if (p.stamina >= p.maxStamina) return fail('You are not tired. Leave the bunk for someone who is.');
+  if (state.cal.minute > DAY_END - 120) return fail('Too late for a rest; it would turn into the night.');
+  c.restDay = day; state.cal.minute += 120; const b = p.stamina, storm = state.weather === 'storm'; p.stamina = storm ? p.maxStamina : Math.min(p.maxStamina, p.stamina + 40);
+  return { ok: true, msg: `${storm ? 'The storm is only a far-off drumming down here. You sleep like a stone under a wool blanket.' : 'A bunk, a wool blanket, the pumps humming two halls away. You wake clear-headed.'} (+${p.stamina - b} stamina)` };
+}
+// The night market: Friday and Saturday from six, in the gallery. Six of the ten exotics each night, at twice what they sell for.
+export const marketNight = (state) => commonsDone(state, 'market') && MARKET_DAYS.includes(weekday(state));
+export const marketOpen = (state) => marketNight(state) && state.cal.minute >= MARKET_FROM;
+export function marketGoods(state) {
+  const r = seeded(absDay(state) * 6151 + 0x3a7c1), pool = [...MARKET_GOODS];
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return MARKET_GOODS.filter((id) => pool.slice(0, 6).includes(id));
+}
+function marketShelves(state, out) { if (marketOpen(state)) for (const id of marketGoods(state)) out.push({ key: id, label: ITEMS[id].name, desc: ITEMS[id].desc, price: ITEMS[id].sell * 2, give: id }); }
+// Sato's own stall. She lays out up to stallSize items; her neighbours come by one at a time. Each wants the thing on the table
+// they like best and offers 15% over its price (40% if they like it, 70% if they love it; never something they dislike). She
+// can take it, haggle (20% more if it works: likelier the more hearts they have; if not, they walk on), or keep it. Twenty
+// minutes a customer. What is left comes home with her. `tierOf(npcId, itemId)` is story.giftTier, handed in by the caller.
+export const STALL = { base: 4, steps: [[10, 6], [25, 8]], over: { neutral: 1.15, liked: 1.4, loved: 1.7 }, haggle: 1.2, minutes: 20, maxCustomers: 8 };
+export const stallSize = (state) => STALL.steps.reduce((n, [rep, size]) => (commonsOf(state).rep >= rep ? size : n), STALL.base);
+export const stallCanSell = (id) => own(ITEMS, id) && ITEMS[id].sell > 0 && ITEMS[id].kind !== 'tool' && !MARKET_GOODS.includes(id);
+export function stallWhy(state) {
+  if (!commonsDone(state, 'market')) return 'There is no market here yet.';
+  if (!marketOpen(state)) return 'The night market is on Friday and Saturday evenings, from six.';
+  if (commonsOf(state).stallDay === absDay(state)) return 'You have packed up for tonight. The table will be here next market night.';
+  return null;
+}
+export function stallStart(state, ids) {
+  const why = stallWhy(state); if (why) return fail(why);
+  if (!Array.isArray(ids) || !ids.length) return fail('Lay something on the table first.');
+  if (ids.length > stallSize(state)) return fail(`Your table holds ${stallSize(state)} things.`);
+  const want = {}; for (const id of ids) { if (!stallCanSell(id)) return fail('That is not something to sell on a stall.'); want[id] = (want[id] || 0) + 1; }
+  for (const [id, k] of Object.entries(want)) if (countItem(state, id) < k) return fail(`You do not have ${k} × ${ITEMS[id].name.toLowerCase()}.`);
+  for (const id of ids) removeItem(state, id, 1);
+  const c = commonsOf(state), r = seeded(hash32(state.seed, absDay(state), 0x57a11)), queue = pen(state).filter((id) => id !== state.flags.partner);
+  for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; }
+  c.stallDay = absDay(state); c.stall = { items: [...ids], queue: queue.slice(0, Math.min(STALL.maxCustomers, ids.length + 2)), i: 0, sold: 0, earned: 0 };
+  return { ok: true, customers: c.stall.queue.length, msg: `You set out ${ids.length} thing${ids.length > 1 ? 's' : ''} and light the lantern over your table.` };
+}
+// The customer now at the table: { npc, item, offer, tier }, with item null if nothing on it is to their taste; or null when the evening is over.
+export function stallNext(state, tierOf) {
+  const c = commonsOf(state), s = c.stall; if (!s || !s.items.length || s.i >= s.queue.length || state.cal.minute > DAY_END - STALL.minutes) return null;
+  const npc = s.queue[s.i], rank = { loved: 3, liked: 2, neutral: 1 }, tier = (id) => { const t = typeof tierOf === 'function' ? tierOf(npc, id) : 'neutral'; return own(rank, t) ? t : null; };
+  const best = s.items.map((id, k) => ({ id, k, t: tier(id) })).filter((x) => x.t).sort((a, b) => rank[b.t] - rank[a.t] || ITEMS[b.id].sell - ITEMS[a.id].sell || a.k - b.k)[0];
+  return best ? { npc, item: best.id, tier: best.t, offer: Math.round(ITEMS[best.id].sell * STALL.over[best.t]) } : { npc, item: null };
+}
+export const haggleChance = (state, npcId) => Math.min(0.85, 0.4 + hearts(state, npcId) * 0.05);
+export function stallAnswer(state, choice, tierOf) {
+  const c = commonsOf(state), s = c.stall, now = stallNext(state, tierOf); if (!s || !now) return fail('There is nobody at the table.');
+  const done = (o) => { s.i += 1; state.cal.minute = Math.min(DAY_END, state.cal.minute + STALL.minutes); return o; };
+  if (!now.item) return done({ ok: true, sold: false, msg: `${npcName(now.npc)} looks everything over, smiles and moves on.` });
+  if (choice !== 'sell' && choice !== 'haggle') return done({ ok: true, sold: false, msg: `You keep the ${ITEMS[now.item].name.toLowerCase()}. ${npcName(now.npc)} shrugs and wanders on.` });
+  let price = now.offer;
+  if (choice === 'haggle') { const roll = seeded(hash32(state.seed, absDay(state), s.i, 0x4a661))(); if (roll >= haggleChance(state, now.npc)) return done({ ok: true, sold: false, haggled: false, msg: `${npcName(now.npc)} laughs, shakes their head and walks on. The ${ITEMS[now.item].name.toLowerCase()} stays on the table.` }); price = Math.round(now.offer * STALL.haggle); }
+  s.items.splice(s.items.indexOf(now.item), 1); state.player.money += price; s.sold += 1; s.earned += price; c.rep += 1; c.earned += price;
+  if (now.tier !== 'neutral') addLove(state, now.npc, 1);
+  return done({ ok: true, sold: true, price, haggled: choice === 'haggle', msg: `${npcName(now.npc)} takes the ${ITEMS[now.item].name.toLowerCase()} for ${price} cr${choice === 'haggle' ? ', after some cheerful arguing' : ''}.${now.tier !== 'neutral' ? ' They look delighted. (+1 love)' : ''}` });
+}
+// Packing up: what did not sell goes back in the rucksack (or the shipping bin, if the rucksack is full).
+export function stallClose(state) {
+  const c = commonsOf(state), s = c.stall; if (!s) return fail('The table is already clear.');
+  let binned = 0; for (const id of s.items) if (!addItem(state, id, 1).ok) { const line = state.bin.find((x) => x.id === id); if (line) line.n += 1; else state.bin.push({ id, n: 1 }); binned++; }
+  c.stall = null; const size = stallSize(state);
+  return { ok: true, sold: s.sold, earned: s.earned, left: s.items.length, binned, msg: `${s.sold ? `You sold ${s.sold} thing${s.sold > 1 ? 's' : ''} for ${s.earned.toLocaleString('en-GB')} cr.` : 'Nothing sold tonight.'}${s.items.length ? ` ${s.items.length} came home with you${binned ? ` (${binned} went to the shipping bin: your rucksack is full)` : ''}.` : ''} Market standing: ${c.rep} sale${c.rep === 1 ? '' : 's'} (table for ${size}).` };
+}
 export { CELLAR_GOODS };
 export const CASK_AGED = 7, CASK_VINTAGE = 21, CELLAR_CASKS = 6, CELLAR_MAX = 18;
 // Casks 0 to 5 come with the cellar, 6 to 11 with the racks, and 12 to 17 with the Eden villa's grand cellar (2026-12-20).

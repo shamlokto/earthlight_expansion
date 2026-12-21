@@ -537,3 +537,32 @@ item('yard_fence', 'Fence section', 'placeable', 'A post-and-rail fence section.
 item('yard_path', 'Stepping stones', 'placeable', 'Flat stones to make a path across the grass. You can walk on them.', { detail: 'River-smoothed stones from the Willowfall bank. Set them down on your farm to lay a path wherever you walk most; they do not block anyone. The axe lifts them again.' });
 item('yard_lamp', 'Garden lamp', 'placeable', 'An iron lamp post for the farm. It lights itself at dusk.', { detail: 'A small iron lamp post wired to the solar line. Set it down anywhere on your farm; it comes on as the sun-line dims and goes off at dawn. The axe takes it back up.' });
 item('yard_planter', 'Flower planter', 'placeable', 'A wooden planter of flowers for the farm.', { detail: 'A cedar box Noor plants up for Seln\'s shop, flowering in every season. Set it down on your farm to brighten a corner; the axe takes it back up.' });
+
+// The night market's exotics (2026-12-21; docs/FARM.md §31): ten things sold only on the Undercroft's market nights. Food to eat,
+// and small treasures that make fine gifts (story.js MARKET_TASTES says who loves which). MARKET_GOODS is the order on the stalls.
+item('belt_pepper', 'Belt pepper', 'food', 'Red peppercorns grown in a miner\'s window box out in the belt. A pinch wakes you up. Restores 15 stamina.', { stamina: 15, sell: 90 });
+item('ember_tea', 'Ember tea', 'food', 'A smoky black tea dried over the Thermal Vents. Restores 50 stamina.', { stamina: 50, sell: 180 });
+item('star_drops', 'Sugared star-drops', 'food', 'Boiled sweets that crackle on the tongue, twisted in wax paper. Restores 30 stamina.', { stamina: 30, sell: 120 });
+item('smoked_eel', 'Smoked cave eel', 'food', 'A Sump eel, split and smoked over shiitake logs. Restores 65 stamina.', { stamina: 65, sell: 260 });
+item('moon_cheese', 'Moon cheese', 'food', 'A pale, soft cheese ripened in the dark behind the pump halls. Restores 55 stamina.', { stamina: 55, sell: 280 });
+item('silk_scarf', 'Spider-silk scarf', 'craft', 'Woven by a trader from the outer ring out of something she will not name. Light as breath.', { sell: 380 });
+item('music_box', 'Music box', 'craft', 'A brass drum, a steel comb and a tune from before the evacuation.', { sell: 460 });
+item('star_chart', 'Old star chart', 'craft', 'A navigator\'s chart on real paper, the jump lanes inked by hand.', { sell: 340 });
+item('glass_marbles', 'Glass marbles', 'craft', 'A drawstring bag of marbles blown from old viewport glass. Each has a twist of colour in it.', { sell: 110 });
+item('paper_lantern', 'Paper lantern', 'craft', 'A folding lantern of oiled paper with a painted koi swimming round it.', { sell: 150 });
+export const MARKET_GOODS = ['belt_pepper', 'ember_tea', 'star_drops', 'smoked_eel', 'moon_cheese', 'silk_scarf', 'music_box', 'star_chart', 'glass_marbles', 'paper_lantern'];
+{
+  const more = {
+    belt_pepper: 'Mostly it ends up in Odalys\'s stews. Soldiers used to trade a week\'s sugar for a twist of it.',
+    ember_tea: 'Marrow says the Vents give it a taste of struck flint. The General drinks it black, standing up.',
+    star_drops: 'The recipe came out on the first transport and nobody will say whose grandmother it belonged to. Children hoard them.',
+    smoked_eel: 'The Sump people ate these for years before anyone above knew there were eels. Rich, and better than it sounds.',
+    moon_cheese: 'It is turned by hand every third day in the cold behind the pump hall, and never sees the sun until it is sold.',
+    silk_scarf: 'The spiders are the size of a thumbnail and the trader will not say where she keeps them. It weighs nothing at all.',
+    music_box: 'Wind it and it plays a waltz nobody on Eden can name. Somebody carried it through the whole war.',
+    star_chart: 'The ink routes are from before the war; some of the gates on it are gone now. A soldier would know every one.',
+    glass_marbles: 'Each one has a twist of colour in it from whatever the bottle used to be. The best shooters are the green ones.',
+    paper_lantern: 'It folds flat into a coat pocket. Hung up, the stars cut into it turn slowly round the room.',
+  };
+  for (const id of MARKET_GOODS) ITEMS[id].detail = `${ITEMS[id].desc} ${more[id]} Only sold at the Undercroft night market, on Friday and Saturday evenings.`;
+}
