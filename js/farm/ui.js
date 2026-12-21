@@ -10,6 +10,7 @@ import { LOGS as LOG_TEXT } from './story.js';
 import { LOWER_LOGS } from './data.js';
 import { portrait as svgPortrait } from '../expansion/portraits.js';
 import { lookPortrait } from './lookportrait.js';
+import { heroText, isRell } from './hero.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -156,7 +157,7 @@ function showLine() {
 }
 // Shows lines [{ who, text, art? }] one at a time; resolves when the last one is dismissed.
 export function say(lines, { keepScene = false } = {}) {
-  lines = (Array.isArray(lines) ? lines : [lines]).map((l) => (typeof l === 'string' ? { who: 'narrator', text: l } : l)).filter((l) => l && l.text);
+  lines = (Array.isArray(lines) ? lines : [lines]).map((l) => (typeof l === 'string' ? { who: 'narrator', text: l } : l)).filter((l) => l && l.text).map((l) => (isRell() ? { ...l, text: heroText(l.text) } : l));   // a Rell game: his words (hero.js)
   if (!lines.length) return Promise.resolve();
   return new Promise((res) => { dlgLines = lines; dlgIndex = 0; $('dialog').hidden = false; dlgResolve = () => { $('dialog').hidden = true; $('dStand').hidden = true; $('dStand').dataset.src = ''; if (!keepScene) scene(null); res(); }; showLine(); });
 }
@@ -674,4 +675,18 @@ export function siloWindow(state, onChange) {
     body.onclick = (e) => { const a = e.target.closest('[data-silo]'), m = e.target.closest('[data-mill]'); if (!a && !m) return; const r = a ? sim.siloAdd(state, +a.dataset.silo) : sim.millAdd(state, +m.dataset.mill); onChange && onChange(); draw(r.msg); };
   };
   draw();
+}
+
+// ---------------------------------------------------------------- a Rell game: every shown text in his words (hero.js)
+// One watcher instead of a call at every place text is written: toasts, the HUD, windows, choices and prompts all pass
+// through it. The dialogue's typed text is left alone (say() has changed those lines already).
+if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+  const done = new WeakMap(), SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1 };
+  const fix = (t) => {
+    if (done.get(t) === t.data) return; const p = t.parentElement; if (!p || SKIP[p.tagName] || p.id === 'dText' || p.closest('#title')) return;
+    const out = heroText(t.data); done.set(t, out); if (out !== t.data) t.data = out;
+  };
+  const sweep = (n) => { if (n.nodeType === 3) fix(n); else if (n.nodeType === 1) { const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) fix(t); } };
+  new MutationObserver((list) => { if (!isRell()) return; for (const m of list) { if (m.type === 'characterData') fix(m.target); else for (const n of m.addedNodes) sweep(n); } })
+    .observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 }

@@ -212,11 +212,11 @@ const blankTile = () => ({ till: false, wet: false, crop: null, obj: null, hp: 0
 const OBJ_HP = { weed: 1, rock: 1, branch: 1, stump: 3, boulder: 3 };
 const setObj = (t, obj) => { t.obj = obj; t.hp = OBJ_HP[obj]; };
 
-export function newGame({ seed } = {}) {
+export function newGame({ seed, hero } = {}) {
   const s0 = Number.isFinite(seed) ? seed >>> 0 : (Math.random() * 4294967296) >>> 0;
   const field = ([w, h]) => ({ w, h, tiles: Array.from({ length: w * h }, blankTile) });
   const state = {
-    v: 1, seed: s0, rng: s0 | 0,
+    v: 1, seed: s0, rng: s0 | 0, hero: hero === 'rell' ? 'rell' : 'sato',
     cal: { year: 1, season: 0, day: 1, minute: DAY_START },
     weather: 'sun', weatherTomorrow: 'sun',
     player: {
@@ -263,6 +263,7 @@ export function loadState(text) {
 
 // Older saves lack the later fields: give them empty ones (called on load and by the new actions).
 export function ensure(s) {
+  s.hero = s.hero === 'rell' ? 'rell' : 'sato';
   villaLife(s); commonsOf(s); sleepoverOf(s); researchOf(s);
   const arr = (o, k) => { if (!Array.isArray(o[k])) o[k] = []; };
   const obj = (o, k) => { if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {}; };
@@ -936,7 +937,7 @@ function shelvesOf(state, shopId) {
     if (!state.flags['plum_moraine_y' + state.cal.year]) sell('star_plum', 8000, { once: true, apply: () => { addItem(state, 'star_plum', 1); state.flags['plum_moraine_y' + state.cal.year] = true; state.flags.plum_moraine = true; return 'Moraine weighs the star-plum in her palm before she lets it go. "One a year. My grandmother\'s rule, not mine."'; } });
     sell('seed_moonflower', 1000); sell('tonic', 500);
     if (bargeOpen(state)) for (const id of bargeExotics(state)) sell(id, Math.round(ITEMS[id].sell * 1.5), { exotic: true });   // Moraine's rotating exotics, 50% over sell
-    if (!countItem(state, 'pendant') && !state.flags.partner && !state.flags.bff) sell('pendant', 3000, { once: true });
+    if (!countItem(state, 'pendant') && !state.flags.partner && !state.flags.bff && loveOpen(state)) sell('pendant', 3000, { once: true });
   } else if (shopId === 'clinic') {
     out.push({ key: 'checkup', label: 'Check-up and a rest', desc: 'Dr. Mori looks you over. Restores all stamina.', price: 150, once: true,
       stop: () => (state.flags.clinicDay === absDay(state) ? 'Dr. Mori sees each patient once a day. Come back tomorrow.' : p.stamina >= p.maxStamina ? 'You are in fine shape. Doctor\'s orders: go outside.' : null),
@@ -3075,8 +3076,15 @@ export function memoryOfFlag(key, value = true) {
 // not married"). The pendant given to a sweetheart of the player's own sex makes them best friends for life (flags.bff):
 // no wedding, nobody moves house, and that is the one pendant. Sato is a woman.
 export const SEX = { sato: 'f', general: 'm', ruess: 'm', kestrel: 'm', mori: 'm', oduya: 'm', yui: 'f', lark: 'f', vesna: 'f' };
-export const playerSex = () => SEX.sato;
-export const canMarry = (state, id) => !!SEX[id] && SEX[id] !== playerSex(state);
+// Who the hero is (owner 2026-12-21: play as Rell; docs/FARM.md §38). In a Rell game the player is a man and the villager in
+// the commander's slot (id 'kestrel') is Captain Mira Sato, a woman. Release 1: a Rell game has friendships only; the love
+// stories (sweethearts, the pendant, the commander's heart events and favours) open in the next release.
+export const isRell = (state) => !!state && state.hero === 'rell';
+export const sexOf = (state, id) => (isRell(state) && id === 'kestrel' ? 'f' : SEX[id]);
+export const playerSex = (state) => (isRell(state) ? 'm' : SEX.sato);
+export const canMarry = (state, id) => !!SEX[id] && sexOf(state, id) !== playerSex(state);
+export const loveOpen = (state) => !isRell(state);
+export const storyOpen = (state, id) => !(isRell(state) && id === 'kestrel');
 export const memoriesOfFlag = (key, value = true) => { const id = memoryOfFlag(key, value); return !id ? [] : id.startsWith('wed_') ? [id, 'partner_' + id.slice(4)] : [id]; };
 export function remember(state, id) {
   if (!state.memories || typeof state.memories !== 'object') state.memories = {};
@@ -3712,11 +3720,22 @@ export const SLEEPOVER_GUESTS = {
   thorne: { gift: 'soup' }, moth: { gift: 'tin_lantern', kid: true, guardian: 'thorne' }, hana: { gift: 'glowcap' },
 };
 export const SLEEPOVER_FUN = { piano: { name: 'Play the grand piano together' }, dance: { name: 'Dance in the studio' }, arcade: { name: 'Play the arcade' }, hottub: { name: 'Soak in the hot tub', needs: 'hot_tub' }, film: { name: 'Watch an old film on the sofa' } };
+// A Rell game (owner 2026-12-21: "sleepovers are weird among men, but an invitation for a drink and to watch a soccer game
+// together is common"): the same evening with other guests. Rell asks one of the men he knows well; the guest comes at seven,
+// they can watch the match with a cold drink (or do one of the other things), and at bedtime he walks home: no guest room,
+// no breakfast, and a thank-you left on the table all the same.
+export const MATCH_GUESTS = {
+  general: { gift: 'tea' }, ruess: { gift: 'datachip' }, corran: { gift: 'cheese' }, oduya: { gift: 'bread' }, mori: { gift: 'herb' },
+  fenn: { gift: 'honey' }, venn: { gift: 'scrap' }, wick: { gift: 'tin_lantern' },
+};
+export const MATCH_FUN = { match: { name: 'Watch the match with a cold drink' }, arcade: { name: 'Play the arcade' }, film: { name: 'Watch an old film on the sofa' } };
+export const eveningGuests = (state) => (isRell(state) ? MATCH_GUESTS : SLEEPOVER_GUESTS);
+export const eveningFun = (state) => (isRell(state) ? MATCH_FUN : SLEEPOVER_FUN);
 export function sleepoverOf(state) {
   if (!state.sleepover || typeof state.sleepover !== 'object' || Array.isArray(state.sleepover)) state.sleepover = {};
-  const r = state.sleepover; if (!own(SLEEPOVER_GUESTS, r.guest)) r.guest = null; if (!int(r.day)) r.day = -1; if (!own(SLEEPOVER_FUN, r.fun)) r.fun = null;
+  const r = state.sleepover, G = eveningGuests(state); if (!own(G, r.guest)) r.guest = null; if (!int(r.day)) r.day = -1; if (!own(eveningFun(state), r.fun)) r.fun = null;
   r.nights = Array.isArray(r.nights) ? r.nights.filter((d) => int(d)).slice(-8) : []; r.total = int(r.total) && r.total > 0 ? r.total : 0;
-  if (!r.last || typeof r.last !== 'object' || !own(SLEEPOVER_GUESTS, r.last.guest) || !int(r.last.day)) r.last = null;
+  if (!r.last || typeof r.last !== 'object' || !own(G, r.last.guest) || !int(r.last.day)) r.last = null;
   if (r.guest && r.day < absDay(state)) { r.guest = null; r.fun = null; }
   return r;
 }
@@ -3725,14 +3744,15 @@ export const sleepoverWeek = (state) => sleepoverOf(state).nights.filter((d) => 
 export const sleepoverGuest = (state) => { const r = sleepoverOf(state); return r.guest && r.day === absDay(state) ? r.guest : null; };
 export const sleepoverHere = (state) => (state.cal.minute >= SLEEPOVER.from ? sleepoverGuest(state) : null);
 export function sleepoverWhy(state, id) {
-  if (homeLevel(state) < 5) return 'A sleepover wants the Eden villa and its guest room.';
-  if (!own(SLEEPOVER_GUESTS, id) || !own(state.npc, id) || !state.npc[id].met) return 'Not them.';
+  const rell = isRell(state);
+  if (homeLevel(state) < 5) return rell ? 'An evening in front of the match wants the Eden villa and its big screen.' : 'A sleepover wants the Eden villa and its guest room.';
+  if (!own(eveningGuests(state), id) || !own(state.npc, id) || !state.npc[id].met) return 'Not them.';
   if (state.flags.partner === id) return `${npcName(id)} lives here already.`;
   if (sleepoverGuest(state)) return sleepoverGuest(state) === id ? `${npcName(id)} is coming at seven.` : `${npcName(sleepoverGuest(state))} is already coming tonight.`;
   if (state.cal.minute > SLEEPOVER.askUntil) return 'It is too late to ask for tonight. Ask before six.';
-  if (sleepoverWeek(state) >= SLEEPOVER.perWeek) return 'Two sleepovers a week is plenty. The guest room needs airing.';
+  if (sleepoverWeek(state) >= SLEEPOVER.perWeek) return rell ? 'Two match evenings a week is plenty. The sofa needs a rest.' : 'Two sleepovers a week is plenty. The guest room needs airing.';
   if (hearts(state, id) < SLEEPOVER.hearts) return `${npcName(id)} does not know you well enough yet. (${SLEEPOVER.hearts} hearts.)`;
-  const g = SLEEPOVER_GUESTS[id].guardian; if (g && hearts(state, g) < SLEEPOVER.hearts) return `${npcName(g)} would want to know you better before ${npcName(id)} stays the night. (${SLEEPOVER.hearts} hearts with ${npcName(g)}.)`;
+  const g = eveningGuests(state)[id].guardian; if (g && hearts(state, g) < SLEEPOVER.hearts) return `${npcName(g)} would want to know you better before ${npcName(id)} stays the night. (${SLEEPOVER.hearts} hearts with ${npcName(g)}.)`;
   return null;
 }
 export const sleepoverCan = (state, id) => sleepoverWhy(state, id) === null;
@@ -3741,7 +3761,7 @@ export function sleepoverInvite(state, id) {
   const r = sleepoverOf(state); r.guest = id; r.day = absDay(state); r.fun = null;
   return { ok: true, msg: `${npcName(id)} will come to the villa at seven this evening.` };
 }
-export const sleepoverFunList = (state) => (sleepoverHere(state) && !sleepoverOf(state).fun ? Object.keys(SLEEPOVER_FUN).filter((k) => !SLEEPOVER_FUN[k].needs || state.flags[SLEEPOVER_FUN[k].needs]) : []);
+export const sleepoverFunList = (state) => (sleepoverHere(state) && !sleepoverOf(state).fun ? Object.keys(eveningFun(state)).filter((k) => !eveningFun(state)[k].needs || state.flags[eveningFun(state)[k].needs]) : []);
 export function sleepoverFun(state, kind) {
   const id = sleepoverHere(state); if (!id) return fail('There is no guest in the house.');
   if (!sleepoverFunList(state).includes(kind)) return fail(sleepoverOf(state).fun ? 'One thing an evening. The rest is for talking.' : 'Not that.');
@@ -3752,8 +3772,12 @@ export function sleepoverFun(state, kind) {
 // At bedtime (the start of sleep): the guest stays the night. A Sato who collapsed somewhere gets half the love and no breakfast.
 function sleepoverNight(state, notes, collapsed) {
   const r = sleepoverOf(state), id = sleepoverGuest(state); if (!id) return;
-  const today = absDay(state), def = SLEEPOVER_GUESTS[id]; r.guest = null; r.fun = null; r.nights.push(today); r.total += 1;
+  const today = absDay(state), def = eveningGuests(state)[id]; r.guest = null; r.fun = null; r.nights.push(today); r.total += 1;
   addLove(state, id, collapsed ? SLEEPOVER.tired : SLEEPOVER.love);
+  if (isRell(state)) {                              // he walks home after the final whistle
+    const gift = !collapsed && own(ITEMS, def.gift) && addItem(state, def.gift, 1).ok ? def.gift : null; r.last = { guest: id, day: today + 1, tired: !!collapsed, gift, home: true };
+    notes.push(collapsed ? `${npcName(id)} found you asleep on your feet, put you to bed and let himself out. (+${SLEEPOVER.tired} love)` : `${npcName(id)} stayed until the lamps went down and walked home. (+${SLEEPOVER.love} love)${gift ? ` He left a thank-you on the table: ${ITEMS[gift].name.toLowerCase()}.` : ''}`); return;
+  }
   if (collapsed) { r.last = { guest: id, day: today + 1, tired: true }; notes.push(`${npcName(id)} found you asleep on your feet, put you to bed and stayed the night anyway. (+${SLEEPOVER.tired} love)`); return; }
   let dish = null; const k = state.fridge.findIndex((x) => x && isDish(x.id));
   if (k >= 0) { dish = state.fridge[k].id; state.fridge[k].n -= 1; if (state.fridge[k].n <= 0) state.fridge[k] = null; addLove(state, id, SLEEPOVER.breakfast); }
@@ -3986,8 +4010,8 @@ export function cityPack(state, x, y) {
 // the biggest rucksack, all of Ruess's farm work done, the cellar, tub and oven, and the Pallas refitted to the last mark
 // (every weapon), filters, big tank, splitter and the mining unit. flags.beta marks it; it saves under its own key.
 export const BETA_MONEY = 9999999;
-export function betaGame({ seed } = {}) {
-  const s = newGame({ seed }); s.flags.beta = true; s.player.money = BETA_MONEY; s.stock.lumber = 9999;
+export function betaGame({ seed, hero } = {}) {
+  const s = newGame({ seed, hero }); s.flags.beta = true; s.player.money = BETA_MONEY; s.stock.lumber = 9999;
   for (const t of UPGRADABLE) s.player.toolLevel[t] = 3;
   const top = RUCKSACK_TIERS.at(-1)[0]; while (s.player.inv.length < top) s.player.inv.push(null); s.player.slots = top;
   for (const k of ['workshop', 'workshop', 'workshop']) for (const e of shelves(s, k)) {   // Ruess's buildings and refits, through their own apply()

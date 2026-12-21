@@ -8,6 +8,8 @@ import { ITEMS, CROPS, RELICS, FRUIT_TREES, ROBOT_JOBS, TREE_DAYS } from './data
 import * as story from './story.js';
 import { NPCS } from './story.js';
 import * as art from './art.js';
+import * as hero from './hero.js';
+import { MATCH_LINES, MATCH_FUN_LINES, MATCH_NIGHT } from './rell.js';
 import { allMaps, ruinsMap, doorTarget, outsideOf, findSpot, FORAGE_SPOTS, STAR_SPOT_XY, CENTRAL_HOUSES } from './maps.js';
 import { lowerState, waterPlace, homeAt, placeBin, propOn, fitHome, MACHINE_ROOMS, machineSpotWhy, villaFloors, villaPlace, liftLanding, VILLA_LIFT, VILLA_GUEST_AT } from './maps.js';
 import * as paths from './paths.js';
@@ -20,8 +22,8 @@ import * as ui from './ui.js';
 import { pianoWindow, danceGame, harvestGame } from './villagames.js';
 import { sfx, music, musicPlaying, setMood, startMusic, musicVolume, setMusicVolume } from './sfx.js';
 
-const SAVE_KEY = 'earthlight-farm-save-v1', BETA_KEY = 'earthlight-farm-beta-v1';   // the beta test game saves apart (2026-11-23)
-const saveKey = () => (S && S.flags && S.flags.beta ? BETA_KEY : SAVE_KEY);
+const SAVE_KEY = 'earthlight-farm-save-v1', BETA_KEY = 'earthlight-farm-beta-v1', RELL_KEY = 'earthlight-farm-rell-v1';   // the beta test game saves apart (2026-11-23)
+const saveKey = () => (S && S.flags && S.flags.beta ? BETA_KEY : S && S.hero === 'rell' ? RELL_KEY : SAVE_KEY);   // a Rell game keeps its own slot (2026-12-21)
 const $ = (id) => document.getElementById(id);
 const MIN_SECONDS = 0.6;                 // one game minute
 let S = null, W = null, map = null, me = null, mode = 'title', busy = false;
@@ -33,7 +35,7 @@ const LOOKS = { sato: { top: '#f4eddc', bottom: '#2f4488', eye: '#7a4a22', skin:
   pia: { skirt: '#3b3040', measure: true, ribbon: '#e8c45a', eye: '#4a6a3a' }, lark: { apron: '#d9534f', kerchief: '#d9534f', freckles: true, ribbon: '#d9534f', eye: '#3f7aa8' }, noor: { flowerPin: '#f2a0c0', ribbon: '#9bb07a', eye: '#5a3a2a' },
   tika: { goggles: true, smudge: true, bib: true, eye: '#2f8f5a' }, vesna: { headphones: '#ece6f0', headphonesTrim: '#e05c8a', skirt: '#5b4a7a', ribbon: '#2b2533', eye: '#8a3a6a' },
   hana: { ribbon: '#e0403a', kerchief: '#e0403a', smudge: true, bib: true, freckles: true, eye: '#3f7a8a' } };
-const lookOf = (id) => ({ ...NPCS[id].look, ...(LOOKS[id] || {}) });
+const lookOf = (id) => { const k = hero.artId(id); return { ...NPCS[k].look, ...(LOOKS[k] || {}) }; };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // ---------------------------------------------------------------- save
@@ -218,11 +220,11 @@ async function talkTo(id) {
   const sh = shopOf(id), desk = id === 'marrow' && n.spot === 'hall.desk' && onDuty(id, n);
   let what = 0;
   const stay = sim.sleepoverCan(S, id), guest = sim.sleepoverHere(S) === id && map.id === 'house', fun = guest ? sim.sleepoverFunList(S) : [];
-  if (sh || desk || stay || fun.length) { const opts = ['Talk']; if (sh) opts.push('Buy'); if (desk) opts.push('Give a find to the Memory Room'); if (stay) opts.push('Invite to sleep over tonight'); if (fun.length) opts.push('Do something together'); opts.push('Leave'); const i = await ui.choose(NPCS[id].name, opts); what = opts[i] === 'Talk' ? 0 : opts[i] === 'Buy' ? 1 : opts[i] === 'Leave' ? 3 : opts[i] === 'Invite to sleep over tonight' ? 4 : opts[i] === 'Do something together' ? 5 : 2; }
-  if (what === 4) { const r = sim.sleepoverInvite(S, id); if (r.ok) { sfx('good'); await ui.say([{ who: id, text: story.SLEEPOVER_LINES[id].yes, ex: 'joyful' }]); floatText(n.actor.x, n.actor.y, '♥'); } ui.toast(r.msg, 4600); save(); mode = 'play'; return; }
+  if (sh || desk || stay || fun.length) { const opts = ['Talk']; if (sh) opts.push('Buy'); if (desk) opts.push('Give a find to the Memory Room'); if (stay) opts.push(INVITE()); if (fun.length) opts.push('Do something together'); opts.push('Leave'); const i = await ui.choose(NPCS[id].name, opts); what = opts[i] === 'Talk' ? 0 : opts[i] === 'Buy' ? 1 : opts[i] === 'Leave' ? 3 : opts[i] === INVITE() ? 4 : opts[i] === 'Do something together' ? 5 : 2; }
+  if (what === 4) { const r = sim.sleepoverInvite(S, id); if (r.ok) { sfx('good'); await ui.say([{ who: id, text: EVENING()[id].yes, ex: 'joyful' }]); floatText(n.actor.x, n.actor.y, '♥'); } ui.toast(r.msg, 4600); save(); mode = 'play'; return; }
   if (what === 5) {
-    const i = await ui.choose(`An evening with ${NPCS[id].short || NPCS[id].name}`, [...fun.map((k) => sim.SLEEPOVER_FUN[k].name), 'Just talk']);
-    if (i >= 0 && i < fun.length) { await ui.fade(true, 300); const r = sim.sleepoverFun(S, fun[i]); refreshHud(); await ui.fade(false, 300); if (r.ok) { sfx('good'); await ui.say([{ who: 'narrator', text: story.SLEEPOVER_FUN_LINES[fun[i]] }]); } ui.toast(r.msg, 4600); save(); }
+    const i = await ui.choose(`An evening with ${NPCS[id].short || NPCS[id].name}`, [...fun.map((k) => sim.eveningFun(S)[k].name), 'Just talk']);
+    if (i >= 0 && i < fun.length) { await ui.fade(true, 300); const r = sim.sleepoverFun(S, fun[i]); refreshHud(); await ui.fade(false, 300); if (r.ok) { sfx('good'); await ui.say([{ who: 'narrator', text: (sim.isRell(S) ? MATCH_FUN_LINES : story.SLEEPOVER_FUN_LINES)[fun[i]] }]); } ui.toast(r.msg, 4600); save(); }
     mode = 'play'; return;
   }
   if (what === 0) {
@@ -244,7 +246,7 @@ async function talkTo(id) {
 // Favours: now and then someone asks Sato for something. Bringing it is worth more than a gift.
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 async function favour(id, firstToday) {
-  const Q = (story.QUESTS || {})[id] || [], q = S.flags.quest;
+  const Q = (sim.storyOpen(S, id) && (story.QUESTS || {})[id]) || [], q = S.flags.quest;
   if (q && q.npc === id) {
     const def = Q.find((x) => x.id === q.id) || q;
     if (sim.favourCount(S, q.item) < q.n) { await ui.say([{ who: id, text: `(${NPCS[id].short || NPCS[id].name} is still hoping for ${q.n} × ${sim.favourName(q.item)}.)` }]); return; }
@@ -263,9 +265,11 @@ async function favour(id, firstToday) {
   if (i === 0) { sim.setFlag(S, 'quest', { npc: id, id: pickQ.id, item: pickQ.item, n: pickQ.n, day: sim.absDay(S) }); ui.toast('Favour noted. Bring it when you can.', 3200); refreshHud(); }
 }
 // Love: at eight hearts a friendship can become more; the Earthlight pendant at ten asks the question.
+const INVITE = () => (sim.isRell(S) ? 'Invite over for the match tonight' : 'Invite to sleep over tonight'), EVENING = () => (sim.isRell(S) ? MATCH_LINES : story.SLEEPOVER_LINES);
 const LOVE = () => story.ROMANCE || { candidates: [], people: {} };
 async function maybeConfess(id) {
   const R = LOVE(), who = R.people[id];
+  if (!sim.loveOpen(S)) return;                     // a Rell game: the love stories open in the next release
   if (!who || !R.candidates.includes(id) || S.flags.partner || S.flags.bff || sim.hearts(S, id) < 8) return;
   if (S.flags.sweet === id) return;
   const declined = S.flags['declined_' + id];
@@ -284,7 +288,7 @@ async function maybeConfess(id) {
 }
 async function offerPendant(id) {
   const R = LOVE(), who = R.people[id], n = npcs.get(id); n.actor.face(me.x, me.y); mode = 'talk';
-  if (!who || S.flags.sweet !== id || sim.hearts(S, id) < 10) { await ui.say([{ who: id, text: (who && who.decline) || 'That is a beautiful thing. Keep it for the right day.', ex: 'worried' }]); mode = 'play'; return; }
+  if (!who || !sim.loveOpen(S) || S.flags.sweet !== id || sim.hearts(S, id) < 10) { await ui.say([{ who: id, text: (who && who.decline) || 'That is a beautiful thing. Keep it for the right day.', ex: 'worried' }]); mode = 'play'; return; }
   if (!sim.canMarry(S, id)) {                       // one of her own sex: best friends for life, no wedding (owner 2026-12-21)
     sim.removeItem(S, 'pendant', 1); sim.setFlag(S, 'bff', id); sfx('good'); await ui.say(story.moodLines(who.bff, 'bff', id)); floatText(me.x, me.y, '★');
     ui.toast(`${NPCS[id].short || NPCS[id].name} is your best friend for life.`, 5200); mode = 'play'; refreshHud(); save(); return;
@@ -338,7 +342,7 @@ async function checkEvents() {
     }
   }
   for (const e of [...story.EVENTS, ...(story.LOWER_SCENES || [])]) {
-    if (S.flags['ev_' + e.id] || e.map !== map.id || !npcs.has(e.npc) || sim.hearts(S, e.npc) < e.hearts || (e.flag && !S.flags[e.flag]) || (e.sweet && S.flags.sweet !== e.npc && S.flags.partner !== e.npc)) continue;   // sweet: a date, sweethearts only
+    if (S.flags['ev_' + e.id] || e.map !== map.id || !npcs.has(e.npc) || !sim.storyOpen(S, e.npc) || sim.hearts(S, e.npc) < e.hearts || (e.flag && !S.flags[e.flag]) || (e.sweet && S.flags.sweet !== e.npc && S.flags.partner !== e.npc)) continue;   // sweet: a date, sweethearts only
     if ((e.from != null && c.minute < e.from) || (e.to != null && c.minute > e.to) || (e.season != null && e.season !== c.season) || (e.weekday != null && e.weekday !== c.weekday)) continue;
     sim.setFlag(S, 'ev_' + e.id); mode = 'talk'; const n = npcs.get(e.npc); n.actor.face(me.x, me.y);
     if (e.id === 'general10') ui.scene('heart10');
@@ -1829,7 +1833,8 @@ async function night(collapsed, camp = false) {
   if (busy) return; busy = true; mode = 'talk'; endFishing();
   if (collapsed) ui.toast(S.cal.minute >= 1440 ? 'It is midnight. Sato is asleep on her feet.' : 'Sato has worked herself to a standstill.', 3000);
   const over = !collapsed && !camp ? sim.sleepoverHere(S) : null;      // a sleepover guest: a few words before the lights go out
-  if (over && story.SLEEPOVER_LINES[over]) await ui.say([{ who: 'narrator', text: sim.SLEEPOVER_GUESTS[over].kid ? 'The guest bed, the quilt up to her chin, and the lamp left on.' : S.flags.sweet === over ? 'She does not go down the hall to the guest room. Two pillows, one lamp.' : 'The guest room door stands open across the hall, so you can talk in the dark.' }, ...story.SLEEPOVER_LINES[over].night.map((t) => ({ who: over, text: t }))]);
+  if (over && sim.isRell(S) && MATCH_LINES[over]) await ui.say([{ who: 'narrator', text: MATCH_NIGHT }, ...MATCH_LINES[over].night.map((t) => ({ who: over, text: t }))]);
+  else if (over && story.SLEEPOVER_LINES[over]) await ui.say([{ who: 'narrator', text: sim.SLEEPOVER_GUESTS[over].kid ? 'The guest bed, the quilt up to her chin, and the lamp left on.' : S.flags.sweet === over ? 'She does not go down the hall to the guest room. Two pillows, one lamp.' : 'The guest room door stands open across the hall, so you can talk in the dark.' }, ...story.SLEEPOVER_LINES[over].night.map((t) => ({ who: over, text: t }))]);
   await ui.fade(true, 700);
   const atCamp = camp && map.city && S.mine && sim.campNear(S) >= 0;
   if (S.mine && !atCamp) sim.leaveMine(S);
@@ -1977,7 +1982,7 @@ function bindInput() {
 
 // ---------------------------------------------------------------- start
 async function begin(state, fresh) {
-  S = state; $('title').hidden = true; startMusic(); $('hud').hidden = false; mode = 'talk';
+  S = state; hero.setHero(S.hero); $('title').hidden = true; startMusic(); $('hud').hidden = false; mode = 'talk';
   if (fresh) { await ui.fade(true, 400); $('hud').hidden = true; ui.fade(false, 600); await ui.say(story.INTRO); $('hud').hidden = false; }
   mode = 'play';
   const p = S.player, m = p.map === 'ruins' && S.mine && S.mine.mode === 'city' ? 'ruins' : allMaps()[p.map] ? p.map : 'farm';   // a camp save resumes in the city
@@ -1996,11 +2001,16 @@ async function boot() {
   initMap({ get: () => ({ S, map, me, npcs, W, people: whereNow, quest: questPin }), ctx: () => (S ? ctx() : null), openWin: ui.openWindow, closeWin: ui.closeWin, canOpen: () => mode === 'play' && !busy && !ui.talking() && !ui.windowOpen(), toast: ui.toast });
   const tv = art.url('video/title'), tp = art.url('scenes/title');
   $('titleArt').innerHTML = (tp ? `<img src="${tp}" alt="">` : '') + (tv ? `<video src="${tv}" autoplay loop muted playsinline></video>` : '');
-  const old = loadSaved();
-  if (old) { $('bContinue').hidden = false; $('contInfo').textContent = `Saved: ${sim.dateLabel(old)} · ${old.player.money.toLocaleString()} cr`; }
+  const old = loadSaved(), oldR = loadSaved(RELL_KEY), slot = (o) => `${sim.dateLabel(o)} · ${o.player.money.toLocaleString()} cr`;
+  if (old) $('bContinue').hidden = false;
+  if (oldR) { $('bContinueR').hidden = false; $('bContinue').textContent = 'Continue as Sato'; }   // one save slot for each hero (2026-12-21)
+  $('contInfo').textContent = old && oldR ? `Sato: ${slot(old)}  ·  Rell: ${slot(oldR)}` : old ? `Saved: ${slot(old)}` : oldR ? `Rell: ${slot(oldR)}` : '';
   $('loadInfo').textContent = info.images || info.models ? '' : 'Running on built-in stand-in graphics (no art pack found).';
-  $('bNew').onclick = async () => { if (old && !confirm('Start a new farm? Your saved farm will be replaced.')) return; sfx('good'); begin(sim.newGame(), true); };
+  $('bNew').onclick = () => { sfx('good'); $('heroPick').hidden = !$('heroPick').hidden; };   // New farm asks who farms it
+  $('bHeroSato').onclick = () => { if (old && !confirm('Start a new farm as Sato? Her saved farm will be replaced.')) return; sfx('good'); begin(sim.newGame(), true); };
+  $('bHeroRell').onclick = () => { if (oldR && !confirm('Start a new farm as Rell? His saved farm will be replaced.')) return; sfx('good'); begin(sim.newGame({ hero: 'rell' }), true); };
   $('bContinue').onclick = () => { sfx('good'); begin(old, false); };
+  $('bContinueR').onclick = () => { sfx('good'); begin(oldR, false); };
   // Offline play (2026-11-23): the service worker keeps what the game has loaded; this button fetches everything else.
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.FARM_OFFLINE) navigator.serviceWorker.register('farm-sw.js').catch(() => {});   // (the offline copy needs no worker)
   if (window.FARM_OFFLINE) {   // the offline copy (tools/farm-offline): no download button, no links to the site's other games

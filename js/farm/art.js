@@ -3,6 +3,7 @@
 // with no art at all. 3D models come from art/farm/models/manifest.json the same way.
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/GLTFLoader.js';
+import { artId, artSlot } from './hero.js';
 
 const BASE = 'art/farm/';
 let files = {}, models = {};
@@ -15,11 +16,12 @@ export async function loadArt() {
   files = (a && a.files) || {}; models = b || {};
   return { images: Object.keys(files).length, models: Object.keys(models).length };
 }
-export const has = (slot) => !!files[slot];
-export const info = (slot) => files[slot] || null;
-export const url = (slot) => (files[slot] ? BASE + files[slot].file : null);
-export const hasModel = (name) => !!models[name];
-export const modelInfo = (name) => models[name] || null;
+// In a Rell game the hero's and the commander's pictures and models trade places (hero.js).
+export const has = (slot) => !!files[artSlot(slot)];
+export const info = (slot) => files[artSlot(slot)] || null;
+export const url = (slot) => (files[artSlot(slot)] ? BASE + files[artSlot(slot)].file : null);
+export const hasModel = (name) => !!models[artId(name)];
+export const modelInfo = (name) => models[artId(name)] || null;
 
 // ---------------------------------------------------------------- procedural stand-ins
 const FLAT = {
@@ -67,14 +69,14 @@ export function tex(slot, { repeat = 1, wrap = true } = {}) {
 }
 // A picture slot (sprite, facade, person). Returns null when there is no art for it.
 export function pic(slot) {
-  const f = files[slot]; if (!f) return null;
+  slot = artSlot(slot); const f = files[slot]; if (!f) return null;
   const key = 'pic|' + slot;
   if (!texCache.has(key)) { const t = loader.load(BASE + f.file); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; texCache.set(key, t); }
   return { tex: texCache.get(key), ...f };
 }
 // A fresh texture object on the same image, for sprite-sheet animation (own offset/repeat).
 export function sheet(slot) {
-  const f = files[slot]; if (!f || !f.frames) return null;
+  slot = artSlot(slot); const f = files[slot]; if (!f || !f.frames) return null;
   const t = loader.load(BASE + f.file); t.colorSpace = THREE.SRGBColorSpace;
   const cols = f.cols || f.frames, rows = Math.ceil(f.frames / cols);
   t.repeat.set(1 / cols, 1 / rows);
@@ -82,7 +84,7 @@ export function sheet(slot) {
 }
 // A 3D model, or null. The clone is normalised: standing on y = 0, longest side 1 unit.
 export function model(name) {
-  if (!models[name]) return Promise.resolve(null);
+  name = artId(name); if (!models[name]) return Promise.resolve(null);
   if (!modelCache.has(name)) {
     modelCache.set(name, new Promise((res) => gltf.load(BASE + 'models/' + models[name].file, (g) => {
       g.scene.traverse((o) => { if (o.isMesh) { o.geometry.userData.keep = true; o.castShadow = true; o.receiveShadow = true; if (o.material && o.material.map) o.material.map.anisotropy = 4; if (o.material) { o.material.metalness = Math.min(o.material.metalness ?? 0, 0.1); o.material.roughness = Math.max(o.material.roughness ?? 1, 0.75); } } });
