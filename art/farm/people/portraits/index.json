@@ -261,5 +261,35 @@
   "angry": "hana_angry.webp",
   "surprised": "hana_surprised.webp",
   "worried": "hana_worried.webp"
+ },
+ "captain": {
+  "neutral": "captain_neutral.webp",
+  "joyful": "captain_joyful.webp",
+  "enjoying": "captain_enjoying.webp",
+  "shy": "captain_shy.webp",
+  "embarrassed": "captain_embarrassed.webp",
+  "loved": "captain_loved.webp",
+  "sad": "captain_sad.webp",
+  "tearful": "captain_tearful.webp",
+  "angry": "captain_angry.webp",
+  "surprised": "captain_surprised.webp",
+  "worried": "captain_worried.webp",
+  "disgusted": "captain_disgusted.webp",
+  "teasing": "captain_teasing.webp"
+ },
+ "farmer_rell": {
+  "neutral": "farmer_rell_neutral.webp",
+  "joyful": "farmer_rell_joyful.webp",
+  "enjoying": "farmer_rell_enjoying.webp",
+  "shy": "farmer_rell_shy.webp",
+  "embarrassed": "farmer_rell_embarrassed.webp",
+  "loved": "farmer_rell_loved.webp",
+  "sad": "farmer_rell_sad.webp",
+  "tearful": "farmer_rell_tearful.webp",
+  "angry": "farmer_rell_angry.webp",
+  "surprised": "farmer_rell_surprised.webp",
+  "worried": "farmer_rell_worried.webp",
+  "disgusted": "farmer_rell_disgusted.webp",
+  "teasing": "farmer_rell_teasing.webp"
  }
 }
