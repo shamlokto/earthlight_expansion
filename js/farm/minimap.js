@@ -33,7 +33,8 @@ function baseOf(m, season) {
     if (k === 'w') { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x * T + 2, y * T + T * 0.5); g.quadraticCurveTo(x * T + T * 0.5, y * T + T * 0.3, x * T + T - 2, y * T + T * 0.5); g.stroke(); }
     if (k === 'd') { g.strokeStyle = 'rgba(60,80,95,.25)'; g.strokeRect(x * T + 0.5, y * T + 0.5, T - 1, T - 1); }
   }
-  if (m.field) { g.fillStyle = 'rgba(80,50,25,.25)'; for (let y = 0; y < m.field.h; y++) g.fillRect(m.field.x * T, (m.field.y + y) * T + T * 0.45, m.field.w * T, 2); }
+  for (const f of m.fields || (m.field ? [m.field] : [])) { g.fillStyle = 'rgba(80,50,25,.25)'; for (let y = 0; y < f.h; y++) g.fillRect(f.x * T, (f.y + y) * T + T * 0.45, f.w * T, 2); }   // furrows on every field
+  if (m.pasture) { const P = m.pasture; g.fillStyle = season === 3 ? 'rgba(170,200,150,.45)' : 'rgba(190,225,120,.55)'; g.fillRect(P.x * T, P.y * T, P.w * T, P.h * T); g.strokeStyle = '#8a6a45'; g.lineWidth = 2; g.setLineDash([6, 3]); g.strokeRect(P.x * T + 1, P.y * T + 1, P.w * T - 2, P.h * T - 2); g.setLineDash([]); }   // the pasture: paler grass inside a rail
   for (const p of m.props) {
     const x = (p.x + p.w / 2) * T, y = (p.y + p.d / 2) * T, k = p.kind;
     if (k === 'tree' || k === 'pine' || k === 'bush') { const r = (k === 'bush' ? 0.32 : 0.5) * T * (p.scale || 1); g.fillStyle = k === 'pine' ? '#3f7a4a' : season === 3 ? '#b9c9c2' : season === 2 ? '#c9853a' : '#5a9a48'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.45, 0, 7); g.fill(); }
@@ -134,6 +135,8 @@ function drawScreen(t) {
   g.imageSmoothingEnabled = true; g.drawImage(baseOf(m, season), 0, 0, cw, ch);
   const label = (txt, x, y, font, fill = '#2b2118', halo = 'rgba(255,250,235,.9)') => { g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3.5; g.strokeStyle = halo; g.strokeText(txt, x, y); g.fillStyle = fill; g.fillText(txt, x, y); };
   for (const [txt, x, y] of m.areas || []) label(txt, x * s, y * s, `italic 600 ${Math.max(10, s * 0.95)}px "Spectral", Georgia, serif`, '#4a5a3a');
+  if (m.pasture) label('Pasture', (m.pasture.x + m.pasture.w / 2) * s, (m.pasture.y + m.pasture.h / 2) * s, `italic 600 ${Math.max(10, s * 0.95)}px "Spectral", Georgia, serif`, '#4a5a3a');
+  if (m.eastField && !(m.areas || []).some((q) => /east/i.test(q[0]))) label('East field', (m.eastField.x + m.eastField.w / 2) * s, (m.eastField.y + m.eastField.h / 2) * s, `italic 600 ${Math.max(10, s * 0.95)}px "Spectral", Georgia, serif`, '#5a4326');
   const vl = m.id === 'farm' && hooks.get().S && hooks.get().S.flags.home_5 && m.props.find((p) => p.kind === 'villa_shell');
   if (vl) label('Eden villa', (vl.x + vl.w / 2) * s, (vl.y + vl.d / 2) * s, `600 ${Math.max(9, Math.min(13, s * 0.9))}px "IBM Plex Sans", sans-serif`);
   for (const b of m.buildings) if (b.label && !(vl && b.kind === 'house') && !(b.city && /^(Flats|Townhouse|Empty house)$/.test(b.label))) {   // the housing rows get one name, not twenty
@@ -165,7 +168,7 @@ export function openMap(tab) {
   const me = whereAmI(); tab = tab || (me ? me.map : 'village');
   const qp = hooks.get().quest && hooks.get().quest();
   const head = art.url('scenes/townmap');
-  const html = `${head ? `<img class="fm-maphead" src="${head}" alt="">` : ''}<nav class="fm-tabs fm-maptabs">${OUTDOOR.map(([id, n]) => `<button data-map="${id}" class="${id === tab ? 'on' : ''}">${esc(n)}${me && me.map === id ? ' <em>You are here</em>' : ''}${qp && qp.map === id ? ` <em style="background:#f2c94c;color:#2b2118">★ ${esc(qp.name)}</em>` : ''}</button>`).join('')}</nav>
+  const html = `${head ? `<img class="fm-maphead" src="${head}" alt="">` : ''}<nav class="fm-tabs fm-maptabs">${OUTDOOR.map(([id, n]) => `<button data-map="${id}" class="${id === tab ? 'on' : ''}">${esc(id === 'farm' && allMaps().farm.estate ? 'The Hollin estate' : n)}${me && me.map === id ? ' <em>You are here</em>' : ''}${qp && qp.map === id ? ` <em style="background:#f2c94c;color:#2b2118">★ ${esc(qp.name)}</em>` : ''}</button>`).join('')}</nav>
     <canvas class="fm-mapcv" id="mapCv"></canvas><p class="fm-dim fm-maplegend"><i style="background:#e8483a"></i>Sato ${qp ? `<i style="background:#f2c94c"></i>${esc(qp.name)}, who asked a favour ` : ''}<i style="background:#c9a06a;border-radius:3px"></i>Buildings <i style="background:#ffd36a"></i>Lamps · hover a dot to see who it is · M or Esc to close</p>`;
   const body = hooks.openWin('Map of the Lantern Ring', html, () => { if (open) cancelAnimationFrame(open.raf); open = null; }, 'map');
   open = { tab, cv: $('mapCv'), dots: [], hover: null, raf: 0 };
