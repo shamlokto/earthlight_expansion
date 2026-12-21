@@ -1315,3 +1315,20 @@ whatever the weekday, and every offer at Sato's stall is a quarter higher.
 - Their `propose`, `wedding`, `partnerTalk` and `morning` lines are gone; the Memories list shows "Best friends for life" (`bff_<id>`) for them instead of the wedding and life together.
 - The chapter 6 goal "Share your home" is met by a partner or a best friend for life.
 - Old saves: `ensure` turns a wedding to Yui, Lark or Vesna into `flags.bff` (she moves back home; the wedding memories are replaced).
+
+## 37. More to fight on Earth (owner, 2026-12-21: "the fighting scene on Earth may be able to expand with more enemies")
+
+All built in code (`cityworld.js`, no models yet); stats in `sim.CITY_MONSTERS`, behaviour in `main.js` `ruinsTick`.
+
+| Creature | Where | What it does |
+|---|---|---|
+| Tunnel maw (`burrow`) | downtown, core | Travels under the street, where nothing can hit it. Under the Pallas a red ring shows for 0.75 s, then it bites and stays up for 2.8 s. |
+| Bile spitter (`lob`) | downtown, core | Keeps 4 to 6.5 tiles away and lobs a glob at where she stands (green ring, 1.1 s). The glob leaves a pool for 6 s that eats hull each second. |
+| Hive carrier (`carrier`) | core | Armoured, hangs back, launches a small drone every 6 s (three alive at most). |
+| Spore nest (`nest`) | 2 downtown, 3 core (`CITY_NESTS`) | Rooted. Within 12 tiles it hatches a creature every 7 s (four alive at most) until broken. Counted in `stats.nests`. |
+| Siege warden (`warden`) | one in the core | The second boss. Slams and three-bolt volleys like the titan, every other volley a five-shell mortar barrage (red rings), and at half hull it calls three drones. First kill sets `flags.warden_down`. |
+
+- **Elites** (`sim.CITY_ELITE`): 8% of downtown creatures and 14% in the core (never bosses): 2.5 times the hull, 1.4 times the damage, 15% quicker, twice the credits, double drop chances and always a repair orb. A gold ring and glow mark them.
+- **Broods**: `sim.citySpawnFrom(state, id)` adds one creature beside a nest, carrier or warden (`CITY_BROOD`), capped by `CITY_PACK_CAP`.
+- Lobbed shots and pools (`lobAt`, `lobsTick`) do not reach the jet.
+- Counts a zone are now 16, 28 and 36 (`CITY_MONSTER_COUNT`).
