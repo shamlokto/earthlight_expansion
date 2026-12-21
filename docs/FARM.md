@@ -1252,6 +1252,7 @@ The old cookout (three dishes, +2 love with everyone met, nobody on screen) is r
 * **Who** (`sim.js` `SLEEPOVER_GUESTS`): the fifteen women and girls of Eden: Marrow, Seln, Maris, Vashti, Moraine, Yui,
   Calloway, Pia, Lark, Noor, Tika, Vesna, Agnes Thorne, Moth and Hana. Sato must have met her and have four hearts. Her
   partner lives at the villa already and is not a guest. Moth is eight: Agnes must have four hearts for Sato too.
+  Commander Rell Kestrel is a man (owner, 2026-12-21: "Rell is male") and is not on the list.
 * **Asking:** with the Eden villa, before 18:00, a talk with someone who can come opens a short menu with *Invite to sleep
   over tonight* (`sleepoverInvite`). One guest a night, two nights in any seven.
 * **The evening:** from 19:00 the guest waits beside the sofa on the living floor (`maps.js` `VILLA_GUEST_AT`). Talking to
