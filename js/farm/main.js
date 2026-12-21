@@ -22,8 +22,8 @@ import * as ui from './ui.js';
 import { pianoWindow, danceGame, harvestGame } from './villagames.js';
 import { sfx, music, musicPlaying, setMood, startMusic, musicVolume, setMusicVolume } from './sfx.js';
 
-const SAVE_KEY = 'earthlight-farm-save-v1', BETA_KEY = 'earthlight-farm-beta-v1', RELL_KEY = 'earthlight-farm-rell-v1';   // the beta test game saves apart (2026-11-23)
-const saveKey = () => (S && S.flags && S.flags.beta ? BETA_KEY : S && S.hero === 'rell' ? RELL_KEY : SAVE_KEY);   // a Rell game keeps its own slot (2026-12-21)
+const SAVE_KEY = 'earthlight-farm-save-v1', BETA_KEY = 'earthlight-farm-beta-v1', RELL_KEY = 'earthlight-farm-rell-v1', BETA_RELL_KEY = 'earthlight-farm-beta-rell-v1';   // the beta test game saves apart (2026-11-23)
+const saveKey = () => { const rell = S && S.hero === 'rell'; return S && S.flags && S.flags.beta ? (rell ? BETA_RELL_KEY : BETA_KEY) : rell ? RELL_KEY : SAVE_KEY; };   // a Rell game keeps its own slot (2026-12-21)
 const $ = (id) => document.getElementById(id);
 const MIN_SECONDS = 0.6;                 // one game minute
 let S = null, W = null, map = null, me = null, mode = 'title', busy = false;
@@ -2017,7 +2017,8 @@ async function boot() {
     $('bOffline').hidden = true; for (const a of document.querySelectorAll('nav.fm-trow a')) a.hidden = true;
     $('loadInfo').textContent = 'Offline copy · saves stay in this browser · export a save to take your farm online.';
   }
-  $('bBeta').onclick = () => { const b = loadSaved(BETA_KEY); sfx('good'); begin(b && b.flags.beta ? b : sim.betaGame(), !(b && b.flags.beta)); };   // the beta test game: everything unlocked, its own save
+  $('bBeta').onclick = () => { const b = loadSaved(BETA_KEY); sfx('good'); begin(b && b.flags.beta ? b : sim.betaGame(), !(b && b.flags.beta)); };
+  $('bBetaR').onclick = () => { const b = loadSaved(BETA_RELL_KEY); sfx('good'); begin(b && b.flags.beta ? b : sim.betaGame({ hero: 'rell' }), !(b && b.flags.beta)); };   // the same for a Rell game, saved apart again (2026-12-21)   // the beta test game: everything unlocked, its own save
   $('bHelp').onclick = () => { S = S || sim.newGame(); mode = 'play'; ui.menu(S, { helpOnly: true, close: () => { if ($('title').hidden === false) { mode = 'title'; } } }, 'help'); };
   $('fImport').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const st = sim.loadState(await f.text()); if (!st) return ($('loadInfo').textContent = 'That file is not a Sato’s Harvest save.'); begin(st, false); };
   // The title theme starts with the first click or key press on the title screen (browsers block autoplay).
