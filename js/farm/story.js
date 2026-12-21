@@ -2017,7 +2017,7 @@ export const HELP = [
   },
   {
     title: 'Love',
-    body: 'Six people can become more than friends: the General, Professor Ruess, Commander Kestrel, Dr. Mori, Oduya the canteen chef and Yui the librarian.\n\nLove grows from friendship. See their heart events, do a couple of favours for them, and reach 8 hearts: then comes the confession, and they become your sweetheart. Only one sweetheart at a time.\n\nAt 10 hearts, buy the Earthlight pendant from Moraine\'s barge and offer it. On Eden it means: share my table. Offered too early, it is gently refused.\n\nThe wedding is held in the village square under the lanterns. Afterwards your partner shares the farmhouse: on the porch at dawn and in the evening, about their own work by day.',
+    body: 'Eight people can become more than friends: the General, Professor Ruess, Commander Kestrel, Dr. Mori, Oduya, Yui, Lark and Vesna.\n\nLove grows from friendship. See their heart events, do a couple of favours for them, and reach 8 hearts: then comes the confession, and they become your sweetheart. Only one sweetheart at a time.\n\nAt 10 hearts, buy the Earthlight pendant from Moraine\'s barge and offer it. On Eden it means: share my table. Offered too early, it is gently refused.\n\nWith one of the men, a wedding follows in the square, and your partner shares the farmhouse. With Yui, Lark or Vesna the pendant makes you best friends for life: no wedding, and she keeps her own home.',
   },
   {
     title: 'The Old World, fishing and forage',
@@ -2467,47 +2467,18 @@ export const ROMANCE = {
         L('sato', 'Nor have I. We lock up, I think, and walk as far as the bridge. I shall carry the book.'),
         L('narrator', 'They do. Neither of them says a word the whole way. The village, watching from its windows, understands perfectly.'),
       ],
-      propose: [
+      bff: [
         L('narrator', 'Sato returns a library book at the counter. Yui opens it to stamp it, and finds, where the date slip should be, a pendant on a cord.'),
         L('yui', 'This is not a permitted bookmark.'),
-        L('sato', 'No. It is hull-glass, with Earth\'s light in it. On Eden you give it to the person you want at your table.'),
+        L('sato', 'No. It is hull-glass, with Earth\'s light in it. On Eden you give it to the person you mean to keep for good. I mean to keep you, Yui. As my best friend, for life.'),
         L('narrator', 'Yui does not move. She reads the pendant the way she reads everything: slowly, completely, and twice.'),
         L('yui', 'I have catalogued four thousand books and I know exactly where each one belongs. I have never known where I do.'),
-        L('sato', 'I have a suggestion. There is a window in my kitchen, and a chair. I should put a sign on it, but everybody would know for whom.'),
-        L('yui', '...You remembered the sign.'),
+        L('sato', 'Beside me. There is a chair at my kitchen window with your name on it, whenever you want it. And I shall be at your counter every week until we are both very old.'),
+        L('yui', '...You remembered the chair.'),
         L('sato', 'I remember everything you say. There is not so much of it that I can afford to lose any.'),
-        L('yui', 'Yes. The answer is yes. I am going to say it once more, because I like the word. Yes.'),
-        L('yui', 'May I bring books? It would be rather a lot of books.'),
-        L('sato', 'I shall ask Ruess for shelves. Bring all of them. Bring the trolley.'),
-      ],
-      wedding: [
-        L('narrator', 'Lanterns over the square, and under each lantern, by the bride\'s request, a book left open for anyone to read. Willowfall has never been so quiet in a crowd.'),
-        L('marrow', 'Yui Hoshino. You saved every story on this ring. I am very glad to be here for your own.'),
-        L('mori', 'She asked me whether it was medically possible to be this nervous. I said yes, and that I had a book on it, from her.'),
-        L('corran', "I'm whispering! Look! THIS IS ME WHISPERING! ...Lovely service."),
-        L('yui', 'I promise you a quiet house and a full shelf. And to say what I mean, even when it takes me eleven weeks.'),
-        L('sato', 'I promise to wait the eleven weeks. And to sit by you, saying nothing, for as long as there is light to read by.'),
-        L('calloway', 'A blessing, very quietly: may your house be full of good pages, and may the best ones be the ones you write together.'),
-        L('marrow', 'It is written, which seems only proper. Go on, my dears.'),
-        L('narrator', 'They do not make a speech. They stand hand in hand under the lanterns, and the whole village, for once, lets a silence be.'),
-      ],
-      partnerTalk: [
-        'I have shelved your seed catalogues by season. You are welcome. Please do not move them.',
-        'I read on the porch while you watered. I looked up every third page. That is a great deal, for me.',
-        'The trolley is in the barn. The hens are sitting on it. I have decided that it is retired, and happy.',
-        'I wrote something this morning. It is about a field. It is not finished. You may read it when it is.',
-        'You came in and did not say a word and I knew the whole of your day. I do love that.',
-        'I have left a book on your pillow. It is short. There is a slip in it at the page I mean.',
-        'The lamp, the kettle, you opposite. I have read about this in a hundred novels. They undersold it.',
-        'I talked to Seln for ten minutes today. Voluntarily. You are a bad influence. Thank you.',
-        'I walk to the library along the terrace now. It is longer. I see the whole of your field from there. Ours. I am still practising.',
-        'Sit with me? I have nothing to say. I only want to not say it next to you.',
-      ],
-      morning: [
-        'Good morning. ...That is all. I am not good before the first page. But I wanted to say it to you.',
-        'I made tea. I read while it brewed, so it is rather strong. I am sorry. I am not very sorry.',
-        'You are up with the light. I watched it come along the ring through the window and thought of a line for it. I shall tell you tonight.',
-        'Good morning, Mira. I have put a book in your coat pocket. For when it rains.',
+        L('yui', 'Yes. The answer is yes. Best friends, for life. I am going to say it once more, because I like the words.'),
+        L('narrator', 'She puts the pendant on over her cardigan, then tucks it inside, then takes it out again so that it can be seen. Then she stamps the book. Some things are still the rules.'),
+        L('yui', 'Stay until closing? I have nothing to say. I only want to not say it next to you.'),
       ],
       sweetTalk: [
         'I have moved your chair nearer the counter. For the light. ...Not only for the light.',
@@ -3140,45 +3111,16 @@ Object.assign(ROMANCE.people, {
       L('lark', 'Oh, I am going to cry into the dough. I am actually doing it. Hold me before I ruin the batch.'),
       L('narrator', 'The oven warms, the loaves rise, and by the time the sun-line comes up over the Lane the two of them are sitting on the step with one bun between them, not hurrying at all.'),
     ],
-    propose: [
+    bff: [
       L('narrator', 'Seven sharp. The first customers are queuing outside. Sato is behind the counter, which she has never been, holding a bun with something baked into the middle.'),
       L('lark', 'You are behind my counter. Nobody is behind my counter. What is in that bun?'),
-      L('sato', 'A pendant. Hull-glass, with Earth\'s light in it. On Eden you give it to the person you want at your table. I thought you would look in a bun before you looked anywhere else.'),
+      L('sato', 'A pendant. Hull-glass, with Earth\'s light in it. On Eden you give it to the person you mean to keep for good. I thought you would look in a bun before you looked anywhere else.'),
       L('narrator', 'Lark breaks the bun open. The pendant shines through the crumb like a tiny morning.'),
       L('lark', 'You baked it. You BAKED it. You cannot bake. You burned toast in the Hangar last week and Oduya had to open a window.'),
-      L('sato', 'I burned four. This was the fifth. I am asking whether you will have a farmer who cannot bake, every morning, for good.'),
-      L('lark', 'Yes. Yes! Every morning. I will teach you to bake and you will be terrible and I will not mind at all.'),
+      L('sato', 'I burned four. This was the fifth. I am asking whether you will be my best friend, Lark. For life. Four in the morning included.'),
+      L('lark', 'Yes. Yes! Best friends for ever! I will teach you to bake and you will be terrible and I will not mind at all.'),
       L('narrator', 'Outside, the queue has been watching through the window. Somebody starts clapping. It is Pia, who will later deny it.'),
       L('lark', 'Free buns! Everyone! Free buns today! Mira, help me, I cannot see the till for crying.'),
-    ],
-    wedding: [
-      L('narrator', 'The square smells of warm bread. Lark has baked her own wedding cake, three tiers of honey cake with flowers on top, and is refusing to let anyone else cut it.'),
-      L('marrow', 'Lark Penhallow. You fed this village through a siege with a field oven and a stack of chairs. Today we feed you.'),
-      L('pia', 'I made the dress. If anybody spills honey on it I will know, and I will remember, and I will be at your door with a needle.'),
-      L('vesna', 'Live from Lantern Square: the baker is crying, the farmer is not, and the cake is magnificent. More at eleven.'),
-      L('lark', 'I promise you warm bread every morning, a loud house every day, and to be quiet with you whenever you need it. Mostly.'),
-      L('sato', 'I promise to be up at four with you. And to burn the toast, so you always have something to forgive me for.'),
-      L('calloway', 'A blessing, from the church: may your oven stay lit, your table stay full, and your mornings always begin with each other.'),
-      L('marrow', 'It is written. Now somebody cut that cake before she does it herself.'),
-      L('narrator', 'The whole village eats honey cake standing up in the square, and the bees from the farm come to see what all the fuss is about.'),
-    ],
-    partnerTalk: [
-      'I baked at the farm today. Your oven is terrible. I love it. It has character, and by character I mean a draught.',
-      'The hens have decided I am their queen. I fed them crusts. That is all it takes. Write that down.',
-      'You came home smelling of soil and I smelled of bread and the whole house smelled like a sandwich. Perfect.',
-      'I closed the bakery an hour early to watch you water. Do not tell the Lane. They will riot.',
-      'I tried a day off at home. I baked four things before ten. I do not think I understand days off.',
-      'Pia came for supper and said our kitchen is a disgrace. Then she stayed three hours. That means she loves us.',
-      'I put honey from your hives in the morning buns. The whole Lane asked what was different. I said love. They laughed. It is not a joke.',
-      'I sleep better here. The farm is quiet. Too quiet, so I talk. You do not seem to mind.',
-      'Your initials on every loaf, still. I could not stop if I tried. Ours, now. M and L.',
-      'Come in before the light goes. There is soup, and there is bread, and there is me, in that order of excitement.',
-    ],
-    morning: [
-      'Good morning! I have been up since four. You have been up since five. We are a terrible influence on each other.',
-      'Bun, before you go out. Not optional. Eat it on the step, I want to watch you.',
-      'Morning, Mira. The kettle is on and the oven is on and I am on. Very on.',
-      'I warmed your boots by the oven. Do not ask how long I have been up.',
     ],
     sweetTalk: [
       'I keep looking at the door at four in the morning. You have ruined the best hour of my day by making it better.',
@@ -3201,45 +3143,16 @@ Object.assign(ROMANCE.people, {
       L('vesna', 'Yes. Yes, all right. I am leaving the light on in the window. In case somebody wants to say goodnight. Somebody specific.'),
       L('narrator', 'They walk to the Mill Bridge in the dark, and the radios in every window along the Lane hiss softly with nothing at all, and nobody turns them off.'),
     ],
-    propose: [
+    bff: [
       L('narrator', 'Seven in the morning. The morning show. Vesna is reading the weather in her bright voice when Sato walks into the booth and sits down at the guest microphone.'),
       L('vesna', '...and here is the farmer, without an appointment. Good morning, farmer. Have you come to tell Willowfall about turnips?'),
-      L('sato', 'No. I have brought a pendant. Hull-glass, with Earth\'s light in it. On Eden you give it to the person you want at your table, every day.'),
+      L('sato', 'No. I have brought a pendant. Hull-glass, with Earth\'s light in it. On Eden you give it to the person you mean to keep for good.'),
       L('narrator', 'Vesna stares at the pendant, then at the ON AIR lamp, then at Sato. For the first time in her career, there is dead air.'),
-      L('sato', 'You said once that you were better at everyone than at one person. I am one person. I am asking whether you would like to practise for the rest of your life.'),
-      L('vesna', 'You are proposing to me on my own show.'),
-      L('sato', 'You confessed to me on it. I thought it only fair.'),
-      L('vesna', 'Yes. Willowfall, the answer is yes. That concludes the morning show. I am going to go and be extremely happy where none of you can hear it.'),
-      L('narrator', 'She forgets to switch the microphone off. The whole ring hears her laugh, and then cry, and then laugh again, and then a door closing.'),
-    ],
-    wedding: [
-      L('narrator', 'Lantern Square, and a radio on every windowsill. Tika has wired the whole Lane so that the wedding goes out live, to anyone on Eden who wants to hear it.'),
-      L('marrow', 'Vesna Kade. You read us the hardest words of the war, and then the best ones. Today you get to hear some.'),
-      L('tika', 'Cable holding! Microphones on! If anything pops, it was not the cable!'),
-      L('lark', 'I am not crying. I am live on air. I am crying on air. Hello, Middle deck.'),
-      L('vesna', 'I promise you a house full of music, the night show on low while you sleep, and to say the true thing to you first, before I say it to anyone else.'),
-      L('sato', 'I promise to listen to all of it. Every show. Every song. Even the bad ones at eleven.'),
-      L('calloway', 'From the church, a blessing: may your house always have a song in it, and may the quiet between them be the best part.'),
-      L('marrow', 'It is written. Somebody play something. Not you, Vesna; you are busy.'),
-      L('narrator', 'Somebody plays a waltz on a salvaged record, and the farmer and the radio host dance badly in the middle of the square while the whole ring listens.'),
-    ],
-    partnerTalk: [
-      'I did the night show from the porch. Tika ran a cable. The frogs were on air. Listeners loved them.',
-      'You hum when you water. Flat. I adore it. I am never correcting you.',
-      'I dedicated the weather to you this morning. Sunny with a chance of me.',
-      'The cows like jazz. Not waltzes. I was misinformed. I have apologised to them.',
-      'I wrote a new song on the porch at dawn. It is about mud. It is a love song. Do not laugh.',
-      'Lark calls the show every morning to say good morning to both of us now. On air. I have given up.',
-      'I sleep at midnight and you get up at five. We overlap for about four seconds. They are the best four seconds of my day.',
-      'I left the station light on, out of habit, and then remembered I was already home. I am still getting used to that.',
-      'I read the farm report on air today. Our farm. I said "our" eleven times. Somebody counted.',
-      'Come in before the light goes. I saved you the last song of the evening. It is a quiet one.',
-    ],
-    morning: [
-      'Mm. Morning. I am not a morning person, farmer. You married a night creature. Bring the kettle and nobody gets hurt.',
-      'I am up for the morning show. Tell me something true so I have one thing to say that is not the weather.',
-      'Good morning, Mira. I am going to whisper it, because it is too early for my real voice.',
-      'Kiss for luck before the show? I have never needed luck. I like the kiss.',
+      L('sato', 'You said once that you were better at everyone than at one person. I am one person. I am asking you to be my best friend, for the rest of our lives.'),
+      L('vesna', 'You are asking me on my own show.'),
+      L('sato', 'You told me the true thing on it. I thought it only fair.'),
+      L('vesna', 'Yes. Willowfall, the answer is yes. Best friends, for life, and you all heard it. That concludes the morning show.'),
+      L('narrator', 'She forgets to switch the microphone off. The whole ring hears her laugh, and then cry, and then laugh again, and then two mugs of tea being poured.'),
     ],
     sweetTalk: [
       'I played your song again last night. Three people called in to ask who it was for. I said a farmer. That narrowed it down to one.',
@@ -4357,7 +4270,7 @@ export const MAIL_LINES = {
 // A line may carry `ex` (L(who, text, ex)); the dialogue shows that face when there is a picture for it. Where a line has none,
 // the scene gives a sensible default (moodLines); the key lines of the love stories are picked by hand below.
 export const SCENE_MOOD = {
-  confess: { npc: 'shy', sato: 'shy' }, propose: { npc: 'shy', sato: 'shy' }, wedding: { npc: 'loved', sato: 'loved', other: 'joyful' },
+  bff: { npc: 'joyful', sato: 'joyful', other: 'joyful' }, confess: { npc: 'shy', sato: 'shy' }, propose: { npc: 'shy', sato: 'shy' }, wedding: { npc: 'loved', sato: 'loved', other: 'joyful' },
   decline: { npc: 'sad' }, partner: { npc: 'loved' }, birthday: { npc: 'joyful' }, sweet: { npc: 'shy' },
 };
 // [person, scene, line index, expression]: picked by hand where the feeling is plain.
@@ -4403,6 +4316,7 @@ export function memoryCatalogue() {
     const P = ROMANCE.people[id];
     out.push({ id: 'confess_' + id, group: id, who: id, ex: 'shy', title: 'The confession', hint: `Reach 8 hearts with ${nm(id)}, see their heart events and do them two favours.`, lines: () => moodLines(P.confess, 'confess', id), love: true });
     out.push({ id: 'sweet_' + id, group: id, who: id, ex: 'shy', title: 'Sweethearts', hint: `Say yes when ${nm(id)} asks you to be their sweetheart.`, lines: () => [{ who: 'narrator', text: `The days when ${nm(id)} was your sweetheart: the things they said.` }, ...P.sweetTalk.map((t) => ({ who: id, text: t, ex: 'shy' }))], love: true });
+    if (P.bff) { out.push({ id: 'bff_' + id, group: id, who: id, ex: 'joyful', title: 'Best friends for life', hint: `Be ${nm(id)}'s sweetheart at 10 hearts, and give them the Earthlight pendant.`, lines: () => moodLines(P.bff, 'bff', id), love: true }); continue; }   // no wedding with one of Sato's own sex (owner 2026-12-21)
     out.push({ id: 'wed_' + id, group: id, who: id, ex: 'loved', title: 'The proposal and the wedding', hint: `Be ${nm(id)}'s sweetheart at 10 hearts, and give them the Earthlight pendant.`, lines: () => [...moodLines(P.propose, 'propose', id), { who: 'narrator', text: 'And then, under the lanterns of the square:', art: 'wedding' }, ...moodLines(P.wedding, 'wedding', id)], love: true });
     out.push({ id: 'partner_' + id, group: id, who: id, ex: 'loved', title: 'Life on the farm together', hint: `Marry ${nm(id)}.`, lines: () => [{ who: 'narrator', text: `Mornings and evenings at the Hollin field, with ${nm(id)}.` }, ...[...P.morning, ...P.partnerTalk].map((t) => ({ who: id, text: t, ex: 'loved' }))], love: true });
   }
@@ -4411,7 +4325,7 @@ export function memoryCatalogue() {
   out.push({ id: 'vault', group: 'story', who: 'thorne', title: 'The vault opens', hint: 'Restore the Lower deck and open the round door.', lines: () => VAULT.open });
   out.push({ id: 'earth_first', group: 'story', who: 'sato', title: 'The first landing on Earth', hint: "Take Maris's shuttle down to the Old World.", lines: () => narr(RUINS.first) });
   const order = (m) => (ROMANCE.candidates.includes(m.group) ? 0 : m.group === 'story' ? 1 : m.group === 'festivals' ? 2 : 3), ci = (m) => ROMANCE.candidates.indexOf(m.group);   // the love stories first
-  const step = (m) => (m.hearts != null ? m.hearts : { confess: 8.2, sweet: 8.4, wed: 10.5, partner: 11 }[m.id.split('_')[0]] ?? 0);   // within a person: in the order they happen
+  const step = (m) => (m.hearts != null ? m.hearts : { confess: 8.2, sweet: 8.4, wed: 10.5, bff: 10.5, partner: 11 }[m.id.split('_')[0]] ?? 0);   // within a person: in the order they happen
   return out.map((m, i) => [m, i]).sort((a, b) => order(a[0]) - order(b[0]) || ci(a[0]) - ci(b[0]) || (order(a[0]) === 3 || order(a[0]) === 0 ? step(a[0]) - step(b[0]) : 0) || a[1] - b[1]).map(([m]) => m);
 }
 
