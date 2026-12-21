@@ -1360,6 +1360,13 @@ Owner: "the option to play as Rell as well, and Sato becomes another character t
   `rell.js`, in the same slots, so places, times and favour items are unchanged. `loveOpen(state, id)` is true only for
   id `kestrel` in a Rell game; `storyOpen` is true again. 85 of the hero's own lines are rewritten in Rell's voice.
   `tests/farm-story.mjs` fails if a line of that love story has no Rell line.
-- **Not yet:** Yui, Lark and Vesna's
-  weddings and the men's best-friend scenes for Rell (release 3). Sato's portrait still shows her in farm clothes and
-  Rell's model wears his uniform; the beta test game is Sato only.
+- **Release 3 (2026-12-21):** the other love stories and friendships. `rell.js` `RELL_LOVE` holds, for Yui, Lark and
+  Vesna, the proposal, the wedding and the married lines with Rell (their confession, sweetheart lines and heart events
+  are the Sato game's, with Rell's lines replaced), and for the General, Ruess, Mori and Oduya one `bff` scene each.
+  `story.lovePeople()` returns `ROMANCE.people` in a Sato game and that table laid over it in a Rell game; `main.js` and
+  the memory catalogue read it. Rules: `sim.sweetOpen(state, id)` (no sweethearts among the men) and
+  `sim.pendantReady(state, id)` (ten hearts; a sweetheart first, except Rell's four men, who take the pendant as a
+  friend). Seven lines in the General's and Mori's heart events that courted Sato have friendship versions (`MEN_FRIENDS`).
+  The men's sweetheart-only date events never play in a Rell game.
+- **Still not done:** Sato's portrait shows her in farm clothes and Rell's model wears his uniform; signs painted into
+  3D textures keep the old names; the wedding picture is the Sato game's; the beta test game is Sato only.

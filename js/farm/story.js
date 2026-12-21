@@ -1,8 +1,10 @@
 // Earthlight: Sato's Harvest — all the words (docs/FARM.md section 3.2).
-// Pure data and pure functions: no DOM, no imports, no Math.random. Runs in Node and in browsers.
+// Pure data and pure functions: no DOM, no Math.random (its two imports, hero.js and rell.js, are pure too). Runs in Node and in browsers.
 // Seasons are indices 0..3 (Spring, Summer, Autumn, Winter); season names are accepted too.
 // Weekdays are 0 = Monday .. 6 = Sunday. Times are minutes since midnight.
 
+import { isRell } from './hero.js';
+import { RELL_LOVE } from './rell.js';
 const P = 'art/colony/portrait/';
 const H = (h, m = 0) => h * 60 + m;
 const SEASON_NAMES = ['spring', 'summer', 'autumn', 'winter'];
@@ -1042,7 +1044,7 @@ export function talkLines(npcId, ctx) {
   const hearts = Math.max(0, Math.min(10, Number(c.hearts) || 0));
   const flags = c.flags && typeof c.flags === 'object' ? c.flags : {};
   const h = hash([npcId, year, season, day, Math.floor(minute / 20)].join('|'));
-  const love = ROMANCE.people[npcId];
+  const love = lovePeople()[npcId];
   if (love && (c.partner === npcId || c.partner === true)) {
     if (c.isBirthday && t.bday && h % 3 === 1) return asConv(t.bday);
     const list = minute < H(8) ? love.morning : love.partnerTalk;
@@ -4306,6 +4308,15 @@ for (const e of EVENTS) { const own = e.lines.filter((l) => l.who === e.npc); co
 const SEASON_WORDS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 const firstWords = (lines, n = 9) => { const l = (lines || []).find((x) => x.who === 'narrator') || (lines || [])[0]; if (!l) return ''; const w = l.text.split(/\s+/); return w.slice(0, n).join(' ').replace(/[,.;:]$/, '') + (w.length > n ? '…' : ''); };
 const narr = (arr) => arr.map((t) => (typeof t === 'string' ? { who: 'narrator', text: t } : t));
+// The love stories as this game's hero lives them (hero.js). A Sato game: ROMANCE.people as written. A Rell game: Captain Sato's
+// is the commander's (its lines are replaced in rell.js); Yui, Lark and Vesna marry him (RELL_LOVE holds the proposal, the
+// wedding and the married lines); the four men have one scene, best friends for life.
+let rellPeople = null;
+export function lovePeople() {
+  if (!isRell()) return ROMANCE.people;
+  if (!rellPeople) { rellPeople = {}; for (const [id, P] of Object.entries(ROMANCE.people)) { const X = RELL_LOVE[id]; rellPeople[id] = !X ? P : X.bff ? { decline: P.decline, sweetTalk: [], confess: [], bff: X.bff } : { ...P, ...X, bff: undefined }; } }
+  return rellPeople;
+}
 export function memoryCatalogue() {
   const out = [], nm = (id) => (id === 'general' ? 'the General' : (NPCS[id] && (NPCS[id].short || NPCS[id].name)) || id);
   out.push({ id: 'intro', group: 'story', who: 'sato', title: 'The opening: the Hollin field', hint: 'The start of the game.', lines: () => INTRO, art: INTRO[0] && INTRO[0].art });
@@ -4313,7 +4324,8 @@ export function memoryCatalogue() {
   for (const e of EVENTS) out.push({ id: 'ev_' + e.id, group: e.npc, who: e.npc, ex: (e.lines.filter((l) => l.who === e.npc).pop() || {}).ex, title: `${e.hearts} hearts: ${firstWords(e.lines)}`, hint: e.sweet ? `Be ${nm(e.npc)}'s sweetheart, reach ${e.hearts} hearts, and meet them at the right place and time.` : `Reach ${e.hearts} hearts with ${nm(e.npc)}${e.flag ? ', further on in the story' : ''}, and meet them at the right place and time.`, lines: () => e.lines, art: e.id === 'general10' ? 'heart10' : undefined, hearts: e.hearts });
   for (const e of LOWER_SCENES || []) out.push({ id: 'ev_' + e.id, group: 'story', who: e.npc, title: `${nm(e.npc)}: ${firstWords(e.lines, 7)}`, hint: `Later in the Lower deck's story, with ${nm(e.npc)}.`, lines: () => e.lines });
   for (const id of ROMANCE.candidates) {
-    const P = ROMANCE.people[id];
+    const P = lovePeople()[id];
+    if (isRell() && P.bff && !P.propose) { out.push({ id: 'bff_' + id, group: id, who: id, ex: 'joyful', title: 'Best friends for life', hint: `Reach 10 hearts with ${nm(id)}, and give him the Earthlight pendant.`, lines: () => moodLines(P.bff, 'bff', id), love: true }); continue; }   // a Rell game: the men are friends, never sweethearts
     out.push({ id: 'confess_' + id, group: id, who: id, ex: 'shy', title: 'The confession', hint: `Reach 8 hearts with ${nm(id)}, see their heart events and do them two favours.`, lines: () => moodLines(P.confess, 'confess', id), love: true });
     out.push({ id: 'sweet_' + id, group: id, who: id, ex: 'shy', title: 'Sweethearts', hint: `Say yes when ${nm(id)} asks you to be their sweetheart.`, lines: () => [{ who: 'narrator', text: `The days when ${nm(id)} was your sweetheart: the things they said.` }, ...P.sweetTalk.map((t) => ({ who: id, text: t, ex: 'shy' }))], love: true });
     if (P.bff) { out.push({ id: 'bff_' + id, group: id, who: id, ex: 'joyful', title: 'Best friends for life', hint: `Be ${nm(id)}'s sweetheart at 10 hearts, and give them the Earthlight pendant.`, lines: () => moodLines(P.bff, 'bff', id), love: true }); continue; }   // no wedding with one of Sato's own sex (owner 2026-12-21)
