@@ -894,6 +894,8 @@ function shelvesOf(state, shopId) {
       apply: () => { state.flags.filters = true; return 'Ruess bolts the new filters into the Pallas. "Breathe easy down there. That is an order."'; } });
     if (!state.flags.feed_mill) out.push({ key: 'feed_mill', label: 'Feed mill', desc: 'A little mill beside your silo. Put crops in by day; by morning they are hen feed.', price: 1500, lumber: 40, needs: '40 lumber', once: true,
       apply: () => { state.flags.feed_mill = true; ensure(state); return 'Ruess will have the feed mill standing beside your silo by tonight. "It grinds. It does not judge."'; } });
+    if (!state.flags.hoverboard) out.push({ key: 'hoverboard', label: 'Hover-board', desc: `Ruess builds you a maglev board out of alloy and copper windings. Outdoors and in the Undercroft, press B to step on: it glides at ${HOVERBOARD.speed} tiles a second, faster than a sprint, and never tires you.`, price: HOVERBOARD.price, req: HOVERBOARD.req, needs: '4 alloy, 4 copper ore, 1 battery', once: true,
+      apply: () => { state.flags.hoverboard = true; return 'Ruess hands it over like a newborn. "It floats a hand above the deck. Lean where you want to go. Do NOT take it indoors; Maris will have my head."'; } });
     sell('battery', 200);
     // What Ruess makes from belt ore (2026-11-19).
     sell('battery', 80, { key: 'wind_battery', label: 'Wind a battery from copper', desc: 'Ruess winds a new robot battery from two copper ore. Cheaper than a bought one.', req: [['copper', 2]], needs: '2 copper ore', once: true });
@@ -3379,6 +3381,16 @@ export function villaLife(state) {
 const villaOnly = (state) => (homeLevel(state) < 5 ? fail('That comes with the Eden villa.') : null);
 const partnerHome = (state) => (state.flags.partner && own(state.npc, state.flags.partner) ? state.flags.partner : null);
 // How fast Sato walks: the treadmill's pace (for good) and a good dance (for the day), as a multiplier.
+// Sato's hover-board (owner 2026-12-21: "Build Sato's hover-board"): bought once at the workshop; ridden outdoors and on the
+// lower deck, never indoors, on the belt or on Earth. Faster than a sprint (7.4) and it needs no stamina.
+export const HOVERBOARD = { price: 6000, req: [['alloy', 4], ['copper', 4], ['battery', 1]], speed: 10.5 };
+export const hasBoard = (state) => !!(state.flags && state.flags.hoverboard);
+export function boardWhy(state, map) {
+  if (!hasBoard(state)) return 'You have no hover-board. Prof. Ruess builds one at the workshop.';
+  if (!map || map.belt || map.ruins) return 'The board stays home on a trip like this.';
+  if (map.indoor) return 'Not indoors. You promised Ruess.';
+  return null;
+}
 export const paceBonus = (state) => { const v = state.villaLife; if (!v || typeof v !== 'object') return 1; return 1 + ((int(v.pace) ? Math.min(v.pace, VILLA_LIFE.paceMax) : 0) + (v.springDay === absDay(state) ? VILLA_LIFE.spring : 0)) / 100; };
 // The gym on B2. 'run' is the treadmill, 'lift' the weights: one session of each a day, 30 minutes and 10 stamina. Every fifth
 // run makes her walk and run 2% faster (to 10%); every fifth lift adds 2 max stamina (to 10).

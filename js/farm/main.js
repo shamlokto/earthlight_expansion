@@ -90,6 +90,7 @@ async function goInner(to, { quick = false } = {}) {
   W.setMap(map, S);
   me = map.belt ? new Actor(W, 'sato', { ...lookOf('sato'), suit: true }, { suit: true, tall: 1.6 }) : new Actor(W, 'sato', lookOf('sato'), map.ruins ? { pallas: true, tall: 2.5 } : {});   // the belt: a space suit
   me.x = to.x ?? map.start[0]; me.y = to.y ?? map.start[1]; me.dir = to.dir ?? 0;
+  if (riding && sim.boardWhy(S, map)) riding = false; if (riding) me.setBoard(true);   // the board comes along outdoors, and is tucked under an arm at any door
   if (map.layouts && blocked(me.x, me.y)) { const t = map.liftOnly ? liftLanding(map, S.flags).map((v) => v + 0.5) : [map.exitTile[0] + 0.5, map.exitTile[1] - 0.6]; me.x = t[0]; me.y = t[1]; }   // a save made in the old plan of this floor: start her at the way in, never inside furniture
   W.actors.set('sato', me); W.focus.set(me.x, 0.8, me.y);
   W.setTime(S.cal.minute, S.weather, map); setMood({ title: false, season: S.cal.season, night: S.cal.minute > 1170, ruins: !!map.ruins && !map.belt, belt: !!map.belt, map: map.belt ? 'belt' : map.id });
@@ -152,7 +153,7 @@ function mailFlagCheck() { const up = !!(map && map.id === 'farm' && sim.mailWai
 // refreshHud also refills the beta game's credits (they never run out)
 let goalsQueued = false;   // refreshHud pays goals finished anywhere (a shop, a project), a moment later
 // refreshHud also shows the Move button only where something has been set down (2026-12-06)
-function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (!jet || !sim.pallasLevel(S, 'hammer'))); } } { const b = $('tMove'); if (b) b.hidden = !map || map.ruins || !(map.id === 'farm' || placedHere().length); } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; ui.hud(S, { place: !map ? '' : villaPlace(map.id, S.flags) || (bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name), ...(cm ? { trip: story.RUINS.goal(cm), held: jet ? `Jet · Space Earthlight bombs ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon]} (V) · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan` } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${sim.favourName(q.item)}  (you have ${sim.favourCount(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
+function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (!jet || !sim.pallasLevel(S, 'hammer'))); } } { const b = $('tBoard'); if (b) b.hidden = !map || !!sim.boardWhy(S, map); } { const b = $('tMove'); if (b) b.hidden = !map || map.ruins || !(map.id === 'farm' || placedHere().length); } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; ui.hud(S, { place: !map ? '' : villaPlace(map.id, S.flags) || (bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name), ...(cm ? { trip: story.RUINS.goal(cm), held: jet ? `Jet · Space Earthlight bombs ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon]} (V) · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan` } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${sim.favourName(q.item)}  (you have ${sim.favourCount(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
 function refreshChanged(fieldId, changed) { const fd = S.fields[fieldId]; for (const c of changed || []) W.refreshTile(fieldId, c.y * fd.w + c.x); }
 
 // ---------------------------------------------------------------- people
@@ -526,6 +527,13 @@ function setDown(it, tx, ty) {
 // Moving placed things (2026-12-06): X (or Move) on a chest, charger, machine, yard piece or fruit tree lifts it; it
 // floats over the tile Sato faces; X again sets it down there, contents and all (sim.movePlaced). Esc or leaving puts it back.
 let carry = null;
+// B (touch: Board): step on or off the hover-board (owner 2026-12-21).
+let riding = false;
+function toggleBoard() {
+  if (mode !== 'play' || busy || !me || ui.talking() || ui.windowOpen()) return;
+  if (!riding) { const why = sim.boardWhy(S, map); if (why) return sim.hasBoard(S) ? ui.toast(why, 2200) : null; }
+  riding = !riding; me.setBoard(riding); sfx(riding ? 'zap' : 'drop'); W.puff(me.x, me.y, 0x5ff0e0, 6, 0.1); refreshHud();
+}
 function moveKey() {
   if (busy || mode !== 'play' || ui.talking() || ui.windowOpen() || !map || map.ruins || (map.indoor && !MACHINE_ROOMS.includes(map.id))) return;
   const [tx, ty] = target();
@@ -1820,9 +1828,10 @@ function frame(now) {
       if (fishing) endFishing();
       ix /= Math.max(1, len); iy /= Math.max(1, len);
       const c = Math.cos(W.yaw), s = Math.sin(W.yaw), wx = ix * c + iy * s, wy = -ix * s + iy * c;
-      const run = !map.belt && !map.ruins && (keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(stick.x, stick.y) > 0.93); me.running = run;   // touch: push the stick all the way
+      const run = !riding && !map.belt && !map.ruins && (keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(stick.x, stick.y) > 0.93); me.running = run;   // touch: push the stick all the way
       if (run && !map.indoor && (dustT -= dt) <= 0) { dustT = 0.09; W.puff(me.x - wx * 0.3, me.y - wy * 0.3, map.id === 'lower' ? 0x8a8478 : 0xd8c8a0, 3, 0.08); }   // dust kicked up behind her
-      const tired = S.player.stamina < 15 ? 0.7 : 1, sp = (map.belt ? (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 6.2 : 4.4) : map.ruins ? (jet ? (dashT > 0 ? 16 : 10.5) : dashT > 0 ? 13 : 4.6) : run ? 7.4 : 3.9) * tired * (map.belt || map.ruins ? 1 : sim.paceBonus(S)) * dt;   // a captain's sprint: nearly twice walking pace (owner 2026-11-22)
+      const tired = S.player.stamina < 15 ? 0.7 : 1, sp = (map.belt ? (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 6.2 : 4.4) : map.ruins ? (jet ? (dashT > 0 ? 16 : 10.5) : dashT > 0 ? 13 : 4.6) : riding ? sim.HOVERBOARD.speed : run ? 7.4 : 3.9) * (riding ? 1 : tired) * (map.belt || map.ruins ? 1 : sim.paceBonus(S)) * dt;   // a captain's sprint: nearly twice walking pace (owner 2026-11-22)
+      if (riding && (dustT -= dt) <= 0) { dustT = 0.12; W.puff(me.x - wx * 0.4, me.y - wy * 0.4, 0x5ff0e0, 2, 0.05); }   // a teal wake behind the board
       me.dir = Math.abs(wx) > Math.abs(wy) ? (wx < 0 ? 2 : 3) : (wy < 0 ? 1 : 0);
       if (canStand(me.x + wx * sp, me.y)) me.x += wx * sp; if (canStand(me.x, me.y + wy * sp)) me.y += wy * sp;
       const tx = Math.floor(me.x), ty = Math.floor(me.y);
@@ -1894,6 +1903,7 @@ function bindInput() {
     if (map && map.belt && e.code === 'KeyF') minerToggle(); else if (map && map.ruins && e.code === 'KeyF') placeHydra();
     if (map && map.city && S.mine && mode === 'play' && !ui.talking() && !ui.windowOpen()) { if (e.code === 'KeyV') cycleWeapon(); else if (e.code === 'KeyG') placeDragon(); else if (e.code === 'KeyT') toggleJet(); else if (e.code === 'KeyB') dropHammer(); }
     if (map && map.earth && (e.code === 'ShiftLeft' || e.code === 'ShiftRight')) pallasDash();
+    if (e.code === 'KeyB' && !(map && map.city)) toggleBoard();
     if (e.code === 'KeyQ') W.yaw -= Math.PI / 4; if (e.code === 'KeyC') W.yaw += Math.PI / 4;
   });
   addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
@@ -1915,6 +1925,7 @@ function bindInput() {
     const up = () => { stick.x = stick.y = 0; knob.style.transform = ''; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
     for (const [id, fn] of [['tWpn', () => cycleWeapon()], ['tJet', () => toggleJet()], ['tDrg', () => placeDragon()], ['tHam', () => dropHammer()]]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); if (map && map.city && S.mine && mode === 'play' && !ui.talking() && !ui.windowOpen()) fn(); });   // the Old World's extra buttons
     $('tMove').addEventListener('pointerdown', (e) => { e.preventDefault(); moveKey(); });
+    $('tBoard').addEventListener('pointerdown', (e) => { e.preventDefault(); toggleBoard(); });
     $('tUse').addEventListener('pointerdown', (e) => { e.preventDefault(); pressUse(); }); $('tAct').addEventListener('pointerdown', (e) => { e.preventDefault(); if (map && map.ruins && mode === 'play' && !ui.talking() && !probe()) { if (map.belt) minerToggle(); else placeHydra(); } else pressE(); });
   }
 }

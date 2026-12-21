@@ -1989,7 +1989,7 @@ export const HELP = [
   },
   {
     title: 'Controls',
-    body: 'Move: W A S D or the arrow keys. Hold Shift to run.\nUse the held tool or item: Space or left click.\nTalk, interact, harvest, enter a door: E.\nChoose a rucksack slot: keys 1 to 0, or the mouse wheel.\nEat the food you are holding: R.\nMove something you set down, or the shipping bin: X, then X where it goes.\nSort a container (type, value or newest first): the Sort buttons over it.\nThe journal, everything in one window: Esc or ☰ (Tab: rucksack, P: today, F1: this guide).\nThe town map: M, or click the little map.\nDrag with the mouse, or press Q and C, to turn the camera.\n\nTouch screens: a stick on the left to move, buttons on the right; drag elsewhere to turn the camera.',
+    body: 'Move: W A S D or the arrow keys. Hold Shift to run. Hover-board: B.\nUse the held tool or item: Space or left click.\nTalk, interact, harvest, enter a door: E.\nChoose a rucksack slot: keys 1 to 0, or the mouse wheel.\nEat the food you are holding: R.\nMove something you set down, or the shipping bin: X, then X where it goes.\nSort a container (type, value or newest first): the Sort buttons over it.\nThe journal, everything in one window: Esc or ☰ (Tab: rucksack, P: today, F1: this guide).\nThe town map: M, or click the little map.\nDrag with the mouse, or press Q and C, to turn the camera.\n\nTouch screens: a stick on the left to move, buttons on the right; drag elsewhere to turn the camera.',
   },
   {
     title: 'The day',

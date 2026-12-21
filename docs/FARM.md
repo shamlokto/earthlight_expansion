@@ -1299,3 +1299,11 @@ whatever the weekday, and every offer at Sato's stall is a quarter higher.
 * New models in `commons.js`: `yard_glow` / `glowcap_post`, `lab_bench`, `growth_rack`, `feast_table`, `fair_arch`.
 * Tests: `farm-sim.mjs` (both works, every research rule and effect, the lamp purchase, the fair's date, market and stall
   bonus, save and repair); `farm-lower.mjs` (the new pieces present and reachable); `farm-story.mjs` (the festival).
+
+## 35. Sato's hover-board (owner, 2026-12-21: "Build Sato's hover-board")
+
+- **Getting it**: Prof. Ruess builds it once at the workshop: 6,000 cr, 4 alloy, 4 copper ore, 1 battery (`sim.HOVERBOARD`, flag `hoverboard`).
+- **Riding**: B (touch: the Board button) steps on or off. It glides at 10.5 tiles a second (a sprint is 7.4), ignores tiredness and needs no Shift.
+- **Where**: outdoors and on the lower deck. Not indoors, on the belt or on Earth (`sim.boardWhy(state, map)`); walking through a door steps him off, and he must press B again outside.
+- **Look**: `Actor.setBoard(on)` in `actors.js` adds a dark deck with a teal underglow; the figure floats, bobs and leans, and a teal wake trails behind.
+- Riding is not saved; a loaded game starts on foot.
