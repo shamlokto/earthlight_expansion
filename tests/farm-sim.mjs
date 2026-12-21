@@ -2105,9 +2105,25 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   r = sim.useBar(s, 'vintage_grape_juice'); check(r.ok && p.stamina === 20 + L.bar[2] && countItem(s, 'vintage_grape_juice') === 0 && !sim.useBar(s, 'grape_juice').ok && countItem(s, 'grape_juice') === 1, 'a vintage: +60, the bottle is used, one drink a night');
   s.npc.ruess.met = true; s.npc.marrow.met = true; const lr = s.npc.ruess.love, lm = s.npc.marrow.love;
   p.inv = p.inv.map(() => null);
-  addItem(s, 'omelette', 2); check(!sim.useCookout(s).ok && countItem(s, 'omelette') === 2, 'a cookout wants three dishes');
-  addItem(s, 'salad', 1); r = sim.useCookout(s); check(r.ok && r.guests >= 2 && s.npc.ruess.love === lr + L.cookoutLove && s.npc.marrow.love === lm + L.cookoutLove && countItem(s, 'omelette') === 0 && countItem(s, 'salad') === 0, 'the cookout feeds everyone she knows: +2 love each, the dishes are eaten');
-  addItem(s, 'omelette', 3); check(!sim.useCookout(s).ok && sim.cookoutWait(s) === L.cookoutEvery, 'once a week');
+  { // the roof barbecue: Sato picks up to ten guests
+    const { giftTier } = await import('../js/farm/story.js'); const B = sim.BBQ, ids = Object.keys(s.npc).filter((id) => id !== 'sato').slice(0, 12);
+    for (const id of ids) { s.npc[id].met = true; s.npc[id].love = 10; } s.npc.ruess.met = true; s.npc.marrow.met = true; s.npc.ruess.love = 10; s.npc.marrow.love = 10;
+    check(sim.cookoutNeed(1) === 1 && sim.cookoutNeed(2) === 1 && sim.cookoutNeed(3) === 2 && sim.cookoutNeed(10) === 5, 'one dish feeds two');
+    addItem(s, 'omelette', 1); check(sim.cookoutWhy(s) === null && !sim.useCookout(s).ok && !sim.useCookout(s, []).ok && !sim.useCookout(s, ['ruess', 'ruess']).ok && !sim.useCookout(s, ['nobody']).ok, 'somebody must be invited, each once, and known');
+    check(!sim.useCookout(s, ids.slice(0, 11)).ok, 'ten at most'); check(/2 cooked dishes/.test(sim.cookoutWhy(s, ['ruess', 'marrow', ids[0] === 'ruess' ? ids[2] : ids[0]])) && countItem(s, 'omelette') === 1, 'three guests want two dishes; nothing is taken on a refusal');
+    s.npc.venn.met = false; check(!sim.useCookout(s, ['venn']).ok, 'not a stranger'); s.npc.venn.met = true;
+    const t0 = s.cal.minute; r = sim.useCookout(s, ['ruess', 'marrow'], () => 'neutral');
+    check(r.ok && r.guests === 2 && s.npc.ruess.love === 10 + B.love && s.npc.marrow.love === 10 + B.love && countItem(s, 'omelette') === 0 && s.cal.minute === t0 + B.minutes && r.happy.length === 0, 'two guests: one dish eaten, +4 love each, two hours');
+    const other = ids.find((id) => id !== 'ruess' && id !== 'marrow'); check(s.npc[other].love === 10, 'nobody else is affected');
+    check(JSON.stringify(sim.bbqGuests(s)) === '["ruess","marrow"]' && !sim.useCookout(s, ['ruess']).ok && sim.cookoutWait(s) === B.every, 'they stay on the roof tonight; once a week');
+    sim.sleep(s); check(sim.bbqGuests(s).length === 0 && sim.cookoutWait(s) === B.every - 1, 'gone by morning');
+    for (let d = 0; d < B.every; d++) sim.sleep(s); s.cal.minute = 1000; check(/after five/.test(sim.cookoutWhy(s)), 'not before five'); s.cal.minute = 1100;
+    p.inv = p.inv.map(() => null); addItem(s, 'omelette', 5); const ten = ids.slice(0, 10), before = ten.map((id) => s.npc[id].love); r = sim.useCookout(s, ten, (id) => (id === ten[0] ? 'loved' : id === ten[1] ? 'disliked' : 'neutral'));
+    check(r.ok && r.guests === 10 && countItem(s, 'omelette') === 0 && r.happy.length === 1 && s.npc[ten[0]].love === before[0] + B.love + B.treat && s.npc[ten[1]].love === before[1] + B.love && sim.bbqGuests(s).length === 10, 'ten guests eat five dishes; a favourite on the table is worth more');
+    check(typeof giftTier('ruess', 'omelette') === 'string', 'the real taste table answers for dishes');
+    const b2 = loadState(saveState(s)); check(JSON.stringify(b2.villaLife.bbq) === JSON.stringify(s.villaLife.bbq), 'the guest list survives a save'); b2.villaLife.bbq = 'x'; sim.ensure(b2); check(Array.isArray(b2.villaLife.bbq) && !b2.villaLife.bbq.length, 'and is repaired');
+    for (let d = 0; d < B.every; d++) sim.sleep(s); s.cal.minute = 1100; p.inv = p.inv.map(() => null);
+  }
   check(sim.danceStep(0) === 2 && sim.danceStep(-0.12) === 2 && sim.danceStep(0.2) === 1 && sim.danceStep(0.3) === 0 && sim.danceStep(9) === 0 && sim.danceStep(NaN) === 0, 'a dance step scores by how close to the beat it lands');
   check(!sim.useDance(s, [2, 2]).ok && !sim.useDance(s, [2, 2, 2, 2, 2, 2, 2, 3]).ok, 'a routine is eight steps of 0, 1 or 2');
   s.cal.day += 1; s.cal.minute = 600; const tp = sim.danceTempo(s), pb = sim.paceBonus(s); r = sim.useDance(s, [2, 2, 2, 1, 1, 1, 1, 0]);

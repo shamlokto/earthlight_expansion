@@ -180,6 +180,7 @@ function moveNpcs(dt) {
   for (const id of PEOPLE) {
     let L = paths.locate(plan, id, t - (lag[id] || 0));
     if (lag[id] && !(L && L.moving)) { lag[id] = 0; L = paths.locate(plan, id, t); }
+    const party = partyAt(id); if (party) L = party;
     let n = npcs.get(id);
     if (!L || L.map !== map.id || !L.vis) { if (n) { n.actor.dispose(); W.actors.delete(id); npcs.delete(id); } continue; }
     if (!n) { const a = new Actor(W, id, lookOf(id), { tall: id === 'corran' || id === 'general' ? 1.62 : id === 'moth' ? 1.12 : 1.5 }); a.x = L.x; a.y = L.y; a.dir = L.moving ? L.dir : 0; W.actors.set(id, a); n = { actor: a, spot: null }; npcs.set(id, n); }
@@ -1637,10 +1638,11 @@ async function villaRoom(p) {
       if (i >= 0 && i < ds.length) told(sim.useBar(S, ds[i])); break;
     }
     case 'grill': {
-      const wait = sim.cookoutWait(S), have = sim.cookoutDishes(S).length, need = sim.VILLA_LIFE.cookoutDishes;
-      mode = 'talk'; const i = await ui.choose('The roof grill', ['Cook on the grill', `Host a cookout for the neighbours (${wait ? `in ${wait} day${wait > 1 ? 's' : ''}` : `${have} of ${need} cooked dishes in your rucksack`})`, 'Leave it']); mode = 'play';
+      const wait = sim.cookoutWait(S), on = sim.bbqGuests(S).length;
+      mode = 'talk'; const i = await ui.choose('The roof grill', ['Cook on the grill', on ? 'The barbecue is in full swing' : `Host a barbecue (${wait ? `in ${wait} day${wait > 1 ? 's' : ''}` : 'pick up to ten guests'})`, 'Leave it']); mode = 'play';
       if (i === 0) { if (!S.flags.kitchen) ui.toast('The grill shares the kitchen\'s gas line. Ruess can refit the kitchen first.', 4200); else ui.kitchenWindow(S, (r) => { if (r && r.ok) sfx('good'); refreshHud(); }); }
-      else if (i === 1) { const r = told(sim.useCookout(S), 6000); if (r.ok && r.guests) ui.celebrate('A cookout on the roof. The whole ring came.'); }
+      else if (i === 1 && on) ui.toast('Everyone has a plate. Go and talk to them.', 3200);
+      else if (i === 1) await hostBarbecue();
       break;
     }
     case 'dance': { const steps = await playing(() => danceGame(sim.danceTempo(S))); if (steps) told(sim.useDance(S, steps), 6000); break; }
@@ -1656,6 +1658,39 @@ async function villaRoom(p) {
 }
 // The Underdeck Commons (2026-12-21; sim.js COMMONS, story.COMMONS_LINES): the General's part in a talk, the board on the
 // landing, the survey marks, the shelter bunks, the night market's stalls and Sato's own table.
+// The roof barbecue (owner 2026-12-21: "an event where everyone gathers at the villa to BBQ ... Sato can pick up to 10 people").
+// Pick the guests, then they stand about the roof (partyAt) until she goes to bed.
+async function hostBarbecue() {
+  const early = sim.cookoutWhy(S); if (early) return ui.toast(early, 4600);
+  const can = sim.cookoutCanInvite(S), dishes = sim.cookoutDishes(S).length, picked = []; let page = 0;
+  if (!can.length) return ui.toast('You do not know anybody to invite yet.', 3600);
+  const short = (id) => NPCS[id].short || NPCS[id].name;
+  mode = 'talk';
+  for (;;) {
+    const rest = can.filter((id) => !picked.includes(id)), full = picked.length >= sim.BBQ.max; if (page * 6 >= rest.length) page = 0;
+    const shown = full ? [] : rest.slice(page * 6, page * 6 + 6), need = sim.cookoutNeed(picked.length);
+    const opts = [...shown.map((id) => `Invite ${short(id)} (${'♥'.repeat(Math.min(10, sim.hearts(S, id))) || 'no hearts yet'})`), ...(!full && rest.length > 6 ? ['More people…'] : []), ...(!full && !picked.length ? [`Your ${Math.min(sim.BBQ.max, can.length)} closest friends`] : []), ...(picked.length ? ['Light the grill', 'Start the list again'] : []), 'Not tonight'];
+    const i = await ui.choose(`Barbecue on the roof: ${picked.length} of ${sim.BBQ.max} guests${picked.length ? ' (' + picked.map(short).join(', ') + ')' : ''}. ${picked.length ? `That takes ${need} cooked dish${need > 1 ? 'es' : ''}; you have ${dishes}.` : `One cooked dish feeds two; you have ${dishes}.`}`, opts), o = opts[i];
+    if (o === 'Not tonight' || o === undefined) { mode = 'play'; return; }
+    if (o === 'More people…') { page += 1; continue; }
+    if (o === 'Start the list again') { picked.length = 0; page = 0; continue; }
+    if (o === 'Light the grill') { const why = sim.cookoutWhy(S, picked); if (why) { ui.toast(why, 4600); continue; } break; }
+    if (i < shown.length) picked.push(shown[i]); else picked.push(...can.slice(0, sim.BBQ.max));
+  }
+  await ui.fade(true, 300); const r = sim.useCookout(S, picked, story.giftTier); placeNpcs(true); refreshHud(); await ui.fade(false, 300);
+  if (!r.ok) { mode = 'play'; return ui.toast(r.msg, 4600); }
+  sfx('good'); const lines = [{ who: 'narrator', text: r.msg }];
+  const toast = ['To the cook. And to whoever built this roof.', 'I have not eaten this well since the last time you fed me.', 'Look at that sky. You can see the whole belt from up here.', 'Is there more? Asking for a friend. The friend is me.'];
+  picked.slice(0, 3).forEach((id, k) => lines.push({ who: id, text: r.happy.includes(id) ? 'You remembered what I like. I am not sharing this plate with anyone.' : toast[(k + sim.absDay(S)) % toast.length] }));
+  await ui.say(lines); mode = 'play'; ui.celebrate(`A barbecue on the roof with ${r.guests} guest${r.guests > 1 ? 's' : ''}.`); save();
+}
+// Where a barbecue guest stands on the roof tonight, or null.
+function partyAt(id) {
+  if (!S || !S.villaLife || S.villaLife.cookoutDay !== sim.absDay(S)) return null;
+  const k = sim.bbqGuests(S).indexOf(id); if (k < 0) return null;
+  const deck = allMaps().villa_deck, spots = (deck.partySpots || []).filter(([x, y]) => !deck.solid(x, y)), at = spots[k % Math.max(1, spots.length)];
+  return at ? { map: 'villa_deck', x: at[0] + 0.5, y: at[1] + 0.5, vis: true, moving: false, spot: 'bbq' } : null;
+}
 async function commonsTalk(id) {
   const c = sim.commonsOf(S), L = story.COMMONS_LINES, sweet = S.flags.partner === 'general' || S.flags.sweet === 'general';
   if (id !== 'general') { const r = sim.commonsSign(S, id); if (r.ok) { sfx('good'); ui.toast(r.msg, 4600); } else if (r.cool) ui.toast(r.msg, 4600); return; }

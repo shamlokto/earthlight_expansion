@@ -622,6 +622,8 @@ function villaRooms(out) {
   m.prop('fire_bowl', 12, 8, {}); m.prop('sectional', 10, 10, { w: 4, deck: true }); m.prop('armchair', 9, 8, { rot: W2 }); m.prop('armchair', 15, 8, { rot: -W2 });
   m.prop('pergola_dining', 17, 6, { w: 4, d: 3 }); m.prop('outdoor_kitchen', 22, 6, { w: 2, act: 'grill', label: 'Use the grill' });
   m.prop('deck_planter', 16, 10, { w: 2 }); m.prop('deck_planter', 21, 10, { w: 2 });
+  // where barbecue guests stand (sim.bbqGuests): round the fire bowl, by the pergola table and near the grill
+  m.partySpots = [[21, 8], [19, 5], [16, 7], [22, 9], [13, 7], [11, 7], [14, 9], [17, 9], [20, 9], [15, 5], [10, 9], [18, 4], [21, 5], [13, 10], [9, 6], [23, 8]];
   out.villa_deck = m;
   // ---- B1: the wine cellar
   m = mk('cellar', 'Cellar', 'o', 'mid'); m.cellar = true;

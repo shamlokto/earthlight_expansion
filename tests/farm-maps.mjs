@@ -119,6 +119,11 @@ for (const m of Object.values(maps)) {
   const n = (f) => all.filter(f).length;
   check(n((p) => p.act === 'gym' && p.gym === 'run') === 1 && n((p) => p.act === 'gym' && p.gym === 'lift') === 1, 'the villa: a treadmill and a set of weights that train');
   for (const act of ['swim', 'bar', 'grill', 'grandpiano', 'hottub', 'deck']) check(n((p) => p.act === act) === 1, `the villa: one ${act}`);
+  { const dk = maps.villa_deck, seen = new Set(), q = [[Math.floor(liftLanding(dk)[0]), Math.floor(liftLanding(dk)[1])]]; seen.add(q[0].join());
+    while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (!seen.has(k) && !dk.solid(x + dx, y + dy)) { seen.add(k); q.push([x + dx, y + dy]); } } }
+    const free = dk.partySpots.filter(([x, y]) => !dk.solid(x, y) && seen.has(x + ',' + y)), grill = dk.props.find((p) => p.act === 'grill');
+    check(free.length >= 10 && new Set(dk.partySpots.map(String)).size === dk.partySpots.length, `the roof has room for ten barbecue guests (${free.length} free spots)`);
+    check([[grill.x, grill.y + 1], [grill.x + 1, grill.y + 1], [grill.x - 1, grill.y]].some(([x, y]) => seen.has(x + ',' + y) && !free.slice(0, 10).some(([a, b]) => a === x && b === y)), 'the guests leave a way to the grill'); }
   check(n((p) => p.act === 'dance') >= 1 && all.filter((p) => p.act === 'dance').every((p) => p.map === 'villa_deck') && n((p) => p.kind === 'dance_floor') === 1, 'the villa: a dance studio on the roof');
   check(['harvest', 'hoops'].every((g) => n((p) => p.act === 'arcade' && p.game === g) === 1) && all.filter((p) => p.act === 'arcade').every((p) => p.label), 'the villa: two arcade cabinets, one for each game');
   check(n((p) => p.kind === 'rain_shower') === 1 && n((p) => p.kind === 'lap_pool') === 1 && n((p) => ['plunge_pool', 'sauna'].includes(p.kind)) === 0, 'the villa: one shower, one pool, no spares');

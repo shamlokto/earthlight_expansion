@@ -3361,7 +3361,7 @@ import { CELLAR_GOODS, MARKET_GOODS } from './data.js';
 // Owner: "many swimming pools and showers with little function; the grill and drink mixing have no function ... the gym is a good
 // idea but has little function". Each room of the Eden villa now has one clear use, once a day unless said otherwise.
 export const VILLA_LIFE = { gymCost: 10, gymMin: 30, every: 5, step: 2, paceMax: 10, strengthMax: 10, swim: 35, swimMin: 40, barFrom: 1020, bar: [30, 45, 60],
-  cookoutDishes: 3, cookoutLove: 2, cookoutEvery: 7, beats: 8, danceGood: 10, danceMin: 20, spring: 5, piano: 15, pianoNotes: 8 };
+  beats: 8, danceGood: 10, danceMin: 20, spring: 5, piano: 15, pianoNotes: 8 };
 // The arcade on B2: two cabinets, free to play, best scores kept. `gold` is the score that earns the cabinet's gold star.
 export const ARCADE_GAMES = { harvest: { name: 'Star Harvest', gold: 300 }, hoops: { name: 'Zero-G Hoops', gold: 12 } };
 const VL_KEYS = ['run', 'lift', 'pace', 'strength', 'dance', 'danceBest', 'runDay', 'liftDay', 'swimDay', 'barDay', 'cookoutDay', 'danceDay', 'springDay', 'pianoDay'];
@@ -3371,6 +3371,7 @@ export function villaLife(state) {
   v.pace = Math.min(v.pace, VILLA_LIFE.paceMax); v.strength = Math.min(v.strength, VILLA_LIFE.strengthMax);
   if (!v.arcade || typeof v.arcade !== 'object' || Array.isArray(v.arcade)) v.arcade = {};
   for (const k of Object.keys(v.arcade)) if (!own(ARCADE_GAMES, k) || !int(v.arcade[k]) || v.arcade[k] < 0) delete v.arcade[k];
+  v.bbq = Array.isArray(v.bbq) ? [...new Set(v.bbq.filter((id) => typeof id === 'string'))].slice(0, 10) : [];
   return v;
 }
 const villaOnly = (state) => (homeLevel(state) < 5 ? fail('That comes with the Eden villa.') : null);
@@ -3419,21 +3420,40 @@ export function useBar(state, id) {
   const who = partnerHome(state); if (who) addLove(state, who, 2);
   return { ok: true, partner: who, msg: `${['You shake it over ice with a sprig of roof-garden mint.', 'You pour the cellar bottle slowly and let it breathe.', 'You open the vintage. The whole roof seems to lean in.'][t]} ${who ? `${npcName(who)} takes the second glass and you toast the sun-line together. (+${p.stamina - b} stamina, +2 love)` : `You toast the sun-line. (+${p.stamina - b} stamina)`}` };
 }
-// The grill on the roof: it cooks like the kitchen, and once a week from five it hosts a cookout. Three cooked dishes from the
-// rucksack feed the neighbours: +2 love with everyone Sato has met.
+// The grill on the roof: it cooks like the kitchen, and once a week from five Sato hosts a barbecue (owner 2026-12-21: "The
+// grill should be an event where everyone gathers at the villa to BBQ. Instead of everyone, Sato can pick up to 10 people").
+// She picks up to ten people she has met; it takes one cooked dish from the rucksack for every two guests. Each guest gains
+// love (more if one of the dishes is to their taste; `tierOf` is story.giftTier), two hours pass, and they stay on the roof
+// until she goes to bed (`bbqGuests`).
 const isDish = (id) => RECIPES.some((r) => r.id === id) || OVEN_RECIPES.some((r) => r.id === id);
-export const cookoutDishes = (state) => { const out = []; for (const x of state.player.inv) if (x && isDish(x.id)) for (let i = 0; i < x.n && out.length < VILLA_LIFE.cookoutDishes; i++) out.push(x.id); return out; };
-export function cookoutWait(state) { const v = villaLife(state); return v.cookoutDay < 0 ? 0 : Math.max(0, VILLA_LIFE.cookoutEvery - (absDay(state) - v.cookoutDay)); }
-export function useCookout(state) {
-  const no = villaOnly(state); if (no) return no;
-  const v = villaLife(state), L = VILLA_LIFE, wait = cookoutWait(state);
-  if (state.cal.minute < L.barFrom) return fail('A cookout is an evening thing. Light the grill after five.');
-  if (wait) return fail(`The neighbours are still talking about the last one. Give it ${wait} more day${wait > 1 ? 's' : ''}.`);
-  const dishes = cookoutDishes(state); if (dishes.length < L.cookoutDishes) return fail(`A cookout wants ${L.cookoutDishes} cooked dishes in your rucksack. You have ${dishes.length}.`);
+export const BBQ = { max: 10, perDish: 2, love: 4, treat: 2, every: 7, minutes: 120 };
+export const cookoutNeed = (n) => Math.ceil(Math.max(0, n) / BBQ.perDish);
+export const cookoutDishes = (state, need = 99) => { const out = []; for (const x of state.player.inv) if (x && isDish(x.id)) for (let i = 0; i < x.n && out.length < need; i++) out.push(x.id); return out; };
+export function cookoutWait(state) { const v = villaLife(state); return v.cookoutDay < 0 ? 0 : Math.max(0, BBQ.every - (absDay(state) - v.cookoutDay)); }
+export const cookoutCanInvite = (state) => pen(state);
+export const bbqGuests = (state) => { const v = villaLife(state); return v.cookoutDay === absDay(state) ? v.bbq.filter((id) => own(state.npc, id)) : []; };
+export function cookoutWhy(state, guests) {
+  const no = villaOnly(state); if (no) return no.msg;
+  const wait = cookoutWait(state);
+  if (state.cal.minute < VILLA_LIFE.barFrom) return 'A barbecue is an evening thing. Light the grill after five.';
+  if (state.cal.minute > DAY_END - BBQ.minutes) return 'It is too late to start a barbecue tonight.';
+  if (wait) return `Your friends are still talking about the last one. Give it ${wait} more day${wait > 1 ? 's' : ''}.`;
+  if (guests === undefined) return null;
+  if (!Array.isArray(guests) || !guests.length) return 'Invite somebody first.';
+  if (guests.length > BBQ.max) return `The roof holds ${BBQ.max} guests.`;
+  const can = cookoutCanInvite(state); if (new Set(guests).size !== guests.length || guests.some((id) => !can.includes(id))) return 'You can only invite people you have met, once each.';
+  const need = cookoutNeed(guests.length), have = cookoutDishes(state, need).length;
+  if (have < need) return `${guests.length} guest${guests.length > 1 ? 's' : ''} want${guests.length > 1 ? '' : 's'} ${need} cooked dish${need > 1 ? 'es' : ''} in your rucksack (one for every two). You have ${have}.`;
+  return null;
+}
+export function useCookout(state, guests, tierOf) {
+  const why = cookoutWhy(state, Array.isArray(guests) ? guests : []); if (why) return fail(why);
+  const v = villaLife(state), dishes = cookoutDishes(state, cookoutNeed(guests.length)), happy = [];
   for (const id of dishes) removeItem(state, id, 1);
-  const guests = pen(state); for (const id of guests) addLove(state, id, L.cookoutLove);
-  v.cookoutDay = absDay(state); state.cal.minute = Math.min(DAY_END - 30, state.cal.minute + 90);
-  return { ok: true, guests: guests.length, msg: guests.length ? `Word gets round the ring in minutes. ${guests.length} neighbour${guests.length > 1 ? 's' : ''} climb to the roof, the plates empty, and somebody starts singing. (+${L.cookoutLove} love with everyone you know)` : 'You grill for one under the stars. It is still a good evening.' };
+  for (const id of guests) { const treat = typeof tierOf === 'function' && dishes.some((d) => ['loved', 'liked'].includes(tierOf(id, d))); if (treat) happy.push(id); addLove(state, id, BBQ.love + (treat ? BBQ.treat : 0)); }
+  v.cookoutDay = absDay(state); v.bbq = [...guests]; state.cal.minute += BBQ.minutes;
+  const names = guests.map(npcName), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+  return { ok: true, guests: guests.length, dishes, happy, msg: `${list} ${guests.length > 1 ? 'climb' : 'climbs'} to the roof. The grill smokes, the plates empty, and somebody starts singing. (+${BBQ.love} love with each guest${happy.length ? `; +${BBQ.treat} more with ${happy.length === 1 ? npcName(happy[0]) : happy.length + ' of them'}, who found a favourite on the table` : ''})` };
 }
 // The dance studio on the roof: a routine of eight beats. Each beat scores 0 (missed), 1 (near) or 2 (on it) by how far from
 // the beat the step lands, as a fraction of a beat. The first routine of the day costs 20 minutes; ten points or more puts a
