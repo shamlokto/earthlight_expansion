@@ -1790,7 +1790,7 @@ EVENTS.push(
       L('kestrel', 'I wanted to show you the sky-ring. When the sun-line dims, you can see the far side of Eden light up, house by house. I used to count them on night watch.'),
       L('narrator', 'They count together: Willowfall, Market Lane, the Lantern Ring curving up and over until the lights are just a sprinkle overhead.'),
       L('kestrel', 'Four thousand and six. Every one of them still here. I never let myself enjoy that before. I am enjoying it now.', 'loved'),
-      L('kestrel', 'Stay till the last one comes on. That is not an order. That is a request from a woman in a very bad jumper.', 'shy'),
+      L('kestrel', 'Stay till the last one comes on. That is not an order. That is a request from a man in a very bad jumper.', 'shy'),
     ],
     reward: { love: 4, item: ['pie', 1] } },
   { id: 'mori9', npc: 'mori', hearts: 9, sweet: true, map: 'hill', weekday: 6, from: H(12), to: H(15),
