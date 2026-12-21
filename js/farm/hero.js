@@ -9,13 +9,16 @@ export const getHero = () => hero;
 export const isRell = () => hero === 'rell';
 export const setHero = (h) => { hero = h === 'rell' ? 'rell' : 'sato'; return hero; };
 const OTHER = { sato: 'kestrel', kestrel: 'sato' };
-// Captain Sato in a Rell game is an officer, not a farmer (owner 2026-12-21: "Sato's look should be different. It seems like
-// she is also a farmer"). Until she has her own pictures and model: a built figure in Guardians' navy, and the uniformed
-// portrait from the colony game by her name, with no farm-clothes bust beside the dialogue.
-export const CAPTAIN = { look: { skin: '#f8dcc4', hair: '#1d2440', eye: '#7a4a22', top: '#1f2a4a', bottom: '#1b2238', style: 'bob' }, face: 'art/colony/portrait/sato.webp' };
+// In a Rell game each wears the other's old job (owner 2026-12-21: "Sato's look should be different. It seems like she is also
+// a farmer"): Captain Sato has her own uniformed portraits and front picture (art id 'captain') and Rell his farm-clothes
+// ones ('farmer_rell'); faceId and artSlot point there. There are no models for those yet: Rell keeps the commander's
+// figurine (artId) and Captain Sato is a built figure in Guardians' navy (CAPTAIN.look, Actor option noModel).
+export const CAPTAIN = { look: { skin: '#f8dcc4', hair: '#1d2440', eye: '#7a4a22', top: '#1f2a4a', bottom: '#1b2238', style: 'bob' } };
 export const isCaptain = (id) => hero === 'rell' && id === 'kestrel';
+const FACE = { sato: 'farmer_rell', kestrel: 'captain' };
+export const faceId = (id) => (hero === 'rell' && FACE[id]) || id;
 export const artId = (id) => (hero === 'rell' && OTHER[id]) || id;
-export const artSlot = (slot) => (hero === 'rell' && typeof slot === 'string' ? slot.replace(/^people\/(sato|kestrel)(?=_|$)/, (m, a) => 'people/' + OTHER[a]) : slot);
+export const artSlot = (slot) => (hero === 'rell' && typeof slot === 'string' ? slot.replace(/^people\/(sato|kestrel)(?=_|$)/, (m, a) => 'people/' + FACE[a]) : slot);
 
 const PAIRS = [['Mira Sato', 'Rell Kestrel'], ['M. Sato', 'R. Kestrel'], ['Sato', 'Kestrel'], ['Mira', 'Rell'], ['Captain', 'Commander'], ['SATO', 'KESTREL']];
 const SWAP = {}; for (const [a, b] of PAIRS) { SWAP[a] = b; SWAP[b] = a; }

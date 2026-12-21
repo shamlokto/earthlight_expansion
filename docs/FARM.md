@@ -1368,10 +1368,12 @@ Owner: "the option to play as Rell as well, and Sato becomes another character t
   `sim.pendantReady(state, id)` (ten hearts; a sweetheart first, except Rell's four men, who take the pendant as a
   friend). Seven lines in the General's and Mori's heart events that courted Sato have friendship versions (`MEN_FRIENDS`).
   The men's sweetheart-only date events never play in a Rell game.
-- **Captain Sato's look in a Rell game** (owner: "Sato's look should be different. It seems like she is also a farmer"):
-  `hero.CAPTAIN`: a built figure in Guardians' navy instead of the farmer model (`Actor` option `noModel`), and the
-  uniformed colony-game portrait `art/colony/portrait/sato.webp` by her name; no bust beside the dialogue and no
-  expressions until she has her own art.
-- **Still not done:** a uniformed portrait set and model for Captain Sato; farm clothes for Rell (his model wears his uniform); signs painted into
+- **Looks in a Rell game** (owner: "Sato's look should be different. It seems like she is also a farmer"): Captain Sato
+  has uniformed portraits and a front picture (art id `captain`: `people/portraits/captain_<expression>.webp`,
+  `people/captain_front`), Rell has farm-clothes ones (`farmer_rell`). `hero.faceId` and `hero.artSlot` point the
+  dialogue and the people list there. Made on the art pod from the existing pictures, clothes only changed.
+  No models yet: in the world she is a built figure in Guardians' navy (`hero.CAPTAIN.look`, `Actor` option `noModel`)
+  and Rell keeps the commander's uniformed figurine (`hero.artId`).
+- **Still not done:** figurine models for the uniformed captain and for Rell the farmer; signs painted into
   3D textures keep the old names; the wedding picture is the Sato game's.
 - **Beta test as Rell** (title screen): `sim.betaGame({ hero: 'rell' })`, saved under `earthlight-farm-beta-rell-v1`.
