@@ -1284,13 +1284,14 @@ export class World {
     for (const a of this.actors.values()) a.update(dt, this);
     // trees standing between the camera and Sato step aside
     const cx = Math.sin(this.yaw), cz = Math.cos(this.yaw);
-    // trees between the camera and Sato turn see-through (about 8% opaque) instead of collapsing
+    // trees between the camera and Sato turn see-through (about 8% opaque) instead of collapsing. A mesh may carry a list of
+    // materials (the estate fold's fittings do): each one is copied, or entering the fold threw on every frame (2026-12-21)
     const fade = (o, hide, low) => {
       const k0 = o.userData.k ?? 1, k = Math.max(low, Math.min(1, k0 + (hide ? -dt : dt) * 4));
       if (k === k0 && (k === 1 || (o.userData.ownMats && o.userData.ownMats.length && o.userData.nKids === o.children[0]?.children.length))) return;   // a model that loads later is caught too
       o.userData.k = k; o.userData.nKids = o.children[0]?.children.length;
       if (!o.userData.ownMats) o.userData.ownMats = [];
-      o.traverse((q) => { if (q.isMesh && q.material && !q.userData.own) { q.material = q.material.clone(); q.material.transparent = true; q.userData.own = true; o.userData.ownMats.push(q.material); } });   // also models that arrived late
+      o.traverse((q) => { if (q.isMesh && q.material && !q.userData.own) { const own = (m) => { const c = m.clone(); c.transparent = true; o.userData.ownMats.push(c); return c; }; q.material = Array.isArray(q.material) ? q.material.map(own) : own(q.material); q.userData.own = true; } });   // also models that arrived late
       for (const m of o.userData.ownMats) { m.opacity = k; m.depthWrite = k > 0.97; m.alphaTest = k > 0.97 ? (m.alphaTest || 0) : 0; }
       o.traverse((q) => { if (q.isMesh) q.castShadow = k > 0.5; });
     };
