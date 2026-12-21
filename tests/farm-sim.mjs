@@ -28,7 +28,7 @@ const wipe = (s, f = 'farm') => { for (const t of s.fields[f].tiles) Object.assi
 const setObj = (s, x, y, obj) => Object.assign(tile(s, x, y), { obj, hp: obj === 'stump' || obj === 'boulder' ? 3 : 1 });
 const rich = (seed = 5) => { const s = newGame({ seed }); s.player.money = 1e6; s.stock.lumber = 500; while (s.player.inv.length < 16) s.player.inv.push(null); s.player.slots = 16; addItem(s, 'scrap', 20); addItem(s, 'alloy', 20); addItem(s, 'crystal', 5); addItem(s, 'star_metal', 2); return s; };
 // rich, with belt ore for Ruess's ore jobs and room to carry it
-const richer = (seed = 5) => { const s = rich(seed); while (s.player.inv.length < 24) s.player.inv.push(null); s.player.slots = 24; for (const o of ['nickel_iron', 'silica', 'copper', 'titanium', 'platinum']) addItem(s, o, 12); for (const o of ['wool', 'fine_wool', 'yarn', 'tulip', 'sunflower', 'cosmos', 'snowbell']) addItem(s, o, 6); return s; };
+const richer = (seed = 5) => { const s = rich(seed); while (s.player.inv.length < 24) s.player.inv.push(null); s.player.slots = 24; for (const o of ['nickel_iron', 'silica', 'copper', 'titanium', 'platinum']) addItem(s, o, 12); for (const o of ['wool', 'fine_wool', 'yarn', 'tulip', 'sunflower', 'cosmos', 'snowbell']) addItem(s, o, 6); addItem(s, 'battery', 2); return s; };
 // break belt rocks of the given kinds in one sector, over and over, with the given hammer; tally the finds
 const beltTally = (sector, kinds = [2], hammer = 3, n0 = 2500, seed = 310) => { const g = rich(seed + sector), got = {}; g.player.toolLevel.hammer = hammer; let n = 0; sim.enterBelt(g, 1); const m = g.mine, y0 = sim.sectorTop(sector);
   for (let pass = 0, n1 = -1; n < n0 && n1 !== n; pass++) { n1 = n; for (let y = y0; y < y0 + sim.SECTOR_H && n < n0; y++) for (let x = 0; x < m.w && n < n0; x++) { const i = y * m.w + x; if (!kinds.includes(sim.beltLayout(g.belt.seed).cells[i])) continue; m.cells[i] = sim.beltLayout(g.belt.seed).cells[i]; delete m.hp[i]; g.player.stamina = 100; n++; let r; do r = sim.hitRock(g, x, y); while (r.ok && !r.broke); for (const f of r.gained || []) got[f.id] = (got[f.id] || 0) + f.n; }
@@ -1158,6 +1158,11 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   r = sim.siloAdd(f, slotOf(f, 'carrot'), 3); check(r.ok && f.stock.fodder === 9 && countItem(f, 'carrot') === 2, 'silo: 1 crop = 3 fodder');
   addItem(f, 'egg', 1); check(!act(sim.siloAdd(f, slotOf(f, 'egg'))).ok, 'no eggs in the silo');
   check(!act(sim.millAdd(f, slotOf(f, 'carrot'))).ok, 'no mill yet');
+  { const hb = sim.newGame(); hb.player.money = 20000; const job = () => shopStock(hb, 'workshop').find((e) => e.key === 'hoverboard');
+    check(job() && !sim.hasBoard(hb) && /no hover-board/.test(sim.boardWhy(hb, {})) && !buy(hb, 'workshop', 'hoverboard').ok, 'the hover-board needs alloy, copper and a battery');
+    sim.addItem(hb, 'alloy', 4); sim.addItem(hb, 'copper', 4); sim.addItem(hb, 'battery', 1);
+    check(buy(hb, 'workshop', 'hoverboard').ok && sim.hasBoard(hb) && !job() && hb.player.money === 20000 - sim.HOVERBOARD.price && !sim.countItem(hb, 'alloy'), 'Ruess builds the hover-board, once');
+    check(sim.boardWhy(hb, {}) === null && sim.boardWhy(hb, { indoor: true }) && sim.boardWhy(hb, { belt: true }) && sim.boardWhy(hb, { ruins: true }) && sim.HOVERBOARD.speed > 7.4, 'the board rides outdoors only, faster than a sprint'); }
   check(buy(f, 'workshop', 'feed_mill').ok && f.flags.feed_mill && !shopStock(f, 'workshop').some((e) => e.key === 'feed_mill'), 'Ruess builds the feed mill, once');
   addItem(f, 'corn', 2); addItem(f, 'chestnut', 3); f.stock.feed = 0;
   check(sim.millAdd(f, slotOf(f, 'corn')).ok && sim.millAdd(f, slotOf(f, 'carrot')).ok && sim.millAdd(f, slotOf(f, 'chestnut')).ok && sim.millCount(f) === 7, 'seven crops in the hopper');
@@ -1239,7 +1244,7 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   check(job('smelt_alloy').needs === '4 nickel-iron' && job('wind_battery').needs === '2 copper ore' && job('yard_racks') && job('up_drill') && job('up_tank') && !job('mill_rollers'), 'Ruess offers ore jobs (the rollers need a mill)');
   let al = countItem(w, 'alloy'); check(buy(w, 'workshop', 'smelt_alloy').ok && countItem(w, 'alloy') === al + 1 && countItem(w, 'nickel_iron') === 8 && w.player.money === 1e6 - 100, 'four nickel-iron smelt into one alloy for 100 cr');
   check(buy(w, 'workshop', 'smelt_alloy', 5).ok && countItem(w, 'nickel_iron') === 4, 'one smelt at a time');
-  check(buy(w, 'workshop', 'wind_battery').ok && countItem(w, 'battery') === 1 && countItem(w, 'copper') === 10, 'two copper wind a battery');
+  check(buy(w, 'workshop', 'wind_battery').ok && countItem(w, 'battery') === 3 && countItem(w, 'copper') === 10, 'two copper wind a battery');
   check(sim.yardSlots(w) === 6 && buy(w, 'workshop', 'yard_racks').ok && sim.yardSlots(w) === 10 && !job('yard_racks'), 'the solar yard grows to ten racks, once');
   w.flags.feed_mill = true; check(sim.millCap(w) === 20 && buy(w, 'workshop', 'mill_rollers').ok && sim.millCap(w) === 40 && !job('mill_rollers'), 'titanium rollers: the mill grinds forty a night');
   addItem(w, 'corn', 30); const ci = w.player.inv.findIndex((x) => x && x.id === 'corn'); check(sim.millAdd(w, ci, 30).ok && sim.millCount(w) === 30, 'thirty crops fit the faster mill');

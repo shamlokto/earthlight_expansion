@@ -245,6 +245,20 @@ export class Actor {
     else { t.scale.setScalar(1.52 / this.tall); t.position.set(0, -0.31, 0.03); t.rotation.z = -0.22; }
     l.B.add(t); this.tool = t;
   }
+  // Step on or off the hover-board: a teal-lit deck under her feet (owner 2026-12-21).
+  setBoard(on) {
+    this.board = !!on;
+    if (on && !this.boardMesh) {
+      const g = new THREE.Group(), deck = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 1.0), new THREE.MeshStandardMaterial({ color: 0x2b3440, metalness: 0.5, roughness: 0.4 }));
+      const glow = new THREE.MeshBasicMaterial({ color: 0x5ff0e0 }), pad = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.8), glow); pad.position.y = -0.035;
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.012, 0.7), new THREE.MeshStandardMaterial({ color: 0xd9a520, roughness: 0.8 })); grip.position.y = 0.03;
+      const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.05, 14), deck.material); nose.position.z = 0.5; const tail = nose.clone(); tail.position.z = -0.5;
+      const lamp = new THREE.PointLight(0x5ff0e0, 0.9, 3); lamp.position.y = -0.1;
+      g.add(deck, pad, grip, nose, tail, lamp); this.boardMesh = g; this.group.add(g);
+    }
+    if (this.boardMesh) this.boardMesh.visible = this.board;
+    if (!this.board && this.body) { this.body.position.y = 0; if (this.inner) this.inner.rotation.z = 0; }
+  }
   face(x, y) { const dx = x - this.x, dy = y - this.y; this.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 2 : 3) : (dy < 0 ? 1 : 0); }
   update(dt, world) {
     this.group.position.set(this.x, 0, this.y);
@@ -264,6 +278,13 @@ export class Actor {
         const k = this.moving ? 1 : 0, w = Math.sin(this.phase);
         this.inner.position.y = k * Math.abs(w) * 0.07; this.inner.rotation.z = k * w * 0.075; this.inner.rotation.x = k * 0.07 + (this.swing || 0) * 0.3 + (this.lean || 0);
         const sq = 1 + (k ? Math.cos(this.phase * 2) * 0.03 : Math.sin(this.phase) * 0.012); this.inner.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+      }
+      if (this.board && this.boardMesh) {                // riding: feet still, knees soft, the whole figure floating and leaning
+        const bob = Math.sin(this.world.t * 3.2) * 0.03, b = this.boardMesh;
+        b.rotation.y = this.body.rotation.y; b.position.y = 0.2 + bob; b.rotation.z = this.moving ? Math.sin(this.world.t * 2.1) * 0.04 : 0;
+        this.body.position.y = 0.23 + bob;
+        if (l) { l.L.rotation.x = 0.12; l.R.rotation.x = -0.12; l.A.rotation.x = this.moving ? 0.5 : 0.15; l.B.rotation.x = this.moving ? -0.5 : -0.15 - (this.swing || 0) * 2.2; }
+        const lean = this.moving ? 0.16 : 0; this.lean += (lean - this.lean) * Math.min(1, dt * 6); if (this.inner) { this.inner.rotation.x = this.lean; this.inner.position.y = 0; this.inner.rotation.z = 0; this.inner.scale.set(1, 1, 1); } else if (l) this.body.rotation.x = this.lean;
       }
       if (this.swing) this.swing = Math.max(0, this.swing - dt * 5);
       return;
