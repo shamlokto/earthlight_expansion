@@ -1192,8 +1192,8 @@ Rules are in `sim.js` ("the villa's rooms do things", record `state.villaLife`);
 ## 31. The Underdeck Commons, release 1 (owner, 2026-12-20/21: "the general will ask Sato to make the undercove a great place"; "Undercroft wouldn't just become a night market. Sato will need to contribute with the general"; "make undercroft brighter (except the mushroom room and the sump, to preserve the environment, but they can be revamped to look more cozy and tidy")
 
 Once the families have moved up (`ld_rehoused`) the General asks Sato to help turn the Lower deck into a place people choose
-to go. Release 1 is the storm shelter and the night market. Release 2 (not built yet) is the research vault with its five
-projects and the Lantern Night festival.
+to go. Release 1 is the storm shelter and the night market. Release 2 (§34) is the research lab with its five projects
+and the Underlight Fair.
 
 **How a work gets built** (`sim.js` `COMMONS`, record `state.commons`):
 
@@ -1266,3 +1266,36 @@ The old cookout (three dishes, +2 love with everyone met, nobody on screen) is r
 * The guest room is new: a second bed in the south hall of the bedroom floor, behind a frosted wall and a low screen.
 * Tests: `farm-sim.mjs` (who may come, every refusal, the evening, exact love, breakfast, the gift, the weekly limit,
   collapse, save and repair, and that every guest has a gift and lines); `farm-maps.mjs` (the guest's spot and the bed).
+
+## 34. The Underdeck Commons, release 2: the research lab and the Underlight Fair (owner, 2026-12-21: "keep all five; glowcap lamp is the best"; "Start release 2")
+
+Two more works follow the market hall in `sim.js` `COMMONS`, built the same way (Sato's share at the board, an errand, a work
+day with the General, open next morning).
+
+| Work | Sato's share | Errand | Gives |
+|---|---|---|---|
+| Research lab (the old enclave, past the long table) | 12,000 cr, 40 lumber, 6 alloy, 6 silica | Dr. Mori and Prof. Ruess agree to staff it (talk to each) | the research terminal |
+| The Underlight Fair (the gallery) | 5,000 cr, 20 lumber, 4 paper lanterns, 6 cooked dishes | invite 5 neighbours (talk to anyone met) | a yearly festival |
+
+Names changed from the first plan: the lab is not called a "vault" because the sealed vault is already part of the old
+story, and the festival is not called "Lantern Night" because that is already the Summer 24 remembrance at the bridge.
+
+**Research** (`RESEARCH`, record `state.research`, flags `rs_<id>`): the terminal (act `research`) runs one project at a
+time. Starting takes credits and samples; it finishes after the stated number of nights and changes a rule for good.
+
+| Project | Cost | Days | Effect |
+|---|---|---|---|
+| Glowcap lamps | 2,500 cr, 6 glowcaps, 2 tin lanterns | 3 | Six glowcap lamps appear in the catacombs and its beds grow a day faster. The terminal sells **glowcap lamps** (`yard_glow`: 300 cr and 2 glowcaps), a teal garden lamp for the farm that needs no wire. |
+| Quick strains | 3,000 cr, 5 turnips, 5 tomatoes, 5 corn | 4 | Every crop sown in a field or hydro tower starts a day ahead. |
+| Rich feed | 3,000 cr, 5 corn, 5 potatoes, 3 eggs | 3 | Cows and goats give bigger milk at lower affection (medium from 24, large from 52; was 34 and 67). |
+| Long-life cells | 4,000 cr, 4 charged batteries, 2 crystals | 4 | Every charged battery gives a robot 20 more charge. |
+| Cask yeast | 3,500 cr, 2 cheese, 2 honey, 2 grape juice | 5 | Casks are aged in 5 days and vintage in 15 (`caskDays`; was 7 and 21). |
+
+**The Underlight Fair** (`FAIR`, festival `underlight` in `story.js`, flag `cm_fair`): Winter 14, 17:00 to 22:00, in the
+gallery. Two lantern arches stay up all year; on the day a feast table is out (`cm_fairday`, set overnight), the villagers
+gather in the gallery, the General opens it, and Sato receives two paper lanterns. The night market is open from 17:00
+whatever the weekday, and every offer at Sato's stall is a quarter higher.
+
+* New models in `commons.js`: `yard_glow` / `glowcap_post`, `lab_bench`, `growth_rack`, `feast_table`, `fair_arch`.
+* Tests: `farm-sim.mjs` (both works, every research rule and effect, the lamp purchase, the fair's date, market and stall
+  bonus, save and repair); `farm-lower.mjs` (the new pieces present and reachable); `farm-story.mjs` (the festival).

@@ -1502,7 +1502,7 @@ async function act(p) {
       const caught = Object.entries(S.fishLog || {}).filter(([, n]) => n > 0).sort((a, b) => (ITEMS[b[0]].sell || 0) - (ITEMS[a[0]].sell || 0));
       ui.toast(caught.length ? `The tank: ${caught.slice(0, 6).map(([id]) => ITEMS[id].name).join(', ')}${caught.length > 6 ? ` and ${caught.length - 6} more` : ''}. ${caught.length} kinds caught in all.` : 'The tank is clean, lit and empty. Catch something worth showing off.', 4600); break; }
     case 'gym': case 'swim': case 'bar': case 'grill': case 'dance': case 'grandpiano': case 'arcade': await villaRoom(p); break;
-    case 'commons': case 'inspect': case 'shelterrest': case 'nightstall': case 'mystall': await commonsAct(p); break;
+    case 'commons': case 'inspect': case 'shelterrest': case 'nightstall': case 'mystall': case 'research': await commonsAct(p); break;
     case 'piano': { sfx('piano'); const pt = S.flags.partner && NPCS[S.flags.partner]; ui.toast(pt ? `You pick out the old colony anthem, slowly. ${pt.short || pt.name} hums along from the kitchen, a little off-key, on purpose.` : 'You pick out the old colony anthem, one finger at a time. By the second verse it almost sounds like music.', 4200); break; }
     case 'radio': { const l = S.flags.ld_vault && sim.absDay(S) % 2 ? story.RADIO_VAULT : story.RADIO[S.weatherTomorrow] || story.RADIO.sun; ui.say([{ who: 'narrator', text: 'The radio crackles. ' + (Array.isArray(l) ? l[(S.cal.day + S.cal.season) % l.length] : l) }]); break; }
     case 'suitebed': { mode = 'talk'; const i = await ui.choose('The suite bed', ['Sleep here until morning', 'Save the game', 'Not yet']); mode = 'play'; if (i === 0) { const r = sim.suiteSleep(S); if (r.ok) { sleepIn = 'house_back'; await night(false); } else ui.toast(r.msg); } else if (i === 1) { save(); ui.toast('Saved.'); } break; }
@@ -1632,7 +1632,7 @@ function fishTick(dt) {
 
 // ---------------------------------------------------------------- night
 // The Eden villa's working rooms (2026-12-20; sim.js "the villa's rooms do things", villagames.js for the three that are played).
-const VILLA_ACTS = new Set(['gym', 'swim', 'bar', 'grill', 'dance', 'grandpiano', 'arcade', 'commons', 'inspect', 'shelterrest', 'nightstall', 'mystall']);
+const VILLA_ACTS = new Set(['gym', 'swim', 'bar', 'grill', 'dance', 'grandpiano', 'arcade', 'commons', 'inspect', 'shelterrest', 'nightstall', 'mystall', 'research']);
 async function villaRoom(p) {
   const told = (r, ms = 4600) => { ui.toast(r.msg, ms); if (r.ok) sfx('good'); if (r.ok && r.partner && NPCS[r.partner]) floatText(p.x + 0.5, p.y + 0.5, '♥'); refreshHud(); return r; };
   const playing = async (fn) => { mode = 'talk'; keys.clear(); window.__villagame = true; try { return await fn(); } finally { window.__villagame = false; mode = 'play'; } };
@@ -1716,7 +1716,7 @@ async function commonsAct(p) {
       const c = sim.commonsOf(S), n = sim.commonsNow(S), done = sim.COMMONS.filter((w) => sim.commonsDone(S, w.id)).map((w) => w.name);
       if (!c.asked) { ui.say([{ who: 'narrator', text: 'A new board, still smelling of paint: THE UNDERDECK COMMONS. Nothing is pinned to it yet. The Governor\'s office stamp is in the corner.' }]); break; }
       if (!n) { ui.say([{ who: 'narrator', text: `THE UNDERDECK COMMONS. Done: ${done.join('; ')}. A note in the General\'s hand: "More to come. Thank you, Sato."` }]); break; }
-      const w = n.def, needs = [`${w.price.toLocaleString('en-GB')} cr`, ...w.req.map(([id, k]) => `${k} × ${ITEMS[id].name.toLowerCase()}`), `${w.lumber} lumber`].join(', ');
+      const w = n.def, needs = [`${w.price.toLocaleString('en-GB')} cr`, ...w.req.map(([id, k]) => `${k} × ${ITEMS[id].name.toLowerCase()}`), ...(w.dishes ? [`${w.dishes} cooked dishes for the feast`] : []), `${w.lumber} lumber`].join(', ');
       const head = `${w.name} (${w.where}). ${w.desc}`;
       if (n.stage === 'give') { mode = 'talk'; const why = sim.commonsGiveWhy(S), i = await ui.choose(`${head} Your share: ${needs}.${why ? ' ' + why : ''}`, [why ? 'Not yet' : 'Give your share', 'Leave it']); mode = 'play'; if (!why && i === 0) told(sim.commonsGive(S), 7000); break; }
       ui.say([{ who: 'narrator', text: `${head} ${n.stage === 'errand' ? `Your share is given. ${w.task} (${n.got} of ${n.need})` : n.stage === 'workday' ? 'Everything is ready. Find the General before two in the afternoon for the day\'s work: his office on weekdays, Willowfall on Saturday, your farm on Sunday.' : 'The work is done. It opens in the morning.'}` }]);
@@ -1724,6 +1724,21 @@ async function commonsAct(p) {
     }
     case 'inspect': { const r = told(sim.commonsInspect(S, p.mark), 5200); if (r.ok) { await go({ map: 'lower', x: me.x, y: me.y, dir: me.dir }, { quick: true }); } break; }
     case 'shelterrest': told(sim.shelterRest(S)); break;
+    case 'research': {
+      mode = 'talk';
+      for (;;) {
+        const list = sim.researchList(S), lamp = sim.researched(S, 'glowlamp');
+        const opts = [...list.map((q) => `${q.name}: ${q.done ? 'done' : q.active ? `${q.left} day${q.left > 1 ? 's' : ''} to go` : `${q.price.toLocaleString('en-GB')} cr, ${q.days} days`}`), ...(lamp ? [`Buy a glowcap lamp (${sim.GLOW_LAMP.price} cr and ${sim.GLOW_LAMP.glowcaps} glowcaps)`] : []), 'Log off'];
+        const i = await ui.choose('THE RESEARCH LAB. One project at a time. Bring samples; allow a few days.', opts);
+        if (i < 0 || opts[i] === 'Log off') break;
+        if (i >= list.length) { told(sim.buyGlowLamp(S)); continue; }
+        const q = list[i], samples = q.req.map(([id, k]) => `${k} × ${ITEMS[id].name.toLowerCase()}`).join(', ');
+        if (q.done || q.active) { await ui.say([{ who: 'narrator', text: `${q.name}. ${q.gives} ${q.done ? '(Finished.)' : `(${q.left} more day${q.left > 1 ? 's' : ''}.)`}` }]); continue; }
+        const j = await ui.choose(`${q.name}. ${q.gives} Cost: ${q.price.toLocaleString('en-GB')} cr and samples (${samples}); ${q.days} days.${q.why ? ' ' + q.why : ''}`, [q.why ? 'Not yet' : 'Start the work', 'Back']);
+        if (!q.why && j === 0) { told(sim.researchStart(S, q.id), 6000); break; }
+      }
+      mode = 'play'; break;
+    }
     case 'nightstall': if (!sim.marketOpen(S)) ui.toast('The stall is shuttered. The night market is on Friday and Saturday evenings, from six.', 4200); else { mode = 'talk'; await ui.shop(S, 'nightmarket', null, refreshHud); mode = 'play'; refreshHud(); } break;
     case 'mystall': await myStall(); break;
   }

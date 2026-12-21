@@ -4523,6 +4523,8 @@ export const COMMONS_LINES = {
   ready: {
     shelter: { who: 'general', text: 'You have surveyed all three? Good. The council signed this morning: Eden\'s storm shelter, on the books. I have my old work gloves in my coat. Shall we?' },
     market: { who: 'general', text: 'Three stall-holders. That is a market. I have the permits, forty lanterns and a crew that owes me a favour. Shall we hang them?' },
+    lab: { who: 'general', text: 'Mori and Ruess, in one room, by choice. I did not think you would manage it. The benches came down on the morning lift. Shall we?' },
+    fair: { who: 'general', text: 'Five guests promised, and I am told the whole ring has heard. I have a speech. It is short. Marrow has cut it twice. Shall we hang the last lanterns?' },
   },
   work: {
     shelter: [
@@ -4534,6 +4536,16 @@ export const COMMONS_LINES = {
       { who: 'narrator', text: 'Stall frames come down the lift in pieces. You raise them along the gallery while he strings lanterns from a ladder, insisting on doing the high ones.' },
       { who: 'general', text: 'I signed away a fleet to rebuild this colony, and the thing I shall be proudest of is a row of lanterns. Do not tell the council.' },
       { who: 'narrator', text: 'When the last string is lit the old gallery looks like a festival that has only just stopped for breath. He sets a table by the vault door and writes HOLLIN FARM on it.' },
+    ],
+    lab: [
+      { who: 'narrator', text: 'A bench, a growth rack and a terminal go in in the enclave, past the long table. He levels the bench with a folded council memo and looks pleased with himself.' },
+      { who: 'general', text: 'For years everything clever we made was for the war. I should like to see what this colony invents when nobody is shooting at it.' },
+      { who: 'narrator', text: 'You label the first seed trays together. His handwriting is terrible. You leave his labels on.' },
+    ],
+    fair: [
+      { who: 'narrator', text: 'Two lantern arches go up, one at each end of the gallery. He holds the ladder this time. You have told him it is your turn for the high ones.' },
+      { who: 'general', text: 'I used to dread anything with bunting. Parades. Medals. This is the first one I have ever wanted to come to.' },
+      { who: 'narrator', text: 'The last lantern is his. He lights it, hangs it, and stands back for a long moment without saying anything at all.' },
     ],
   },
   workSweet: { who: 'general', text: 'Stay a while. I should like to see it lit, with you, before anyone else does.' },
@@ -4596,3 +4608,27 @@ export const SLEEPOVER_FUN_LINES = {
   hottub: 'Steam on the water and the far side of Eden turning slowly overhead. Neither of you says anything for a long while.',
   film: 'An old-world film on the big screen, with a blanket and a bowl of something. She talks through all of it. So do you.',
 };
+
+// ---- the Underlight Fair (2026-12-22; sim.js FAIR): the Lower deck's own festival, Winter 14 from five, once the fourth
+// Commons work is built (`flag`). The night market is open, Sato's stall pays a quarter more, and the feast table is out.
+FESTIVALS.push({
+  id: 'underlight', name: 'The Underlight Fair', season: 3, day: 14, from: H(17), to: H(22), spot: 'lower.fair', flag: 'cm_fair',
+  blurb: 'The Underlight Fair in the Lower deck gallery from five: lanterns, a feast and the night market, all below decks.',
+  lines: [
+    L('narrator', 'The lift opens on light. Lanterns run the whole length of the gallery, arch to arch, and the old vault door has a paper star pinned to it.'),
+    L('general', 'I was asked for a speech. Here it is. We hid down here once. Tonight we came down on purpose. That is the whole speech. Eat.'),
+    L('marrow', 'I cut two pages from that, and I am proud of every word that is missing.'),
+    L('thorne', 'Sixty-one of us slept in that end room. Tonight there are four hundred people in my corridor, and I find I do not mind the noise.'),
+    L('moth', 'I counted the lanterns! Three hundred and nine! And then somebody lit another one and I had to start AGAIN.'),
+    L('oduya', 'Your dishes are on the long table, Sato. I tasted all six. Professionally. Twice.'),
+    L('ruess', 'The lab has a stand. Mori is giving out seedlings. I am giving out opinions. His queue is longer.'),
+    L('mori', 'They are very good seedlings, Professor.'),
+    L('wick', 'I have put a lantern on the Sump for the eels. They did not ask. It seemed rude to leave them out.'),
+    L('fenn', 'Four hundred people, one lift, and not a single incident. I have written "no incident" in the log. I underlined it.'),
+    L('sato', 'You held the ladder, sir. I saw. Growth.'),
+    L('general', 'I am told a Governor may learn one new thing a year. Go and mind your stall, Captain. I intend to be your first customer.'),
+  ],
+  reward: { item: ['paper_lantern', 2] },
+});
+SPOTS.push('lower.fair', 'lower.fair2', 'lower.fair3', 'lower.fair4');
+FESTIVAL_SPOTS['lower.fair'] = Object.fromEntries(VILLAGERS.map((id, i) => [id, ['lower.fair', 'lower.fair2', 'lower.fair3', 'lower.fair4'][i % 4]]));

@@ -1389,6 +1389,13 @@ function lower() {
   // the catacombs and the Sump keep their dark, but tidier: duckboards over the damp, a bench, stores stacked square
   m.prop('duckboard', 48, 15, { d: 21, solid: false }); m.prop('bench', 53, 29, { rot: -Math.PI / 2 }); m.prop('crate', 53, 20); m.prop('crate', 53, 21, { scale: 0.8 });
   m.prop('duckboard', 5, 10, { w: 8, solid: false }); m.prop('bench', 10, 11); m.prop('crate', 12, 6); m.prop('crate', 12, 7, { scale: 0.8 });
+  // release 2 (2026-12-22): the research lab at the east end of the old enclave's long table, glowcap lamps in the catacombs, the fair in the gallery
+  mk('terminal', 37, 10, { act: 'research', label: 'Research terminal', when: 'cm_lab' }); mk('lab_bench', 38, 10, { w: 2, when: 'cm_lab', act: 'flavour', label: 'Look at the bench', say: 'Seed trays with your handwriting on the labels, a microscope older than the colony, and a mug that says WORLD\'S OKAYEST DOCTOR.' });
+  mk('growth_rack', 40, 10, { when: 'cm_lab' });
+  for (const [x, y] of [[45, 17], [51, 17], [45, 29], [51, 29], [45, 35], [51, 23]]) mk('glowcap_post', x, y, { when: 'rs_glowlamp', solid: false });
+  mk('fair_arch', 26, 33, { w: 4, when: 'cm_fair', solid: false }); mk('fair_arch', 26, 21, { w: 4, when: 'cm_fair', solid: false });
+  mk('feast_table', 22, 26, { w: 4, when: 'cm_fairday', act: 'flavour', label: 'The feast table', say: 'Your six dishes, and forty more that people brought because nobody on Eden can turn up empty-handed. Help yourself.' });
+  m.spot('lower.fair', 27.5, 27.5).spot('lower.fair2', 24.5, 28.5).spot('lower.fair3', 31.5, 26.5).spot('lower.fair4', 21.5, 24.5);
   m.dimZones = [[43, 14, 54, 38], [1, 2, 13, 21]];
   lowerTwo(m);
   m.water = 'lower'; m.start = [27.5, 37.6];

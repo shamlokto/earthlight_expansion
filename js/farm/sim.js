@@ -263,7 +263,7 @@ export function loadState(text) {
 
 // Older saves lack the later fields: give them empty ones (called on load and by the new actions).
 export function ensure(s) {
-  villaLife(s); commonsOf(s); sleepoverOf(s);
+  villaLife(s); commonsOf(s); sleepoverOf(s); researchOf(s);
   const arr = (o, k) => { if (!Array.isArray(o[k])) o[k] = []; };
   const obj = (o, k) => { if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {}; };
   arr(s.player, 'basket'); arr(s, 'yard'); s.yard = s.yard.filter((o) => o && typeof o === 'object' && own(YARD, o.kind) && int(o.x) && int(o.y) && typeof o.map === 'string'); arr(s, 'chests'); arr(s, 'panels'); arr(s, 'robots'); arr(s, 'fruitTrees');
@@ -507,7 +507,7 @@ function sow(state, fieldId, f, seedId, x, y) {
     if (!inside(f, tx, ty)) continue;
     const t = f.tiles[ty * f.w + tx];
     if (!t.till || t.crop || t.obj) continue;
-    t.crop = { id: crop, age: 0, dead: false };
+    t.crop = { id: crop, age: researched(state, 'strains') ? 1 : 0, dead: false };
     state.stats.sown++;
     res.changed.push({ x: tx, y: ty });
   }
@@ -592,7 +592,8 @@ export function milk(state, index) {
   if (!countItem(state, 'milker')) return no('You need a milker. Corran sells one.');
   if (a.milked) return no(`${a.name} has been milked today.`);
   if (!a.fed) return no(`${a.name} is hungry. Feed her first.`);
-  const id = a.kind === 'goat' ? (a.love < 67 ? 'goat_milk' : 'goat_milk_l') : a.love < 34 ? 'milk_s' : a.love < 67 ? 'milk_m' : 'milk_l';
+  const [mid, big] = researched(state, 'feed') ? [24, 52] : [34, 67];      // the lab's rich feed
+  const id = a.kind === 'goat' ? (a.love < big ? 'goat_milk' : 'goat_milk_l') : a.love < mid ? 'milk_s' : a.love < big ? 'milk_m' : 'milk_l';
   if (!addItem(state, id, 1).ok) return no(FULL);
   a.milked = true;
   return { ok: true, msg: `${a.name} gave ${lower(id)}.`, gained: [{ id, n: 1 }] };
@@ -1666,7 +1667,7 @@ export function chargeMiner(state, i = 0) {
   const u = allMiners(ensure(state))[int(i) ? i : 0]; if (!u) return fail('You have no mining unit.');
   if (!countItem(state, 'battery_full')) return fail('You need a charged battery.');
   if (u.charge >= 100) return fail(`${u.name} is fully charged already.`);
-  removeItem(state, 'battery_full', 1); addItem(state, 'battery', 1); u.charge = Math.min(100, u.charge + 60);
+  removeItem(state, 'battery_full', 1); addItem(state, 'battery', 1); u.charge = Math.min(100, u.charge + 60 + (researched(state, 'cells') ? 20 : 0));
   return { ok: true, msg: `${u.name} beeps twice. Charge ${u.charge}%.` };
 }
 // Juno Maris's courier shuttle to the Old World: 200 cr a trip, free once she is a good friend (5 hearts).
@@ -1814,7 +1815,7 @@ export function basketTake(state, index, n) {
 export const PLACE_MAPS = { field_chest: ['farm', 'hill'], solar_panel: ['farm'] };
 // Things for the yard (2026-11-22): fences, stepping stones, lamps and planters for the farm, from Seln (state.yard,
 // { map, x, y, kind }). Stepping stones are walked over; the rest stand in the way like any placed thing.
-export const YARD = { yard_fence: { model: 'yard_fence' }, yard_path: { model: 'yard_path', walk: true }, yard_lamp: { model: 'lantern' }, yard_planter: {} };
+export const YARD = { yard_fence: { model: 'yard_fence' }, yard_path: { model: 'yard_path', walk: true }, yard_lamp: { model: 'lantern' }, yard_planter: {}, yard_glow: { model: 'glowcap_lamp' } };
 for (const k of Object.keys(YARD)) PLACE_MAPS[k] = ['farm'];
 export const yardAt = (state, map, x, y) => at(ensure(state).yard, map, x, y);
 const at = (list, map, x, y) => list.findIndex((o) => o.map === map && o.x === x && o.y === y);
@@ -1969,7 +1970,7 @@ export const robotLevel = (r) => Math.min(5, 1 + Math.floor((r.days || 0) / 5));
 // Reach: tiles for water and harvest; for the battery job, how many units it can swap a battery for (2 + its level).
 export const robotReach = (r) => (r.job === 'fish' ? 2 + robotLevel(r) + (r.fast ? 1 : 0) : r.job === 'batteries' ? 2 + robotLevel(r) + (r.fast ? 1 : 0) : ({ water: 24, harvest: 12 }[r.job] || 0) + 4 * (robotLevel(r) - 1) + (r.fast && ({ water: 1, harvest: 1 })[r.job] ? 6 : 0));
 export const robotCost = (r) => (r.job === 'rest' ? 0 : Math.max(5, ({ water: 25, harvest: 30, animals: 30, batteries: 15, fish: 25 }[r.job] || 0) + 2 * (robotLevel(r) - 1) - (r.sturdy ? 6 : 0)));
-const CELL = (u) => (u && u.cell ? 80 : 60);   // a deep-cell battery pack from the Works takes more from each charge
+const CELL = (u, state) => (u && u.cell ? 80 : 60) + (state && researched(state, 'cells') ? 20 : 0);   // a deep-cell battery pack from the Works takes more from each charge
 export const KEEP_BELOW = 60;                 // the battery robot swaps a battery for any unit at or under 60%
 const robotOf = (state, i) => (int(i) ? ensure(state).robots[i] || null : null);
 export function robotMood(state, i) {
@@ -2054,7 +2055,7 @@ export function chargeRobot(state, i) {
   if (r.charge >= 100) return fail(`${r.name} is fully charged already.`);
   removeItem(state, 'battery_full', 1);
   addItem(state, 'battery', 1);           // there is always room: the charged one just left
-  r.charge = Math.min(100, r.charge + CELL(r));
+  r.charge = Math.min(100, r.charge + CELL(r, state));
   if (r.mood === 'tired' || r.mood === 'flat') r.mood = 'happy';
   return { ok: true, msg: `${r.name} whirrs happily. Charge ${r.charge}%. You keep the empty battery.` };
 }
@@ -2082,12 +2083,12 @@ function loadChargers(state) {
 // under KEEP_BELOW, up to robotReach of them: +60 each from a charged battery. Its own swap is free of the count.
 function keeperWork(state, r, rec, notes) {
   const cost = robotCost(r), served = [];
-  if (r.charge <= KEEP_BELOW && swapBattery(state)) { r.charge = Math.min(100, r.charge + CELL(r)); rec.self = true; }
+  if (r.charge <= KEEP_BELOW && swapBattery(state)) { r.charge = Math.min(100, r.charge + CELL(r, state)); rec.self = true; }
   if (r.charge <= 0) { r.mood = 'flat'; r.done = 0; rec.short = true; notes.push(`${r.name} has a flat battery and found no charged one to swap in. Leave charged batteries in a solar charger or the storage box.`); return; }
   const full = robotReach(r), cap = r.charge >= cost ? full : Math.max(1, Math.floor(full * r.charge / cost));
   const crew = [...state.robots.filter((x) => x !== r && x.charge <= KEEP_BELOW).map((x) => ({ u: x, name: x.name })), ...allMiners(state).filter((u) => u.charge <= KEEP_BELOW).map((u) => ({ u, name: `the mining unit ${u.name}` }))].sort((a, b) => a.u.charge - b.u.charge);
   let dry = false;
-  for (const c of crew) { if (served.length >= cap) break; if (!swapBattery(state)) { dry = true; break; } c.u.charge = Math.min(100, c.u.charge + CELL(c.u)); if (c.u.mood === 'tired' || c.u.mood === 'flat') c.u.mood = 'happy'; served.push(c.name); }
+  for (const c of crew) { if (served.length >= cap) break; if (!swapBattery(state)) { dry = true; break; } c.u.charge = Math.min(100, c.u.charge + CELL(c.u, state)); if (c.u.mood === 'tired' || c.u.mood === 'flat') c.u.mood = 'happy'; served.push(c.name); }
   const loaded = loadChargers(state), done = served.length;
   const used = !done ? 0 : Math.min(r.charge, Math.max(4, Math.round(cost * done / full)));
   r.charge -= used; rec.done = r.done = done; rec.used = used; rec.charge = r.charge; rec.swapped = served; rec.loaded = loaded;
@@ -2335,7 +2336,7 @@ export function hydroPlant(state, tower) {
   const h = state.hydro[k]; if (h.crop) return fail('Something is already growing in this tower.');
   const s = selected(state), def = s && ITEMS[s.id];
   if (!def || def.kind !== 'seed' || !def.crop) return fail('Hold a bag of crop seeds to plant the tower.');
-  removeItem(state, s.id, 1); h.crop = { id: def.crop, age: 0, dead: false }; h.planted = absDay(state);
+  removeItem(state, s.id, 1); h.crop = { id: def.crop, age: researched(state, 'strains') ? 1 : 0, dead: false }; h.planted = absDay(state);
   return { ok: true, msg: `You planted ${CROPS[def.crop].plural} in tower ${tower + 1}. The nutrient mist does the watering.` };
 }
 export function hydroHarvest(state, tower) {
@@ -2440,7 +2441,7 @@ export function sleep(state, { collapsed = false } = {}) {
   }
   // 7b. The Field-units do their morning work (after the rain and the deliveries).
   const robots = robotsWork(state, notes), mining = minersOvernight(state, notes);   // the mining crew's night in the belt, after the keepers' battery round
-  lowerOvernight(state, notes); commonsOvernight(state, notes);
+  lowerOvernight(state, notes); commonsOvernight(state, notes); researchOvernight(state, notes);
   laneOvernight(state, notes, seasonChanged);
   // 8. A fresh day.
   rollForage(state);
@@ -2793,7 +2794,7 @@ function lowerOvernight(state, notes) {
   if (!state.lower) return;
   const L = lowerOf(state);
   if (L.pending) { const p = LOWER_PROJECTS.find((q) => q.id === L.pending); state.flags['ld_' + L.pending] = true; L.pending = null; if (p && p.id === 'rehouse') { state.flags.ld_rehoused = true; L.movedDay = absDay(state); } if (p) notes.push(`Undercroft: ${p.name} is done. Venn left a note: "${p.id === 'rehouse' ? 'They are up. Go and see.' : p.id === 'works' ? 'The press is awake. So, unfortunately, am I.' : p.id === 'vents' ? 'The water is hot. Do not tell Ruess I am pleased.' : 'Lights on. Mind the step.'}"`); }
-  for (const b of L.beds) if (own(BED_CROPS, b.id)) b.age = Math.min(BED_CROPS[b.id].days, b.age + (state.flags.ld_reactor ? 2 : 1));   // the reactor's warmth: the beds grow twice as fast
+  for (const b of L.beds) if (own(BED_CROPS, b.id)) b.age = Math.min(BED_CROPS[b.id].days, b.age + (state.flags.ld_reactor ? 2 : 1) + (state.flags.rs_glowlamp ? 1 : 0));   // the reactor's warmth: the beds grow twice as fast
 }
 export const bedAt = (state, i) => lowerOf(state).beds.findIndex((b) => b.bed === i);
 export const bedRipe = (b) => !!b && own(BED_CROPS, b.id) && b.age >= BED_CROPS[b.id].days;
@@ -3504,6 +3505,10 @@ export const COMMONS = [
     desc: 'Bunks, lockers and a long table in the old enclave, so that nobody on Eden rides out a storm alone again.', task: 'Survey the deck for the General: the three chalk marks at the landing, in the gallery and in the enclave.' },
   { id: 'market', name: 'The market hall', where: 'the gallery', after: 'shelter', price: 9000, lumber: 80, req: [['alloy', 3], ['tin_lantern', 4]], errand: 'sign', need: 3,
     desc: 'Stalls and lantern strings down the old gallery: a night market on Friday and Saturday evenings, with a table of your own.', task: 'Find three stall-holders: talk to people who have two hearts or more for you, and they will sign the ledger.' },
+  { id: 'lab', name: 'The research lab', where: 'the old enclave, past the long table', after: 'market', price: 12000, lumber: 40, req: [['alloy', 6], ['silica', 6]], errand: 'staff', need: 2, who: ['mori', 'ruess'],
+    desc: 'A bench, a growth rack and a terminal in the old enclave, where the colony can work out better seed, feed, batteries, casks and lamps from what your farm grows.', task: 'The lab needs its staff: ask Dr. Mori and Professor Ruess to give it their evenings.' },
+  { id: 'fair', name: 'The Underlight Fair', where: 'the gallery', after: 'lab', price: 5000, lumber: 20, req: [['paper_lantern', 4]], dishes: 6, errand: 'invite', need: 5,
+    desc: 'A fair of our own below decks, every Winter 14 from five: lanterns down the whole gallery, a feast from your kitchen, the night market open and the General to open it.', task: 'Invite five neighbours: talk to anyone you have met and they will promise to come.' },
 ];
 export const COMMONS_MARKS = ['landing', 'gallery', 'enclave'], MARKET_DAYS = [4, 5], MARKET_FROM = 1080, WORKDAY = { latest: 840, hours: 4, stamina: 30, love: 5 };
 export function commonsOf(state) {
@@ -3536,12 +3541,14 @@ export function commonsGiveWhy(state) {
   const w = n.def; if (state.player.money < w.price) return `You need ${w.price.toLocaleString('en-GB')} cr.`;
   for (const [id, k] of w.req) if (countItem(state, id) < k) return `You need ${k} × ${ITEMS[id].name.toLowerCase()} in your rucksack.`;
   if (state.stock.lumber < w.lumber) return `You need ${w.lumber} lumber.`;
+  if (w.dishes && cookoutDishes(state, w.dishes).length < w.dishes) return `You need ${w.dishes} cooked dishes in your rucksack for the feast.`;
   return null;
 }
 export function commonsGive(state) {
   const why = commonsGiveWhy(state); if (why) return fail(why);
   const n = commonsNow(state), w = n.def, c = commonsOf(state);
   state.player.money -= w.price; for (const [id, k] of w.req) removeItem(state, id, k); state.stock.lumber -= w.lumber; c.given[w.id] = true;
+  if (w.dishes) for (const id of cookoutDishes(state, w.dishes)) removeItem(state, id, 1);
   if (w.errand === 'inspect') state.flags.cm_survey = true;
   return { ok: true, msg: `${w.name}: your share is given. Now the colony's side. ${w.task}` };
 }
@@ -3555,12 +3562,15 @@ export function commonsInspect(state, mark) {
 }
 // The market's errand: anyone Sato has met, with two hearts or more, signs the ledger as a stall-holder (three are needed).
 export function commonsSign(state, npcId) {
-  const n = commonsNow(state); if (!n || n.stage !== 'errand' || n.def.errand !== 'sign') return fail('Nobody needs to sign anything just now.');
+  const n = commonsNow(state); if (!n || n.stage !== 'errand' || !['sign', 'staff', 'invite'].includes(n.def.errand)) return fail('Nobody needs to sign anything just now.');
   if (npcId === 'general' || !own(state.npc, npcId) || !state.npc[npcId].met) return fail('Not them.');
-  const e = commonsOf(state).errand[n.id]; if (e.includes(npcId)) return fail('They have signed already.');
-  if (hearts(state, npcId) < 2) return fail(`${npcName(npcId)} is polite about it, but does not know you well enough yet to take a stall. (Two hearts.)`, { cool: true });
-  e.push(npcId); const left = n.need - e.length;
-  return { ok: true, left, msg: left ? `${npcName(npcId)} signs the ledger for a stall. ${left} more to find.` : `${npcName(npcId)} signs. That is three stall-holders: take the ledger to the General.` };
+  const kind = n.def.errand, e = commonsOf(state).errand[n.id]; if (e.includes(npcId)) return fail('They have said yes already.');
+  if (kind === 'staff' && !n.def.who.includes(npcId)) return fail('Not them.');
+  if (kind === 'sign' && hearts(state, npcId) < 2) return fail(`${npcName(npcId)} is polite about it, but does not know you well enough yet to take a stall. (Two hearts.)`, { cool: true });
+  e.push(npcId); const left = n.need - e.length, who = npcName(npcId);
+  if (kind === 'staff') return { ok: true, left, msg: left ? `${who} will give the lab two evenings a week. One more to ask.` : `${who} is in. The lab has its staff: tell the General.` };
+  if (kind === 'invite') return { ok: true, left, msg: left ? `${who} promises to come to the fair. ${left} more to invite.` : `${who} will come. That is five: tell the General the fair has its guests.` };
+  return { ok: true, left, msg: left ? `${who} signs the ledger for a stall. ${left} more to find.` : `${who} signs. That is three stall-holders: take the ledger to the General.` };
 }
 // The work day: with the General, before two in the afternoon. Four hours and 30 stamina; it opens in the morning.
 export function commonsWorkWhy(state) {
@@ -3579,6 +3589,7 @@ function commonsOvernight(state, notes) {
   const c = commonsOf(state);
   if (c.stall) stallClose(state);
   if (c.pending) { const w = COMMONS.find((q) => q.id === c.pending); state.flags['cm_' + c.pending] = true; c.pending = null; if (w) notes.push(`Undercroft: ${w.name} is open in ${w.where}.`); }
+  if (fairNight(state)) state.flags.cm_fairday = true; else delete state.flags.cm_fairday;
   if (state.flags.ld_rehoused && !c.asked && !c.noted) { c.noted = true; notes.push('A note from the Governor\'s office: "Sato. A word about the Lower deck, when you have a moment. The General."'); }
 }
 // The shelter's bunks: two hours' rest, +40 stamina, once a day; in a storm it sets her right up.
@@ -3592,8 +3603,10 @@ export function shelterRest(state) {
   return { ok: true, msg: `${storm ? 'The storm is only a far-off drumming down here. You sleep like a stone under a wool blanket.' : 'A bunk, a wool blanket, the pumps humming two halls away. You wake clear-headed.'} (+${p.stamina - b} stamina)` };
 }
 // The night market: Friday and Saturday from six, in the gallery. Six of the ten exotics each night, at twice what they sell for.
-export const marketNight = (state) => commonsDone(state, 'market') && MARKET_DAYS.includes(weekday(state));
-export const marketOpen = (state) => marketNight(state) && state.cal.minute >= MARKET_FROM;
+export const FAIR = { season: 3, day: 14, from: 1020, bonus: 1.25 };
+export const fairNight = (state) => commonsDone(state, 'fair') && state.cal.season === FAIR.season && state.cal.day === FAIR.day;
+export const marketNight = (state) => commonsDone(state, 'market') && (MARKET_DAYS.includes(weekday(state)) || fairNight(state));
+export const marketOpen = (state) => marketNight(state) && state.cal.minute >= (fairNight(state) ? FAIR.from : MARKET_FROM);
 export function marketGoods(state) {
   const r = seeded(absDay(state) * 6151 + 0x3a7c1), pool = [...MARKET_GOODS];
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
@@ -3609,7 +3622,7 @@ export const stallSize = (state) => STALL.steps.reduce((n, [rep, size]) => (comm
 export const stallCanSell = (id) => own(ITEMS, id) && ITEMS[id].sell > 0 && ITEMS[id].kind !== 'tool' && !MARKET_GOODS.includes(id);
 export function stallWhy(state) {
   if (!commonsDone(state, 'market')) return 'There is no market here yet.';
-  if (!marketOpen(state)) return 'The night market is on Friday and Saturday evenings, from six.';
+  if (!marketOpen(state)) return fairNight(state) ? 'The fair opens at five.' : 'The night market is on Friday and Saturday evenings, from six.';
   if (commonsOf(state).stallDay === absDay(state)) return 'You have packed up for tonight. The table will be here next market night.';
   return null;
 }
@@ -3630,7 +3643,7 @@ export function stallNext(state, tierOf) {
   const c = commonsOf(state), s = c.stall; if (!s || !s.items.length || s.i >= s.queue.length || state.cal.minute > DAY_END - STALL.minutes) return null;
   const npc = s.queue[s.i], rank = { loved: 3, liked: 2, neutral: 1 }, tier = (id) => { const t = typeof tierOf === 'function' ? tierOf(npc, id) : 'neutral'; return own(rank, t) ? t : null; };
   const best = s.items.map((id, k) => ({ id, k, t: tier(id) })).filter((x) => x.t).sort((a, b) => rank[b.t] - rank[a.t] || ITEMS[b.id].sell - ITEMS[a.id].sell || a.k - b.k)[0];
-  return best ? { npc, item: best.id, tier: best.t, offer: Math.round(ITEMS[best.id].sell * STALL.over[best.t]) } : { npc, item: null };
+  return best ? { npc, item: best.id, tier: best.t, offer: Math.round(ITEMS[best.id].sell * STALL.over[best.t] * (fairNight(state) ? FAIR.bonus : 1)) } : { npc, item: null };
 }
 export const haggleChance = (state, npcId) => Math.min(0.85, 0.4 + hearts(state, npcId) * 0.05);
 export function stallAnswer(state, choice, tierOf) {
@@ -3713,6 +3726,52 @@ function sleepoverNight(state, notes, collapsed) {
   r.last = { guest: id, day: today + 1, dish, gift };
   notes.push(`${npcName(id)} stayed the night${def.kid ? ' in the guest room, with the lamp on' : ''}. (+${SLEEPOVER.love} love)${dish ? ` You had ${ITEMS[dish].name.toLowerCase()} from the fridge for breakfast together. (+${SLEEPOVER.breakfast} love)` : ''}${gift ? ` She left a thank-you on the table: ${ITEMS[gift].name.toLowerCase()}.` : ''}`);
 }
+// ---------------------------------------------------------------- the research lab (2026-12-22; docs/FARM.md §34)
+// Owner: "keep all five; glowcap lamp is the best". Once the lab is built (cm_lab) its terminal runs one project at a time:
+// credits and samples from the farm, then a few days' wait. Each one changes a rule for good (flag rs_<id>).
+export const RESEARCH = {
+  glowlamp: { name: 'Glowcap lamps', price: 2500, days: 3, req: [['glowcap', 6], ['tin_lantern', 2]], gives: 'Lamps that need no charger and no wire. The catacomb beds grow a day faster under them, and the lab sells glowcap lamps for your farm.' },
+  strains: { name: 'Quick strains', price: 3000, days: 4, req: [['turnip', 5], ['tomato', 5], ['corn', 5]], gives: 'Seed that sprouts overnight: every crop you sow in a field or a hydro tower starts a day ahead.' },
+  feed: { name: 'Rich feed', price: 3000, days: 3, req: [['corn', 5], ['potato', 5], ['egg', 3]], gives: 'A feed mix that suits the herd: cows and goats give their bigger milk at lower affection (medium from 24, large from 52).' },
+  cells: { name: 'Long-life cells', price: 4000, days: 4, req: [['battery_full', 4], ['crystal', 2]], gives: 'Batteries that hold more: every charged battery gives a robot 20 more charge.' },
+  yeast: { name: 'Cask yeast', price: 3500, days: 5, req: [['cheese', 2], ['honey', 2], ['grape_juice', 2]], gives: 'A livelier culture for the cellar: casks are aged in 5 days and vintage in 15 (from 7 and 21).' },
+};
+export const researched = (state, id) => !!(state.flags && state.flags['rs_' + id]);
+export function researchOf(state) {
+  if (!state.research || typeof state.research !== 'object' || Array.isArray(state.research)) state.research = {};
+  const r = state.research; if (!own(RESEARCH, r.id) || !int(r.left) || r.left < 1 || researched(state, r.id)) { r.id = null; r.left = 0; }
+  return r;
+}
+export function researchWhy(state, id) {
+  if (!commonsDone(state, 'lab')) return 'There is no lab yet.';
+  if (!own(RESEARCH, id)) return 'That is not a project.';
+  if (researched(state, id)) return 'That work is finished.';
+  const r = researchOf(state), d = RESEARCH[id]; if (r.id) return r.id === id ? `Under way: ${r.left} more day${r.left > 1 ? 's' : ''}.` : `The lab is busy with ${RESEARCH[r.id].name.toLowerCase()} for ${r.left} more day${r.left > 1 ? 's' : ''}.`;
+  if (state.player.money < d.price) return `You need ${d.price.toLocaleString('en-GB')} cr.`;
+  for (const [it, k] of d.req) if (countItem(state, it) < k) return `The lab needs ${k} × ${ITEMS[it].name.toLowerCase()} as samples.`;
+  return null;
+}
+export function researchStart(state, id) {
+  const why = researchWhy(state, id); if (why) return fail(why);
+  const d = RESEARCH[id], r = researchOf(state); state.player.money -= d.price; for (const [it, k] of d.req) removeItem(state, it, k); r.id = id; r.left = d.days;
+  return { ok: true, msg: `${d.name}: the samples are on the bench. Dr. Mori and the Professor think ${d.days} days.` };
+}
+export const researchList = (state) => Object.keys(RESEARCH).map((id) => ({ id, ...RESEARCH[id], done: researched(state, id), active: researchOf(state).id === id, left: researchOf(state).id === id ? researchOf(state).left : 0, why: researchWhy(state, id) }));
+function researchOvernight(state, notes) {
+  const r = researchOf(state); if (!r.id) return;
+  r.left -= 1; if (r.left > 0) return;
+  const d = RESEARCH[r.id]; state.flags['rs_' + r.id] = true; notes.push(`The research lab: ${d.name.toLowerCase()} is finished. ${d.gives}`); r.id = null; r.left = 0;
+}
+export const GLOW_LAMP = { price: 300, glowcaps: 2 };
+export function buyGlowLamp(state) {
+  if (!researched(state, 'glowlamp')) return fail('The lab has not worked that out yet.');
+  if (state.player.money < GLOW_LAMP.price) return fail(`A glowcap lamp is ${GLOW_LAMP.price} cr.`);
+  if (countItem(state, 'glowcap') < GLOW_LAMP.glowcaps) return fail(`The lab needs ${GLOW_LAMP.glowcaps} glowcaps of yours to bed in the bell.`);
+  if (!addItem(state, 'yard_glow', 1).ok) return fail('Your rucksack is full.');
+  state.player.money -= GLOW_LAMP.price; removeItem(state, 'glowcap', GLOW_LAMP.glowcaps);
+  return { ok: true, msg: 'A glowcap lamp, still damp from the bench. Set it down anywhere on your farm.' };
+}
+export const caskDays = (state) => (researched(state, 'yeast') ? [5, 15] : [CASK_AGED, CASK_VINTAGE]);
 export { CELLAR_GOODS };
 export const CASK_AGED = 7, CASK_VINTAGE = 21, CELLAR_CASKS = 6, CELLAR_MAX = 18;
 // Casks 0 to 5 come with the cellar, 6 to 11 with the racks, and 12 to 17 with the Eden villa's grand cellar (2026-12-20).
@@ -3727,9 +3786,9 @@ function cellarOf(state) {
 export function caskInfo(state, i) {
   if (!caskOpen(state, i)) return null;
   const k = cellarOf(state)[i]; if (!k) return { empty: true };
-  const days = Math.max(0, absDay(state) - k.day), tier = days >= CASK_VINTAGE ? 2 : days >= CASK_AGED ? 1 : 0;
+  const [aged, vint] = caskDays(state), days = Math.max(0, absDay(state) - k.day), tier = days >= vint ? 2 : days >= aged ? 1 : 0;
   const out = tier ? (tier === 2 ? 'vintage_' : 'aged_') + k.id : k.id;
-  return { empty: false, id: k.id, days, tier, out, name: ITEMS[out].name, next: tier === 2 ? 0 : (tier ? CASK_VINTAGE : CASK_AGED) - days };
+  return { empty: false, id: k.id, days, tier, out, name: ITEMS[out].name, next: tier === 2 ? 0 : (tier ? vint : aged) - days };
 }
 export const cellarGood = (id) => own(CELLAR_GOODS, id);
 export function caskPut(state, i, id) {
