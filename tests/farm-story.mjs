@@ -692,7 +692,9 @@ for (const id of Object.keys(story.LETTERS).concat(Object.keys(story.CARDS))) ch
   const src = ['sim', 'main', 'ui', 'data', 'maps', 'minimap', 'story'].map((f) => fs.readFileSync(new URL(`../js/farm/${f}.js`, import.meta.url), 'utf8').replace(/\\'/g, "'")).join('\n');
   const own = new Set(Object.entries(RELL_LINES).filter(([k, v]) => k === v).map(([k]) => k));
   for (const [k, v] of Object.entries(RELL_LINES)) { if (own.has(k)) continue; check(all.has(k) || src.includes(k), `a Rell line replaces a line that exists: ${k.slice(0, 60)}`); check(typeof v === 'string' && v.length > 3 && v.length <= Math.max(k.length * 1.6, k.length + 60), `and is about as long: ${k.slice(0, 60)}`); }
-  check(Object.keys(RELL_LINES).length - own.size >= 90 && Object.keys(MATCH_LINES).length === 8, 'the Rell game has its lines');
+  { const love = new Set(); (function w(v) { if (typeof v === 'string') { if (/\s/.test(v) && v.length > 3) love.add(v); } else if (Array.isArray(v)) v.forEach(w); else if (v && typeof v === 'object') { if (typeof v.text === 'string' && typeof v.who === 'string') return love.add(v.text); for (const [k, x] of Object.entries(v)) if (!['id', 'npc', 'map', 'art', 'ex', 'item', 'who', 'flag', 'reward', 'gift'].includes(k)) w(x); } })([story.ROMANCE.people.kestrel, EVENTS.filter((e) => e.npc === 'kestrel'), story.QUESTS.kestrel]);
+    for (const t of love) check(RELL_LINES[t] && RELL_LINES[t] !== t, `Captain Sato's love story has its own line for: ${t.slice(0, 50)}`); check(love.size >= 100, 'all of it'); }
+  check(Object.keys(RELL_LINES).length - own.size >= 190 && Object.keys(MATCH_LINES).length === 8, 'the Rell game has its lines');
   check(hero.heroText('Captain Sato met Commander Kestrel.') === 'Captain Sato met Commander Kestrel.' && hero.artId('sato') === 'sato', 'a Sato game is left alone');
   hero.setHero('rell');
   check(hero.heroText('Captain Mira Sato met Commander Rell Kestrel. Sato waved; Kestrel nodded.') === 'Commander Rell Kestrel met Captain Mira Sato. Kestrel waved; Sato nodded.', 'the names and ranks trade places');
