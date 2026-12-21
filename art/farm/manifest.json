@@ -2139,6 +2139,24 @@
    "w": 512,
    "h": 512,
    "tile": "seamless"
+  },
+  "people/captain_front": {
+   "file": "people/captain_front.webp",
+   "w": 328,
+   "h": 1024,
+   "anchor": [
+    152,
+    1021
+   ]
+  },
+  "people/farmer_rell_front": {
+   "file": "people/farmer_rell_front.webp",
+   "w": 264,
+   "h": 768,
+   "anchor": [
+    116,
+    765
+   ]
   }
  }
 }
