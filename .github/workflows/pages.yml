@@ -1,4 +1,5 @@
-# Publishes the game to GitHub Pages on every push to main (Settings → Pages → Source: GitHub Actions).
+# Publishes the game to GitHub Pages on every push to main (Settings → Pages → Source: GitHub Actions),
+# once the farm game's test suites pass (tools/farm-test.sh).
 name: Deploy website
 on:
   push:
@@ -20,6 +21,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Sato's Harvest is tested before anything is built (2026-12-22): a failing suite stops here, and the live site stays as it was.
+      - name: Test the farm game
+        run: bash tools/farm-test.sh .
+        timeout-minutes: 10
       - run: bash tools/build-site.sh . _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

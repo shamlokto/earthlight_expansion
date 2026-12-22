@@ -1033,9 +1033,23 @@ function hash(str) {
   return h >>> 0;
 }
 const asConv = (c) => (typeof c === 'string' ? [c] : c.slice(0, 3));
+// A conversation's name, from its words: what sim.noteTalk keeps in the save and talkLines is handed back as ctx.recent.
+export const talkKey = (conv) => hash(asConv(conv).join('|'));
+
+// The moment's pick from a list, stepping past what was said lately (2026-12-22: the pick came from the date alone, so
+// about one day in seven a person said exactly what they had said the day before). `recent` holds the keys of the
+// person's last conversations, newest first. If everything on the list was said lately: the one said longest ago.
+function freshPick(list, h, recent) {
+  const n = list.length, at = (i) => list[(h + i) % n];
+  if (!recent.length) return at(0);
+  let oldest = at(0), age = -1;
+  for (let i = 0; i < n; i++) { const a = recent.indexOf(talkKey(at(i))); if (a < 0) return at(i); if (a > age) { age = a; oldest = at(i); } }
+  return oldest;
+}
 
 export function talkLines(npcId, ctx) {
   const c = ctx || {};
+  const recent = Array.isArray(c.recent) ? c.recent.filter((k) => Number.isFinite(k)) : [], lately = (conv) => recent.includes(talkKey(conv));
   const t = TALK[npcId];
   if (!t) return ['...'];
   if (c.met === false) return asConv(t.first);
@@ -1046,11 +1060,11 @@ export function talkLines(npcId, ctx) {
   const h = hash([npcId, year, season, day, Math.floor(minute / 20)].join('|'));
   const love = lovePeople()[npcId];
   if (love && (c.partner === npcId || c.partner === true)) {
-    if (c.isBirthday && t.bday && h % 3 === 1) return asConv(t.bday);
+    if (c.isBirthday && t.bday && h % 3 === 1 && !lately(t.bday)) return asConv(t.bday);
     const list = minute < H(8) ? love.morning : love.partnerTalk;
-    return [list[h % list.length]];
+    return [freshPick(list, h, recent)];
   }
-  if (c.isBirthday && t.bday && h % 3 !== 0) return asConv(t.bday);
+  if (c.isBirthday && t.bday && h % 3 !== 0 && !lately(t.bday)) return asConv(t.bday);
 
   const band = hearts <= 2 ? 0 : hearts <= 5 ? 1 : hearts <= 8 ? 2 : 3;
   const pool = [];
@@ -1074,7 +1088,7 @@ export function talkLines(npcId, ctx) {
   }
   if (love && (c.sweetheart === npcId || c.sweetheart === true)) for (const l of love.sweetTalk) add(l, 4);
   if (!pool.length) return asConv(t.first);
-  return asConv(pool[h % pool.length]);
+  return asConv(freshPick(pool, h, recent));
 }
 
 // ------------------------------------------------------------------ gifts

@@ -2329,5 +2329,184 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   check(s.npc.corran.love >= l1 + sim.SLEEPOVER.love - 2 && sim.countItem(s, 'cheese') === c0 + 1 && s.sleepover.last && s.sleepover.last.home && JSON.stringify(rep).includes('walked home'), 'he walks home at bedtime and leaves a thank-you');
   sim.ensure(s); check(s.sleepover.last && s.sleepover.last.guest === 'corran', 'the evening survives a save');
 }
+// ---------------------------------------------------------------- a save this copy of the game cannot fully read (2026-12-22)
+// The game is saved in the browser, and the copy that opens a save can be older than the copy that wrote it (the offline
+// zip, or a page left open across an update). Such a save can hold things this copy has never heard of. An unknown item in
+// the rucksack made shipping throw; one in the bin, or an unknown crop on the field, made going to bed throw, so the day
+// could not end. Now they are lifted out on loading (state.parked), kept in the save, and put back by a copy that knows
+// them. A date out of range is brought back in range, and a save with one part damaged either does not load or still runs.
+{
+  // What a day asks of a save: the clock, the hand, the goals, the bin (one of everything carried), two nights, the save.
+  const day = (s) => { const out = []; const step = (name, fn) => { try { fn(); } catch (e) { out.push(`${name}: ${String(e && e.message).slice(0, 90)}`); } };
+    step('tick', () => { for (let i = 0; i < 120; i++) sim.tick(s, 1); }); step('selected', () => sim.selected(s)); step('dateLabel', () => sim.dateLabel(s));
+    step('goalsReady', () => sim.goalsReady(s)); step('claimGoals', () => sim.claimGoals(s));
+    step('ship', () => { for (let i = 0; i < s.player.inv.length; i++) ship(s, i, 1); }); step('shipBasket', () => sim.shipBasket(s));
+    step('forage', () => { for (const f of [...s.forage]) sim.pickForage(s, f.spot); });
+    step('sleep', () => sleep(s, {})); step('sleep again', () => sleep(s, {})); step('save', () => saveState(s)); return out; };
+  // A farm with something in every place a save keeps things.
+  const farmText = (() => { const s = sim.betaGame({ seed: 5 });
+    s.player.inv[12] = { id: 'pumpkin', n: 3 }; s.storage[1] = { id: 'pumpkin', n: 4 }; s.fridge[2] = { id: 'pumpkin', n: 5 };
+    s.chests.push({ map: 'farm', x: 3, y: 3, items: new Array(sim.CHEST_SIZE).fill(null) }); s.chests[0].items[4] = { id: 'pumpkin', n: 6 };
+    s.bin.push({ id: 'potato', n: 1 }, { id: 'pumpkin', n: 7 }, { id: 'milk_s', n: 1 }, { id: 'corn', n: 2 }); s.player.basket.push({ id: 'pumpkin', n: 2 }, { id: 'potato', n: 1 });
+    s.tank.push({ id: 'fish_reedling', n: 2 }, { id: 'pumpkin', n: 1 }); s.mill.push({ id: 'pumpkin', n: 3 }, { id: 'corn', n: 2 });
+    s.cellar[1] = { id: 'cheese', day: 0 }; s.cellar[3] = { id: 'honey', day: 0 };
+    s.yard.push({ kind: 'yard_fence', x: 3, y: 2, map: 'farm' }, { kind: 'yard_lamp', x: 2, y: 2, map: 'farm' }, { kind: 'yard_path', x: 4, y: 2, map: 'farm' });
+    s.machines.push({ kind: 'cheese_press', map: 'farm', x: 5, y: 5, item: 'milk_s', out: null, n: 0, days: 0 }, { kind: 'cheese_press', map: 'farm', x: 6, y: 5, item: null, out: 'cheese', n: 1, days: 0 }, { kind: 'beehive', map: 'farm', x: 7, y: 5, item: null, out: 'honey', n: 2, days: 1 });
+    wipe(s); Object.assign(tile(s, 2, 2), { till: true, wet: true, crop: { id: 'pumpkin', age: 1, dead: false } }); Object.assign(tile(s, 3, 2), { till: true, wet: true, crop: { id: 'turnip', age: 1, dead: false } }); Object.assign(tile(s, 4, 2), { obj: 'rock', hp: 1 }); Object.assign(tile(s, 5, 2), { obj: 'stump', hp: 3 });
+    s.hydro.push({ tower: 0, crop: { id: 'pumpkin', age: 1, dead: false }, planted: 0, season: s.cal.season }, { tower: 1, crop: { id: 'turnip', age: 1, dead: false }, planted: 0, season: s.cal.season });
+    s.animals.push({ kind: 'chicken', name: 'Ada', love: 20, fed: true, milked: false, brushed: false, talked: false }, { kind: 'cow', name: 'Bess', love: 30, fed: true, milked: false, brushed: false, talked: false });
+    s.pending.animals.push('chicken', 'cow');
+    return saveState(s); })();
+  // The same farm as a newer copy of the game would save it (it knows seven more things), and as that copy reads it back.
+  const SWAP = [['pumpkin', 'future_pumpkin'], ['cheese', 'future_cheese'], ['milk_s', 'future_milk'], ['rock', 'future_rock'], ['yard_lamp', 'future_lamp'], ['cow', 'future_beast'], ['beehive', 'future_hive']];
+  const newer = (text) => SWAP.reduce((t, [k, u]) => t.replaceAll(`"${k}"`, `"${u}"`), text), older = (text) => SWAP.reduce((t, [k, u]) => t.replaceAll(`"${u}"`, `"${k}"`), text);
+  const mentions = (text) => (text.match(/"future_/g) || []).length;
+  const firstDiff = (x, y, path = 'save') => { if (x === y) return null; if (!x || !y || typeof x !== 'object' || typeof y !== 'object') return `${path}: ${JSON.stringify(x)} against ${JSON.stringify(y)}`.slice(0, 200);
+    const kx = Object.keys(x), ky = Object.keys(y); if (kx.join() !== ky.join()) return `${path}: only here ${kx.filter((k) => !ky.includes(k)).join() || 'none'}, missing ${ky.filter((k) => !kx.includes(k)).join() || 'none'}${kx.length === ky.length && kx.every((k) => ky.includes(k)) ? ', keys in another order' : ''}`.slice(0, 260);
+    for (const k of kx) { const d = firstDiff(x[k], y[k], `${path}.${k}`); if (d) return d; } return null; };
+  const known = loadState(farmText), text = newer(farmText), N = mentions(text);   // known: the farm as a copy that knows everything reads it (never played here)
+  check(known && day(loadState(farmText)).length === 0, `the farm as written plays a day (${known ? day(loadState(farmText)).join(' | ') : 'did not load'})`);
+  check(N >= 20 && mentions(farmText) === 0, `the newer save names ${N} things this copy does not know`);
+  const s = loadState(text);
+  check(!!s, 'a save from a newer copy of the game loads');
+  if (s) {
+    const { parked, ...live } = s;
+    check(!JSON.stringify(live).includes('future_') && Array.isArray(parked) && parked.length >= 15, `nothing unknown is left where the rules look; it is set aside (${(parked || []).length} things)`);
+    check(sim.parkedCount(s) === (parked || []).length && sim.parkedCount(known) === 0, 'parkedCount tells the game how many');
+    check(mentions(saveState(s)) === N, `every one of them is still in the save (${mentions(saveState(s))} of ${N})`);
+    check(s.player.inv[12] === null && s.storage[1] === null && s.fridge[2] === null && s.chests[0].items[4] === null && s.cellar[1] === null && s.cellar[3] && s.cellar[3].id === 'honey', 'their slots are empty, their neighbours untouched');
+    check(s.bin.map((b) => b.id).join() === 'potato,corn' && s.player.basket.map((b) => b.id).join() === 'potato' && s.tank.map((b) => b.id).join() === 'fish_reedling' && s.mill.map((b) => b.id).join() === 'corn', `the bin, the basket, the tank and the mill hold only what is known (${s.bin.map((b) => b.id)} | ${s.player.basket.map((b) => b.id)} | ${s.tank.map((b) => b.id)} | ${s.mill.map((b) => b.id)})`);
+    check(tile(s, 2, 2).crop === null && tile(s, 2, 2).till === true && tile(s, 3, 2).crop.id === 'turnip' && tile(s, 4, 2).obj === null && tile(s, 5, 2).obj === 'stump', 'the unknown crop and the unknown rock are off the field; the turnip and the stump stay');
+    check(s.hydro.length === 2 && s.hydro[0].crop === null && s.hydro[1].crop.id === 'turnip', 'the unknown crop is out of its tower; the tower is still rented');
+    check(s.machines.length === 2 && s.machines[0].item === null && s.machines[1].out === null && s.machines[1].n === 0, `machines: the unknown hive is set aside, and so is what the presses held (${JSON.stringify(s.machines).slice(0, 200)})`);
+    check(s.yard.map((o) => o.kind).join() === 'yard_fence,yard_path' && s.animals.map((x) => x.kind).join() === 'chicken' && s.pending.animals.join() === 'chicken', `the yard, the animals and the orders hold only what is known (${s.yard.map((o) => o.kind)} | ${s.animals.map((x) => x.kind)} | ${s.pending.animals})`);
+    const errs = day(s);
+    check(errs.length === 0, `a day on that farm runs: shipping, the basket, two nights, the save (${errs.join(' | ')})`);
+    check(mentions(saveState(s)) === N, `after the day they are all still in the save (${mentions(saveState(s))} of ${N})`);
+  }
+  // Read again by a copy that knows them, everything is back exactly where it was.
+  const back = loadState(older(saveState(loadState(text))));
+  check(!!back && !('parked' in back) && firstDiff(JSON.parse(saveState(back)), JSON.parse(saveState(known))) === null, `a copy that knows them puts every one back in its place (${back ? firstDiff(JSON.parse(saveState(back)), JSON.parse(saveState(known))) : 'did not load'})`);
+  const twice = loadState(saveState(loadState(text)));
+  check(saveState(twice) === saveState(loadState(text)), 'loading the save again changes nothing');
+  // A place taken in the meantime: the thing goes to the nearest free place, or waits; it is never lost and never doubled.
+  { const t = loadState(text); t.player.inv[12] = { id: 'potato', n: 9 }; tile(t, 2, 2).crop = { id: 'turnip', age: 0, dead: false }; tile(t, 4, 2).till = true;
+    const u = loadState(older(saveState(t))), pumpkins = u.player.inv.filter((x) => x && x.id === 'pumpkin');
+    check(u.player.inv[12].id === 'potato' && pumpkins.length === 1 && pumpkins[0].n === 3, `rucksack slot taken: the stack is in another free slot (${JSON.stringify(pumpkins)})`);
+    check(tile(u, 2, 2).crop.id === 'turnip' && tile(u, 4, 2).obj === null && sim.parkedCount(u) === 2 && (saveState(u).match(/"pumpkin"/g) || []).length === (farmText.match(/"pumpkin"/g) || []).length, `tile planted or tilled since: the old crop and the rock wait, set aside (${sim.parkedCount(u)} waiting)`); }
+  { const t = loadState(text); for (let i = 0; i < t.player.inv.length; i++) if (!t.player.inv[i]) t.player.inv[i] = { id: 'potato', n: 1 }; for (let i = 0; i < t.storage.length; i++) if (!t.storage[i]) t.storage[i] = { id: 'potato', n: 1 };
+    const u = loadState(older(saveState(t)));
+    check(sim.parkedCount(u) === 2 && (saveState(u).match(/"pumpkin"/g) || []).length === (farmText.match(/"pumpkin"/g) || []).length && countItem(u, 'pumpkin') === 0, `rucksack and box both full: the two stacks wait, set aside (${sim.parkedCount(u)} waiting)`); }
+  // An unknown wild plant is simply not there today (the hillside is sown afresh every morning).
+  { const c = JSON.parse(farmText); c.forage = [{ spot: c.forage[0].spot, id: 'future_herb' }, c.forage[1]]; const t = loadState(JSON.stringify(c));
+    check(t.forage.length === 1 && t.forage[0].id === c.forage[1].id && sim.pickForage(t, c.forage[0].spot).ok === false && day(t).length === 0, 'an unknown wild plant is not there to pick'); }
+  // The date.
+  for (const [key, bad, want] of [['season', 7, 3], ['season', -1, 0], ['season', 2.6, null], ['season', 'x', null], ['season', null, null], ['season', undefined, null], ['day', 0, 1], ['day', 45, DAYS_PER_SEASON], ['day', 'x', null], ['year', 0, 1], ['year', -3, 1], ['year', 'x', null], ['minute', -5, null], ['minute', 99999, DAY_END], ['minute', 'x', null]]) {
+    const c = JSON.parse(farmText); if (bad === undefined) delete c.cal[key]; else c.cal[key] = bad;
+    const t = loadState(JSON.stringify(c)), cal = t && t.cal, inRange = cal && Number.isInteger(cal.year) && cal.year >= 1 && [0, 1, 2, 3].includes(cal.season) && Number.isInteger(cal.day) && cal.day >= 1 && cal.day <= DAYS_PER_SEASON && Number.isInteger(cal.minute) && cal.minute >= 0 && cal.minute <= DAY_END;
+    check(inRange && (want === null || cal[key] === want), `the date with ${key} ${JSON.stringify(bad)} is brought back in range (${JSON.stringify(cal)})`);
+    check(!!t && day(t).length === 0, `... and its day runs (${t ? day(loadState(JSON.stringify(c))).join(' | ') : 'did not load'})`);
+  }
+  // One part of the save damaged, at the top and one level down: it does not load, or it loads and a day runs.
+  { const variants = [['deleted', undefined], ['null', null], ['text', 'x'], ['a number', 7], ['an empty list', []], ['an empty object', {}]];
+    const base = JSON.parse(farmText), paths = []; let loaded = 0, refused = 0; const jammed = [];
+    for (const k of Object.keys(base)) { paths.push([k]); const v = base[k]; if (v && typeof v === 'object' && !Array.isArray(v)) for (const k2 of Object.keys(v)) paths.push([k, k2]); }
+    for (const path of paths) for (const [name, bad] of variants) {
+      const c = JSON.parse(farmText), at = path.length === 1 ? c : c[path[0]], k = path[path.length - 1]; if (bad === undefined) delete at[k]; else at[k] = bad;
+      let t; try { t = loadState(JSON.stringify(c)); } catch (e) { jammed.push(`${path.join('.')} ${name}: loading threw ${String(e.message).slice(0, 60)}`); continue; }
+      if (!t) { refused++; continue; }
+      const errs = day(t); if (errs.length) jammed.push(`${path.join('.')} ${name}: ${errs[0]}`); else loaded++;
+    }
+    check(jammed.length === 0, `no damaged save loads and then jams the day (${jammed.length} do, of ${paths.length * variants.length}: ${jammed.slice(0, 6).join(' | ')})`);
+    check(paths.length > 150 && loaded > paths.length * 5 && refused >= 12 && refused < paths.length, `most damage is repaired, the worst refused (${loaded} loaded, ${refused} refused, ${paths.length} places)`);
+  }
+  // What is repaired, and what is refused.
+  const hurt = (fn) => { const c = JSON.parse(farmText); fn(c); return loadState(JSON.stringify(c)); };
+  for (const bad of ['x', 7, [], null]) check(hurt((c) => { c.cal = bad; }) === null, `a save whose date is ${JSON.stringify(bad)} is not a save`);
+  check(hurt((c) => { c.fields.farm.tiles = 'x'; }) === null && hurt((c) => { c.fields.farm = []; }) === null && hurt((c) => { c.player.inv = 'x'; }) === null, 'a save without its field or its rucksack is not a save');
+  { const t = hurt((c) => { c.fields.farm.tiles[5] = null; c.fields.farm.tiles[6] = 'x'; }); check(t && JSON.stringify(t.fields.farm.tiles[5]) === '{"till":false,"wet":false,"crop":null,"obj":null,"hp":0}' && JSON.stringify(t.fields.farm.tiles[6]) === JSON.stringify(t.fields.farm.tiles[5]) && tile(t, 2, 2).crop.id === 'pumpkin', 'a tile that is not a tile becomes bare ground; the rest of the field is kept'); }
+  { const t = hurt((c) => { delete c.bin; c.goals = 'x'; c.pending = 7; c.ledger = null; c.animals = 'x'; }); check(t && t.bin.length === 0 && t.animals.length === 0 && t.pending.upgrade === null && t.pending.animals.length === 0 && t.ledger.earned === 0 && typeof t.ledger.shipped === 'object' && typeof t.goals === 'object' && t.player.money === known.player.money && t.storage[1].id === 'pumpkin', 'a lost bin, goals, orders, ledger or animal list is started afresh; the rest of the farm is kept'); }
+  { const t = hurt((c) => { delete c.pasture.grass; c.fields.east = 'x'; delete c.player.toolLevel; c.pending.upgrade = 'x'; c.pending.animals = ['chicken', 7, null]; });
+    check(t && t.pasture.grass.length === PASTURE_SIZE[0] * PASTURE_SIZE[1] && t.pasture.age.length === t.pasture.grass.length && t.fields.east.tiles.length === t.fields.east.w * t.fields.east.h && t.fields.east.tiles.length > 0 && ['hoe', 'can', 'sickle', 'hammer', 'axe', 'rod'].every((k) => Number.isInteger(t.player.toolLevel[k]) && t.player.toolLevel[k] >= 1) && t.pending.upgrade === null && t.pending.animals.join() === 'chicken', 'a lost pasture, terrace, tool list or order is made good'); }
+  { const t = hurt((c) => { c.bin = [{ id: 'potato', n: 2 }, null, 'x', { id: 'corn' }, { id: 'corn', n: -1 }, { id: 7, n: 1 }]; c.animals = [c.animals[0], null, 'x', {}]; c.player.inv[13] = 'x'; c.player.inv[14] = { id: 'potato' }; c.storage[5] = { n: 3 }; });
+    check(t && t.bin.length === 1 && t.bin[0].id === 'potato' && t.animals.length === 1 && t.player.inv[13] === null && t.player.inv[14] === null && t.player.inv[12].id === 'pumpkin' && t.storage[5] === null && day(t).length === 0, 'rubbish in the bin, the animal list, the rucksack or the box is cleared away'); }
+}
+
+// ---------------------------------------------------------------- where a farm is kept in the browser (2026-12-22)
+// js/farm/saves.js: one slot of the browser's storage for each farm, and beside it the copy kept from the morning. The
+// game used to be saved only each morning, with no second copy: a save that could not be read was a farm lost.
+{
+  const saves = await import('../js/farm/saves.js');
+  const box = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
+  const refusing = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('full'); }, removeItem: () => { throw new Error('denied'); } };
+  const K = 'slot', M = K + saves.MORNING, a = newGame({ seed: 11 }), b = newGame({ seed: 12 }); b.player.money = 777; const A = saveState(a), B = saveState(b);
+  check(saves.MORNING === '-morning' && A !== B, 'the morning copy sits beside the slot');
+  let r = saves.readSlot(box({ [K]: A }), K, loadState); check(r.state && r.state.seed === a.seed && r.from === 'save' && r.unreadable === false, 'a stored farm is read');
+  r = saves.readSlot(box(), K, loadState); check(r.state === null && r.from === null && r.unreadable === false, 'an empty slot is empty');
+  r = saves.readSlot(box({ [K]: A.slice(0, 900), [M]: B }), K, loadState); check(r.state && r.state.player.money === 777 && r.from === 'morning' && r.unreadable === true, 'a farm that cannot be read: the copy from the morning is read instead');
+  r = saves.readSlot(box({ [M]: B }), K, loadState); check(r.state && r.state.player.money === 777 && r.from === 'morning' && r.unreadable === false, 'a slot that lost its farm but kept the copy');
+  r = saves.readSlot(box({ [K]: '{oops', [M]: 'nor this' }), K, loadState); check(r.state === null && r.from === null && r.unreadable === true, 'neither can be read: nothing to continue, but something is there');
+  r = saves.readSlot(box({ [K]: A, [M]: '{oops' }), K, loadState); check(r.state && r.from === 'save' && r.unreadable === false, 'a good farm with a bad copy is simply the good farm');
+  r = saves.readSlot(refusing, K, loadState); check(r.state === null && r.unreadable === false, 'a browser that refuses storage reads as empty');
+  r = saves.readSlot(null, K, loadState); check(r.state === null && r.unreadable === false, 'and so does no storage at all');
+  { const s = box({ [K]: A }); check(saves.keepMorning(s, K) === true && s.getItem(M) === A && s.getItem(K) === A, 'the morning copy is the farm as it was saved that morning');
+    s.setItem(K, B); check(s.getItem(M) === A && saves.morningOf(s, K, loadState).seed === a.seed, 'a later save leaves the copy alone');
+    check(saves.backToMorning(s, K, loadState) === true && s.getItem(K) === A && s.getItem(M) === A, 'going back to the morning puts that copy in the slot'); }
+  { const s = box({ [K]: B, [M]: '{oops' }); check(saves.backToMorning(s, K, loadState) === false && s.getItem(K) === B && saves.morningOf(s, K, loadState) === null, 'a copy that cannot be read is never put in the slot');
+    const t = box({ [K]: B }); check(saves.backToMorning(t, K, loadState) === false && t.getItem(K) === B && saves.morningOf(t, K, loadState) === null, 'nor is a missing one'); }
+  check(saves.keepMorning(box(), K) === false && saves.keepMorning(refusing, K) === false && saves.keepMorning(null, K) === false && saves.backToMorning(refusing, K, loadState) === false && saves.morningOf(refusing, K, loadState) === null, 'nothing stored, or storage refused: no copy, and no error');
+  { const s = box({ one: A, two: B }); saves.keepMorning(s, 'one'); check(s.getItem('two' + saves.MORNING) === null && s.getItem('one' + saves.MORNING) === A && saves.readSlot(s, 'two', loadState).state.player.money === 777, 'each slot has its own copy'); }
+  check(saves.write(box(), K, A) === true && saves.write(refusing, K, A) === false && saves.write(null, K, A) === false, 'write says whether the browser took it');
+  { const s = box(); saves.write(s, K, A); check(s.getItem(K) === A, 'and stores the text as given'); }
+}
+
+// ---------------------------------------------------------------- what people said lately (2026-12-22)
+// The last three conversations of each person are kept in the save, newest first, so story.talkLines can step past them.
+{
+  const s = newGame({ seed: 7 }); sim.talk(s, 'seln');
+  for (const k of [11, 22, 33, 44]) sim.noteTalk(s, 'seln', k);
+  check(JSON.stringify(s.npc.seln.said) === '[44,33,22]', `the last three conversations are kept, newest first (${JSON.stringify(s.npc.seln.said)})`);
+  sim.noteTalk(s, 'seln', 33); check(JSON.stringify(s.npc.seln.said) === '[33,44,22]', `said again, it moves to the front and is not kept twice (${JSON.stringify(s.npc.seln.said)})`);
+  const people = Object.keys(s.npc).length; sim.noteTalk(s, 'seln', NaN); sim.noteTalk(s, 'seln', 'x'); sim.noteTalk(s, 'seln'); sim.noteTalk(s, 'nobody', 5); sim.noteTalk(s, '__proto__', 5);
+  check(JSON.stringify(s.npc.seln.said) === '[33,44,22]' && Object.keys(s.npc).length === people && !Object.hasOwn(s.npc, 'nobody') && {}.said === undefined, 'a bad key or an unknown person changes nothing');
+  const t = loadState(saveState(s)); check(JSON.stringify(t.npc.seln.said) === '[33,44,22]', `it survives a save (${JSON.stringify(t.npc.seln.said)})`);
+  s.npc.seln.said = 'oops'; const u = loadState(saveState(s)); sim.noteTalk(u, 'seln', 9); check(JSON.stringify(u.npc.seln.said) === '[9]', `a damaged list starts again (${JSON.stringify(u.npc.seln.said)})`);
+  s.npc.seln.said = [1, 'x', null, 2, 3, 4, 5]; const v = loadState(saveState(s)); check(JSON.stringify(v.npc.seln.said) === '[1,2,3]', `a list that is too long or holds rubbish is tidied on loading (${JSON.stringify(v.npc.seln.said)})`);
+}
+// ---------------------------------------------------------------- no money from the shops alone (2026-12-22)
+// Honeycomb (180 at the Grand Market) and bread (55) cooked into honey toast that the market bought for 312: 2,000 cr became
+// 56,593 cr in twelve rounds with no farming. Nothing bought may sell straight back for more, and no dish made only of
+// shop goods may sell for more than they cost, at the bin or at the Grand Market, on any day of the year.
+{
+  const open = (seed, hero) => { const g = sim.betaGame(hero ? { hero, seed } : { seed }); g.player.money = 1e7; while (g.player.inv.length < 40) g.player.inv.push(null); g.player.slots = 40; g.cal.minute = 19 * 60; return g; };
+  const counts = (g) => { const c = {}; for (const it of g.player.inv) if (it) c[it.id] = (c[it.id] || 0) + it.n; return c; };
+  // What a shelf entry puts in the rucksack: bought once on a copy of the farm (null for services and upgrades).
+  const gives = new Map();
+  const giveOf = (g, shop, e) => { const k = shop + ':' + e.key; if (!gives.has(k)) { const t = structuredClone(g), c0 = counts(t), r = sim.buy(t, shop, e.key, 1), c1 = counts(t); const got = r.ok ? Object.keys(c1).filter((id) => (c1[id] || 0) === (c0[id] || 0) + 1 && !Object.keys(c1).some((o) => o !== id && (c1[o] || 0) !== (c0[o] || 0))) : []; gives.set(k, got.length === 1 ? got[0] : null); } return gives.get(k); };
+  const best = (id) => Math.max(ITEMS[id].sell || 0, sim.marketPrice(id));
+  const resale = [], loops = []; let days = 0, plain = 0;
+  for (const g of [open(41), open(42, 'rell')]) for (let season = 0; season < 4; season++) for (let day = 1; day <= DAYS_PER_SEASON; day++) {
+    setDate(g, season, day); days++;
+    const price = {};
+    for (const shop of Object.keys(sim.SHOPS)) for (const e of shopStock(g, shop)) { if (e.needs || !e.can) continue; const id = giveOf(g, shop, e); if (!id) continue; plain++; if (!(id in price) || e.price < price[id].p) price[id] = { p: e.price, shop }; }
+    for (const [id, v] of Object.entries(price)) if (best(id) > v.p) resale.push(`${id} ${v.p} at ${v.shop} sells for ${best(id)} (${SEASONS[season]} ${day})`);
+    for (const r of sim.RECIPES) {
+      // the cheapest way to fill every slot from the shops (a slot takes a different item from the others unless the recipe says "same")
+      let cheapest = Infinity, using = null;
+      const fill = (i, cost, picks) => { if (i === r.needs.length) { if (cost < cheapest) { cheapest = cost; using = picks.join(' + '); } return; } for (const id of r.needs[i]) if (price[id] && (r.same || !picks.includes(id))) fill(i + 1, cost + price[id].p, [...picks, id]); };
+      fill(0, 0, []);
+      if (best(r.id) > cheapest) loops.push(`${r.id}: ${using} cost ${cheapest}, sells for ${best(r.id)} (${SEASONS[season]} ${day})`);
+    }
+  }
+  check(days === 240 && plain > 5000 && [...gives.values()].filter(Boolean).length > 40, `the shop scan saw a whole year in both games (${days} days, ${plain} shelf entries, ${[...gives.values()].filter(Boolean).length} kinds of goods)`);
+  check(resale.length === 0, `nothing bought sells straight back for more: ${[...new Set(resale.map((x) => x.replace(/ \(.*/, '')))].slice(0, 6).join('; ')}`);
+  check(loops.length === 0, `no dish made only of shop goods sells for more than they cost: ${[...new Set(loops.map((x) => x.replace(/ \(.*/, '')))].slice(0, 8).join('; ')}`);
+  // The loop itself, through the real counters: honeycomb and bread, honey toast, the Grand Market.
+  const g = open(43); g.player.money = 2000; g.flags.kitchen = true;
+  let n = 0; while (buy(g, 'grandmarket', 'gm_honeycomb', 1).ok && buy(g, 'bakery', 'bread', 1).ok) n++;
+  const made = sim.cook(g, 'honey_toast', n), slot = slotOf(g, 'honey_toast');
+  const sold = slot >= 0 ? sim.sellToMarket(g, slot) : { ok: false };
+  check(n >= 1 && made.ok && sold.ok && g.player.money < 2000, `2,000 cr of honeycomb and bread, toasted and sold at the Grand Market, is not a profit (${n} toasts, purse now ${g.player.money})`);
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

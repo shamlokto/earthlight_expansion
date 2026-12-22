@@ -16,6 +16,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The same tests as the website's build (2026-12-22): a failing suite stops here, and the release keeps its last good zip.
+      - name: Test the farm game
+        run: bash tools/farm-test.sh .
+        timeout-minutes: 10
       - run: bash tools/farm-offline/build-zip.sh . dist/sato-harvest-offline.zip
       - name: Publish to the farm-offline release
         env:

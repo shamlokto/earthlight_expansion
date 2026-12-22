@@ -254,9 +254,10 @@ export const saveState = (state) => JSON.stringify(state);
 export function loadState(text) {
   try {
     const s = JSON.parse(text);
-    const good = s && s.v === 1 && s.cal && s.player && Array.isArray(s.player.inv) && s.fields && s.fields.farm && Array.isArray(s.fields.farm.tiles) && s.fields.greenhouse && s.pasture && s.stats;
+    const good = !!s && typeof s === 'object' && s.v === 1 && mend(s);   // the heart of a save: a date, a player with a rucksack, a field (mend, below, repairs the rest)
     const camp = good && s.mine && s.mine.mode === 'city' && Number.isInteger(s.mine.saveCamp) && s.mine.camps && s.mine.camps[s.mine.saveCamp] && s.mine.camps[s.mine.saveCamp].built && s.player.map === 'ruins';
     if (good && !camp) { s.mine = null; if (s.player.map === 'ruins') Object.assign(s.player, { map: 'central', x: 7.5, y: 16.5 }); }   // a trip resumes only from a camp save
+    if (good) { unpark(s); park(s); }
     return good ? ensure(s) : null;
   } catch { return null; }
 }
@@ -280,7 +281,7 @@ export function ensure(s) {
   if (typeof s.flags.partner === 'string' && SEX[s.flags.partner] && !canMarry(s, s.flags.partner)) {   // an older save's same-sex wedding: best friends for life instead (owner 2026-12-21)
     const id = s.flags.partner; delete s.flags.partner; s.flags.bff = id; s.flags.sweet = id; if (s.memories && typeof s.memories === 'object') { delete s.memories['wed_' + id]; delete s.memories['partner_' + id]; } }
   obj(s, 'memories'); syncMemories(s, false);   // scenes seen (Memories); an old save's are found from its flags, date unknown
-  for (const n of Object.values(s.npc || {})) if (n && typeof n === 'object') { delete n.giftsWeek; delete n.weekGifts; }   // an old weekly gift count, no longer used
+  for (const n of Object.values(s.npc || {})) if (n && typeof n === 'object') { delete n.giftsWeek; delete n.weekGifts; if ('said' in n) n.said = saidList(n.said); }   // an old weekly gift count, no longer used; what they said lately, tidied
   if (!s.miner || typeof s.miner !== 'object' || !Number.isFinite(s.miner.charge)) s.miner = null;
   s.minerCrew = (Array.isArray(s.minerCrew) ? s.minerCrew : []).filter((u) => u && typeof u === 'object' && typeof u.name === 'string' && Number.isFinite(u.charge)).slice(0, MAX_MINERS - 1);   // the extra mining units (2026-12-13)
   if (!s.miner && s.minerCrew.length) s.miner = s.minerCrew.shift();   // the first unit is the one that goes out with Sato
@@ -932,11 +933,11 @@ function shelvesOf(state, shopId) {
     const gm = (id, price) => sell(id, price, { key: 'gm_' + id });
     for (const c of Object.values(CROPS)) if (c.seasons.length === 1 && c.seasons[0] === state.cal.season && !c.shop) gm(`seed_${c.id}`, Math.round(c.bag * 1.25));
     for (const k of Object.keys(FRUIT_TREES)) gm(`sapling_${k}`, 2800);
-    gm('battery', 220); gm('honeycomb', 180); gm('chestnut', 90); gm('tonic', 550);
+    gm('battery', 220); gm('honeycomb', HONEYCOMB_PRICE); gm('chestnut', CHESTNUT_PRICE); gm('tonic', 550);
   } else if (shopId === 'barge') {
     if (!state.flags['plum_moraine_y' + state.cal.year]) sell('star_plum', 8000, { once: true, apply: () => { addItem(state, 'star_plum', 1); state.flags['plum_moraine_y' + state.cal.year] = true; state.flags.plum_moraine = true; return 'Moraine weighs the star-plum in her palm before she lets it go. "One a year. My grandmother\'s rule, not mine."'; } });
     sell('seed_moonflower', 1000); sell('tonic', 500);
-    if (bargeOpen(state)) for (const id of bargeExotics(state)) sell(id, Math.round(ITEMS[id].sell * 1.5), { exotic: true });   // Moraine's rotating exotics, 50% over sell
+    if (bargeOpen(state)) for (const id of bargeExotics(state)) sell(id, bargePrice(id), { exotic: true });   // Moraine's rotating exotics (bargePrice)
     if (!countItem(state, 'pendant') && !state.flags.partner && !state.flags.bff) sell('pendant', 3000, { once: true });
   } else if (shopId === 'clinic') {
     out.push({ key: 'checkup', label: 'Check-up and a rest', desc: 'Dr. Mori looks you over. Restores all stamina.', price: 150, once: true,
@@ -996,6 +997,14 @@ function npcOf(state, id) {
   if (typeof id !== 'string' || !/^[a-z][a-z0-9_]{0,23}$/.test(id) || id === 'sato') return null;
   if (!Object.hasOwn(state.npc, id)) state.npc[id] = { love: 0, talked: false, gifted: false, met: false };
   return state.npc[id];
+}
+// What a person said lately: the keys (story.talkKey) of their last conversations, newest first. main.js hands them to
+// story.talkLines as ctx.recent, which steps past them, so nobody says today what they said yesterday (2026-12-22).
+export const TALK_MEMORY = 3;
+const saidList = (v) => (Array.isArray(v) ? v.filter((k) => Number.isFinite(k)).slice(0, TALK_MEMORY) : []);
+export function noteTalk(state, npcId, key) {
+  if (typeof npcId !== 'string' || !own(state.npc, npcId) || !Number.isFinite(key)) return;
+  const n = state.npc[npcId]; n.said = [key, ...saidList(n.said).filter((k) => k !== key)].slice(0, TALK_MEMORY);
 }
 export function talk(state, npcId) {
   const n = npcOf(state, npcId);
@@ -2916,6 +2925,13 @@ function worksShelves(state, sell, out) {
 // Moraine's exotic stock (2026-12-16): 10 to 15 rare things, reshuffled each game day from the day number, so the
 // same mix holds all day and needs no save data. Glowcap is always in it.
 export const BARGE_EXOTIC = ['glowcap', 'deep_truffle', 'honeycomb', 'platinum', 'crystal', 'comet_ice', 'gear_brooch', 'pipe_whistle', 'tin_lantern', 'glowcap_broth', 'cellar_platter', 'cheese_fondue', 'honey_glazed_fish', 'truffle_omelette', 'vintage_cheese', 'vintage_goat_cheese', 'vintage_honey', 'vintage_grape_juice'];
+// What imports cost (2026-12-22). No dish made only of shop goods may sell for more than they cost, at the bin or at the
+// Grand Market (tests/farm-sim.mjs scans every shop on every day of the year). Honeycomb was 180 and made honey toast the
+// market bought for 312; three chestnuts at 90 made a roast it bought for 288; and the barge's vintage cheese and wine, at
+// half again over their sell price, made a fondue it bought for more than they cost.
+const HONEYCOMB_PRICE = 260, CHESTNUT_PRICE = 100;
+// The barge asks half again over the sell price, double for cellar-aged goods, and the market's price for honeycomb.
+export const bargePrice = (id) => (id === 'honeycomb' ? HONEYCOMB_PRICE : Math.round(ITEMS[id].sell * (ITEMS[id].tier ? 2 : 1.5)));
 // Moraine's barge trades on Tuesdays, Thursdays and Saturdays (weekday 1, 3 and 5; Monday is 0).
 export const bargeOpen = (state) => [1, 3, 5].includes(weekday(state));
 export function bargeExotics(state) {
@@ -4030,3 +4046,119 @@ export function betaGame({ seed, hero } = {}) {
 
 // A repair orb from a beaten creature (the UI drops one now and then): mends the Pallas's hull by n, up to its maximum.
 export function repairHull(state, n = 15) { const m = inCity(state); if (!m || !(n > 0)) return { ok: false, hull: m ? m.hull : 0 }; const before = m.hull; m.hull = Math.min(m.hullMax, m.hull + n); return { ok: true, mended: m.hull - before, hull: m.hull }; }
+
+// ---------------------------------------------------------------- a save this copy cannot fully read (2026-12-22)
+// The game is saved in the browser, and the copy of the game that opens a save can be older than the copy that wrote it
+// (the offline zip, or a page left open across an update). Such a save can hold things this copy has never heard of, and
+// the rules look ids up without asking (ITEMS[id].sell): one unknown item in the shipping bin stopped the night, so the day
+// could never end. loadState now does three things before ensure():
+//   mend    the parts the rules walk through are made what they expect (or the save is refused: no date, no player, no field);
+//   unpark  what an older copy set aside, and this copy knows, goes back where it was;
+//   park    what this copy does not know is lifted out of the places the rules look and kept in state.parked.
+// A parked thing: { at, i, v } and for some places f (the field) or m ([map, x, y] of the chest or machine). `at` is
+// 'inv', 'storage', 'fridge', 'chest', 'cellar' (slot i); 'bin', 'basket', 'tank', 'mill', 'yard', 'animals', 'machines',
+// 'orders' (place i in the list); 'machine' (what a machine held); 'crop', 'obj' (tile i of field f); 'hydro' (tower i);
+// 'upgrade' (the tool at Ruess's). v is the thing itself, exactly as it was saved.
+const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const idOf = (v) => (plain(v) && typeof v.id === 'string' ? v.id : null), kindOf = (v) => (plain(v) && typeof v.kind === 'string' ? v.kind : null), nameOf = (v) => (typeof v === 'string' ? v : null);
+const PARK_SLOTS = { inv: (s) => s.player.inv, storage: (s) => s.storage, fridge: (s) => s.fridge };
+// A list: where it hangs, how an entry names its kind, and the table of the kinds this copy knows.
+const PARK_LISTS = {
+  bin: [(s) => [s, 'bin'], idOf, () => ITEMS], basket: [(s) => [s.player, 'basket'], idOf, () => ITEMS], tank: [(s) => [s, 'tank'], idOf, () => ITEMS], mill: [(s) => [s, 'mill'], idOf, () => ITEMS],
+  yard: [(s) => [s, 'yard'], kindOf, () => YARD], animals: [(s) => [s, 'animals'], kindOf, () => HOUSING], machines: [(s) => [s, 'machines'], kindOf, () => MACHINES],
+  orders: [(s) => [s.pending, 'animals'], nameOf, () => HOUSING],
+};
+const strange = (table, k) => k !== null && !own(table, k);
+const listOf = (v) => (Array.isArray(v) ? v : []);
+const standingAt = (list, m) => (Array.isArray(m) ? listOf(list).find((o) => plain(o) && o.map === m[0] && o.x === m[1] && o.y === m[2]) : undefined);
+export const parkedCount = (state) => (Array.isArray(state.parked) ? state.parked.length : 0);
+
+function mend(s) {
+  if (!plain(s.cal) || !plain(s.player) || !Array.isArray(s.player.inv) || !plain(s.fields) || !plain(s.fields.farm) || !Array.isArray(s.fields.farm.tiles)) return false;
+  const whole = (v, lo, hi, d) => (Number.isFinite(v) ? clamp(Math.round(v), lo, hi) : d);
+  const arr = (o, k) => { if (!Array.isArray(o[k])) o[k] = []; return o[k]; }, obj = (o, k) => { if (!plain(o[k])) o[k] = {}; return o[k]; };
+  const stack = (v) => (idOf(v) !== null && int(v.n) && v.n >= 1 ? v : null);
+  // The date.
+  Object.assign(s.cal, { year: whole(s.cal.year, 1, Infinity, 1), season: whole(s.cal.season, 0, SEASONS.length - 1, 0), day: whole(s.cal.day, 1, DAYS_PER_SEASON, 1), minute: whole(s.cal.minute, 0, DAY_END, DAY_START) });
+  // The player: the rucksack's slots, the tools' levels.
+  s.player.inv = s.player.inv.map(stack);
+  const levels = obj(s.player, 'toolLevel'); for (const k of ['hoe', 'can', 'sickle', 'hammer', 'axe', 'rod']) if (!Number.isFinite(levels[k]) || levels[k] < 1) levels[k] = 1;
+  // The fields: a tile that is not a tile becomes bare ground; a field that is not a field is laid out again (the East
+  // Terrace and the second glasshouse by laneEnsure); one this copy does not know and cannot read is left out.
+  for (const k of Object.keys(s.fields)) { const f = s.fields[k]; if (plain(f) && Array.isArray(f.tiles)) f.tiles = f.tiles.map((t) => (plain(t) ? t : blankTile())); else delete s.fields[k]; }
+  if (!s.fields.greenhouse) { const [w, h] = FIELD_SIZES.greenhouse; s.fields.greenhouse = { w, h, tiles: Array.from({ length: w * h }, blankTile) }; }
+  const pa = s.pasture, cells = PASTURE_SIZE[0] * PASTURE_SIZE[1];
+  if (!plain(pa) || !int(pa.w) || !int(pa.h) || !Array.isArray(pa.grass) || !Array.isArray(pa.age) || pa.grass.length !== pa.w * pa.h || pa.age.length !== pa.grass.length) s.pasture = { w: PASTURE_SIZE[0], h: PASTURE_SIZE[1], grass: Array(cells).fill(0), age: Array(cells).fill(0) };
+  // The lists and books the night reads.
+  s.animals = arr(s, 'animals').filter((a) => kindOf(a) !== null);
+  s.bin = arr(s, 'bin').filter(stack);
+  for (const k of ['storage', 'fridge']) if (Array.isArray(s[k])) s[k] = s[k].map(stack);
+  for (const c of listOf(s.chests)) if (plain(c) && Array.isArray(c.items)) c.items = c.items.map(stack);
+  for (const k of ['tank', 'mill']) if (Array.isArray(s[k])) s[k] = s[k].filter(stack);
+  if (Array.isArray(s.player.basket)) s.player.basket = s.player.basket.filter(stack);
+  s.forage = arr(s, 'forage').filter((f) => idOf(f) !== null && own(ITEMS, f.id));   // an unknown wild plant is simply not there today: the hillside is sown afresh every morning
+  const ledger = obj(s, 'ledger'); obj(ledger, 'shipped'); if (!Number.isFinite(ledger.earned)) ledger.earned = 0;
+  const pending = obj(s, 'pending'); pending.animals = arr(pending, 'animals').filter((k) => typeof k === 'string');
+  const up = pending.upgrade; pending.upgrade = plain(up) && typeof up.tool === 'string' && int(up.level) && up.level >= 1 && up.level < TOOL_LEVELS.length ? up : null;
+  obj(s, 'goals'); obj(s, 'stats'); obj(s, 'flags');
+  const stock = obj(s, 'stock'); for (const k of STOCK) if (!Number.isFinite(stock[k])) stock[k] = 0;
+  return true;
+}
+
+function park(s) {
+  const out = listOf(s.parked).filter((p) => plain(p) && typeof p.at === 'string');
+  const strangeItem = (v) => strange(ITEMS, idOf(v));
+  for (const [at, get] of Object.entries(PARK_SLOTS)) listOf(get(s)).forEach((v, i, a) => { if (strangeItem(v)) { out.push({ at, i, v }); a[i] = null; } });
+  for (const c of listOf(s.chests)) if (plain(c)) listOf(c.items).forEach((v, i, a) => { if (strangeItem(v)) { out.push({ at: 'chest', i, m: [c.map, c.x, c.y], v }); a[i] = null; } });
+  listOf(s.cellar).forEach((v, i, a) => { if (strange(CELLAR_GOODS, idOf(v))) { out.push({ at: 'cellar', i, v }); a[i] = null; } });
+  for (const [at, [where, kind, table]] of Object.entries(PARK_LISTS)) {
+    const [o, k] = where(s); if (!plain(o) || !Array.isArray(o[k])) continue;
+    const keep = []; o[k].forEach((v, i) => { if (strange(table(), kind(v))) out.push({ at, i, v }); else keep.push(v); }); o[k] = keep;
+  }
+  for (const m of listOf(s.machines)) if (plain(m) && (strange(ITEMS, nameOf(m.item)) || strange(ITEMS, nameOf(m.out)))) { out.push({ at: 'machine', i: 0, m: [m.map, m.x, m.y], v: { item: m.item, out: m.out, n: m.n, days: m.days } }); Object.assign(m, { item: null, out: null, n: 0, days: 0 }); }
+  for (const [f, field] of Object.entries(s.fields)) field.tiles.forEach((t, i) => {
+    if (strange(CROPS, idOf(t.crop))) { out.push({ at: 'crop', i, f, v: t.crop }); t.crop = null; }
+    if (strange(OBJ_HP, nameOf(t.obj))) { out.push({ at: 'obj', i, f, v: { obj: t.obj, hp: t.hp } }); t.obj = null; t.hp = 0; }
+  });
+  for (const h of listOf(s.hydro)) if (plain(h) && strange(CROPS, idOf(h.crop))) { out.push({ at: 'hydro', i: h.tower, v: h.crop }); h.crop = null; }
+  if (s.pending.upgrade && (!own(ITEMS, s.pending.upgrade.tool) || ITEMS[s.pending.upgrade.tool].kind !== 'tool')) { out.push({ at: 'upgrade', i: 0, v: s.pending.upgrade }); s.pending.upgrade = null; }
+  if (out.length) s.parked = out; else delete s.parked;
+}
+
+// True if the thing went back. A slot that has been taken since: the next free one, then the storage box; a tile planted or
+// tilled since, a machine filled since: it waits.
+function unparkOne(s, p) {
+  const v = p.v, firstFree = (a, i) => (int(i) && i >= 0 && i < a.length && a[i] == null ? i : a.findIndex((x) => x == null));
+  if (own(PARK_SLOTS, p.at) || p.at === 'chest') {
+    if (idOf(v) === null || !own(ITEMS, v.id)) return false;
+    const chest = p.at === 'chest' ? standingAt(s.chests, p.m) : null, home = p.at === 'chest' ? chest && chest.items : PARK_SLOTS[p.at](s);
+    for (const a of [home, s.storage]) { if (!Array.isArray(a)) continue; const k = firstFree(a, a === home ? p.i : -1); if (k >= 0) { a[k] = v; return true; } }
+    return false;
+  }
+  if (p.at === 'cellar') { const c = s.cellar; if (!Array.isArray(c) || !own(CELLAR_GOODS, idOf(v)) || !int(p.i) || p.i < 0 || p.i >= CELLAR_MAX || c[p.i] != null) return false; while (c.length <= p.i) c.push(null); c[p.i] = v; return true; }
+  if (own(PARK_LISTS, p.at)) {
+    const [where, kind, table] = PARK_LISTS[p.at], [o, k] = where(s);
+    if (!plain(o) || !Array.isArray(o[k]) || !own(table(), kind(v))) return false;
+    o[k].splice(int(p.i) ? clamp(p.i, 0, o[k].length) : o[k].length, 0, v); return true;
+  }
+  if (p.at === 'machine') {
+    const m = standingAt(s.machines, p.m), known = (id) => id == null || own(ITEMS, id);
+    if (!m || !own(MACHINES, m.kind) || m.item || m.out || !plain(v) || !known(v.item) || !known(v.out)) return false;
+    Object.assign(m, { item: v.item, out: v.out, n: v.n, days: v.days }); return true;
+  }
+  if (p.at === 'crop' || p.at === 'obj') {
+    const f = own(s.fields, p.f) ? s.fields[p.f] : null, t = f && int(p.i) ? f.tiles[p.i] : null;
+    if (!t || t.crop || t.obj) return false;
+    if (p.at === 'crop') { if (!t.till || !own(CROPS, idOf(v))) return false; t.crop = v; return true; }
+    if (t.till || !plain(v) || !own(OBJ_HP, v.obj)) return false;
+    t.obj = v.obj; t.hp = v.hp; return true;
+  }
+  if (p.at === 'hydro') { const h = listOf(s.hydro).find((x) => plain(x) && x.tower === p.i); if (!h || h.crop || !own(CROPS, idOf(v))) return false; h.crop = v; return true; }
+  if (p.at === 'upgrade') { if (s.pending.upgrade || !plain(v) || !own(ITEMS, v.tool) || ITEMS[v.tool].kind !== 'tool' || !int(v.level) || v.level < 1 || v.level >= TOOL_LEVELS.length) return false; s.pending.upgrade = v; return true; }
+  return false;
+}
+function unpark(s) {
+  if (!('parked' in s)) return;
+  const left = listOf(s.parked).filter((p) => plain(p) && typeof p.at === 'string' && !unparkOne(s, p));
+  if (left.length) s.parked = left; else delete s.parked;
+}

@@ -13,6 +13,8 @@ export const RELL_LINES = {
     'Ah. I have no use for this, I am afraid. An honest error. We shall say no more about it.',
   ['A duty slip under the knocker: CDR KESTREL — ABOUT THE VILLAGE. ANY ALARM, RING THE POST BELL.']:
     'A duty slip under the knocker: CAPT SATO — ABOUT THE VILLAGE. ANY ALARM, RING THE POST BELL.',
+  ['Under "visitors": SATO. Under that, in a child\'s hand: "AND HER HAT".']:
+    'Under "visitors": KESTREL. Under that, in a child\'s hand: "AND HIS BOOTS".',
   ['Not for anything. A pilot likes to know where up is.']:
     'Not for anything. A captain likes to know where up is.',
   ['My wing gave me that photograph when we stood down.']:

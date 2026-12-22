@@ -32,14 +32,7 @@
     </div>
   </div>
 
-  <!-- pictures and films behind dialogue -->
-  <div id="scene" hidden></div>
-  <div id="dStand" hidden></div>
-  <div class="fm-dialog" id="dialog" hidden><div id="dFace"></div><div class="fm-dbody"><div class="fm-dname" id="dName"></div><div id="dText"></div><div class="fm-more">▼</div></div></div>
-  <div class="fm-choice" id="choice" hidden></div>
-  <div class="fm-win" id="win" hidden><div class="fm-winbox"><div class="fm-winhead"><h2 id="winTitle"></h2><button id="winX" title="Close (Esc)">×</button></div><div id="winBody"></div></div></div>
-
-  <!-- title -->
+  <!-- title (before the window layer in the page, so that a window opened from it, How to play, is drawn above it) -->
   <section id="title">
     <div id="titleArt"></div>
     <div class="fm-titlebox">
@@ -54,6 +47,14 @@
       <p class="fm-sub" id="loadInfo">Loading…</p>
     </div>
   </section>
+
+  <!-- pictures and films behind dialogue -->
+  <div id="scene" hidden></div>
+  <div id="dStand" hidden></div>
+  <div class="fm-dialog" id="dialog" hidden><div id="dFace"></div><div class="fm-dbody"><div class="fm-dname" id="dName"></div><div id="dText"></div><div class="fm-more">▼</div></div></div>
+  <div class="fm-choice" id="choice" hidden></div>
+  <div class="fm-win" id="win" hidden><div class="fm-winbox"><div class="fm-winhead"><h2 id="winTitle"></h2><button id="winX" title="Close (Esc)">×</button></div><div id="winBody"></div></div></div>
+
   <div id="fade"></div>
   <script type="module" src="js/farm/main.js"></script>
 </body>

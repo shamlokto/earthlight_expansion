@@ -329,6 +329,36 @@ for (const id of VILLAGERS) {
 }
 check(Array.isArray(talkLines('nobody', {})) && talkLines('nobody', {}).length >= 1, 'talkLines survives an unknown npc');
 
+// A memory for what was said lately (2026-12-22). The line was chosen from the date alone, so about one day in seven a
+// person said exactly what they had said the day before. ctx.recent holds the keys (story.talkKey) of a person's last
+// conversations, newest first (kept in the save by sim.noteTalk), and talkLines steps past them.
+{
+  const key = story.talkKey, days = 60;
+  const daily = (id, more, minuteOf = () => 660) => { let recent = []; const out = []; for (let n = 0; n < days; n++) { const lines = talkLines(id, { season: Math.floor(n / 30) % 4, day: 1 + n % 30, weekday: n % 7, minute: minuteOf(n), weather: n % 5 === 3 ? 'rain' : 'sun', festival: null, year: 1, met: true, isBirthday: false, flags: {}, ...more, recent }); out.push({ k: key(lines), was: recent.slice(), lines }); recent = [key(lines), ...recent].slice(0, 3); } return out; };
+  check(typeof key === 'function' && key(['Good morning.']) === key(['Good morning.']) && key(['Good morning.']) !== key(['Good evening.']) && Number.isFinite(key(['a', 'b'])), 'talkKey names a conversation by its words');
+  for (const id of VILLAGERS) for (const hearts of [1, 4, 7, 10]) {
+    const run = daily(id, { hearts });
+    const again = run.filter((d) => d.was.includes(d.k));
+    check(again.length === 0, `${id} at ${hearts} hearts: once a day for ${days} days, never what was said on the three days before (${again.length} repeats, e.g. ${JSON.stringify((again[0] || {}).lines)})`);
+    for (const d of run.slice(0, 6)) okConv(id, d.lines, { hearts, recent: d.was });
+  }
+  // Twice in one day (the line changes every twenty minutes): the second talk is not the first again.
+  for (const id of VILLAGERS) { const run = daily(id, { hearts: 5, day: 9, season: 1 }, (n) => 600 + n * 20 % 600); check(run.every((d) => !d.was.includes(d.k)), `${id}: asked again and again in one day, a different thing each time`); }
+  // A partner: the tender lines at home take turns too.
+  const wedded = ROMANCE.candidates.filter((id) => Array.isArray(ROMANCE.people[id].morning) && Array.isArray(ROMANCE.people[id].partnerTalk));
+  check(wedded.length >= 4, `the people Sato can marry have morning and married lines (${wedded.join(', ')})`);
+  for (const id of wedded) for (const minute of [420, 700]) { const run = daily(id, { hearts: 10, partner: id }, () => minute); check(run.every((d, n) => n === 0 || d.k !== run[n - 1].k), `${id} as a partner at ${minute}: never the same line two days running`); }
+  // With nothing remembered, the choice is what it always was; and a remembered line is the same moment's next one, not chance.
+  const at = { season: 1, day: 12, weekday: 4, minute: 615, weather: 'sun', festival: null, hearts: 4, met: true, year: 1, isBirthday: false, flags: {} };
+  for (const id of VILLAGERS) {
+    const plain = talkLines(id, at);
+    check(JSON.stringify(talkLines(id, { ...at, recent: [] })) === JSON.stringify(plain) && JSON.stringify(talkLines(id, { ...at, recent: [12345] })) === JSON.stringify(plain), `${id}: nothing said lately, the usual line`);
+    const next = talkLines(id, { ...at, recent: [key(plain)] });
+    check(key(next) !== key(plain) && JSON.stringify(next) === JSON.stringify(talkLines(id, { ...at, recent: [key(plain)] })), `${id}: the usual line was said lately, so another, and always the same other`);
+    check(JSON.stringify(talkLines(id, { ...at, recent: 'oops' })) === JSON.stringify(plain) && JSON.stringify(talkLines(id, { ...at, recent: [null, 'x', {}] })) === JSON.stringify(plain), `${id}: a damaged memory is ignored`);
+  }
+}
+
 // ---------------------------------------------------------------- lines, events, festivals
 
 const SPEAKERS = new Set([...Object.keys(CAST), 'narrator']);
@@ -685,6 +715,22 @@ for (const id of Object.keys(story.NPCS)) for (const b of ['cheese', 'goat_chees
 }
 check(story.giftTier('ruess', 'aged_grape_juice') === 'loved', 'Ruess has a soft spot for the wine');
 for (const id of Object.keys(story.LETTERS).concat(Object.keys(story.CARDS))) check(story.NPCS[id] && story.LETTERS[id] && story.LETTERS[id].length === 2 && story.LETTERS[id].every((t) => t.length > 40) && story.CARDS[id], `${id}: two letters and a birthday card`);
+// ---------------------------------------------------------------- every item has a picture (2026-12-22)
+// Four yard items (fence, stepping stones, garden lamp, planter) showed two letters in the rucksack. An item's picture is,
+// in ui.icon's order: its icon in the art pack, its crop sprite, the plain good's icon with a star (cellar goods), a seed
+// bag, a drawing (DRAWN), the sapling drawing, a coloured round (ROUND), a fish shape; after that only letters are left.
+{
+  const fs = await import('fs'), { ITEMS } = await import('../js/farm/data.js');
+  const files = JSON.parse(fs.readFileSync(new URL('../art/farm/manifest.json', import.meta.url), 'utf8')).files, ui = fs.readFileSync(new URL('../js/farm/ui.js', import.meta.url), 'utf8');
+  const drawnBody = (ui.match(/\nconst DRAWN = \{\n([\s\S]*?)\n\};\n/) || [])[1] || '', roundBody = (ui.match(/\nconst ROUND = \{([^\n]*)\};/) || [])[1] || '';
+  const drawn = new Set([...drawnBody.matchAll(/^  ([a-z0-9_]+): `/gm)].map((m) => m[1])), round = new Set([...roundBody.matchAll(/([a-z0-9_]+): '#/g)].map((m) => m[1]));
+  check(drawn.has('hoe') && drawn.has('seedbag') && drawn.size >= 20 && round.has('yard_glow') && round.size >= 8, `the drawn and round icon lists are read from ui.js (${drawn.size} drawn, ${round.size} round)`);
+  const pictured = (id) => { const it = ITEMS[id]; return !!files['icons/' + id] || (it.kind === 'crop' && !!files[`sprites/crop_${id}_2`]) || (it.iconOf && pictured(it.iconOf)) || it.kind === 'seed' || drawn.has(id) || it.kind === 'sapling' || round.has(id) || it.kind === 'fish'; };
+  const letters = Object.keys(ITEMS).filter((id) => !pictured(id));
+  check(letters.length === 0, `every item has a picture, none only letters (${letters.length}: ${letters.join(', ')})`);
+  for (const id of ['yard_fence', 'yard_path', 'yard_lamp', 'yard_planter']) { const m = drawnBody.match(new RegExp('^  ' + id + ': `(.*)`,$', 'm')), svg = m ? m[1] : '';
+    check(svg.length > 80 && (svg.match(/<(path|rect|circle|ellipse)\b/g) || []).length >= 3 && !/<text\b/.test(svg), `${id} is a drawing of the thing (${svg.length} characters)`); }
+}
 // ---------------------------------------------------------------- a Rell game's words (docs/FARM.md §38)
 {
   const hero = await import('../js/farm/hero.js'), { RELL_LINES, MATCH_LINES } = await import('../js/farm/rell.js'), fs = await import('fs');
@@ -705,6 +751,10 @@ for (const id of Object.keys(story.LETTERS).concat(Object.keys(story.CARDS))) ch
   { const ix = JSON.parse(fs.readFileSync(new URL('../art/farm/people/portraits/index.json', import.meta.url), 'utf8')), mf = JSON.parse(fs.readFileSync(new URL('../art/farm/manifest.json', import.meta.url), 'utf8')).files;
     for (const [id, face] of [['sato', 'farmer_rell'], ['kestrel', 'captain']]) { check(hero.faceId(id) === face && ix[face] && Object.keys(ix.sato).every((e) => ix[face][e] && fs.existsSync(new URL('../art/farm/people/portraits/' + ix[face][e], import.meta.url))), `${face} has every expression`); check(mf[hero.artSlot(`people/${id}_front`)], `${face} has a front picture`); } check(hero.faceId('yui') === 'yui', 'nobody else changes'); }
   check(hero.heroText(MATCH_LINES.ruess.yes) === MATCH_LINES.ruess.yes, 'lines written for the Rell game are not swapped');
+  // The Enclave's rota (2026-12-22): the visitor on it is the farmer, and in a Rell game the child's joke was still "AND HER HAT".
+  { await import('../js/farm/maps.js'); const rota = story.SIGNS['lower.rota'], shown = hero.heroText(rota);
+    check(/Under "visitors": SATO\. .*"AND HER HAT"\.$/.test(rota), `the rota in a Sato game: ${rota}`);
+    check(/Under "visitors": KESTREL\. /.test(shown) && !/\b(HER|SHE|SATO)\b/.test(shown) && /"AND HIS [A-Z]+"\.$/.test(shown) && shown.startsWith('THE ROTA, in chalk'), `the rota in a Rell game names him, and the child's line is about him: ${shown}`); }
   check(hero.artId('sato') === 'kestrel' && hero.artId('kestrel') === 'sato' && hero.artId('yui') === 'yui' && hero.artSlot('people/sato_front') === 'people/farmer_rell_front' && hero.artSlot('people/kestrel') === 'people/captain' && hero.artSlot('icons/sato_x') === 'icons/sato_x', 'their pictures trade places');
   for (const t of all) if (/\b(Sato|Kestrel)\b/.test(t) && t.length < 400) { const o = hero.heroText(t); check(hero.swapNames(hero.swapNames(t)) === t && typeof o === 'string' && !/[\u0001\u0002]/.test(o), 'every line survives the swap'); }
   { const { RELL_LOVE } = await import('../js/farm/rell.js'), P = story.lovePeople(), ok = (l, id) => l && typeof l.text === 'string' && l.text.length > 3 && ['sato', 'narrator', id].concat(Object.keys(story.NPCS)).includes(l.who);

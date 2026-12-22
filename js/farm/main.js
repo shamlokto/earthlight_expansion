@@ -3,6 +3,7 @@ import * as THREE from 'three';
 // the maps, the 3D world and the interface: movement, tools, people, shops, sleep, fishing and
 // the trips down to the Old World. Needs no ROM.
 import * as sim from './sim.js';
+import * as saves from './saves.js';
 import { WILD_TREES } from './data.js';
 import { ITEMS, CROPS, RELICS, FRUIT_TREES, ROBOT_JOBS, TREE_DAYS } from './data.js';
 import * as story from './story.js';
@@ -23,7 +24,9 @@ import { pianoWindow, danceGame, harvestGame } from './villagames.js';
 import { sfx, music, musicPlaying, setMood, startMusic, musicVolume, setMusicVolume } from './sfx.js';
 
 const SAVE_KEY = 'earthlight-farm-save-v1', BETA_KEY = 'earthlight-farm-beta-v1', RELL_KEY = 'earthlight-farm-rell-v1', BETA_RELL_KEY = 'earthlight-farm-beta-rell-v1';   // the beta test game saves apart (2026-11-23)
-const saveKey = () => { const rell = S && S.hero === 'rell'; return S && S.flags && S.flags.beta ? (rell ? BETA_RELL_KEY : BETA_KEY) : rell ? RELL_KEY : SAVE_KEY; };   // a Rell game keeps its own slot (2026-12-21)
+const keyOf = (s) => { const rell = s && s.hero === 'rell'; return s && s.flags && s.flags.beta ? (rell ? BETA_RELL_KEY : BETA_KEY) : rell ? RELL_KEY : SAVE_KEY; };   // a Rell game keeps its own slot (2026-12-21)
+const saveKey = () => keyOf(S);
+const store = (() => { try { return window.localStorage; } catch { return null; } })();   // a browser may refuse storage altogether (saves.js answers that with "nothing stored")
 const $ = (id) => document.getElementById(id);
 const MIN_SECONDS = 0.6;                 // one game minute
 let S = null, W = null, map = null, me = null, mode = 'title', busy = false;
@@ -40,8 +43,24 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // ---------------------------------------------------------------- save
 function save(atCamp = false) { const away = map.id === 'ruins', bt = away && map.belt, cm = away && !bt && S.mine && S.mine.mode === 'city' ? S.mine : null, camp = atCamp && cm && cm.saveCamp != null ? cm.camps[cm.saveCamp] : null; if (cm && !camp) cm.saveCamp = null;   // a trip is kept only in a camp save
-  S.player.map = camp ? 'ruins' : away ? (bt ? 'hangar' : 'central') : map.id; S.player.x = camp ? camp.x + 1.5 : away ? (bt ? 8 : 7.5) : me.x; S.player.y = camp ? camp.y + 2.5 : away ? (bt ? 7.6 : 16.5) : me.y; S.player.dir = me.dir; try { localStorage.setItem(saveKey(), sim.saveState(S)); } catch { ui.toast('Could not save in this browser.'); } }
-function loadSaved(key = SAVE_KEY) { try { const t = localStorage.getItem(key); return t ? sim.loadState(t) : null; } catch { return null; } }
+  S.player.map = camp ? 'ruins' : away ? (bt ? 'hangar' : 'central') : map.id; S.player.x = camp ? camp.x + 1.5 : away ? (bt ? 8 : 7.5) : me.x; S.player.y = camp ? camp.y + 2.5 : away ? (bt ? 7.6 : 16.5) : me.y; S.player.dir = me.dir; if (!saves.write(store, saveKey(), sim.saveState(S))) ui.toast('Could not save in this browser.'); }
+const readSlot = (key) => saves.readSlot(store, key, sim.loadState);   // { state, from, unreadable }: the farm, or the copy from the morning if the farm cannot be read
+function loadSaved(key = SAVE_KEY) { return readSlot(key).state; }
+// Saved when the page goes away (2026-12-22). The game was saved only each morning, so a tab closed at four in the afternoon
+// lost the day. Now the farm is saved when the page is hidden or closed: in free play on Eden only. Never on the title or
+// in the opening (no farm yet), never in a conversation or while the map is changing (a scene half played is not a place to
+// come back to), and never on a trip to the Old World: save() outside a camp drops the trip and forgets the camp save.
+// `leaving` is set by "Start today again", whose reload must not save the day it is undoing.
+let started = false, leaving = false;
+const canSaveNow = () => started && !leaving && !!S && !!map && !!me && mode === 'play' && !busy && !ui.talking() && map.id !== 'ruins';
+function saveOnLeave() { if (canSaveNow()) save(); }
+// The copy from the morning (saves.js): kept after each night's save and when a farm is first stored. "Start today again"
+// in the journal goes back to it, which is what reloading the page used to do before the farm was saved on leaving.
+function startTodayAgain() {
+  if (!saves.morningOf(store, saveKey(), sim.loadState)) return ui.toast('There is no morning to go back to yet. A copy is kept from each morning, from tomorrow on.', 5200);
+  if (!confirm('Go back to this morning? Everything done since then will be undone.')) return;
+  leaving = true; if (saves.backToMorning(store, saveKey(), sim.loadState)) location.reload(); else { leaving = false; ui.toast('Could not go back in this browser.'); }
+}
 
 // ---------------------------------------------------------------- context
 const festivalToday = () => story.FESTIVALS.find((f) => f.season === S.cal.season && f.day === S.cal.day && (!f.flag || S.flags[f.flag])) || null;   // the Hub Cup waits for its arena
@@ -229,10 +248,11 @@ async function talkTo(id) {
   }
   if (what === 0) {
     const rec = S.npc[id] || {}, met = !!rec.met, home = map.home && story.homeKey(id, S.flags) === map.home && story.HOME_LINES[id];
-    let lines = story.talkLines(id, ctx({ hearts: sim.hearts(S, id), met, isBirthday: isBirthday(id) }));
+    const small = story.talkLines(id, ctx({ hearts: sim.hearts(S, id), met, isBirthday: isBirthday(id), recent: rec.said })); let lines = small;   // the everyday lines, stepping past what this person said lately
     if (met && rec.mail && story.MAIL_LINES[rec.mail]) { lines = [story.MAIL_LINES[rec.mail], ...lines].slice(0, 3); delete rec.mail; }   // they found what was left in the mailbox
     if (home && met) { const v = home.visit[(sim.absDay(S) + hash(id)) % home.visit.length]; lines = Array.isArray(v) ? v : [v]; if (sim.homeVisit(S, id).first) { floatText(n.actor.x, n.actor.y - 0.4, '♥'); ui.toast(`A visit at home: ${NPCS[id].short || NPCS[id].name} is glad you came.`, 2600); } }   // at home: their own lines, and a little extra once a day
     const r = sim.talk(S, id); if (S.npc[id]) S.npc[id].met = true;
+    if (met && lines.includes(small[0])) sim.noteTalk(S, id, story.talkKey(small));   // remembered once it is really said (not at a first meeting, nor when a visit at home has its own lines)
     await ui.say(!met && story.MEETINGS && story.MEETINGS[id] ? story.MEETINGS[id] : lines.map((t) => ({ who: id, text: t, ex: isBirthday(id) ? 'joyful' : S.flags.partner === id ? 'loved' : S.flags.sweet === id ? 'shy' : undefined })));   // the Undercroft folk: a first meeting
     if (id === 'moth') await mothPage();
     await commonsTalk(id);
@@ -1844,7 +1864,7 @@ async function night(collapsed, camp = false) {
     if (k) (rep.notes ||= []).push(`${NPCS[S.flags.partner].short || NPCS[S.flags.partner].name} watered ${k} plants before you woke.`);
   }
   busy = false; if (atCamp) { const c = S.mine.camps[rep.camp]; await go({ map: 'ruins', x: c.x + 1.5, y: c.y + 2.5, dir: 0 }, { quick: true }); } else await go({ map: suite ? 'house_back' : 'house', wake: true, dir: 0 }, { quick: true }); busy = true;   // the suite bed: wake in the bedroom
-  if (atCamp) { sim.campSave(S); save(true); } else save(); sfx('morning');
+  if (atCamp) { sim.campSave(S); save(true); } else save(); saves.keepMorning(store, saveKey()); sfx('morning');   // the copy "Start today again" goes back to
   const f = festivalToday(), SK = ['spring', 'summer', 'autumn', 'winter'];
   const head = rep.newYear ? `A new year on Eden. Year ${S.cal.year} begins.` : rep.seasonChanged ? `${['Spring', 'Summer', 'Autumn', 'Winter'][S.cal.season]} has come to the river chamber.` : collapsed ? 'She wakes in her own bed, with no memory of getting there, and half her strength.' : '';
   if (f) (rep.notes ||= []).push(`${f.name} today. ${f.blurb}`);
@@ -1919,7 +1939,7 @@ function pressE() { if (ui.advance()) return; if (mode !== 'play' || busy || ui.
 function pressUse() { if (ui.advance()) return; if (mode !== 'play' || busy || ui.windowOpen()) return; use(); }
 // One window for everything (2026-12-06): the journal, with the old menu's rucksack, people, goals and game tabs in it.
 // Esc and ☰ open it where it was last left; Tab the rucksack, P today, F1 the game and help.
-function openJournal(tab) { if (ui.windowOpen()) return ui.closeWin(); if (mode !== 'play' || busy || ui.talking()) return; sim.syncMemories(S); ui.journal(S, { tab, place: map ? map.name : '', change: refreshHud, replay: replayMemory, save: () => { save(); ui.toast('Saved.'); }, export: exportSave, title: () => { save(); location.reload(); }, music: () => ui.toast(music(!musicPlaying()) ? 'Music on.' : 'Music off.'), musicVolume, setMusicVolume }); }
+function openJournal(tab) { if (ui.windowOpen()) return ui.closeWin(); if (mode !== 'play' || busy || ui.talking()) return; sim.syncMemories(S); ui.journal(S, { tab, place: map ? map.name : '', change: refreshHud, replay: replayMemory, save: () => { save(); ui.toast('Saved.'); }, export: exportSave, again: startTodayAgain, title: () => { save(); location.reload(); }, music: () => ui.toast(music(!musicPlaying()) ? 'Music on.' : 'Music off.'), musicVolume, setMusicVolume }); }
 const openMenu = (tab) => openJournal(tab === 'help' || tab === 'sys' ? 'game' : tab);
 const toggleJournal = (tab) => openJournal(tab);
 // The journal (the clock stops while any window is open).
@@ -1935,7 +1955,7 @@ async function replayMemory(id) {
 function exportSave() { save(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([sim.saveState(S)], { type: 'application/json' })); a.download = `satos-harvest-y${S.cal.year}-${['spring', 'summer', 'autumn', 'winter'][S.cal.season]}${S.cal.day}.json`; a.click(); }
 function bindInput() {
   addEventListener('keydown', (e) => {
-    if (mode === 'title') return;
+    if (mode === 'title') { if (e.code === 'Escape' && ui.windowOpen()) { ui.closeWin(); e.preventDefault(); } return; }   // on the title only Esc does anything: it closes How to play
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') && e.code !== 'Escape') return;   // typing a number (the kitchen's how-many box)
     if (e.code === 'Escape') { if (ui.windowOpen()) ui.closeWin(); else if (!dropCarry('You put it back where it was.')) openJournal(); return e.preventDefault(); }
     if (e.code === 'KeyX' && !(map && map.city)) { moveKey(); return e.preventDefault(); }
@@ -1981,7 +2001,8 @@ function bindInput() {
 }
 
 // ---------------------------------------------------------------- start
-async function begin(state, fresh) {
+async function begin(state, fresh, { store: storeNow = fresh } = {}) {
+  ui.closeWin();   // How to play left open on the title must not cover the opening
   S = state; hero.setHero(S.hero); $('title').hidden = true; startMusic(); $('hud').hidden = false; mode = 'talk';
   if (fresh) { await ui.fade(true, 400); $('hud').hidden = true; ui.fade(false, 600); await ui.say(story.INTRO); $('hud').hidden = false; }
   mode = 'play';
@@ -1989,7 +2010,9 @@ async function begin(state, fresh) {
   await go(fresh || p.x == null ? { map: 'farm' } : { map: m, x: p.x, y: p.y, dir: p.dir });
   if (me && map && !map.ruins && !canStand(me.x, me.y)) await go(map.id === 'farm' ? { map: 'farm', x: 7.5, y: 8.4, dir: 1 } : map.indoor && map.exitTile ? doorTarget(map.id) : { map: 'farm' });   // saved where something now stands (the bigger villa, 2026-12-11): step out
   if (S.flags.villaMoved) { ui.toast(`Ruess moved ${S.flags.villaMoved} thing${S.flags.villaMoved > 1 ? 's' : ''} out of the villa's way: beside the coop, or on the grass along the field.`, 5200); delete S.flags.villaMoved; save(); }
-  if (fresh) save();
+  const aside = sim.parkedCount(S); if (aside) ui.toast(`This copy of the game is older than your save: ${aside} thing${aside > 1 ? 's' : ''} it does not know ${aside > 1 ? 'are' : 'is'} kept safe in the save, and will be back when the game is updated.`, 9000);   // sim.js: a save this copy cannot fully read
+  if (storeNow) { save(); saves.keepMorning(store, saveKey()); }   // a new farm, or one imported: stored at once, and the morning copy is its own (not the copy of the farm it replaced)
+  started = true;
 }
 async function boot() {
   const info = await art.loadArt(); loadPortraits();   // the expression busts: their list loads in the background, the pictures on demand
@@ -2001,14 +2024,18 @@ async function boot() {
   initMap({ get: () => ({ S, map, me, npcs, W, people: whereNow, quest: questPin }), ctx: () => (S ? ctx() : null), openWin: ui.openWindow, closeWin: ui.closeWin, canOpen: () => mode === 'play' && !busy && !ui.talking() && !ui.windowOpen(), toast: ui.toast });
   const tv = art.url('video/title'), tp = art.url('scenes/title');
   $('titleArt').innerHTML = (tp ? `<img src="${tp}" alt="">` : '') + (tv ? `<video src="${tv}" autoplay loop muted playsinline></video>` : '');
-  const old = loadSaved(), oldR = loadSaved(RELL_KEY), slot = (o) => `${sim.dateLabel(o)} · ${o.player.money.toLocaleString()} cr`;
+  const slotS = readSlot(SAVE_KEY), slotR = readSlot(RELL_KEY), old = slotS.state, oldR = slotR.state, slot = (o) => `${sim.dateLabel(o)} · ${o.player.money.toLocaleString()} cr`;
   if (old) $('bContinue').hidden = false;
   if (oldR) { $('bContinueR').hidden = false; $('bContinue').textContent = 'Continue as Sato'; }   // one save slot for each hero (2026-12-21)
-  $('contInfo').textContent = old && oldR ? `Sato: ${slot(old)}  ·  Rell: ${slot(oldR)}` : old ? `Saved: ${slot(old)}` : oldR ? `Rell: ${slot(oldR)}` : '';
+  // What each slot holds: the farm; or the copy from the morning, when the farm itself cannot be read; or a farm nothing here can read.
+  const tell = (sl, name, whose) => (sl.state ? `${name}: ${slot(sl.state)}${sl.from === 'morning' ? ` (the copy from the morning${sl.unreadable ? ': the last save could not be read' : ''})` : ''}` : sl.unreadable ? `${whose} saved farm cannot be read by this copy of the game. It is kept until a new farm takes its place.` : '');
+  $('contInfo').textContent = [tell(slotS, oldR || slotR.unreadable ? 'Sato' : 'Saved', 'Sato’s'), tell(slotR, 'Rell', 'Rell’s')].filter(Boolean).join('  ·  ');
+  // A stored farm is never replaced without asking: not by a new farm, not by an imported save, and not when it cannot be read.
+  const mayReplace = (sl, who, whose) => (sl.state ? confirm(`Start a new farm as ${who}? ${whose} saved farm will be replaced.`) : !sl.unreadable || confirm(`A farm is stored here for ${who} that this copy of the game cannot read. A new farm will replace it for good. Start a new farm?`));
   $('loadInfo').textContent = info.images || info.models ? '' : 'Running on built-in stand-in graphics (no art pack found).';
   $('bNew').onclick = () => { sfx('good'); $('heroPick').hidden = !$('heroPick').hidden; };   // New farm asks who farms it
-  $('bHeroSato').onclick = () => { if (old && !confirm('Start a new farm as Sato? Her saved farm will be replaced.')) return; sfx('good'); begin(sim.newGame(), true); };
-  $('bHeroRell').onclick = () => { if (oldR && !confirm('Start a new farm as Rell? His saved farm will be replaced.')) return; sfx('good'); begin(sim.newGame({ hero: 'rell' }), true); };
+  $('bHeroSato').onclick = () => { if (!mayReplace(slotS, 'Sato', 'Her')) return; sfx('good'); begin(sim.newGame(), true); };
+  $('bHeroRell').onclick = () => { if (!mayReplace(slotR, 'Rell', 'His')) return; sfx('good'); begin(sim.newGame({ hero: 'rell' }), true); };
   $('bContinue').onclick = () => { sfx('good'); begin(old, false); };
   $('bContinueR').onclick = () => { sfx('good'); begin(oldR, false); };
   // Offline play (2026-11-23): the service worker keeps what the game has loaded; this button fetches everything else.
@@ -2019,14 +2046,21 @@ async function boot() {
   }
   $('bBeta').onclick = () => { const b = loadSaved(BETA_KEY); sfx('good'); begin(b && b.flags.beta ? b : sim.betaGame(), !(b && b.flags.beta)); };
   $('bBetaR').onclick = () => { const b = loadSaved(BETA_RELL_KEY); sfx('good'); begin(b && b.flags.beta ? b : sim.betaGame({ hero: 'rell' }), !(b && b.flags.beta)); };   // the same for a Rell game, saved apart again (2026-12-21)   // the beta test game: everything unlocked, its own save
-  $('bHelp').onclick = () => { S = S || sim.newGame(); mode = 'play'; ui.menu(S, { helpOnly: true, close: () => { if ($('title').hidden === false) { mode = 'title'; } } }, 'help'); };
-  $('fImport').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const st = sim.loadState(await f.text()); if (!st) return ($('loadInfo').textContent = 'That file is not a Sato’s Harvest save.'); begin(st, false); };
+  $('bHelp').onclick = () => ui.menu(sim.newGame(), { helpOnly: true }, 'help');   // only the help pages; no game is started and the title stays the title (Esc closes it: the key handler)
+  $('fImport').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return; const text = await f.text(); e.target.value = '';   // so the same file can be chosen again
+    const st = sim.loadState(text); if (!st) return ($('loadInfo').textContent = 'That file is not a Sato’s Harvest save.');
+    const there = readSlot(keyOf(st)), who = st.hero === 'rell' ? 'Rell' : 'Sato';
+    if ((there.state || there.unreadable) && !confirm(`Open this save (${slot(st)})? It will take the place of the farm stored in this browser for ${who}${there.state ? ` (${slot(there.state)})` : ''}.`)) return;
+    begin(st, false, { store: true });
+  };
+  addEventListener('pagehide', saveOnLeave); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveOnLeave(); });
   // The title theme starts with the first click or key press on the title screen (browsers block autoplay).
   setMood({ title: true });
   const firstGesture = () => { removeEventListener('pointerdown', firstGesture, true); removeEventListener('keydown', firstGesture, true); if (mode === 'title') startMusic(); };
   sim.setNpcNames(Object.fromEntries(Object.values(NPCS).map((n) => [n.id, n.short || n.name])));   // for the Sunday visitor's note
   addEventListener('pointerdown', firstGesture, true); addEventListener('keydown', firstGesture, true);
   requestAnimationFrame(frame);
-  window.__farm = { replayMemory, get W() { return W; },  get plan() { return plan; }, whereNow, paths, get npcs() { return npcs; }, get S() { return S; }, get W() { return W; }, get me() { return me; }, get map() { return map; }, go, sim, night, get mode() { return mode; }, ui, drawPlaced, get cat() { return cat; }, get combat() { return { weapon, laserBeam: !!laserBeam, laserHold, jet: jet ? { p: jet.o.position.toArray().map((v) => +v.toFixed(2)), vis: jet.o.visible, par: !!jet.o.parent, kids: jet.o.children.length, me: [+me.x.toFixed(2), +me.y.toFixed(2)] } : null, dragon: !!dragon, shots: shots.length }; }, get bots() { return bots; }, probe: () => probe(), use: () => use(), toggleJournal, talkBot };
+  window.__farm = { replayMemory, get W() { return W; },  get plan() { return plan; }, whereNow, paths, get npcs() { return npcs; }, get S() { return S; }, get W() { return W; }, get me() { return me; }, get map() { return map; }, go, sim, night, get mode() { return mode; }, get busy() { return busy; }, ui, drawPlaced, get cat() { return cat; }, get combat() { return { weapon, laserBeam: !!laserBeam, laserHold, jet: jet ? { p: jet.o.position.toArray().map((v) => +v.toFixed(2)), vis: jet.o.visible, par: !!jet.o.parent, kids: jet.o.children.length, me: [+me.x.toFixed(2), +me.y.toFixed(2)] } : null, dragon: !!dragon, shots: shots.length }; }, get bots() { return bots; }, probe: () => probe(), use: () => use(), toggleJournal, talkBot };
 }
 boot();
