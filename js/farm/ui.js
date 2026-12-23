@@ -256,7 +256,7 @@ function goalsTab(state) {
 }
 function gameTab(state, hooks) {
   let h = '';
-      if (hooks.save) h += `<div class="fm-sys"><button data-act="save">Save the game</button><button data-act="export">Export save to a file</button><button data-act="music">Music on / off</button>${hooks.musicVolume ? `<label class="fm-vol">Music volume <input type="range" id="fmVol" min="0" max="100" step="5" value="${Math.round(hooks.musicVolume() * 100)}"></label>` : ''}<button data-act="title">Back to the title</button></div><p class="fm-dim">The game also saves by itself every morning.</p>`;
+      if (hooks.save) h += `<div class="fm-sys"><button data-act="save">Save the game</button><button data-act="export">Export save to a file</button><button data-act="music">Music on / off</button>${hooks.musicStyle ? `<button data-act="mstyle">Season BGM: ${esc(hooks.musicStyle())}</button>` : ''}${hooks.musicVolume ? `<label class="fm-vol">Music volume <input type="range" id="fmVol" min="0" max="100" step="5" value="${Math.round(hooks.musicVolume() * 100)}"></label>` : ''}<button data-act="title">Back to the title</button></div><p class="fm-dim">The game also saves by itself every morning.</p>`;
   h += '<h2 class="fm-helphead">How to play</h2>' + HELP.map((x) => `<h3>${esc(x.title)}</h3><p>${esc(x.body).replace(/\n/g, '<br>')}</p>`).join('');
   return h;
 }
@@ -543,7 +543,7 @@ export function journal(state, opts = {}) {
         const sl = e.target.closest('[data-slot]'); if (sl) { const i = +sl.dataset.slot; if (pick >= 0 && pick !== i) { const inv = state.player.inv; [inv[pick], inv[i]] = [inv[i], inv[pick]]; pick = -1; opts.change && opts.change(); } else pick = pick === i ? -1 : i; return draw(); }
         const ea = e.target.closest('[data-act="eat"]'); if (ea) { const r = sim.eat(state, pick); if (r.celebrate) celebrate(r.msg); else toast(r.msg || (r.ok ? 'That was good.' : '')); opts.change && opts.change(); if (!state.player.inv[pick]) pick = -1; return draw(); }
       }
-      if (tab === 'game') { const a = e.target.closest('[data-act]'); if (a && opts[a.dataset.act]) return opts[a.dataset.act](); }
+      if (tab === 'game') { const a = e.target.closest('[data-act]'); if (a && opts[a.dataset.act]) { const r = opts[a.dataset.act](); if (a.dataset.act === 'mstyle') draw(); return r; } }
       const x = e.target.closest('[data-ex]'); if (x) { sel = x.dataset.ex; return draw(); }
       const mm = e.target.closest('[data-mem]'); if (mm && opts.replay) return opts.replay(mm.dataset.mem);
       const after = (r) => { msg = r.msg || ''; opts.change && opts.change(); draw(); };

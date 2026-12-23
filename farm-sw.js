@@ -4,7 +4,7 @@
 // once fetched it never needs the internet again. The title screen's "Play offline" button fetches every file the
 // game can use, so a whole session works with no connection at all.
 const CODE = 'farm-code-v1', ART = 'farm-art-v1';
-const FARM = /\/(farm\.html|farm-sw\.js|farm\.webmanifest|css\/farm[^/]*\.css|fonts\/farm\/|js\/farm\/|js\/vendor\/three\/|js\/expansion\/(portraits|villain)\.js|art\/farm\/)/;
+const FARM = /\/(farm\.html|farm-wiki\.html|farm-sw\.js|farm\.webmanifest|css\/farm[^/]*\.css|fonts\/farm\/|js\/farm\/|js\/vendor\/three\/|js\/expansion\/(portraits|villain)\.js|art\/farm\/|art\/site\/)/;
 const isCode = (p) => /\.(html|js|css|json|webmanifest)$/.test(p) || p.endsWith('/');
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CODE).then((c) => c.addAll(['farm.html', 'css/farm.css', 'css/farm-fonts.css', 'js/farm/main.js'])).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('farm-') && k !== CODE && k !== ART).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

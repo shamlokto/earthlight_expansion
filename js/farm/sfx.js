@@ -38,11 +38,18 @@ export function sfx(name) {
 // Tracks are decoded into Web Audio buffers and looped sample-exactly; a change crossfades over 2 s.
 // No file for the track (or no audio decoding) -> the quiet generated tune below plays instead.
 const PREF_KEY = 'satoHarvest.music';
-const prefs = (() => { try { const p = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); if (p && typeof p === 'object') return { on: p.on !== false, vol: Number.isFinite(p.vol) ? Math.min(1, Math.max(0, p.vol)) : 0.7 }; } catch { /* no storage */ } return { on: true, vol: 0.7 }; })();
+const STYLES = ['colony', 'acoustic', 'auto'];
+const prefs = (() => { try { const p = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); if (p && typeof p === 'object') return { on: p.on !== false, vol: Number.isFinite(p.vol) ? Math.min(1, Math.max(0, p.vol)) : 0.7, style: STYLES.includes(p.style) ? p.style : 'colony' }; } catch { /* no storage */ } return { on: true, vol: 0.7, style: 'colony' }; })();
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* fine */ } };
 const SEASON_TRACKS = ['spring', 'summer', 'autumn', 'winter'], FADE = 2;
-let musicOn = false, musicTimer = null, step = 0, mood = { season: 0, night: false, ruins: false, belt: false, map: null, festival: null, title: false };
-let master = null, cur = null, want = null, token = 0;
+const TRACK_LABELS = {
+  spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter',
+  spring_acoustic: 'Spring (Acoustic)', summer_acoustic: 'Summer (Acoustic)', autumn_acoustic: 'Autumn (Acoustic)', winter_acoustic: 'Winter (Acoustic)',
+  village: 'Willowfall', central: 'Eden Central', night: 'Night', belt: 'Asteroid Belt', ruins: 'Old World', undercroft: 'Undercroft',
+  festival: 'Festival', lantern: 'Lantern Night', wedding: 'Wedding', title: 'Title',
+};
+let musicOn = false, musicTimer = null, step = 0, mood = { season: 0, night: false, ruins: false, belt: false, map: null, festival: null, title: false, weather: 'sun' };
+let master = null, cur = null, want = null, token = 0, onChange = null;
 const buffers = new Map(), order = [];   // decoded tracks, the last few kept
 
 // Which track a mood asks for (pure; exported for tests).
@@ -57,8 +64,22 @@ export function trackFor(m) {
   if (m.night) return 'night';
   if (m.map === 'village') return 'village';
   if (m.map === 'central') return 'central';
-  return SEASON_TRACKS[m.season] || 'spring';
+  const base = SEASON_TRACKS[m.season] || 'spring';
+  const useAcoustic = prefs.style === 'acoustic' || (prefs.style === 'auto' && (m.weather === 'rain' || m.weather === 'storm' || m.weather === 'snow'));
+  if (useAcoustic && art.has('music/' + base + '_acoustic')) return base + '_acoustic';
+  return base;
 }
+export const trackLabel = (name) => TRACK_LABELS[name] || name || '';
+export const musicStyle = () => prefs.style;
+export function setMusicStyle(s) {
+  if (!STYLES.includes(s)) return prefs.style;
+  prefs.style = s; savePrefs();
+  if (musicOn) update();
+  if (onChange) onChange();
+  return prefs.style;
+}
+export const cycleMusicStyle = () => setMusicStyle(STYLES[(STYLES.indexOf(prefs.style) + 1) % STYLES.length]);
+export const onMusicChange = (fn) => { onChange = fn; };
 function srcOf(name) {
   const i = art.info('music/' + name); if (!i) return null;
   let ogg = false; try { ogg = !!i.ogg && !!document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"'); } catch { /* no DOM */ }
@@ -96,11 +117,11 @@ async function update() {
       const node = ac.createBufferSource(), gain = ac.createGain(), t = ac.currentTime;
       node.buffer = b; node.loop = true; gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(1, t + FADE);
       node.connect(gain).connect(master); node.start(t);
-      cur = { name, key: src.main, node, gain, src: url }; return;
+      cur = { name, key: src.main, node, gain, src: url }; if (onChange) onChange(); return;
     } catch { if (my !== token || !musicOn) return; }
   }
-  if (cur && !cur.node) { cur.name = name; return; }   // the generated tune is already playing: it follows the mood itself
-  fadeOutCur(); cur = { name, node: null, src: null }; startTune();
+  if (cur && !cur.node) { cur.name = name; if (onChange) onChange(); return; }   // the generated tune is already playing: it follows the mood itself
+  fadeOutCur(); cur = { name, node: null, src: null }; startTune(); if (onChange) onChange();
 }
 function ensureCtx() {
   ac = ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -134,6 +155,7 @@ function setPlaying(on) {
   if (on === musicOn) { if (on) update(); return on; }
   musicOn = on; want = null; token++;
   if (on) update(); else { fadeOutCur(); stopTune(); }
+  if (onChange) onChange();
   return on;
 }
 export const musicPlaying = () => musicOn;

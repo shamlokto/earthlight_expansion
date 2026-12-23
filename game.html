@@ -4,6 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Earth Light</title>
+  <meta name="description" content="Earth Light remake, Galt Remnant expansion, Space Colony Rebuild (3D builder), and Sato's Harvest (3D farming &amp; life sim).">
+  <meta property="og:title" content="Earth Light — Remake, Colony Builder &amp; Sato's Harvest">
+  <meta property="og:description" content="Play the 3D space colony builder and farming sim with no ROM required, or load your own Earth Light ROM for the classic campaign and expansion.">
+  <meta property="og:image" content="https://shamlokto.github.io/earthlight_expansion/art/site/og-farm.jpg">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="art/site/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="art/site/favicon-64.png" sizes="64x64">
+  <link rel="apple-touch-icon" href="art/site/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="css/style.css">
@@ -109,6 +117,13 @@
         <input type="file" id="patchFile" accept=".bps,.zip"></label>
       <p class="dim" id="setupMsg"></p>
       <div class="row"><button class="btn primary" id="setupGo" type="submit" disabled>Start</button><button class="btn" id="setupCancel" type="button" hidden>Cancel</button></div>
+      <div style="border-top:1px solid rgba(184,196,255,.3);padding-top:12px;margin-top:4px;display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:13px;color:#ffd86a;letter-spacing:.04em;text-transform:uppercase">Play right away — no ROM needed</div>
+        <div class="row">
+          <a class="btn primary" href="farm.html" style="text-decoration:none">Sato's Harvest (3D Farming)</a>
+          <a class="btn primary" href="colony.html" style="text-decoration:none">Space Colony Rebuild (3D)</a>
+        </div>
+      </div>
     </form>
   </section>
 

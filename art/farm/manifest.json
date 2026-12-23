@@ -1053,73 +1053,59 @@
     },
     "music/autumn": {
       "file": "music/autumn.mp3",
-      "ogg": "music/autumn.ogg",
-      "seconds": 93.84
+      "seconds": 92.0
     },
     "music/belt": {
       "file": "music/belt.mp3",
-      "ogg": "music/belt.ogg",
       "seconds": 93.12
     },
     "music/central": {
       "file": "music/central.mp3",
-      "ogg": "music/central.ogg",
       "seconds": 93.98
     },
     "music/festival": {
       "file": "music/festival.mp3",
-      "ogg": "music/festival.ogg",
       "seconds": 79.07
     },
     "music/lantern": {
       "file": "music/lantern.mp3",
-      "ogg": "music/lantern.ogg",
       "seconds": 79.87
     },
     "music/night": {
       "file": "music/night.mp3",
-      "ogg": "music/night.ogg",
       "seconds": 78.94
     },
     "music/ruins": {
       "file": "music/ruins.mp3",
-      "ogg": "music/ruins.ogg",
       "seconds": 89.91
     },
     "music/spring": {
       "file": "music/spring.mp3",
-      "ogg": "music/spring.ogg",
-      "seconds": 94.82
+      "seconds": 92.0
     },
     "music/summer": {
       "file": "music/summer.mp3",
-      "ogg": "music/summer.ogg",
-      "seconds": 93.99
+      "seconds": 92.0
     },
     "music/title": {
       "file": "music/title.mp3",
-      "ogg": "music/title.ogg",
       "seconds": 93.78
     },
     "music/undercroft": {
       "file": "music/undercroft.mp3",
-      "ogg": "music/undercroft.ogg",
       "seconds": 94.31
     },
     "music/village": {
       "file": "music/village.mp3",
-      "ogg": "music/village.ogg",
       "seconds": 93.66
     },
     "music/wedding": {
       "file": "music/wedding.mp3",
-      "ogg": "music/wedding.ogg",
       "seconds": 67.71
     },
     "music/winter": {
       "file": "music/winter.mp3",
-      "ogg": "music/winter.ogg",
-      "seconds": 93.97
+      "seconds": 92.0
     },
     "people/calloway_front": {
       "file": "people/calloway_front.webp",
@@ -2237,6 +2223,22 @@
       "file": "icons/yard_planter.webp",
       "w": 256,
       "h": 256
+    },
+    "music/spring_acoustic": {
+      "file": "music/spring_acoustic.mp3",
+      "seconds": 94.82
+    },
+    "music/summer_acoustic": {
+      "file": "music/summer_acoustic.mp3",
+      "seconds": 93.99
+    },
+    "music/autumn_acoustic": {
+      "file": "music/autumn_acoustic.mp3",
+      "seconds": 93.84
+    },
+    "music/winter_acoustic": {
+      "file": "music/winter_acoustic.mp3",
+      "seconds": 93.97
     }
   }
 }

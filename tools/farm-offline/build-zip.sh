@@ -10,7 +10,7 @@ cp farm.html farm-wiki.html "$G/"
 cp css/farm.css css/farm-fonts.css "$G/css/"
 cp -r fonts "$G/"
 cp -r js/farm "$G/js/"; cp -r js/vendor/three "$G/js/vendor/"; cp js/expansion/portraits.js js/expansion/villain.js "$G/js/expansion/"
-cp -r art/farm "$G/art/"; find "$G/art" \( -name _tmp -o -name _new \) -prune -exec rm -rf {} + ; find "$G" -name .DS_Store -delete
+cp -r art/farm art/site "$G/art/"; find "$G/art" \( -name _tmp -o -name _new \) -prune -exec rm -rf {} + ; find "$G" -name .DS_Store -delete
 cp tools/farm-offline/serve.ps1 tools/farm-offline/play.sh "tools/farm-offline/Play Sato's Harvest (Windows).bat" "tools/farm-offline/Play Sato's Harvest (Mac).command" tools/farm-offline/README.txt "$G/"
 chmod +x "$G/play.sh" "$G/Play Sato's Harvest (Mac).command"
 # mark it as the offline copy: the title screen hides the download button and the other games' links

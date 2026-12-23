@@ -5,5 +5,9 @@
   "display": "standalone",
   "background_color": "#1e1a16",
   "theme_color": "#3a6ab8",
-  "description": "A cozy farming game in the Earthlight colony. Plays offline once saved."
+  "description": "A cozy 3D farming and life sim set in the Earthlight space colony. Plays offline once saved.",
+  "icons": [
+    { "src": "art/site/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "art/site/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
 }

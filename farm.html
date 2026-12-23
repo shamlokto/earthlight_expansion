@@ -4,6 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Earthlight: Sato's Harvest</title>
+  <meta name="description" content="A cozy 3D farming and life sim set in the Earthlight space colony. Seasons, crops, animals, fishing, romance, and Old World expeditions — plays offline with no ROM.">
+  <meta property="og:title" content="Earthlight: Sato's Harvest">
+  <meta property="og:description" content="Captain Mira Sato (or Commander Rell Kestrel) starts a new life farming on Eden's river terrace. A full 3D farming and life sim — no ROM required.">
+  <meta property="og:image" content="https://shamlokto.github.io/earthlight_expansion/art/site/og-farm.jpg">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="art/site/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="art/site/favicon-64.png" sizes="64x64">
+  <link rel="apple-touch-icon" href="art/site/apple-touch-icon.png">
   <link rel="manifest" href="farm.webmanifest">
   <link rel="stylesheet" href="css/farm-fonts.css">   <!-- the fonts live in fonts/farm: the game needs no internet (2026-11-23) -->
   <link rel="stylesheet" href="css/farm.css">
@@ -19,6 +27,7 @@
     <div class="fm-panel fm-goal" id="hGoal" hidden></div>
     <button class="fm-menubtn" id="bMenu" title="Journal: rucksack, goals, people, collections, game (Esc)">☰</button>
     <button class="fm-menubtn fm-mapbtn" id="bMap" title="Map (M)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20Z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button>
+    <button class="fm-musicpill" id="bMusic" title="Click: mute/unmute · Right-click or Shift+click: switch Colony / Acoustic / Auto BGM">♪</button>
     
     <div class="fm-mini" id="minimap" hidden title="Map (M)"><canvas id="miniCv"></canvas><span id="miniName"></span></div>
     <div id="toasts"></div>

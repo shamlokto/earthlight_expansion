@@ -20,7 +20,7 @@ import { initMap, toggleMap, isOpen as mapOpen } from './minimap.js';
 import { Actor, DIRV } from './actors.js';
 import * as ui from './ui.js';
 import { pianoWindow, danceGame, harvestGame } from './villagames.js';
-import { sfx, music, musicPlaying, setMood, startMusic, musicVolume, setMusicVolume } from './sfx.js';
+import { sfx, music, musicPlaying, setMood, startMusic, musicVolume, setMusicVolume, musicStyle, cycleMusicStyle, trackLabel, musicNow, onMusicChange } from './sfx.js';
 
 const SAVE_KEY = 'earthlight-farm-save-v1', BETA_KEY = 'earthlight-farm-beta-v1', RELL_KEY = 'earthlight-farm-rell-v1', BETA_RELL_KEY = 'earthlight-farm-beta-rell-v1';   // the beta test game saves apart (2026-11-23)
 const saveKey = () => { const rell = S && S.hero === 'rell'; return S && S.flags && S.flags.beta ? (rell ? BETA_RELL_KEY : BETA_KEY) : rell ? RELL_KEY : SAVE_KEY; };   // a Rell game keeps its own slot (2026-12-21)
@@ -95,7 +95,7 @@ async function goInner(to, { quick = false } = {}) {
   if (riding && sim.boardWhy(S, map)) riding = false; if (riding) me.setBoard(true);   // the board comes along outdoors, and is tucked under an arm at any door
   if (map.layouts && blocked(me.x, me.y)) { const t = map.liftOnly ? liftLanding(map, S.flags).map((v) => v + 0.5) : [map.exitTile[0] + 0.5, map.exitTile[1] - 0.6]; me.x = t[0]; me.y = t[1]; }   // a save made in the old plan of this floor: start her at the way in, never inside furniture
   W.actors.set('sato', me); W.focus.set(me.x, 0.8, me.y);
-  W.setTime(S.cal.minute, S.weather, map); setMood({ title: false, season: S.cal.season, night: S.cal.minute > 1170, ruins: !!map.ruins && !map.belt, belt: !!map.belt, map: map.belt ? 'belt' : map.id });
+  W.setTime(S.cal.minute, S.weather, map); setMood({ title: false, season: S.cal.season, weather: S.weather, night: S.cal.minute > 1170, ruins: !!map.ruins && !map.belt, belt: !!map.belt, map: map.belt ? 'belt' : map.id });
   pupils = [];
   if (map.beasts || map.id === 'barn' || map.id === 'coop') spawnBeasts();
   if (map.id === 'farm') spawnPondDucks(); if (map.id === 'duckhouse') drawDuckEggs();
@@ -1919,7 +1919,15 @@ function pressE() { if (ui.advance()) return; if (mode !== 'play' || busy || ui.
 function pressUse() { if (ui.advance()) return; if (mode !== 'play' || busy || ui.windowOpen()) return; use(); }
 // One window for everything (2026-12-06): the journal, with the old menu's rucksack, people, goals and game tabs in it.
 // Esc and ☰ open it where it was last left; Tab the rucksack, P today, F1 the game and help.
-function openJournal(tab) { if (ui.windowOpen()) return ui.closeWin(); if (mode !== 'play' || busy || ui.talking()) return; sim.syncMemories(S); ui.journal(S, { tab, place: map ? map.name : '', change: refreshHud, replay: replayMemory, save: () => { save(); ui.toast('Saved.'); }, export: exportSave, title: () => { save(); location.reload(); }, music: () => ui.toast(music(!musicPlaying()) ? 'Music on.' : 'Music off.'), musicVolume, setMusicVolume }); }
+function refreshMusicPill() {
+  const b = $('bMusic'); if (!b) return;
+  const now = musicNow(), st = musicStyle();
+  const label = now.on ? trackLabel(now.track || now.want) : 'Off';
+  b.textContent = now.on ? `♪ ${label}` : '♪ Off';
+  b.classList.toggle('muted', !now.on);
+  b.title = `BGM: ${label} · Style: ${st} (Click: mute/unmute · Right-click or Shift+click: switch Colony / Acoustic / Auto)`;
+}
+function openJournal(tab) { if (ui.windowOpen()) return ui.closeWin(); if (mode !== 'play' || busy || ui.talking()) return; sim.syncMemories(S); ui.journal(S, { tab, place: map ? map.name : '', change: refreshHud, replay: replayMemory, save: () => { save(); ui.toast('Saved.'); }, export: exportSave, title: () => { save(); location.reload(); }, music: () => { ui.toast(music(!musicPlaying()) ? 'Music on.' : 'Music off.'); refreshMusicPill(); }, musicStyle: () => ({ colony: 'Colony', acoustic: 'Acoustic', auto: 'Auto' }[musicStyle()] || musicStyle()), mstyle: () => { const s = cycleMusicStyle(); ui.toast(`Season BGM: ${{ colony: 'Colony (futuristic)', acoustic: 'Acoustic (original)', auto: 'Auto (sunny=Colony, rain/snow=Acoustic)' }[s] || s}.`); refreshMusicPill(); }, musicVolume, setMusicVolume }); }
 const openMenu = (tab) => openJournal(tab === 'help' || tab === 'sys' ? 'game' : tab);
 const toggleJournal = (tab) => openJournal(tab);
 // The journal (the clock stops while any window is open).
@@ -1965,6 +1973,17 @@ function bindInput() {
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   $('bar').addEventListener('click', (e) => { const b = e.target.closest('[data-slot]'); if (b) selectSlot(+b.dataset.slot); });
   $('bMenu').onclick = () => openJournal(); $('winX').onclick = ui.closeWin;
+  const bm = $('bMusic');
+  if (bm) {
+    onMusicChange(refreshMusicPill);
+    bm.onclick = (e) => {
+      if (e.shiftKey) { const s = cycleMusicStyle(); ui.toast(`Season BGM: ${s}.`); }
+      else ui.toast(music(!musicPlaying()) ? 'Music on.' : 'Music off.');
+      refreshMusicPill();
+    };
+    bm.oncontextmenu = (e) => { e.preventDefault(); const s = cycleMusicStyle(); ui.toast(`Season BGM: ${s}.`); refreshMusicPill(); };
+    refreshMusicPill();
+  }
   addEventListener('resize', () => { if (S && mode !== 'title') refreshHud(); });
   $('dialog').addEventListener('click', () => ui.advance()); $('scene').addEventListener('click', () => ui.advance());
   // touch: a stick and two buttons
