@@ -204,18 +204,93 @@ function robot() {                                  // Sato's Pallas, built in t
   return g;
 }
 
+function hyperionRobot() {                         // Hyperion Kai (HU-SN7K): hero-grade emerald-and-gunmetal Titan Kai sniper with long rail rifle & dorsal Corona halo ring
+  const g = new THREE.Group();
+  const em = std({ color: '#2ea866', metalness: 0.35, roughness: 0.38 }), emDark = std({ color: '#1b6640', metalness: 0.4, roughness: 0.45 }), dark = std({ color: '#222933', metalness: 0.55, roughness: 0.38 }), gun = std({ color: '#394452', metalness: 0.6, roughness: 0.32 }), white = std({ color: '#dce6e2', metalness: 0.25, roughness: 0.45 }), gold = std({ color: '#e6b84a', metalness: 0.68, roughness: 0.28 }), glowMat = new THREE.MeshBasicMaterial({ color: '#6effb0' }), cyanMat = new THREE.MeshBasicMaterial({ color: '#7df4ff' });
+  const b = (w, h, d, m, x, y, z, p = g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+  const c = (rt, rb, h, m, x, y, z, p = g, seg = 10) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+  // Articulated sniper legs with knee guards, ankle pistons & wide stabilizer feet
+  const leg = (x) => {
+    const p = new THREE.Group();
+    b(0.26, 0.56, 0.3, dark, 0, -0.28, 0, p);
+    b(0.28, 0.2, 0.14, em, 0, -0.52, 0.15, p);                          // angled knee guard
+    b(0.28, 0.52, 0.34, em, 0, -0.82, 0, p);
+    b(0.16, 0.36, 0.08, white, 0, -0.82, 0.18, p);                      // shin stripe
+    c(0.04, 0.04, 0.42, gold, 0, -0.78, -0.19, p, 8);                   // calf hydraulic piston
+    b(0.34, 0.14, 0.62, dark, 0, -1.1, 0.1, p);                         // foot
+    b(0.24, 0.08, 0.18, emDark, 0, -1.06, 0.34, p);                     // toe stabilizer
+    p.position.set(x, 1.18, 0); g.add(p); return p;
+  };
+  const L = leg(-0.27), R = leg(0.27);
+  // Pelvis & armored sniper torso with layered chest vents & reactor core
+  b(0.52, 0.26, 0.36, dark, 0, 1.24, 0);
+  b(0.2, 0.22, 0.12, em, 0, 1.24, 0.2);
+  b(0.88, 0.64, 0.54, em, 0, 1.66, 0);
+  b(0.62, 0.46, 0.12, dark, 0, 1.68, 0.25);                             // chest plate
+  b(0.26, 0.16, 0.08, white, 0, 1.76, 0.3);
+  b(0.18, 0.08, 0.06, glowMat, 0, 1.62, 0.31);                          // emerald core
+  for (const s2 of [-1, 1]) b(0.12, 0.06, 0.08, gold, s2 * 0.26, 1.54, 0.29);
+  // Recon head with glowing sniper visor, cheek guards & tall rangefinder fin
+  b(0.32, 0.28, 0.36, em, 0, 2.13, 0);
+  b(0.34, 0.1, 0.24, white, 0, 2.26, -0.02);                            // crest cowl
+  b(0.28, 0.075, 0.05, cyanMat, 0, 2.14, 0.19);                         // glowing optic visor
+  c(0.05, 0.05, 0.08, gold, -0.18, 2.15, 0.06, g, 8).rotation.z = Math.PI / 2;   // side rangefinder pod
+  const ant = b(0.025, 0.48, 0.03, gold, 0.15, 2.42, -0.04); ant.rotation.z = -0.18;
+  // Dorsal Corona Beam Ring array: outer + inner glowing rings + 4 emitter nodes + twin swept stabilizer fins
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.038, 10, 32), glowMat);
+  halo.position.set(0, 2.02, -0.38); g.add(halo);
+  const haloIn = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 8, 28), cyanMat);
+  haloIn.position.set(0, 2.02, -0.38); g.add(haloIn);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4;
+    b(0.08, 0.08, 0.1, gold, Math.cos(a) * 0.54, 2.02 + Math.sin(a) * 0.54, -0.38);
+  }
+  for (const s2 of [-1, 1]) {
+    const w = b(0.1, 0.86, 0.36, dark, s2 * 0.5, 1.98, -0.32); w.rotation.z = s2 * 0.44;
+    b(0.045, 0.68, 0.37, em, s2 * 0.55, 1.98, -0.32).rotation.z = s2 * 0.44;
+    b(0.03, 0.52, 0.06, glowMat, s2 * 0.58, 2.02, -0.16).rotation.z = s2 * 0.44;
+  }
+  // Arms: Right arm carries an oversized emerald-coil rail sniper rifle; Left arm has a precision stabilizer buckler
+  const arm = (x, right) => {
+    const p = new THREE.Group();
+    b(0.38, 0.3, 0.4, em, 0, 0.02, 0, p);                               // layered shoulder pauldron
+    b(0.4, 0.08, 0.42, white, 0, 0.15, 0, p);
+    b(0.22, 0.7, 0.24, dark, 0, -0.44, 0, p);
+    b(0.12, 0.06, 0.26, gold, 0, -0.22, 0, p);
+    if (right) {
+      // Long-barrel Hyperion Rail Sniper Rifle with accelerator coils & optic scope
+      b(0.12, 0.16, 1.85, gun, 0, -0.72, 0.68, p);
+      b(0.05, 0.045, 1.55, glowMat, 0, -0.65, 0.82, p);                 // glowing upper rail
+      b(0.05, 0.035, 1.35, cyanMat, 0, -0.79, 0.86, p);                 // glowing lower rail
+      for (const z of [0.55, 0.95, 1.32]) b(0.15, 0.19, 0.06, gold, 0, -0.72, z, p);   // coil rings
+      const sc = c(0.045, 0.045, 0.42, dark, 0, -0.56, 0.38, p, 10); sc.rotation.x = Math.PI / 2;
+      c(0.035, 0.035, 0.04, cyanMat, 0, -0.56, 0.6, p, 10).rotation.x = Math.PI / 2;   // scope lens
+    } else {
+      // Left stabilizer forearm with mini corona projector
+      b(0.16, 0.14, 0.52, em, 0, -0.72, 0.14, p);
+      b(0.18, 0.08, 0.34, white, 0, -0.66, 0.16, p);
+      b(0.06, 0.06, 0.28, cyanMat, 0, -0.72, 0.34, p);
+    }
+    p.position.set(x, 1.92, 0); g.add(p); return p;
+  };
+  const A = arm(-0.6, false), B = arm(0.6, true);
+  g.userData.limbs = { L, R, A, B };
+  return g;
+}
+
 export class Actor {
   constructor(world, id, look = {}, o = {}) {
     this.id = id; this.x = 0; this.y = 0; this.dir = 0; this.moving = false; this.phase = Math.random() * 6; this.tall = o.tall || 1.5;
     this.group = new THREE.Group(); world.dyn.add(this.group); this.world = world;
-    this.group.add(world.blob(o.pallas ? 0.8 : 0.3));
+    const isMech = !!(o.pallas || o.hyperion);
+    this.group.add(world.blob(isMech ? 0.8 : 0.3));
     const key = o.pallas ? 'sprites/pallas' : 'people/' + id;
-    this.views = { front: art.pic(key + '_front'), back: art.pic(key + '_back'), side: art.pic(key + '_side') };
-    this.sheets = o.pallas ? {} : { front: art.sheet(key + '_walk_front'), back: art.sheet(key + '_walk_back'), side: art.sheet(key + '_walk_side') };
-    this.idle = o.pallas ? null : art.sheet(key + '_idle_front');
-    this.acts = {}; if (!o.pallas) for (const a of ['hoe', 'water', 'fish']) this.acts[a] = art.sheet(`${key}_${a}`);
+    this.views = o.hyperion ? {} : { front: art.pic(key + '_front'), back: art.pic(key + '_back'), side: art.pic(key + '_side') };
+    this.sheets = isMech ? {} : { front: art.sheet(key + '_walk_front'), back: art.sheet(key + '_walk_back'), side: art.sheet(key + '_walk_side') };
+    this.idle = isMech ? null : art.sheet(key + '_idle_front');
+    this.acts = {}; if (!isMech) for (const a of ['hoe', 'water', 'fish']) this.acts[a] = art.sheet(`${key}_${a}`);
     this.act = null; this.actT = 0;
-    const mname = o.pallas ? 'pallas' : o.suit || o.noModel ? null : id;      // in the suit she is the built figure (no suit model yet)
+    const mname = o.hyperion ? null : (o.pallas ? 'pallas' : o.suit || o.noModel ? null : id);      // in the suit or Hyperion Kai, use the built figure
     if (mname && art.hasModel(mname)) {
       this.mode = 'model'; this.body = new THREE.Group(); this.inner = new THREE.Group(); this.body.add(this.inner); this.group.add(this.body);
       art.model(mname).then((m) => {
@@ -227,7 +302,7 @@ export class Actor {
       this.mode = 'pic'; this.mat = world.spriteMat(this.views.front.tex);
       this.plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mat); this.plane.geometry.translate(0, 0.5, 0);
       this.body = new THREE.Group(); this.body.add(this.plane); this.group.add(this.body); world.facers.push(this.body);
-    } else { this.mode = 'figure'; this.body = o.pallas ? robot() : figure(look, this.tall); if (o.pallas) this.body.scale.setScalar(this.tall / 2.4); this.group.add(this.body); }
+    } else { this.mode = 'figure'; this.body = o.hyperion ? hyperionRobot() : (o.pallas ? robot() : figure(look, this.tall)); if (isMech) this.body.scale.setScalar(this.tall / 2.4); this.group.add(this.body); }
     this.frame = 0;
   }
   dispose() { this.world.dyn.remove(this.group); this.group.traverse((o) => { const g = o.geometry; if (g && !g.userData.keep && g.dispose) g.dispose(); }); const k = this.world.facers.indexOf(this.body); if (k >= 0) this.world.facers.splice(k, 1); }

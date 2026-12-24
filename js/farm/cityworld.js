@@ -34,7 +34,7 @@ export const CITY_PROPS = {
   scrap_titan: { model: 'scrap_titan', h: 2.6, maxW: 2.0, turn: true }, dragon_battery: { model: 'dragon_battery', h: 1.3, maxW: 1.5, turn: true },   // 2026-11-23
   searched_mark: { h: 0.2 },
   spot_glint: { h: 0.4, hover: 0.5 },   // the sparkle over a treasure spot not yet searched (gold for safes and the vault)
-  camp_spot: { h: 0.4 }, camp: { model: 'camp', h: 1.3, maxW: 2.2, fire: [0.2, 0.6, 0.5] }, pallas_jet: { model: 'pallas_jet', h: 1.0, maxW: 2.2 },   // the art pack's camp and jet when they land; else built here   // safe spots, a built camp, the Pallas's flight form (procedural)
+  camp_spot: { h: 0.4 }, camp: { model: 'camp', h: 1.3, maxW: 2.2, fire: [0.2, 0.6, 0.5] }, pallas_jet: { model: 'pallas_jet', h: 1.0, maxW: 2.2 }, hyperion_jet: { h: 1.0, maxW: 2.3 },   // safe spots, a built camp, Pallas & Hyperion Kai flight forms
 };
 export const CITY_MONSTER_KINDS = new Set(['rad_hound', 'glow_slime', 'rust_crawler', 'smog_wraith', 'spore_brute', 'scrap_drone', 'ash_stalker', 'scrap_titan', 'tunnel_maw', 'bile_spitter', 'hive_carrier', 'spore_nest', 'siege_warden']);
 
@@ -142,6 +142,33 @@ export function cityProp(kind, o = {}) {
       const wings = new THREE.Group(); wings.add(box(2.2, 0.05, 0.55, white, 0, 0.45, 0.1), box(0.5, 0.06, 0.3, red, -0.9, 0.46, 0.25), box(0.5, 0.06, 0.3, red, 0.9, 0.46, 0.25)); g.add(wings); g.userData.wings = wings;
       const fin = box(0.05, 0.45, 0.35, red, 0, 0.6, 0.6); g.add(fin, box(0.9, 0.04, 0.25, white, 0, 0.5, 0.7));
       const jet = ball(0.14, glow(0x8ff4ff), 0, 0.5, 0.85); jet.castShadow = false; g.add(jet);
+      break;
+    }
+    case 'hyperion_jet': {                               // Hyperion Kai (HU-SN7K) flight form: sleek emerald-and-gunmetal forward-swept interceptor, nose to -Z
+      const em = std({ color: 0x2ea866, roughness: 0.38, metalness: 0.38 }), dark = std({ color: 0x222933, roughness: 0.35, metalness: 0.55 }), white = std({ color: 0xdce6e2, roughness: 0.42, metalness: 0.25 }), gold = std({ color: 0xe6b84a, roughness: 0.28, metalness: 0.68 }), emGlow = glow(0x6effb0), cyGlow = glow(0x7df4ff);
+      const body = cyl(0.15, 0.27, 2.0, dark, 0, 0, 0, 12); body.rotation.x = Math.PI / 2; body.position.set(0, 0.5, 0); g.add(body);
+      const spine = box(0.18, 0.12, 1.55, em, 0, 0.6, 0.08); g.add(spine);
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.68, 12), em); nose.rotation.x = -Math.PI / 2; nose.position.set(0, 0.5, -1.32); g.add(nose);
+      g.add(ball(0.13, cyGlow, 0, 0.66, -0.45, 0.85, 0.5, 1.9));       // glowing sniper cockpit canopy
+      const wings = new THREE.Group();
+      wings.add(
+        box(2.6, 0.045, 0.46, em, 0, 0.46, 0.12),
+        box(2.1, 0.055, 0.12, white, 0, 0.48, 0.02),                    // wing leading stripe
+        box(0.65, 0.045, 0.3, dark, -1.1, 0.46, -0.1),                  // forward-swept tips
+        box(0.65, 0.045, 0.3, dark, 1.1, 0.46, -0.1),
+        box(0.95, 0.04, 0.22, white, 0, 0.48, -0.78)                    // forward canards
+      );
+      // Twin underwing autolock MG pods + lightning capacitor rails
+      for (const s2 of [-0.62, 0.62]) {
+        const pod = cyl(0.045, 0.045, 1.05, gold, s2, 0.38, -0.22, 8); pod.rotation.x = Math.PI / 2; wings.add(pod);
+        const rail = box(0.03, 0.03, 0.72, cyGlow, s2 * 1.35, 0.49, 0.04); wings.add(rail);
+      }
+      g.add(wings); g.userData.wings = wings;
+      // Twin canted tail stabilizers + twin emerald plasma thrusters
+      for (const s2 of [-0.32, 0.32]) {
+        const fin = box(0.04, 0.46, 0.4, em, s2, 0.64, 0.66); fin.rotation.z = s2 * 0.62; g.add(fin);
+        const thr = ball(0.12, emGlow, s2 * 0.72, 0.48, 1.02); thr.castShadow = false; g.add(thr);
+      }
       break;
     }
     // ---- the creatures: round, a little silly, glowing eyes

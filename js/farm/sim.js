@@ -1343,12 +1343,60 @@ export const PALLAS_MODS = {
   bombs: { label: 'Earthlight bombs', stat: [1, 2, 3], unit: 'bombs', what: (v) => `${v} Earthlight bomb${v > 1 ? 's' : ''} a run from the jet`, more: 'heavy ship-attack missiles; T folds the Pallas into its jet',
     marks: [{ price: 2000, req: [['nickel_iron', 5], ['silica', 2]] }, { price: 4200, req: [['titanium', 3], ['crystal', 1]] }],
     line: ['A belly rack for the jet form: two Earthlight bombs, the old ship-killers, cut down for the ruins.', 'A wider rack and a hotter warhead: three bombs, bigger bursts.'] },
+  // 2026-12-24: Hyperion Kai (HU-SN7K) — special Titan Kai sniper frame & refits
+  sniper: { label: 'Hyperion rail barrel', stat: [7, 10, 14], unit: 'sniper damage', what: (v) => `${v} rail sniper damage (pierces walls)`, more: 'reaches further across the ruins',
+    marks: [{ price: 3200, req: [['titanium', 3], ['crystal', 2]] }, { price: 6200, req: [['titanium', 4], ['platinum', 2], ['star_metal', 1]] }],
+    line: ['Vashti seats a longer emerald-coil rail barrel onto the Hyperion Kai. "Shoot through the whole block now."', 'Star-metal accelerator rails. The muzzle hums like a tuning fork.'] },
+  corona: { label: 'Corona beam ring', stat: [5.5, 7.0, 8.5], unit: 'ring radius', what: (v) => `${v}-tile 360° beam ring`, more: 'recharges faster, ignores obstacles',
+    marks: [{ price: 3000, req: [['crystal', 2], ['copper', 4]] }, { price: 5800, req: [['crystal', 3], ['platinum', 2], ['star_metal', 1]] }],
+    line: ['Wider dorsal ring emitters on the Hyperion Kai. The halo sweeps clear across the street.', 'A star-metal capacitor bank. The Corona ring blooms wide and recharges in a breath.'] },
 };
 export const pallasLevel = (state, k) => { const l = state.flags.pal && state.flags.pal[k]; return int(l) && l > 0 && PALLAS_MODS[k] ? Math.min(l, PALLAS_MODS[k].marks.length) : 0; };
 export const pallasStat = (state, k) => PALLAS_MODS[k].stat[pallasLevel(state, k)];
+export const hasHyperion = (state) => !!(state.flags.pal && state.flags.pal.hyperion);
+export const activeMech = (state) => (hasHyperion(state) && state.flags.mech === 'hyperion' ? 'hyperion' : 'pallas');
+export function setActiveMech(state, m) {
+  if (m === 'hyperion' && !hasHyperion(state)) return fail('You do not own the Hyperion Kai yet.');
+  state.flags.mech = m === 'hyperion' ? 'hyperion' : 'pallas';
+  return { ok: true, mech: state.flags.mech };
+}
 export const hullMax = (state) => (state.flags.filters ? HULL_FILTERS : HULL_MAX) + pallasStat(state, 'plating');
 function pallasShelves(state, out) {
+  if (!hasHyperion(state)) {
+    out.push({
+      key: 'pal_hyperion',
+      label: 'Hyperion Kai (HU-SN7K)',
+      desc: 'Special Titan Kai sniper mech. Piercing long-range rail rifle (ignores walls) + 360° Corona beam ring. Jet mode fires autolock machine guns & homing electricity bolts. No missiles.',
+      price: 12000,
+      req: [['titanium', 4], ['crystal', 3], ['platinum', 2], ['star_metal', 1]],
+      needs: '4 titanium ore, 3 crystal, 2 platinum nugget, 1 star-metal',
+      once: true,
+      apply: () => {
+        if (!state.flags.pal || typeof state.flags.pal !== 'object') state.flags.pal = {};
+        state.flags.pal.hyperion = 1;
+        state.flags.mech = 'hyperion';
+        return 'Vashti pulls the tarpaulin off an emerald-and-gunmetal Titan Kai with a long rail rifle and dorsal halo emitters. "Hyperion Kai, HU-SN7K. No missiles—just reach, lightning, and a ring of light."';
+      },
+    });
+  } else {
+    const cur = activeMech(state);
+    const next = cur === 'hyperion' ? 'pallas' : 'hyperion';
+    out.push({
+      key: 'pal_switch_' + next,
+      label: next === 'hyperion' ? 'Deploy Hyperion Kai (HU-SN7K)' : 'Deploy Pallas (standard)',
+      desc: `Currently active: ${cur === 'hyperion' ? 'Hyperion Kai' : 'Pallas'}. Switch which mech rolls onto the launch pad for the Old World.`,
+      price: 0,
+      once: true,
+      apply: () => {
+        state.flags.mech = next;
+        return next === 'hyperion'
+          ? 'The gantry cranes swing the emerald Hyperion Kai onto the launch pad. Sniper rails hum awake.'
+          : 'The gantry cranes bring the Pallas back onto the launch pad.';
+      },
+    });
+  }
   for (const [k, mod] of Object.entries(PALLAS_MODS)) {
+    if ((k === 'sniper' || k === 'corona') && !hasHyperion(state)) continue;
     const l = pallasLevel(state, k), mk = mod.marks[l]; if (!mk) continue;
     const name = mod.marks.length > 1 ? `${mod.label} Mk ${['I', 'II'][l]}` : mod.label;
     out.push({ key: 'pal_' + k, label: name, desc: `${mod.what(mod.stat[l + 1])}${mod.more ? ', ' + mod.more : ''}. Now: ${l ? mod.what(mod.stat[l]) : 'stock'}.`, price: mk.price, req: mk.req, once: true,
