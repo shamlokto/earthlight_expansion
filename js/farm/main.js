@@ -28,7 +28,7 @@ const $ = (id) => document.getElementById(id);
 const MIN_SECONDS = 0.6;                 // one game minute
 let S = null, W = null, map = null, me = null, mode = 'title', busy = false;
 let npcs = new Map(), beasts = [], bots = [], monsters = [], hydra = null, fishing = null, labels = [];
-let clock = 0, lastPlaced = -1, hurtT = 0, doorHold = 0;
+let clock = 0, lastPlaced = -1, hurtT = 0, doorHold = 0, hoverTrial = null;
 const keys = new Set(), stick = { x: 0, y: 0 };
 // Small touches to the built figures, on top of the colours in story.js.
 const LOOKS = { sato: { top: '#f4eddc', bottom: '#2f4488', eye: '#7a4a22', skin: '#f8dcc4', bib: true, hat: true }, seln: { apron: '#4f8a3a' }, mori: { glasses: true, top: '#f4f6f8' }, yui: { glasses: true }, kestrel: {}, corran: { moustache: '#f2f2f2', age: 'old', bib: true }, marrow: { age: 'old' }, ruess: { age: 'old', glasses: true }, oduya: { bib: true }, vashti: {}, maris: {}, general: {}, moraine: {}, calloway: { collar: true, stole: '#3fa7a3', glasses: true }, venn: { goggles: true, belt: true }, thorne: { age: 'old', glasses: true, apron: '#c9b48a' }, moth: { bib: true, lantern: true, eye: '#5a3a7a' }, wick: { age: 'old', moustache: '#c8ccd0', cap: '#2f4a5a' }, fenn: { cap: '#1a2b4c', badge: true, capBadge: true, belt: true },
@@ -84,7 +84,7 @@ async function go(to, opts = {}) {
 }
 async function goInner(to, { quick = false } = {}) {
   busy = true; if (!quick) await ui.fade(true, 220);
-  fishing = null; hydra = null; monsters = []; for (const b of bolts) W.scene.remove(b.m); bolts = []; beasts = []; npcs = new Map(); lastPlaced = -1;
+  fishing = null; hoverTrial = null; hydra = null; monsters = []; for (const b of bolts) W.scene.remove(b.m); bolts = []; beasts = []; npcs = new Map(); lastPlaced = -1;
   if (S) fitHome(S.flags);   // the farmhouse as wide as its stage (2026-12-13)
   map = to.map === 'ruins' ? ruinsMap(S.mine) : allMaps()[to.map];
   if (map.under) lowerState(map, S.flags);           // the Undercroft as far as it is restored
@@ -1418,7 +1418,7 @@ function probe() {                                   // → { label, run } for E
   if (nb && S.robots[nb.i]) { const r = S.robots[nb.i], held = sim.selected(S); if (held && held.id === 'battery_full') return { label: `Give ${r.name} a charged battery`, run: () => { const q = sim.chargeRobot(S, nb.i); ui.toast(q.msg); if (q.ok) { sfx('good'); bubble(nb.o, 'Bzzt! ♥'); } refreshHud(); } }; return { label: `Talk to ${r.name} (battery ${r.charge}%)`, run: () => talkBot(nb) }; }
   const pl = placedProbe(tx, ty); if (pl) return pl;
   if (map.id === 'farm' && S.flags.feed_mill && map.millAt) { const [mx, my, mw, md] = map.millAt; if (tx >= mx && tx < mx + mw && ty >= my && ty < my + md) return { label: `Put crops in the feed mill (${sim.millCount(S)}/${sim.millCap(S)})`, run: () => ui.siloWindow(S, refreshHud) }; }
-  const p = propAt(tx, ty);
+  const p = propAt(tx, ty) || (map.id === 'south' ? propAt(Math.floor(me.x), Math.floor(me.y)) : null);
   if (p) {
     if (p.act === 'counter' && p.shop) return { label: 'Use the Grand Market terminal', run: () => ui.marketWindow(S, refreshHud) };
     if (p.act === 'hydro') return hydroProbe(p);
@@ -1433,7 +1433,7 @@ function probe() {                                   // → { label, run } for E
     if (p.act === 'cask') return caskProbe(p);
     if (p.act === 'bed' && p.bed != null) return bedProbe(p);   // a catacomb growing bed (the farmhouse bed has no bed number: it is for sleeping)
     if (p.act === 'terminal') return { label: S.lower && S.lower.logs && S.lower.logs[p.log] != null ? `${p.label} (log recovered)` : p.kind === 'crypt_wall' ? 'Read the scratches on the wall' : `Recover the log from the ${p.label.toLowerCase()}`, run: () => act(p) };
-    const L = { suitebed: 'Go to bed in the suite', outfit: 'Change clothes', alarm: `Set the alarm clock (${sim.wakeAt(S) / 60}:00)`, letter: 'Write a letter at the desk', rocker: 'Sit in the rocking chair', armchair: 'Nap in the armchair', dresser: 'Dress up at the mirror', vase: 'Take a flower from the vase', porch: 'Sit on the porch bench', telescope: 'Look through the telescope', letters: sim.mailWaiting(S) ? `Check the mailbox (${sim.mailWaiting(S)} letter${sim.mailWaiting(S) > 1 ? 's' : ''})` : 'Look in the mailbox', hottub: S.cal.minute >= sim.TUB_FROM ? 'Soak in the hot tub' : 'Lift the hot tub lid', aquarium: 'Look at the fish tank', piano: 'Play the piano', lift: 'Ride the spoke lift', restore: 'Use the restoration terminal', vault: sim.vaultReady(S).ok ? 'Open the round door' : 'Look at the sealed round door', works: S.flags.ld_works ? 'Use the Works press' : 'Look at the sleeping press', recycle: 'Use the recycling bin', arena: sim.hubCupDay(S) && !S.flags['hubcup_y' + S.cal.year] ? 'Take your five throws in the Hub Cup' : 'Look at the zero-g drum', vents: S.flags.ld_vents ? `Soak in the vent bath (${S.flags.ld_reactor ? 'free' : sim.VENT_PRICE + ' cr'})` : 'Look at the cold bath', reactor: `Work at the reactor console (${sim.reactorDone(S)}/${sim.REACTOR_STEPS.length})`, launch: 'Suit up at the launch cradle: fly out to the belt', batterywall: (() => { const w = sim.wallInfo(S); return w.full ? `Take ${w.full} charged batter${w.full > 1 ? 'ies' : 'y'} off the wall` : `Use the battery wall (${w.empty}/${sim.WALL_SLOTS} charging)`; })(), deck: 'Ride up to the observation deck', garage: 'Fly the Pallas from your garage', refit: 'Use the Pallas refit gantry', shuttle: `Board Maris's shuttle to the Old World (${sim.shuttleFare(S) ? sim.shuttleFare(S) + ' cr' : 'free'})`, liftdown: 'Ride the spoke lift (Eden Central, the Lower deck)', liftup: 'Ride the spoke lift (Willowfall, the Lower deck)', gallery: 'Sit and look out of the great window', house: 'Try the door', silo: 'Open the silo', solaryard: 'Use the solar yard terminal', stargaze: 'Stargaze in the dome', onsen: 'Soak in the onsen', bin: sim.basketHeld(S) ? `Tip the basket into the bin (${sim.basketTotal(S)})` : 'Put the held item in the shipping bin', well: 'Fill the watering can', sign: 'Read', bed: 'Go to bed', radio: 'Watch the colony forecast', feedcow: 'Fill the troughs', feedhen: 'Fill the feeder', eggs: 'Collect the eggs', feedfold: 'Fill the fold troughs', feedduck: 'Fill the duck feeder', duckeggs: 'Look in the nest box', lift: 'Ride the orbital elevator', candles: 'Light a memorial candle', museum: 'Look at the Memory Room', books: 'Read a book', storage: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the storage box', fridge: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the fridge', cellar_cabinet: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the vintage cellar cabinet', kitchen: 'Cook something', calendar: 'Read the noticeboard' }[p.act];
+    const L = { coffee_harvest: 'Pick colony coffee beans', vineyard_harvest: 'Pick noble wine-grapes', seed_vault: 'Open the Seed Vault', founding_tree: 'Stand beneath the Founding Tree', deer_spot: S.flags.south_deer ? 'Watch the deer at the forest edge' : 'Look toward the quiet forest edge', concert_hall: sim.concertCan(S) ? 'Attend the evening concert' : 'Look at the Concert Hall', hall_of_names: 'Read the Hall of Names', hover_trial: hoverTrial ? 'Cancel the hover-board time trial' : S.flags.hoverBest ? `Start the hover-board loop trial (best ${Number(S.flags.hoverBest).toFixed(2)}s)` : 'Start the hover-board loop trial', suitebed: 'Go to bed in the suite', outfit: 'Change clothes', alarm: `Set the alarm clock (${sim.wakeAt(S) / 60}:00)`, letter: 'Write a letter at the desk', rocker: 'Sit in the rocking chair', armchair: 'Nap in the armchair', dresser: 'Dress up at the mirror', vase: 'Take a flower from the vase', porch: 'Sit on the porch bench', telescope: 'Look through the telescope', letters: sim.mailWaiting(S) ? `Check the mailbox (${sim.mailWaiting(S)} letter${sim.mailWaiting(S) > 1 ? 's' : ''})` : 'Look in the mailbox', hottub: S.cal.minute >= sim.TUB_FROM ? 'Soak in the hot tub' : 'Lift the hot tub lid', aquarium: 'Look at the fish tank', piano: 'Play the piano', lift: 'Ride the spoke lift', restore: 'Use the restoration terminal', vault: sim.vaultReady(S).ok ? 'Open the round door' : 'Look at the sealed round door', works: S.flags.ld_works ? 'Use the Works press' : 'Look at the sleeping press', recycle: 'Use the recycling bin', arena: sim.hubCupDay(S) && !S.flags['hubcup_y' + S.cal.year] ? 'Take your five throws in the Hub Cup' : 'Look at the zero-g drum', vents: S.flags.ld_vents ? `Soak in the vent bath (${S.flags.ld_reactor ? 'free' : sim.VENT_PRICE + ' cr'})` : 'Look at the cold bath', reactor: `Work at the reactor console (${sim.reactorDone(S)}/${sim.REACTOR_STEPS.length})`, launch: 'Suit up at the launch cradle: fly out to the belt', batterywall: (() => { const w = sim.wallInfo(S); return w.full ? `Take ${w.full} charged batter${w.full > 1 ? 'ies' : 'y'} off the wall` : `Use the battery wall (${w.empty}/${sim.WALL_SLOTS} charging)`; })(), deck: 'Ride up to the observation deck', garage: 'Fly the Pallas from your garage', refit: 'Use the Pallas refit gantry', shuttle: `Board Maris's shuttle to the Old World (${sim.shuttleFare(S) ? sim.shuttleFare(S) + ' cr' : 'free'})`, liftdown: 'Ride the spoke lift (Eden Central, the Lower deck)', liftup: 'Ride the spoke lift (Willowfall, the Lower deck)', gallery: 'Sit and look out of the great window', house: 'Try the door', silo: 'Open the silo', solaryard: 'Use the solar yard terminal', stargaze: 'Stargaze in the dome', onsen: 'Soak in the onsen', bin: sim.basketHeld(S) ? `Tip the basket into the bin (${sim.basketTotal(S)})` : 'Put the held item in the shipping bin', well: 'Fill the watering can', sign: 'Read', bed: 'Go to bed', radio: 'Watch the colony forecast', feedcow: 'Fill the troughs', feedhen: 'Fill the feeder', eggs: 'Collect the eggs', feedfold: 'Fill the fold troughs', feedduck: 'Fill the duck feeder', duckeggs: 'Look in the nest box', lift: 'Ride the orbital elevator', candles: 'Light a memorial candle', museum: 'Look at the Memory Room', books: 'Read a book', storage: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the storage box', fridge: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the fridge', cellar_cabinet: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the vintage cellar cabinet', kitchen: 'Cook something', calendar: 'Read the noticeboard' }[p.act];
     return { label: L, run: () => act(p) };
   }
   const fa = fieldAt(tx, ty) || fieldAt(Math.floor(me.x), Math.floor(me.y));
@@ -1582,8 +1582,112 @@ async function act(p) {
     case 'villalift': await villaLift(); break;
     case 'garage': await garageLaunch(); break;
     case 'shuttle': await boardShuttle(); break;
+    case 'coffee_harvest': {
+      const r = sim.harvestCoffee(S);
+      if (r.ok) { sfx('pick'); ui.gainedToast(r.gained); W.puff(p.x + p.w / 2, p.y + p.d / 2, 0x6b4226, 10, 0.8); }
+      ui.toast(r.msg, 3600);
+      break;
+    }
+    case 'vineyard_harvest': {
+      const r = sim.harvestVineyard(S);
+      if (r.ok) { sfx('pick'); ui.gainedToast(r.gained); W.puff(p.x + p.w / 2, p.y + p.d / 2, 0x6a3a8a, 10, 0.8); }
+      ui.toast(r.msg, 3600);
+      break;
+    }
+    case 'seed_vault':
+      ui.seedVaultWindow(S, (r) => {
+        if (r && r.ok) {
+          sfx('good');
+          if (r.unlocked) {
+            ui.celebrate(`${r.unlocked.name}: ${r.unlocked.desc}`);
+            if (r.unlocked.key === 'south_deer') go({ map: 'south', x: me.x, y: me.y, dir: me.dir }, { quick: true });
+          }
+          save();
+        }
+        refreshHud();
+      });
+      break;
+    case 'founding_tree': {
+      const sc = story.SOUTH_SCENES && story.SOUTH_SCENES.founding_tree;
+      if (sc && sc.lines) { mode = 'talk'; await ui.say(sc.lines); mode = 'play'; }
+      break;
+    }
+    case 'deer_spot': {
+      const sc = story.SOUTH_SCENES && story.SOUTH_SCENES.deer_spot;
+      if (sc) { mode = 'talk'; await ui.say(S.flags.south_deer ? sc.lines : (sc.locked || sc.lines)); mode = 'play'; }
+      break;
+    }
+    case 'hall_of_names': {
+      const sc = story.SOUTH_SCENES && story.SOUTH_SCENES.hall_of_names;
+      if (sc && sc.lines) { mode = 'talk'; await ui.say(sc.lines); mode = 'play'; }
+      break;
+    }
+    case 'concert_hall': {
+      const sc = story.SOUTH_SCENES && story.SOUTH_SCENES.concert_hall;
+      if (!sim.concertCan(S)) {
+        const why = sim.concertWhy(S);
+        mode = 'talk';
+        await ui.say([{ who: 'narrator', text: why || 'The Concert Hall is quiet until six in the evening.' }]);
+        mode = 'play';
+        break;
+      }
+      mode = 'talk';
+      const i = await ui.choose('South Willowfall Concert Hall', ['Attend tonight\'s concert', 'Not tonight']);
+      if (i !== 0) { mode = 'play'; break; }
+      await ui.fade(true, 350);
+      const r = sim.attendConcert(S);
+      await ui.fade(false, 350);
+      if (r.ok) {
+        sfx('good');
+        if (sc && sc.lines) await ui.say(sc.lines);
+        ui.toast(r.msg, 5200);
+        floatText(me.x, me.y, '♪ ♥');
+        save();
+      } else ui.toast(r.msg || 'The hall is closed.', 3600);
+      mode = 'play';
+      break;
+    }
+    case 'hover_trial': startHoverTrial(); break;
   }
   refreshHud();
+}
+function startHoverTrial() {
+  if (hoverTrial) { hoverTrial = null; ui.toast('Hover-board time trial cancelled.', 2200); return; }
+  if (!sim.hasBoard(S)) return ui.toast('You need a hover-board for the loop trial. Prof. Ruess builds one at the Workshop.', 4200);
+  if (!riding && !sim.boardWhy(S, map)) { riding = true; me.setBoard(true); }
+  hoverTrial = { t: 0, cp: [false, false, false] };
+  sfx('good');
+  W.puff(me.x, me.y, 0x5ff0e0, 12, 0.5);
+  ui.toast(`Hover-board loop started! Ride the outer stone promenade all the way round and cross back through the gate.${S.flags.hoverBest ? ` Best: ${Number(S.flags.hoverBest).toFixed(2)}s.` : ''}`, 4200);
+}
+function hoverTrialTick(dt) {
+  if (!hoverTrial || !map || map.id !== 'south') { hoverTrial = null; return; }
+  hoverTrial.t += dt;
+  const x = me.x, y = me.y;
+  const hit = (i, cond, name) => {
+    if (!hoverTrial.cp[i] && cond) {
+      hoverTrial.cp[i] = true;
+      const done = hoverTrial.cp.filter(Boolean).length;
+      sfx('pick');
+      floatText(x, y, `${name} ${done}/3`);
+    }
+  };
+  hit(0, x >= 55 && y >= 16 && y <= 38, 'East');
+  hit(1, y >= 42 && x >= 18 && x <= 46, 'South');
+  hit(2, x <= 9 && y >= 16 && y <= 38, 'West');
+  if (hoverTrial.cp.every(Boolean) && x >= 25.2 && x <= 28.8 && y >= 2.2 && y <= 6.8) {
+    const sec = Math.round(hoverTrial.t * 100) / 100, prev = Number(S.flags.hoverBest) || 0;
+    hoverTrial = null;
+    sfx('good');
+    W.puff(x, y, 0x5ff0e0, 18, 0.7);
+    if (!prev || sec < prev) {
+      sim.setFlag(S, 'hoverBest', sec);
+      ui.celebrate(`New South Promenade record: ${sec.toFixed(2)}s!${prev ? ` (beat ${prev.toFixed(2)}s)` : ''}`);
+      save();
+    } else {
+      ui.toast(`Loop complete in ${sec.toFixed(2)}s! (Best: ${prev.toFixed(2)}s)`, 4600);
+    }
+  }
 }
 async function leaveRuins() {
   if (map.belt) return leaveBelt('pad');
@@ -1655,7 +1759,7 @@ function use() {                                     // Space: the held tool or 
   if (s.id === 'rod') { if (waterAt(tx, ty)) return cast(tx, ty); return ui.toast('Face the water to cast.'); }
   if (s.id === 'milker' || s.id === 'brush' || s.id === 'clippers') { const b = nearestBeast(1.6), k = b && S.animals[b.i].kind, fits = { milker: ['cow', 'goat'], brush: ['cow', 'goat', 'sheep'], clippers: ['sheep'] }[s.id]; if (!b || !fits.includes(k)) return ui.toast({ milker: 'Stand beside a cow or a goat.', brush: 'Stand beside a cow, a goat or a sheep.', clippers: 'Stand beside a sheep.' }[s.id]); const r = s.id === 'milker' ? sim.milk(S, b.i) : s.id === 'clippers' ? sim.shear(S, b.i) : sim.brush(S, b.i); ui.toast(r.msg || (r.ok ? 'Done.' : '')); ui.gainedToast(r.gained); if (r.ok) { sfx('pick'); floatText(b.o.position.x, b.o.position.z, '♥'); if (s.id === 'clippers') { const o = W.place('beast' + b.i, 'sheep', b.o.position.x, b.o.position.z, { wool: sim.woolShown(S.animals[b.i]) }); o.rotation.y = b.o.rotation.y; b.o = o; W.puff(o.position.x, o.position.z, 0xf4efe4, 14, 0.5); } } return refreshHud(); }   // she looks shorn at once: a fleece's worth of fluff
   if (s.id === 'axe' && !map.indoor) { const t = plantAhead(['tree', 'pine']); if (t && !felledAt(t.pi)) {
-    if (map.id === 'village') return ui.toast('These trees belong to Willowfall. Try the ones on your farm or the hill.');
+    if (map.id === 'village' || map.id === 'south') return ui.toast('These trees belong to Willowfall. Try the ones on your farm or the hill.');
     const r = sim.chopTree(S, t.key); if (!r.ok) return ui.toast(r.msg);
     W.puff(t.p.x + 0.5, t.p.y + 0.5, 0xc9a877, 7, 0.8); W.shake = 0.05; sfx('chop'); if (t.p.obj) { t.p.obj.rotation.z = 0.06; setTimeout(() => { if (t.p.obj) t.p.obj.rotation.z = 0; }, 120); }
     if (r.felled) { ui.toast(r.msg, 3200); ui.gainedToast(r.gained); const old = t.p.obj, st = W.makeProp('stump', {}); if (old) { st.position.copy(old.position); W.root.remove(old); const k = W.tallProps.indexOf(old); if (k >= 0) W.tallProps.splice(k, 1); } W.root.add(st); t.p.obj = st; W.puff(t.p.x + 0.5, t.p.y + 0.5, 0x6fbf5a, 16, 1.6); } else if (r.left) floatText(t.p.x + 0.5, t.p.y + 0.5, String(r.left));
@@ -1898,6 +2002,7 @@ function frame(now) {
     while (clock >= MIN_SECONDS) { clock -= MIN_SECONDS; const r = sim.tick(S, 1); if (S.cal.minute % 10 === 0) { refreshHud(); if (!homeBedtime()) placeNpcs(); W.setTime(S.cal.minute, S.weather, map); setMood({ night: S.cal.minute > 1170 }); checkEvents(); } if (r.collapsed) { night(true); break; } }
     if (map.ruins) ruinsTick(dt);
     if (fishing) fishTick(dt);
+    if (hoverTrial) hoverTrialTick(dt);
     botsTick(dt); catTick(dt); carryTick(); moveNpcs(dt);
     for (const g of forageBob) { const b = g.userData.bob; if (!g.parent) continue; b.t += dt; b.bb.position.y = 0.12 + Math.abs(Math.sin(b.t * 2.2)) * 0.12; const h = g.children[0] && g.children[0].userData.halo; if (h) h.material.opacity = 0.45 + Math.sin(b.t * 3) * 0.25; }
     for (const b of beasts) { b.wait -= dt; if (b.wait <= 0) { const pen = b.pen || map.pen; b.tx = pen[0] + 0.6 + Math.random() * (pen[2] - pen[0]); b.ty = pen[1] + 0.6 + Math.random() * (pen[3] - pen[1]); b.wait = 3 + Math.random() * 6; } const dx = b.tx - b.o.position.x, dy = b.ty - b.o.position.z, d = Math.hypot(dx, dy); if (d > 0.1) { b.o.position.x += dx / d * dt * 0.6; b.o.position.z += dy / d * dt * 0.6; if (!W.facers.includes(b.o.children[0])) b.o.rotation.y = Math.atan2(dx, dy); } }
@@ -1907,7 +2012,7 @@ function frame(now) {
       const s = sim.selected(S), [tx, ty] = target(), it = s && ITEMS[s.id];
       const onField = !map.ruins && (fieldAt(tx, ty) || pastureAt(tx, ty)) && it && (it.kind === 'tool' || it.kind === 'seed');
       W.setCursor(tx, ty, !!onField || (map.ruins && current && /^(Search|Break|Open|Crack|Check)/.test(current.label)));
-      ui.prompt(current && current.label ? `<kbd>E</kbd>${current.label}` : '');
+      ui.prompt(current && current.label ? `<kbd>E</kbd>${current.label}` : hoverTrial ? `Hover-board loop · ${hoverTrial.t.toFixed(1)}s · checkpoints ${hoverTrial.cp.filter(Boolean).length}/3${S.flags.hoverBest ? ` · best ${Number(S.flags.hoverBest).toFixed(2)}s` : ''}` : '');
     }
   } else { me.moving = false; W.setCursor(0, 0, false); if (mode !== 'play') ui.prompt(''); }
   for (let i = labels.length - 1; i >= 0; i--) { const l = labels[i]; l.life -= dt; if (l.follow) { l.x = l.follow.position.x; l.y = l.follow.position.z; } if (!l.still) l.h += dt * 0.8; const p = W.project(l.x, l.y, l.h); l.e.style.left = p.x + 'px'; l.e.style.top = p.y + 'px'; l.e.style.opacity = Math.min(1, l.life * 2); if (l.life <= 0) { l.e.remove(); labels.splice(i, 1); } }

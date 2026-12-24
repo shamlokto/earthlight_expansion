@@ -4558,3 +4558,50 @@ FESTIVALS.push({
 });
 SPOTS.push('lower.fair', 'lower.fair2', 'lower.fair3', 'lower.fair4');
 FESTIVAL_SPOTS['lower.fair'] = Object.fromEntries(VILLAGERS.map((id, i) => [id, ['lower.fair', 'lower.fair2', 'lower.fair3', 'lower.fair4'][i % 4]]));
+
+// ------------------------------------------------------------------ South Willowfall: the End-Cap Commons
+Object.assign(SIGNS, {
+  'south.commons': 'THE SOUTH END-CAP COMMONS. Governor\'s Garden, Coffee Terraces, Vineyard Domes and the Promenade Loop. Leave the gates open — tonight there are children on the lawn.',
+  'south.arboretum': 'THE GRAND ARBORETUM & LIVING SEED VAULT. Here stands the Founding Tree, grown from a seedling launched with Eden. Bring crops, fruits, flowers, forage, and fish to rebuild Eden\'s living archive.',
+  'south.concert': 'THE COLONY CONCERT HALL. Two thousand seats beneath the south end-cap glass. Evening performances by Vesna and the colony orchestra nightly from 6:00 PM.',
+  'south.memorial': 'THE HALL OF NAMES. Both sides\' names are carved into these walls, beside the Ninefold registry. We remember so nobody has to do it again.',
+});
+
+export const SOUTH_SCENES = {
+  founding_tree: {
+    title: 'The Founding Tree',
+    lines: [
+      { who: 'narrator', text: 'Beneath the sunlit arch of the South End-Cap stands a great broad-crowned tree, older than any building in Willowfall. Its roots grip soil hauled up from Earth before the evacuation.' },
+      { who: 'general', text: 'There is a tree in that dome that was a seedling when Eden was launched. It outlived the war, the Council, and the dark. People go and sit under it now and say nothing for an hour. So do I.' },
+      { who: 'sato', text: 'The shade is cool, and the leaves smell faintly of rain. For a quiet minute, you can almost forget there is hull plate beneath the roots.' },
+    ],
+  },
+  hall_of_names: {
+    title: 'The Hall of Names',
+    lines: [
+      { who: 'narrator', text: 'Tall stone tablets line the quiet cloister of the South Memorial. Beside the older carvings hangs the newly transcribed Ninefold registry, every column inked by hand.' },
+      { who: 'general', text: 'Both sides\' names are on those walls. Theirs and ours. Some of the visitors from Earth stand there all afternoon. That is what it is for. We remember so nobody has to do it again.' },
+      { who: 'ruess', text: 'Every name we know, in a hall that will outlast all of us. I thought a colony needed air and water first. It needs this too.' },
+      { who: 'sato', text: 'We read the Ninefold registry aloud in the Hall today, every name. It took all morning. Nobody left.' },
+    ],
+  },
+  deer_spot: {
+    title: 'The South Forest Edge',
+    lines: [
+      { who: 'narrator', text: 'Where the lawns of the South Commons meet the old forest, the ferns part softly under the sun-line.' },
+      { who: 'general', text: 'A doe and her fawn at the edge of the old forest this morning. Nobody knows how they got up here. Nobody wants to know. Some things you just let be true.' },
+      { who: 'narrator', text: 'The doe lifts her head, watches you for one calm heartbeat, and leads her fawn back into the quiet pines.' },
+    ],
+    locked: [
+      { who: 'narrator', text: 'The edge of the South Forest is quiet and green, its fern beds waiting. Donate fifteen unique species to the outdoor Seed Vault, and the wild things of Eden may yet return here.' },
+    ],
+  },
+  concert_hall: {
+    title: 'The Colony Concert Hall',
+    lines: [
+      { who: 'narrator', text: 'Warm cedar acoustics, tiered seating under the curved end-cap glass, and the soft hush of two thousand colonists settling in as the sun-line dims.' },
+      { who: 'vesna', text: 'Welcome to the South Commons Concert Hall — no radio static tonight, just live strings and brass. Tune up, everyone; let\'s give the Lantern Ring something to remember.' },
+      { who: 'sato', text: 'Opening night all over again. Two thousand seats and not one empty. The orchestra played the old anthem of the coast towns and half the hall was crying. Best posting of my life.' },
+    ],
+  },
+};

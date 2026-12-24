@@ -31,7 +31,7 @@ export const STORAGE_SIZE = 40, FRIDGE_SIZE = 30, CELLAR_CABINET_SIZE = 30;
 // What goes in the fridge: anything you can eat or cook with.
 const FRIDGE_KINDS = new Set(['crop', 'animal', 'fish', 'forage', 'food', 'fruit', 'artisan']);
 // What goes in the special vintage cabinet in the cellar: vintage wine & vintage cheeses (and vintage cellar honey).
-export const CELLAR_CABINET_ITEMS = new Set(['vintage_grape_juice', 'vintage_cheese', 'vintage_goat_cheese', 'vintage_honey']);
+export const CELLAR_CABINET_ITEMS = new Set(['vintage_grape_juice', 'vintage_cheese', 'vintage_goat_cheese', 'vintage_honey', 'vintage_noble_grape', 'noble_wine']);
 // The basket takes farm produce: crops, forage, fruit, eggs and milk.
 const PRODUCE = new Set(['crop', 'forage', 'fruit', 'animal']);
 export const BASKET_CAP = 30, CHEST_SIZE = 20, MAX_ROBOTS = 10, FORAGE_SPOT_COUNT = 14, ONSEN_PRICE = 100;
@@ -266,7 +266,7 @@ export function loadState(text) {
 // Older saves lack the later fields: give them empty ones (called on load and by the new actions).
 export function ensure(s) {
   s.hero = s.hero === 'rell' ? 'rell' : 'sato';
-  villaLife(s); commonsOf(s); sleepoverOf(s); researchOf(s);
+  villaLife(s); commonsOf(s); sleepoverOf(s); researchOf(s); seedVaultOf(s);
   const arr = (o, k) => { if (!Array.isArray(o[k])) o[k] = []; };
   const obj = (o, k) => { if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {}; };
   arr(s.player, 'basket'); arr(s, 'yard'); s.yard = s.yard.filter((o) => o && typeof o === 'object' && own(YARD, o.kind) && int(o.x) && int(o.y) && typeof o.map === 'string'); arr(s, 'chests'); arr(s, 'panels'); arr(s, 'robots'); arr(s, 'fruitTrees');
@@ -658,12 +658,17 @@ export function eat(state, slot) {
   }
   if (!def.stamina) return fail('You cannot eat that.');
   const first = !!def.firstMaxUp && !state.flags['ate_' + s.id] && p.maxStamina < MAX_STAMINA_CAP;
-  if (!first && p.stamina >= p.maxStamina) return fail('You are not hungry.');
+  const buff = !!def.speedBuff && !coffeeBuff(state);
+  if (!first && !buff && p.stamina >= p.maxStamina) return fail('You are not hungry.');
   let up = 0;
   if (first) { state.flags['ate_' + s.id] = true; up = Math.min(def.firstMaxUp, MAX_STAMINA_CAP - p.maxStamina); p.maxStamina += up; }
   const st = state.flags.decor_jars ? Math.round(def.stamina * 1.25) : def.stamina;   // Lark's jars: everything goes a quarter further
   p.stamina = Math.min(p.maxStamina, p.stamina + st);
   takeFromSlot(state, slot, 1);
+  if (def.speedBuff) {
+    state.flags.coffeeDay = absDay(state);
+    return { ok: true, buff: true, msg: `You drink ${def.name.toLowerCase()}. +${st} stamina, and your steps feel brisk for the rest of the day (+${COFFEE_PACE}% pace).` };
+  }
   if (up) return { ok: true, celebrate: true, maxUp: up, msg: `You had ${def.name.toLowerCase()}. A first taste like that stays with you: max stamina +${up} (now ${p.maxStamina}).` };
   return { ok: true, msg: `You had ${def.name.toLowerCase()}. +${st} stamina.` };
 }
@@ -2455,8 +2460,11 @@ export function sleep(state, { collapsed = false } = {}) {
   sleepoverNight(state, notes, collapsed);
   // 1. Maris's collection is paid.
   let earned = 0;
+  const beesBonus = seedVaultStatus(state).bees;
   for (const { id, n } of state.bin) {
-    const value = Math.round((ITEMS[id].sell || 0) * n * (state.flags.decor_trophy && ITEMS[id].kind === 'fish' ? 1.1 : 1));   // the trophy fish: fish sell for 10% more
+    const k = ITEMS[id].kind;
+    const mul = (state.flags.decor_trophy && k === 'fish' ? 1.1 : 1) * (beesBonus && (k === 'crop' || k === 'fruit' || k === 'food' || k === 'forage') ? 1.1 : 1);
+    const value = Math.round((ITEMS[id].sell || 0) * n * mul);
     shipped.push({ id, n, value }); earned += value;
     state.ledger.shipped[id] = (state.ledger.shipped[id] || 0) + n;
   }
@@ -3358,7 +3366,7 @@ export function comfort(state) {
 }
 export function comfortTier(state) { const c = comfort(state); let t = 0; COMFORT_TIERS.forEach(([min], i) => { if (c >= min) t = i; }); return t; }
 // How rested Sato wakes: the comfort tier, the double bed, and in winter the fireplace.
-export function restedFor(state) { const f = state.flags || {}; return COMFORT_RESTED[comfortTier(state)] + (f.decor_bed ? 10 : 0) + (f.decor_fireplace && state.cal.season === 3 ? 20 : 0); }
+export function restedFor(state) { const f = state.flags || {}; return COMFORT_RESTED[comfortTier(state)] + (f.decor_bed ? 10 : 0) + (f.decor_fireplace && state.cal.season === 3 ? 20 : 0) + (seedVaultStatus(state).swifts ? 15 : 0); }
 export function comfortInfo(state) {
   const c = comfort(state), t = comfortTier(state), next = COMFORT_TIERS[t + 1];
   return { points: c, tier: t, name: COMFORT_TIERS[t][1], next: next ? { name: next[1], need: next[0] - c } : null, rested: restedFor(state) };
@@ -3503,7 +3511,14 @@ export function boardWhy(state, map) {
   if (map.indoor) return 'Not indoors. You promised Ruess.';
   return null;
 }
-export const paceBonus = (state) => { const v = state.villaLife; if (!v || typeof v !== 'object') return 1; return 1 + ((int(v.pace) ? Math.min(v.pace, VILLA_LIFE.paceMax) : 0) + (v.springDay === absDay(state) ? VILLA_LIFE.spring : 0)) / 100; };
+export const COFFEE_PACE = 15;
+export const coffeeBuff = (state) => !!(state.flags && state.flags.coffeeDay === absDay(state));
+export const paceBonus = (state) => {
+  const v = state.villaLife;
+  const villaPct = v && typeof v === 'object' ? ((int(v.pace) ? Math.min(v.pace, VILLA_LIFE.paceMax) : 0) + (v.springDay === absDay(state) ? VILLA_LIFE.spring : 0)) : 0;
+  const coffeePct = coffeeBuff(state) ? COFFEE_PACE : 0;
+  return 1 + (villaPct + coffeePct) / 100;
+};
 // The gym on B2. 'run' is the treadmill, 'lift' the weights: one session of each a day, 30 minutes and 10 stamina. Every fifth
 // run makes her walk and run 2% faster (to 10%); every fifth lift adds 2 max stamina (to 10).
 export function useGym(state, kind) {
@@ -3534,7 +3549,7 @@ export function useSwim(state) {
 }
 // The bar on the roof: from five, one drink a day from the rucksack. Grape juice or mint tea +30, a cellar wine or honey +45, a
 // vintage +60; and a partner at home shares it (+2 love).
-export const barTier = (id) => (id === 'grape_juice' || id === 'mint_tea' ? 0 : id === 'aged_grape_juice' || id === 'aged_honey' ? 1 : id === 'vintage_grape_juice' || id === 'vintage_honey' ? 2 : -1);
+export const barTier = (id) => (id === 'grape_juice' || id === 'mint_tea' ? 0 : id === 'aged_grape_juice' || id === 'aged_honey' || id === 'aged_noble_grape' ? 1 : id === 'vintage_grape_juice' || id === 'vintage_honey' || id === 'vintage_noble_grape' || id === 'noble_wine' ? 2 : -1);
 export const barDrinks = (state) => [...new Set(state.player.inv.filter((x) => x && barTier(x.id) >= 0).map((x) => x.id))].sort((a, b) => barTier(b) - barTier(a));
 export function useBar(state, id) {
   const no = villaOnly(state); if (no) return no;
@@ -3935,7 +3950,7 @@ export function caskPut(state, i, id) {
   if (!state.flags.cellar) return fail('There is no cellar yet.');
   const info = caskInfo(state, i); if (!info) return fail('There is no cask there.');
   if (!info.empty) return fail(`That cask already holds ${ITEMS[info.id].name.toLowerCase()}.`);
-  if (!cellarGood(id)) return fail('Only cheese, honey and grape juice age in a cask.');
+  if (!cellarGood(id)) return fail('Only cheese, honey, grape juice and noble wine-grapes age in a cask.');
   if (!countItem(state, id)) return fail(`You have no ${ITEMS[id].name.toLowerCase()}.`);
   removeItem(state, id, 1); cellarOf(state)[i] = { id, day: absDay(state) };
   return { ok: true, msg: `The ${ITEMS[id].name.toLowerCase()} goes into the cask. A week makes it ${ITEMS['aged_' + id].name.toLowerCase()}; three, ${ITEMS['vintage_' + id].name.toLowerCase()}.` };
@@ -4044,7 +4059,7 @@ export function readMail(state) {
 
 // ---------------------------------------------------------------- the stone oven's dishes (2026-11-22)
 const AGED_CHEESES = Object.assign(['aged_cheese', 'aged_goat_cheese', 'vintage_cheese', 'vintage_goat_cheese'], { label: 'any aged cheese' });
-const AGED_WINES = Object.assign(['aged_grape_juice', 'vintage_grape_juice'], { label: 'grape wine' });
+const AGED_WINES = Object.assign(['aged_grape_juice', 'vintage_grape_juice', 'aged_noble_grape', 'vintage_noble_grape', 'noble_wine'], { label: 'grape wine' });
 const AGED_HONEYS = Object.assign(['aged_honey', 'vintage_honey'], { label: 'cellar honey' });
 export const OVEN_RECIPES = [
   { id: 'cellar_platter', name: 'Cellar platter', oven: true, needs: [AGED_CHEESES, AGED_WINES, FRUITS] },
@@ -4110,3 +4125,133 @@ export function betaGame({ seed, hero } = {}) {
 
 // A repair orb from a beaten creature (the UI drops one now and then): mends the Pallas's hull by n, up to its maximum.
 export function repairHull(state, n = 15) { const m = inCity(state); if (!m || !(n > 0)) return { ok: false, hull: m ? m.hull : 0 }; const before = m.hull; m.hull = Math.min(m.hullMax, m.hull + n); return { ok: true, mended: m.hull - before, hull: m.hull }; }
+
+// ---------------------------------------------------------------- South Willowfall: the End-Cap Commons
+export const SOUTH_RECIPES = [
+  { id: 'colony_coffee', name: 'Colony espresso', needs: [['coffee_bean'], ['coffee_bean']], same: true },
+  { id: 'noble_wine', name: 'Estate reserve wine', needs: [['noble_grape'], ['noble_grape'], ['noble_grape']], same: true },
+];
+RECIPES.push(...SOUTH_RECIPES);
+RECIPE_GROUPS.push(['South Willowfall', SOUTH_RECIPES.map((r) => r.id)]);
+
+function harvestSouthCrop(state, id, flagKey, placeName) {
+  const day = absDay(state);
+  if (state.flags && state.flags[flagKey] === day) return fail(`You have already harvested the ${placeName} today. Fresh growth will be ready tomorrow.`);
+  const n = 2 + rint(state, 2);
+  const avail = room(state, id);
+  if (avail < 1) return fail(FULL);
+  const got = Math.min(n, avail);
+  addItem(state, id, got);
+  state.flags[flagKey] = day;
+  state.stats.harvested = (state.stats.harvested || 0) + got;
+  return { ok: true, id, n: got, gained: [{ id, n: got }], msg: `Picked ${got} × ${ITEMS[id].name} from the ${placeName}.` };
+}
+
+export function harvestCoffee(state) {
+  return harvestSouthCrop(state, 'coffee_bean', 'coffeeHarvestDay', 'Coffee Terraces');
+}
+
+export function harvestVineyard(state) {
+  return harvestSouthCrop(state, 'noble_grape', 'vineyardHarvestDay', 'Vineyard Domes');
+}
+
+// Living outdoor Seed Vault (Garden of Eden milestones)
+export const SEED_VAULT_KINDS = new Set(['crop', 'fruit', 'forage', 'fish']);
+export const SEED_VAULT_EXTRA = new Set(['coffee_bean', 'noble_grape']);
+export const SEED_VAULT_MILESTONES = [
+  { at: 5, key: 'bees', flag: 'south_bees', name: 'Bees & Butterflies', desc: 'Pollinators return to the South Commons (+10% crop, fruit & artisan shipping value).' },
+  { at: 10, key: 'swifts', flag: 'south_swifts', name: 'Swifts ("All Called Kevin")', desc: 'Swifts nest under the sky panels (+15 rested stamina every morning).' },
+  { at: 15, key: 'deer', flag: 'south_deer', name: 'Deer in the South Forest', desc: 'A doe and her fawn appear at the edge of the South Forest.' },
+];
+
+export function seedVaultOf(state) {
+  if (!state.seedVault || typeof state.seedVault !== 'object' || Array.isArray(state.seedVault)) state.seedVault = {};
+  for (const k of Object.keys(state.seedVault)) if (!own(ITEMS, k)) delete state.seedVault[k];
+  return state.seedVault;
+}
+
+export function seedVaultStatus(state) {
+  const vault = seedVaultOf(state);
+  const items = Object.keys(vault);
+  const count = items.length;
+  return {
+    count,
+    items,
+    milestones: SEED_VAULT_MILESTONES.map((m) => ({
+      at: m.at, key: m.key, name: m.name, desc: m.desc,
+      unlocked: count >= m.at || !!(state.flags && state.flags[m.flag]),
+    })),
+    bees: count >= 5 || !!(state.flags && state.flags.south_bees),
+    swifts: count >= 10 || !!(state.flags && state.flags.south_swifts),
+    deer: count >= 15 || !!(state.flags && state.flags.south_deer),
+  };
+}
+
+export function seedVaultDonate(state, slot) {
+  const s = slotItem(state, slot);
+  if (!s) return fail('That slot is empty.');
+  const def = ITEMS[s.id];
+  if (!def || (!SEED_VAULT_KINDS.has(def.kind) && !SEED_VAULT_EXTRA.has(s.id))) {
+    return fail('The Seed Vault accepts crops, fruits, flowers, forage, fish, coffee beans, and wine-grapes.');
+  }
+  const vault = seedVaultOf(state);
+  if (own(vault, s.id)) return fail(`The Seed Vault already holds a specimen of ${def.name.toLowerCase()}.`);
+  const before = Object.keys(vault).length;
+  takeFromSlot(state, slot, 1);
+  vault[s.id] = absDay(state);
+  const count = Object.keys(vault).length;
+  let unlocked = null;
+  for (const m of SEED_VAULT_MILESTONES) {
+    if (before < m.at && count >= m.at) {
+      state.flags[m.flag] = true;
+      unlocked = m;
+    }
+  }
+  const status = seedVaultStatus(state);
+  const note = unlocked ? ` Milestone reached — ${unlocked.name}! ${unlocked.desc}` : '';
+  return {
+    ok: true, id: s.id, count, unlocked, status,
+    msg: `Catalogued ${def.name} in the Seed Vault (${count} species).${note}`,
+  };
+}
+
+// Evening Concert at the South Commons Concert Hall (from 18:00, once per day)
+export const CONCERT = { from: 1080, stamina: 45, love: 2, companionLove: 5, minutes: 90 };
+
+export function concertWhy(state) {
+  if (state.cal.minute < CONCERT.from) return 'The Concert Hall doors open at 6:00 PM for the evening performance.';
+  if (state.flags && state.flags.concertDay === absDay(state)) return 'You already attended tonight\'s concert. The orchestra returns tomorrow evening.';
+  return null;
+}
+
+export const concertCan = (state) => concertWhy(state) === null;
+
+export function attendConcert(state) {
+  const why = concertWhy(state);
+  if (why) return fail(why);
+  state.flags.concertDay = absDay(state);
+  state.cal.minute = Math.min(DAY_END - 10, state.cal.minute + CONCERT.minutes);
+  const p = state.player, before = p.stamina;
+  p.stamina = Math.min(p.maxStamina, p.stamina + CONCERT.stamina);
+  const companion = sleepoverGuest(state) || (state.flags.partner && own(state.npc, state.flags.partner) ? state.flags.partner : null);
+  const loved = [];
+  for (const [id, rec] of Object.entries(state.npc || {})) {
+    if (!rec || !rec.met) continue;
+    const gain = id === companion || id === 'vesna' ? CONCERT.companionLove : CONCERT.love;
+    addLove(state, id, gain);
+    loved.push(id);
+  }
+  if (companion && !loved.includes(companion)) {
+    addLove(state, companion, CONCERT.companionLove);
+    loved.push(companion);
+  }
+  const gained = p.stamina - before;
+  const withWho = companion ? ` with ${npcName(companion)}` : '';
+  return {
+    ok: true,
+    stamina: gained,
+    companion,
+    loved,
+    msg: `Vesna lifts the baton and the colony orchestra fills the cedar hall${withWho}. (+${gained} stamina${loved.length ? `, +love with ${loved.length} friend${loved.length === 1 ? '' : 's'}` : ''})`,
+  };
+}

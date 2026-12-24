@@ -509,14 +509,33 @@ LOWER_LOGS.push(
 FESTIVAL_DAYS.push([2, 19]);            // the Hub Cup in the Zero-G Arena (story.js FESTIVALS; held once the arena is restored)
 item('hub_cup', 'The Hub Cup', 'keepsake', 'A small, dented silver cup on a magnetic base, so it stays put in zero-g.', { detail: 'The Lower deck\'s zero-g ball trophy, first played for in the old training drum. Venn made it from a pump bell. Your name is scratched on the base, under several older names nobody can read.' });
 
+// ---------------------------------------------------------------- South Willowfall: the End-Cap Commons (coffee terraces & vineyard domes)
+item('coffee_bean', 'Colony coffee beans', 'food', 'Aromatic highland beans picked from the South Commons coffee terraces. Restores 10 stamina.', {
+  sell: 120, stamina: 10, iconOf: 'chestnut',
+  detail: 'Grown on the sunlit South End-Cap terraces from seedlings smuggled up in the founding vaults. Brew two handfuls in your kitchen for Colony espresso.',
+});
+item('colony_coffee', 'Colony espresso', 'food', 'Dark, fragrant espresso brewed from Colony coffee beans. Restores 35 stamina and quickens your pace for the day.', {
+  sell: 280, stamina: 35, iconOf: 'tea', speedBuff: true,
+  detail: 'Two handfuls of Colony coffee beans, pulled hot and black. Restores 35 stamina and gives you a brisk pace bonus (+15% walk/run speed) until you sleep.',
+});
+item('noble_grape', 'Noble wine-grape', 'food', 'Deep-purple wine grapes from the South Commons Vineyard Domes. Restores 18 stamina.', {
+  sell: 140, stamina: 18, iconOf: 'wild_grape',
+  detail: 'Plump estate grapes grown under the South End-Cap glass domes. Press them into Estate reserve wine in your kitchen, or age them directly in a cellar cask.',
+});
+item('noble_wine', 'Estate reserve wine', 'food', 'Rich crimson wine pressed from South Commons noble wine-grapes. Restores 40 stamina.', {
+  sell: 520, stamina: 40, iconOf: 'grape_juice',
+  detail: 'Pressed from three bunches of noble wine-grapes. Smooth, dry, and prized across the Lantern Ring; can be kept in the cellar\'s vintage cabinet.',
+});
+
 // ---------------------------------------------------------------- the cellar's aged goods (2026-11-22)
-// A cask in the farmhouse cellar ages one cheese, honey or grape juice: 7 days makes it aged (×1.8),
+// A cask in the farmhouse cellar ages one cheese, honey, grape juice or noble wine-grape: 7 days makes it aged (×1.8),
 // 21 days vintage (×3). Their icons are the plain good's with a star badge (iconOf, tier).
 export const CELLAR_GOODS = {
   cheese: ['Cellar cheese', 'Vintage cheese', 'A wheel of farm cheese that sat a week in your cellar: firmer, nuttier, sharper.', 'Three weeks in the cask. It crumbles into crystals and tastes of the whole year.'],
   goat_cheese: ['Aged goat cheese', 'Vintage goat cheese', 'A goat cheese that waited a week in the cool: the herbs have sunk all the way in.', 'Three weeks in the cellar have turned it dense and golden. Lark would trade a kidney for it.'],
   honey: ['Cellar honey', 'Vintage honey', 'A week in the dark and the honey has set creamy and pale.', 'Three weeks: dark amber, thick as toffee, smelling of every flower on the farm.'],
   grape_juice: ['Grape wine', 'Vintage grape wine', 'Wild-grape juice that worked a week in the cask: light, tart, a little fizzy.', 'Three weeks in oak. Deep red, and Ruess pretends he does not want a bottle.'],
+  noble_grape: ['Estate wine', 'Estate reserve vintage', 'Noble wine-grapes that worked a week in the cellar cask: ruby-clear, fragrant and dry.', 'Three weeks in oak. Deep, velvety estate reserve vintage — the pride of South Willowfall.'],
 };
 for (const [base, [aged, vint, da, dv]] of Object.entries(CELLAR_GOODS)) {
   const b = ITEMS[base];

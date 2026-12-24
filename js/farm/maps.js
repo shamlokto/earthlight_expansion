@@ -155,7 +155,7 @@ function farm() {
 function village() {
   const m = new MapDef('village', 64, 52, 'g', { name: 'Willowfall · the Lantern Ring' });
   m.fill(0, 27, 63, 29, 'w').fill(0, 26, 63, 26, 's').fill(0, 30, 63, 30, 's');      // the river and its banks
-  m.fill(31, 0, 32, 47, 'p');                                                          // the main road, north to south
+  m.fill(31, 0, 32, 51, 'p');                                                          // the main road, north to south (on into South Willowfall)
   m.fill(3, 8, 60, 9, 'c').fill(17, 7, 17, 7, 'c').fill(45, 7, 45, 7, 'c');           // Market Street (and door steps)
   m.fill(6, 17, 60, 18, 'p').fill(18, 16, 18, 16, 'p');                               // the cross street
   m.fill(25, 11, 38, 21, 'c');                                                         // Lantern Square
@@ -245,6 +245,8 @@ function village() {
   for (const [x, y, k] of [[37, 43, 'tree'], [39, 50, 'tree'], [55, 43, 'tree'], [58, 50, 'pine'], [61, 44, 'tree'], [43, 49, 'bush'], [50, 49, 'bush'], [35, 49, 'pine']]) m.prop(k, x, y, { scale: 1.05, rot: x });
   for (const [x, y] of [[42, 41], [52, 41], [45, 49], [48, 49], [40, 45], [53, 45], [57, 44], [36, 45]]) m.prop('flowers', x, y, { solid: false });
   m.exit(31, 0, 32, 0, { map: 'farm', x: 22, y: 32.2, dir: 1 });
+  m.exit(31, 51, 32, 51, { map: 'south', x: 31.5, y: 1.6, dir: 0 });
+  m.arrive = { south: { x: 31.5, y: 50.2, dir: 1 } };
   m.spot('village.square', 31.5, 19.6).spot('village.memorial', 32, 16.8).spot('village.bridge', 30.2, 26.5).spot('village.riverside', 50.5, 25.6)
     .spot('village.bench', 35, 24.4).spot('village.storefront', 18.6, 8.6).spot('village.cafefront', 46.4, 8.6).spot('village.hallfront', 47.4, 18.4)
     .spot('village.clinicfront', 41.6, 40.4).spot('village.libraryfront', 50.4, 40.4).spot('village.workshopfront', 19.6, 17.6).spot('village.ranchyard', 9, 40.4).spot('village.river', 20, 26.5);
@@ -252,11 +254,139 @@ function village() {
   // district names and the maintenance bots' rounds (both only for the map screen and the look)
   m.areas = [['Market Street', 31.5, 10.3], ['Lantern Square', 31.5, 13], ['Hydroponics', 6.5, 16.5], ['Lift Plaza', 56, 17.6], ['Riverside', 50.5, 24], ['Willow Lane', 17, 50.3], ['Fountain Park', 47, 48.6], ['Solar Yard', 58, 32.3], ['Lantern River', 22, 28.5]];
   m.bots = [[[4, 8.5], [59.5, 8.5]], [[7, 17.5], [59.5, 17.5]], [[4, 39.5], [59.5, 39.5]], [[31.5, 2], [31.5, 46.5], [58, 46.5]]];
-  m.border('tree', 21, (x, y) => (y === 0 && (x === 31 || x === 32)));
+  m.border('tree', 21, (x, y) => ((y === 0 || y === 51) && (x === 31 || x === 32)));
   const park = (x, y) => x >= 34 && y >= 41;
   m.scatter(8, 44, ['tree', 'tree', 'pine', 'bush', 'flowers', 'flowers'], (x, y) => !park(x, y) && !(x >= 50 && y <= 18) && !(y >= 48));
   wildFruit(m, 4, ['plum', 'loquat', 'yuzu', 'mulberry'], 5); m.wildShared = true;
   return villageLane(m);
+}
+
+// South Willowfall · Eden Commons (the South End-Cap Commons): south of Willowfall's main road.
+// A 64×52 botanical, civic, and memorial commons ringed by a smooth stone hover-board promenade,
+// ending at the southern starlight viewport overlook.
+function south() {
+  const m = new MapDef('south', 64, 52, 'g', { name: 'South Willowfall · Eden Commons' });
+  // North entrance spine and 3-tile-wide outer hover-board promenade loop
+  m.fill(31, 0, 32, 5, 'o');
+  m.fill(3, 3, 60, 5, 'o').fill(3, 45, 60, 47, 'o').fill(3, 3, 5, 47, 'o').fill(58, 3, 60, 47, 'o');
+  // Southern end-cap starlight viewport overlook terrace
+  m.fill(6, 48, 57, 50, 'o');
+  // Inner boulevards connecting the three quarters
+  m.fill(30, 6, 33, 15, 'o').fill(30, 32, 33, 44, 'o');
+  m.fill(6, 23, 22, 24, 'o').fill(41, 23, 57, 24, 'o');
+  // West quarter paving: coffee/vineyard terrace walk & Seed Vault plaza
+  m.fill(8, 14, 20, 15, 'o').fill(8, 26, 20, 36, 'c');
+  // Centre quarter: Governor's Garden pool, Grand Arboretum plaza, Deer Forest clearing pond
+  m.fill(23, 13, 29, 14, 'o').fill(35, 9, 38, 12, 'w');
+  m.fill(23, 16, 40, 31, 'c');
+  m.fill(24, 37, 29, 42, 's').fill(25, 38, 28, 41, 'w');
+  // East quarter: Concert Hall ceremonial plaza & Hall of Names memorial garden + reflecting basin
+  m.fill(43, 8, 55, 21, 'c');
+  m.fill(43, 26, 55, 42, 'o').fill(46, 37, 51, 39, 'w');
+
+  // Hover-board time-trial gate spanning the north promenade
+  m.prop('hover_gate', 26, 3, { w: 2, d: 3, solid: false, act: 'hover_trial', label: 'Hover-board loop gate' });
+
+  // West quarter: Coffee Terraces, Vineyard Pergola, Seed Vault
+  m.prop('coffee_terrace', 9, 9, { w: 6, d: 4, act: 'coffee_harvest', label: 'Coffee terrace' });
+  m.prop('coffee_row', 16, 9, { w: 4, d: 4 });
+  m.prop('vineyard_pergola', 9, 17, { w: 6, d: 4, act: 'vineyard_harvest', label: 'Vineyard pergola' });
+  m.prop('vineyard_row', 16, 17, { w: 4, d: 4 });
+  m.prop('seed_vault', 11, 28, { w: 6, d: 5, act: 'seed_vault', label: 'Seed Vault' });
+  m.prop('flower_border', 9, 34, { w: 3, solid: false });
+  m.prop('flower_border', 16, 34, { w: 3, solid: false });
+  m.prop('bench', 10, 38, { w: 2 });
+  m.prop('bench', 16, 38, { w: 2 });
+
+  // Centre quarter: Governor's Garden pavilion, Grand Arboretum dome & Founding Tree, rewilded Deer Forest edge
+  m.prop('gov_pavilion', 23, 8, { w: 6, d: 4, label: "Governor's Garden" });
+  m.prop('flower_border', 23, 12, { w: 6, solid: false });
+  m.prop('bench', 35, 13, { w: 2 });
+  m.prop('arboretum_dome', 28, 19, { w: 8, d: 7, act: 'founding_tree', label: 'Founding Tree' });
+  for (const [x, y] of [[24, 17], [38, 17], [24, 29], [38, 29]]) m.prop('lantern', x, y);
+  m.prop('flower_border', 24, 27, { w: 4, solid: false });
+  m.prop('flower_border', 36, 27, { w: 4, solid: false });
+  m.prop('deer_pair', 35, 36, { w: 2, d: 2, act: 'deer_spot', label: 'Watch the deer' });
+  m.prop('bench', 35, 41, { w: 2 });
+  m.prop('reeds', 25, 38, { solid: false });
+  m.prop('reeds', 28, 41, { solid: false });
+
+  // East quarter: The Concert Hall and The Hall of Names / Memorial Garden
+  m.prop('concert_hall', 44, 10, { w: 10, d: 7, act: 'concert_hall', label: 'Concert Hall' });
+  m.prop('bench', 45, 19, { w: 2 });
+  m.prop('bench', 51, 19, { w: 2 });
+  m.prop('lantern', 43, 17); m.prop('lantern', 54, 17);
+  m.prop('hall_of_names', 44, 28, { w: 10, d: 7, act: 'hall_of_names', label: 'Hall of Names' });
+  m.prop('bench', 44, 40, { w: 2 });
+  m.prop('bench', 52, 40, { w: 2 });
+  m.prop('lantern', 44, 36); m.prop('lantern', 53, 36);
+
+  // Signposts
+  m.prop('signpost', 34, 6, { act: 'sign', sign: 'south.commons' });
+  m.prop('signpost', 29, 31, { act: 'sign', sign: 'south.arboretum' });
+  m.prop('signpost', 44, 21, { act: 'sign', sign: 'south.concert' });
+  m.prop('signpost', 44, 41, { act: 'sign', sign: 'south.memorial' });
+
+  // Southern End-Cap Starlight Viewport Overlook
+  for (let x = 4; x < 60; x += 8) m.prop('south_viewport', x, 51, { w: Math.min(8, 60 - x), d: 1, tileSolid: true, label: 'Starlight viewport' });
+  m.prop('telescope_stand', 14, 49, { label: 'Starlight lookout' });
+  m.prop('telescope_stand', 49, 49, { label: 'Starlight lookout' });
+  for (const x of [20, 31, 42]) m.prop('bench', x, 49, { w: 2, rot: Math.PI });
+
+  // Promenade and avenue lamps
+  for (const [x, y] of [
+    [6, 6], [18, 6], [29, 6], [42, 6], [56, 6],
+    [6, 18], [6, 32], [6, 44], [57, 18], [57, 32], [57, 44],
+    [14, 44], [28, 44], [36, 44], [50, 44],
+    [12, 48], [26, 48], [38, 48], [52, 48],
+  ]) m.prop('colony_lamp', x, y);
+
+  // Exits, arrival & spots
+  m.exit(31, 0, 32, 0, { map: 'village', x: 31.5, y: 50.2, dir: 1 });
+  m.arrive = { village: { x: 31.5, y: 1.6, dir: 0 } };
+  m.start = [31.5, 1.6];
+  m.water = 'village';
+  m.spot('south.entry', 31.5, 4.5)
+    .spot('south.coffee', 12, 14.5)
+    .spot('south.vineyard', 12, 22.5)
+    .spot('south.vault', 14, 34.5)
+    .spot('south.arboretum', 31.5, 28)
+    .spot('south.deer', 34, 39.5)
+    .spot('south.concert', 49, 19)
+    .spot('south.memorial', 49, 36.2)
+    .spot('south.overlook', 31.5, 48.8);
+  m.areas = [
+    ['Coffee Terraces', 14, 14.2],
+    ['Vineyard Pergola', 14, 21.8],
+    ['Seed Vault', 14, 35.2],
+    ["Governor's Garden", 26, 12.6],
+    ['Grand Arboretum', 32, 28.8],
+    ['Deer Forest', 35, 42.6],
+    ['Concert Hall', 49, 19.8],
+    ['Hall of Names', 49, 41.2],
+    ['Starlight Overlook', 32, 49.5],
+  ];
+
+  // Borders: hedge along north/west/east (open at north exit x=31..32) and south corners flanking the viewport
+  m.border('estate_hedge', 47, (x, y) => (y === 0 && (x === 31 || x === 32)) || y === 51);
+  for (const x of [0, 1, 2, 3, 60, 61, 62, 63]) m.prop('estate_hedge', x, 51, { tileSolid: true });
+
+  // Rewilded Deer Forest & decorative park foliage (keeps all roads, plazas, and deer clearing open)
+  for (const [x, y, k] of [
+    [22, 34, 'pine'], [23, 41, 'tree'], [25, 34, 'tree'], [28, 35, 'bush'],
+    [38, 34, 'pine'], [40, 36, 'tree'], [39, 40, 'pine'], [38, 42, 'tree'],
+    [34, 42, 'bush'], [40, 42, 'bush'], [22, 39, 'pine'], [10, 41, 'orchard_tree'],
+    [18, 41, 'orchard_tree'], [42, 7, 'pine'], [56, 7, 'pine'], [42, 27, 'pine'], [56, 27, 'pine'],
+  ]) m.prop(k, x, y, { scale: 1.05, rot: x * 0.7 + y });
+  m.scatter(63, 28, ['flowers', 'flowers', 'bush', 'tree'], (x, y) =>
+    x >= 7 && x <= 56 && y >= 7 && y <= 43
+    && !(x >= 29 && x <= 34)
+    && !(x >= 33 && x <= 38 && y >= 35 && y <= 39)
+    && !(x >= 8 && x <= 20 && y >= 8 && y <= 39)
+    && !(x >= 43 && x <= 55 && y >= 8 && y <= 42)
+  );
+  m.wildShared = true;
+  return m;
 }
 // The lift kiosk's notice lives here with the map that has the kiosk (story.js owns the other signs).
 const MAP_SIGNS = {
@@ -1237,7 +1367,7 @@ export function liftLanding(M, flags = {}) {
   return [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1]].map(([dx, dy]) => [lift.x + dx, lift.y + dy]).find(([x, y]) => !taken(x, y)) || [lift.x, lift.y - 1];
 }
 export function allMaps() {
-  if (!cache) cache = { farm: farm(), village: village(), hill: hill(), ...central(), ...interiors(), lower: lower() };
+  if (!cache) cache = { farm: farm(), village: village(), south: south(), hill: hill(), ...central(), ...interiors(), lower: lower() };
   if (!cache.bakery) Object.assign(cache, laneRooms(cache));          // Market Lane's rooms, the fold and the duck house
   if (!cache.home_lark) { Object.assign(cache, homeRooms(cache)); signsAndMail(cache); }   // everybody's homes; hours signs and mailboxes
   if (!cache.pallas_bay) {                                              // the Eden estate: the farm's second layout, and the Pallas hangar

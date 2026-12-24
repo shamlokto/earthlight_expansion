@@ -13,7 +13,7 @@ import { ITEMS, FRUIT_TREES } from './data.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const OUTDOOR = [['farm', 'The Hollin field'], ['village', 'Willowfall'], ['hill', 'Terrace Hill'], ['central', 'Eden Central'], ['lower', 'The Undercroft']];
+const OUTDOOR = [['farm', 'The Hollin field'], ['village', 'Willowfall'], ['south', 'South Willowfall'], ['hill', 'Terrace Hill'], ['central', 'Eden Central'], ['lower', 'The Undercroft']];
 const GROUND = { g: '#93c870', f: '#a8805a', p: '#e6d3a4', c: '#ddd5c4', s: '#ecdfb2', w: '#72b9de', k: '#bb8c5a', r: '#8c877f', o: '#c4c0b6', h: '#dcc06c', b: '#b48a5c', d: '#c6d0d6', a: '#8c877e', x: '#33302c', m: '#6f6c68', t: '#9cff5a', n: '#6c7a50' };   // m, t: the city ruins' streets and toxic pools
 const ROOF = { gov_office: '#8ea3b8', exchange: '#9a5ab0', arrivals: '#a3b0ba', apartment: '#9fb0bf', townhouse: '#d98a6a', observatory: '#eef1f3', onsen_house: '#c9583a', house: '#e0905a', barn: '#c8553e', coop: '#dca85e', silo: '#a3b0ba', greenhouse: '#c3eaee', store: '#ea8762', cafe: '#8299b4', workshop: '#cba36c', hall: '#c45c4a', ranch: '#bc543f', clinic: '#f2efe8', library: '#9378b4', pumphouse: '#93a7b4', post: '#e6c454', guard: '#7393ac', lift: '#8c7c6c', orbital_elevator: '#5fb3b0', school: '#f2c230', church: '#3fa7a3', safety_depot: '#e0782a' };
 Object.assign(ROOF, { bakery: '#d9534f', tailor: '#5a8f92', seedhouse: '#cfeee0', garage: '#8a98a2', radio_station: '#5b4a7a', fold: '#9a8a70', duckhouse: '#7ab0d8' });   // Market Lane, the fold, the duck house
@@ -48,6 +48,13 @@ function baseOf(m, season) {
     else if (k === 'barge') { g.fillStyle = '#8a5a3a'; rr(g, p.x * T + 2, p.y * T + 3, p.w * T - 4, p.d * T - 6, 6); g.fill(); }
     else if (k === 'pipe_run') { g.strokeStyle = '#8fb1b8'; g.lineWidth = 3; g.beginPath(); if (p.d > p.w) { g.moveTo(x, p.y * T); g.lineTo(x, (p.y + p.d) * T); } else { g.moveTo(p.x * T, y); g.lineTo((p.x + p.w) * T, y); } g.stroke(); }
     else if (k === 'lantern' || k === 'colony_lamp') { g.fillStyle = '#ffd36a'; g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); }
+    else if (k === 'arboretum_dome') { g.fillStyle = 'rgba(170,232,226,.72)'; g.strokeStyle = '#3fa7a3'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, Math.min(p.w, p.d) * T * 0.48, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#4c8e42'; g.beginPath(); g.arc(x, y, Math.min(p.w, p.d) * T * 0.24, 0, 7); g.fill(); }
+    else if (['concert_hall', 'hall_of_names', 'gov_pavilion', 'seed_vault'].includes(k)) { const col = { concert_hall: '#c98a5a', hall_of_names: '#8f9aa6', gov_pavilion: '#d8c9a8', seed_vault: '#5fa87a' }[k]; g.fillStyle = 'rgba(0,0,0,.18)'; rr(g, p.x * T + 3, p.y * T + 4, p.w * T, p.d * T, 5); g.fill(); g.fillStyle = col; rr(g, p.x * T, p.y * T, p.w * T, p.d * T, 5); g.fill(); g.strokeStyle = 'rgba(60,40,25,.55)'; g.lineWidth = 1.5; g.stroke(); }
+    else if (k === 'coffee_terrace' || k === 'coffee_row') { g.fillStyle = '#5b7a3a'; rr(g, p.x * T + 1, p.y * T + 1, p.w * T - 2, p.d * T - 2, 3); g.fill(); g.strokeStyle = '#7a4a2a'; g.lineWidth = 1.5; g.stroke(); }
+    else if (k === 'vineyard_pergola' || k === 'vineyard_row') { g.fillStyle = '#6a4a8a'; rr(g, p.x * T + 1, p.y * T + 1, p.w * T - 2, p.d * T - 2, 3); g.fill(); g.strokeStyle = '#5a8a4a'; g.lineWidth = 1.5; g.stroke(); }
+    else if (k === 'hover_gate') { g.fillStyle = '#3fd6c6'; rr(g, p.x * T + 1, p.y * T + 1, p.w * T - 2, p.d * T - 2, 3); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.stroke(); }
+    else if (k === 'south_viewport') { g.fillStyle = '#1f2e4a'; rr(g, p.x * T, p.y * T, p.w * T, p.d * T, 3); g.fill(); g.strokeStyle = '#8fd3e8'; g.lineWidth = 1.5; g.stroke(); }
+    else if (k === 'deer_pair') { g.fillStyle = '#c89a64'; g.beginPath(); g.arc(x, y, T * 0.42, 0, 7); g.fill(); }
     else if (['market_stall', 'cargo_crate', 'noticeboard', 'memorial', 'airlock_door', 'well', 'bin', 'wind_turbine_small', 'bench'].includes(k)) { g.fillStyle = { market_stall: '#f08a6c', cargo_crate: '#d9a35a', noticeboard: '#c9a26e', memorial: '#a9a69d', airlock_door: '#8a98a6', well: '#9a9790', bin: '#a07a4a', wind_turbine_small: '#f3ecdc', bench: '#a07a4a' }[k]; rr(g, p.x * T + 2, p.y * T + 2, p.w * T - 4, p.d * T - 4, 2); g.fill(); }
   }
   for (const b of m.buildings) {
@@ -170,7 +177,7 @@ export function openMap(tab) {
   const qp = hooks.get().quest && hooks.get().quest();
   const head = art.url('scenes/townmap');
   const html = `${head ? `<img class="fm-maphead" src="${head}" alt="">` : ''}<nav class="fm-tabs fm-maptabs">${OUTDOOR.map(([id, n]) => `<button data-map="${id}" class="${id === tab ? 'on' : ''}">${esc(id === 'farm' && allMaps().farm.estate ? 'The Hollin estate' : n)}${me && me.map === id ? ' <em>You are here</em>' : ''}${qp && qp.map === id ? ` <em style="background:#f2c94c;color:#2b2118">★ ${esc(qp.name)}</em>` : ''}</button>`).join('')}</nav>
-    <canvas class="fm-mapcv" id="mapCv"></canvas><p class="fm-dim fm-maplegend"><i style="background:#e8483a"></i>Sato ${qp ? `<i style="background:#f2c94c"></i>${esc(qp.name)}, who asked a favour ` : ''}<i style="background:#c9a06a;border-radius:3px"></i>Buildings <i style="background:#ffd36a"></i>Lamps · hover a dot to see who it is · M or Esc to close</p>`;
+    <canvas class="fm-mapcv" id="mapCv"></canvas><p class="fm-dim fm-maplegend"><i style="background:#e8483a"></i>Sato ${qp ? `<i style="background:#f2c94c"></i>${esc(qp.name)}, who asked a favour ` : ''}<i style="background:#c9a06a;border-radius:3px"></i>Buildings <i style="background:#5fa87a;border-radius:3px"></i>South Commons <i style="background:#ffd36a"></i>Lamps · hover a dot to see who it is · M or Esc to close</p>`;
   const body = hooks.openWin('Map of the Lantern Ring', html, () => { if (open) cancelAnimationFrame(open.raf); open = null; }, 'map');
   open = { tab, cv: $('mapCv'), dots: [], hover: null, raf: 0 };
   body.onclick = (e) => { const b = e.target.closest('[data-map]'); if (!b || !open) return; open.tab = b.dataset.map; for (const x of body.querySelectorAll('[data-map]')) x.classList.toggle('on', x === b); open.cv.width = 0; };

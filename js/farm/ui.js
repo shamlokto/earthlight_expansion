@@ -53,7 +53,7 @@ const DRAWN = {
 };
 const KIND_COLOR = { material: '#c9b28a', artisan: '#e0a83a', craft: '#c96a9a', fruit: '#d8564a', sapling: '#5f9a3a', placeable: '#5f7f8f', part: '#8a98a6', keepsake: '#c98ab0', tool: '#6f7f95', seed: '#8a6f3d', crop: '#4f9a3a', animal: '#d9c79a', fish: '#3f7fa8', forage: '#7a9a4a', ore: '#77736d', relic: '#b08d3c', valuable: '#d4a63a', food: '#c9853a', stock: '#a37a4f' };
 // Round fruit and forage drawn in their own colour when the art pack has no picture yet.
-const ROUND = { belt_pepper: '#c8372d', ember_tea: '#5a3a2a', star_drops: '#f2b84b', smoked_eel: '#8a6a4a', moon_cheese: '#f0ead2', silk_scarf: '#b48ad8', music_box: '#c9a24a', star_chart: '#3f5f9a', glass_marbles: '#4fc0d8', paper_lantern: '#f08a5a', yard_glow: '#6fe8d8', star_plum: '#9a5ad8', comet_ice: '#cfeefa', star_metal: '#c9d2dc', colony_feast: '#e0782a', founders_cake: '#e8c46a', cherry: '#c8102e', peach: '#ffa48a', apple: '#d8362a', persimmon: '#f07a1a', wild_apple: '#d8a03a', wild_grape: '#5a2f7a', chestnut: '#7a4a2a', pine_nut: '#a07a4a', honeycomb: '#f0b32a', winter_root: '#efe2c8', bamboo_shoot: '#c9d27a', wild_mint: '#58c08a', fiddlehead: '#7a9a3a', matsutake: '#e8d8b8' };
+const ROUND = { coffee_bean: '#6b4226', colony_coffee: '#4a2b18', noble_grape: '#5a2f7a', noble_wine: '#7a2040', belt_pepper: '#c8372d', ember_tea: '#5a3a2a', star_drops: '#f2b84b', smoked_eel: '#8a6a4a', moon_cheese: '#f0ead2', silk_scarf: '#b48ad8', music_box: '#c9a24a', star_chart: '#3f5f9a', glass_marbles: '#4fc0d8', paper_lantern: '#f08a5a', yard_glow: '#6fe8d8', star_plum: '#9a5ad8', comet_ice: '#cfeefa', star_metal: '#c9d2dc', colony_feast: '#e0782a', founders_cake: '#e8c46a', cherry: '#c8102e', peach: '#ffa48a', apple: '#d8362a', persimmon: '#f07a1a', wild_apple: '#d8a03a', wild_grape: '#5a2f7a', chestnut: '#7a4a2a', pine_nut: '#a07a4a', honeycomb: '#f0b32a', winter_root: '#efe2c8', bamboo_shoot: '#c9d27a', wild_mint: '#58c08a', fiddlehead: '#7a9a3a', matsutake: '#e8d8b8' };
 const roundIcon = (c, id) => id === 'honeycomb' ? `<path d="M20 18h12l6 10-6 10H20l-6-10Z M38 28h12l6 10-6 10H38l-6-10Z M20 38h12l6 10-6 10H20l-6-10Z" fill="${c}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`
   : id === 'matsutake' ? `<path d="M12 30c0-16 40-16 40 0Z" fill="#a8743f" stroke="${INK}" stroke-width="2"/><path d="M26 30h12l3 24H23Z" fill="${c}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`
   : ['bamboo_shoot', 'fiddlehead', 'wild_mint', 'winter_root'].includes(id) ? `<path d="M32 56C18 44 22 20 32 8c10 12 14 36 0 48Z" fill="${c}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M32 52V16" stroke="${INK}" stroke-width="1.5" opacity=".5"/>`
@@ -686,6 +686,37 @@ export function siloWindow(state, onChange) {
       <p class="fm-dim">Spare vegetables go into the silo as fodder for the cows (1 crop = 2 fodder).${mill ? ' The feed mill grinds up to 20 crops a night into hen feed: corn 1 → 5, any other vegetable, chestnut or pine nut 2 → 3.' : ' Ruess can build a feed mill beside it that turns crops into hen feed.'} Cut pasture grass goes straight into the silo as fodder.</p>
       ${rows || '<p class="fm-dim">Nothing in your rucksack the silo or the mill can use.</p>'}<p class="fm-dim">${esc(msg)}</p>`, null, 'menu');
     body.onclick = (e) => { const a = e.target.closest('[data-silo]'), m = e.target.closest('[data-mill]'); if (!a && !m) return; const r = a ? sim.siloAdd(state, +a.dataset.silo) : sim.millAdd(state, +m.dataset.mill); onChange && onChange(); draw(r.msg); };
+  };
+  draw();
+}
+
+// South Willowfall living outdoor Seed Vault: donate unique crops, fruits, forage, fish, coffee and noble grapes
+// to restore the South Commons ecosystem (5 -> Bees, 10 -> Swifts "Kevin", 15 -> Deer).
+export function seedVaultWindow(state, onChange) {
+  const draw = (msg = '') => {
+    const st = sim.seedVaultStatus(state), vault = sim.seedVaultOf(state), inv = state.player.inv;
+    const canDonate = (s) => !!(s && ITEMS[s.id] && (sim.SEED_VAULT_KINDS.has(ITEMS[s.id].kind) || sim.SEED_VAULT_EXTRA.has(s.id)) && !vault[s.id]);
+    const msHtml = st.milestones.map((m) => `<div class="fm-row${m.unlocked ? ' can' : ''}"><div><b>${m.unlocked ? '✔' : '○'} ${esc(m.name)} (${Math.min(st.count, m.at)}/${m.at})</b><span>${esc(m.desc)}</span></div><span>${m.unlocked ? '<span class="fm-ok">Unlocked</span>' : `${m.at - st.count} more`}</span></div>`).join('');
+    const bagHtml = inv.map((s, i) => {
+      const ok = canDonate(s), have = !!(s && vault[s.id]);
+      const tip = !s ? '' : ok ? `Donate 1 × ${ITEMS[s.id].name}` : have ? `${ITEMS[s.id].name} (already in the Seed Vault)` : `${ITEMS[s.id].name} (not a living species sample)`;
+      return `<button class="fm-slot big${ok ? ' sel' : ''}" data-donate="${i}" ${ok ? '' : 'disabled style="opacity:.32"'} title="${esc(tip)}">${s ? icon(s.id) + (s.n > 1 ? `<i>${s.n}</i>` : '') : ''}</button>`;
+    }).join('');
+    const chipsHtml = st.items.length
+      ? st.items.map((id) => `<span class="fm-chip">${icon(id)} ${esc(ITEMS[id] ? ITEMS[id].name : id)}</span>`).join('')
+      : '<p class="fm-dim">No species banked yet. Click any highlighted item from your rucksack above to donate one.</p>';
+    const body = openWin('South Willowfall · Seed Vault', `<p class="fm-lead">A living bank of Eden's flora and waters. Donate one of each unique crop, fruit, forage, fish, coffee bean or noble grape to bring the South Commons to full life.</p>
+      <div class="fm-stats"><span>Banked species <b>${st.count}</b></span><span>Bees <b>${st.bees ? 'Active' : `${Math.min(st.count, 5)}/5`}</b></span><span>Swifts ("Kevin") <b>${st.swifts ? 'Active' : `${Math.min(st.count, 10)}/10`}</b></span><span>Deer <b>${st.deer ? 'Active' : `${Math.min(st.count, 15)}/15`}</b></span></div>
+      ${msg ? `<p class="fm-kready"><b>${esc(msg)}</b></p>` : ''}
+      <h3>Ecosystem milestones</h3>${msHtml}
+      <h3>Donate from your rucksack <small class="fm-dim">(click any highlighted species)</small></h3><div class="fm-grid">${bagHtml}</div>
+      <h3>Banked species (${st.count})</h3><div class="fm-chips">${chipsHtml}</div>`, null, 'menu');
+    body.onclick = (e) => {
+      const b = e.target.closest('[data-donate]'); if (!b || b.disabled) return;
+      const r = sim.seedVaultDonate(state, +b.dataset.donate);
+      onChange && onChange(r);
+      draw(r.msg || '');
+    };
   };
   draw();
 }

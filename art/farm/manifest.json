@@ -2251,6 +2251,38 @@
     "music/winter_acoustic": {
       "file": "music/winter_acoustic.mp3",
       "seconds": 93.97
+    },
+    "icons/coffee_bean": {
+      "file": "icons/coffee_bean.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/colony_coffee": {
+      "file": "icons/colony_coffee.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/noble_grape": {
+      "file": "icons/noble_grape.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/noble_wine": {
+      "file": "icons/noble_wine.webp",
+      "w": 256,
+      "h": 256
+    },
+    "textures/south_memorial_stone": {
+      "file": "textures/south_memorial_stone.webp",
+      "w": 512,
+      "h": 512,
+      "tile": "seamless"
+    },
+    "textures/south_coffee_terrace": {
+      "file": "textures/south_coffee_terrace.webp",
+      "w": 512,
+      "h": 512,
+      "tile": "seamless"
     }
   }
 }
