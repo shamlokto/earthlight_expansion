@@ -1461,6 +1461,7 @@ export function searchSpot(state, x, y) {
 // A creature flees or fizzles: credits (by zone) and maybe materials. A big glow-slime splits into two small ones.
 function cityDefeat(state, m, index) {
   const q = m.monsters[index], b = CITY_MONSTERS[q.kind]; m.monsters.splice(index, 1); state.stats.monsters++;
+  recordGuardianKill(state, q.kind, q.zone, !!q.boss);
   const credits = q.small ? 1 + rint(state, 3) : Math.round((b.credits[0] + rnd(state) * (b.credits[1] - b.credits[0])) * (1 + 0.5 * q.zone) * 0.5 * (q.elite ? CITY_ELITE.credits : 1));
   const drops = q.small ? [] : Object.entries(b.drops).filter(([, p]) => rnd(state) < p * (q.elite ? 2 : 1)).map(([id]) => [id, 1]);
   const res = take(state, drops, { ok: true, gained: [], credits, kind: q.kind, spawned: [], elite: !!q.elite });
@@ -4203,6 +4204,8 @@ export function fillGovCommission(state) {
   removeItem(s, c.id, c.n);
   s.player.money += c.pay;
   s.flags.govCommDay = Math.floor(absDay(s) / 3);
+  s.flags.govCommCount = (s.flags.govCommCount || 0) + 1;
+  s.flags.rangerStipendReady = true;
   let cheered = 0;
   for (const n of Object.values(s.npc || {})) if (n && n.met) { n.hearts = Math.min(100, (n.hearts || 0) + 4); cheered++; }
   return { ok: true, pay: c.pay, cheered, msg: `Civic commission delivered! Received ${c.pay} cr, and ${cheered} met neighbours warm to your generosity (+4 friendship).` };
@@ -4218,6 +4221,69 @@ export function skySurvey(state) {
   if (bonus && bonus.ok) return { ok: true, item: 'comet_ice', msg: `Sky survey logged! Orbital sensors spot ${forecast} in the outer belt today, and a passing micro-comet yields 1 × comet ice.` };
   s.player.money += 180;
   return { ok: true, pay: 180, msg: `Sky survey logged! Orbital sensors spot ${forecast} in the outer belt today (+180 cr survey stipend).` };
+}
+
+// Guardians' Post (Village NE): Old World Bounty Board (2026-12-24)
+const GUARDIAN_BOUNTIES = [
+  { id: 'any_6', label: 'Clear 6 Old World creatures', need: 6, pay: 1200, ore: 'crystal', n: 1 },
+  { id: 'deep_8', label: 'Clear 8 Downtown or Core creatures', need: 8, pay: 1800, ore: 'titanium', n: 2 },
+  { id: 'boss_1', label: 'Defeat a Scrap Titan or Siege Warden', need: 1, pay: 3500, ore: 'star_metal', n: 1 },
+  { id: 'any_12', label: 'Clear 12 Old World creatures', need: 12, pay: 2200, ore: 'platinum', n: 1 },
+  { id: 'any_15', label: 'Clear 15 Old World creatures (Hyperion / Pallas sweep)', need: 15, pay: 2800, ore: 'star_metal', n: 1 },
+];
+function guardianCycle(state) { return Math.floor(absDay(ensure(state)) / 3); }
+function recordGuardianKill(state, kind, zone, isBoss) {
+  const s = ensure(state), cyc = guardianCycle(s);
+  if (s.flags.guardBountyCyc !== cyc) { s.flags.guardBountyCyc = cyc; s.flags.guardKills = 0; s.flags.guardClaimed = false; }
+  const b = GUARDIAN_BOUNTIES[cyc % GUARDIAN_BOUNTIES.length];
+  if (b.id === 'boss_1' && !isBoss) return;
+  if (b.id === 'deep_8' && (zone || 0) < 1) return;
+  s.flags.guardKills = (s.flags.guardKills || 0) + 1;
+}
+export function guardianBounty(state) {
+  const s = ensure(state), cyc = guardianCycle(s);
+  if (s.flags.guardBountyCyc !== cyc) { s.flags.guardBountyCyc = cyc; s.flags.guardKills = 0; s.flags.guardClaimed = false; }
+  const b = GUARDIAN_BOUNTIES[cyc % GUARDIAN_BOUNTIES.length];
+  return { ...b, kills: s.flags.guardKills || 0, claimed: !!s.flags.guardClaimed, oreName: ITEMS[b.ore] ? ITEMS[b.ore].name : b.ore };
+}
+export function claimGuardianBounty(state) {
+  const s = ensure(state), b = guardianBounty(s);
+  if (b.claimed) return fail('Guardians\' Post: You already collected this cycle\'s Old World bounty.');
+  if (b.kills < b.need) return fail(`Guardians' Post bounty: ${b.label} (${b.kills}/${b.need}). Reward: ${b.pay} cr + ${b.n} × ${b.oreName}.`);
+  s.flags.guardClaimed = true;
+  s.player.money += b.pay;
+  const got = addItem(s, b.ore, b.n);
+  return { ok: true, pay: b.pay, ore: b.ore, n: b.n, msg: `Guardians' Post bounty paid! +${b.pay} cr${got.ok ? ` and ${b.n} × ${b.oreName}` : ' (rucksack full for ore)'}.` };
+}
+
+// Ranger's Hut (Terrace Hill): General & Governor's Frontier Outpost (2026-12-24)
+const RANGER_FINDS = [['wild_mint', 'fiddlehead', 'honeycomb'], ['wild_grape', 'berry', 'honeycomb'], ['matsutake', 'chestnut', 'pine_nut'], ['snowdrop', 'winter_root', 'pine_nut']];
+export function rangerCheckIn(state) {
+  const s = ensure(state), d = absDay(s);
+  const parts = [];
+  let changed = false;
+  if (s.flags.rangerStipendReady) {
+    s.flags.rangerStipendReady = false;
+    s.player.money += 600;
+    if (s.npc && s.npc.general) s.npc.general.hearts = Math.min(100, (s.npc.general.hearts || 0) + 5);
+    parts.push('General & Governor\'s Frontier Stipend collected (+600 cr, +5 General friendship for your Governor\'s Garden commission!).');
+    changed = true;
+  }
+  if (s.flags.rangerDay !== d) {
+    s.flags.rangerDay = d;
+    const pool = RANGER_FINDS[s.cal.season % 4] || RANGER_FINDS[0];
+    const findId = pool[hash32(s.seed || 1, 521, d) % pool.length];
+    const got = addItem(s, findId, 1);
+    if (s.npc && s.npc.general) s.npc.general.hearts = Math.min(100, (s.npc.general.hearts || 0) + 3);
+    const fname = ITEMS[findId] ? ITEMS[findId].name : findId;
+    parts.push(`The General's ranger log marks fresh ${fname.toLowerCase()} across Terrace Hill today${got.ok ? ` (+1 ${fname} from the outpost basket)` : ''}.`);
+    changed = true;
+  }
+  if (!changed) {
+    const gc = s.flags.govCommCount || 0;
+    return fail(`Ranger's Hut (General & Governor's Outpost): Today's hill patrol is logged. Civic commissions completed: ${gc}.`);
+  }
+  return { ok: true, msg: parts.join(' ') };
 }
 RECIPE_GROUPS.push(['South Willowfall', SOUTH_RECIPES.map((r) => r.id)]);
 

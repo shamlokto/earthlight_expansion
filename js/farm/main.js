@@ -1802,6 +1802,25 @@ async function act(p) {
       if (r.ok) { sfx('good'); save(); refreshHud(); }
       break;
     }
+    case 'guardian_bounty': {
+      const b = sim.guardianBounty(S);
+      if (b.claimed) {
+        ui.toast(`Guardians' Post: Bounty complete (${b.label}). A new Old World contract posts next cycle.`, 3600);
+      } else if (b.kills >= b.need) {
+        const r = sim.claimGuardianBounty(S);
+        ui.toast(r.msg, 4600);
+        if (r.ok) { sfx('good'); save(); refreshHud(); }
+      } else {
+        ui.toast(`Guardians' Post Bounty: ${b.label} (${b.kills}/${b.need}) · Reward: ${b.pay} cr + ${b.n} × ${b.oreName}.`, 4800);
+      }
+      break;
+    }
+    case 'ranger_post': {
+      const r = sim.rangerCheckIn(S);
+      ui.toast(r.msg, 4800);
+      if (r.ok) { sfx('good'); save(); refreshHud(); }
+      break;
+    }
     case 'deer_spot': {
       const sc = story.SOUTH_SCENES && story.SOUTH_SCENES.deer_spot;
       if (sc) { mode = 'talk'; await ui.say(S.flags.south_deer ? sc.lines : (sc.locked || sc.lines)); mode = 'play'; }

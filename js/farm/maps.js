@@ -184,6 +184,7 @@ function village() {
   m.building('pumphouse', 3, 2, 5, 4, { height: 3.2, label: 'Pump House' });
   m.building('post', 20, 35, 6, 4, { height: 3.3, label: 'Courier Post' });
   m.building('guard', 51, 2, 7, 4, { height: 3.6, label: "Guardians' Post" });
+  m.prop('noticeboard', 54, 6, { act: 'guardian_bounty', label: "Guardians' Post · Bounty Board" });
   // Lantern Square
   m.prop('memorial', 31, 15, { w: 2, act: 'sign', sign: 'village.memorial', label: 'Memorial' });
   m.prop('noticeboard', 27, 11, { w: 2, act: 'sign', sign: 'village.square' });
@@ -444,9 +445,9 @@ function hill() {
   m.fill(54, 13, 60, 24, 'o');
   for (let ty = 14; ty <= 23; ty += 3) for (let tx = 55; tx <= 59; tx += 2) m.prop('bush', tx, ty, { rot: tx + ty });
   m.prop('signpost', 53, 14, { act: 'sign', sign: 'hill.terraces' });
-  // Ranger's hut (empty for now) and its woodpile
+  // Ranger's hut (General & Governor's Frontier Outpost) and its woodpile
   m.building('cottage_d', 54, 30, 5, 4, { height: 3, label: "Ranger's hut" });
-  m.prop('house_door', 56, 33, { act: 'house', house: 'ranger', solid: false }); m.prop('crate', 59, 33); m.prop('haybale', 53, 33);
+  m.prop('house_door', 56, 33, { act: 'ranger_post', label: "Ranger's Hut · General & Governor's Outpost", solid: false }); m.prop('crate', 59, 33); m.prop('haybale', 53, 33);
   m.prop('signpost', 50, 29, { act: 'sign', sign: 'hill.falls' }); m.prop('bench', 50, 32, { w: 2 });
   m.prop('lantern', 42, 30); m.prop('lantern', 44, 30); m.prop('colony_lamp', 51, 20); m.prop('colony_lamp', 41, 25);
   m.areas = [['Terrace Onsen', 6.5, 8.6], ['Hill lake', 10.5, 23.8], ['Orbital elevator', 27, 11.6], ['Summit', 57, 9], ['Orchard terraces', 57, 25.6], ['Terrace Falls', 41, 40.6], ["Ranger's hut", 56.5, 35.6], ['Hillstream', 24, 22.6]];
