@@ -417,10 +417,28 @@ function drawPlaced() {
 }
 function drawMachines() { (S.machines || []).forEach((m, i) => { if (m.map === map.id) W.place('machine' + i, m.kind, m.x + 0.5, m.y + 0.5, { ready: !!(m.out && m.n), busy: !!m.item, rot: 0 }); }); }
 const BOT_LOOK = [{ color: 0xf2efe6, trim: 0x5fb3b0 }, { color: 0xfde6c8, trim: 0xe07a5f }, { color: 0xe3ecf7, trim: 0x7a8fd8 }];
-const botHome = (r, i) => (r.job === 'rest' || r.charge <= 0 ? [10.5 + i * 1.2, 7.4] : r.job === 'animals' ? [16 + i * 0.9, 7.6] : [5 + (i % 8) * 4.4 + (i >= 8 ? 2.2 : 0) + Math.random() * 3, 12 + Math.random() * 14]);   // ten units (2026-12-13): all on the 44-wide farm
+// Neat parking bay by the Solar Yard / battery chargers (estate: two 5-bot rows along the south apron of map.solarYard; classic: beside placed chargers or porch)
+function botParkSpot(i) {
+  if (map && map.solarYard) {
+    const [sx, sy, sw, sh] = map.solarYard;
+    return [sx + 0.3 + (i % 5) * 1.25, sy + sh + 0.45 + Math.floor(i / 5) * 1.05];
+  }
+  const panels = (S.panels || []).filter((p) => p.map === 'farm');
+  if (panels.length) {
+    const p = panels[i % panels.length], off = Math.floor(i / panels.length);
+    return [p.x + 0.5 + (off ? (off % 2 ? 0.8 : -0.8) : 0), p.y + 1.25 + Math.floor(off / 2) * 0.95];
+  }
+  return [10.2 + (i % 5) * 1.15, 7.2 + Math.floor(i / 5) * 1.05];
+}
+const botIsParked = (r) => r.job === 'rest' || r.charge <= 0 || (S.cal && S.cal.minute >= 1080);
+const botHome = (r, i) => (botIsParked(r) ? botParkSpot(i) : r.job === 'animals' ? [map && map.solarYard ? 48 + (i % 5) * 1.4 : 16 + i * 0.9, map && map.solarYard ? 12.2 : 7.6] : [5 + (i % 8) * 4.4 + (i >= 8 ? 2.2 : 0) + Math.random() * 3, 12 + Math.random() * 14]);
 function spawnBots() {
   bots = []; if (!map || map.id !== 'farm') return;
-  (S.robots || []).forEach((r, i) => { const [x, y] = botHome(r, i), o = W.place('bot' + i, 'farm_bot', x, y, BOT_LOOK[i % 3]); bots.push({ i, o, tx: x, ty: y, wait: Math.random() * 2, talk: 0, leg: 0 }); });
+  (S.robots || []).forEach((r, i) => {
+    const [x, y] = botHome(r, i), o = W.place('bot' + i, 'farm_bot', x, y, BOT_LOOK[i % 3]);
+    if (botIsParked(r)) o.rotation.y = 0;
+    bots.push({ i, o, tx: x, ty: y, wait: Math.random() * 2, talk: 0, leg: 0 });
+  });
 }
 // The battery keeper's round: to a solar charger (or the house) for a charged battery, then out to whichever unit is
 // lowest, carrying it on its head, and back. It goes nowhere when it is flat itself.
@@ -431,7 +449,7 @@ function batteryCell(b) {
 function keeperTarget(b) {
   const panels = (S.panels || []).filter((p) => p.map === 'farm'), others = bots.filter((o) => o !== b && S.robots[o.i]);
   b.leg = (b.leg + 1) % 2;
-  if (b.leg === 0 || !others.length) { const p = panels[(b.i + Math.floor(W.t / 20)) % Math.max(1, panels.length)]; return p ? [p.x + 0.5, p.y + 1.3] : [10.5, 7.6]; }
+  if (b.leg === 0 || !others.length) { const p = panels[(b.i + Math.floor(W.t / 20)) % Math.max(1, panels.length)]; return p ? [p.x + 0.5, p.y + 1.3] : botParkSpot(b.i); }
   const low = others.slice().sort((x, y) => S.robots[x.i].charge - S.robots[y.i].charge)[Math.floor(Math.random() * Math.min(2, others.length))];
   return [low.o.position.x + 0.7, low.o.position.z + 0.2];
 }
@@ -439,10 +457,18 @@ function botsTick(dt) {
   for (const b of bots) {
     const r = S.robots[b.i]; if (!r) continue; b.wait -= dt;
     if (b.talk > 0) { b.talk -= dt; continue; }
-    const keeper = r.job === 'batteries' && r.charge > 0; if (keeper || b.cell) batteryCell(b).visible = keeper && b.leg === 1;
-    if (b.wait <= 0) { if (keeper) { [b.tx, b.ty] = keeperTarget(b); b.wait = 5 + Math.random() * 3; } else { const [x, y] = botHome(r, b.i); b.tx = x + (Math.random() - 0.5) * 3; b.ty = y + (Math.random() - 0.5) * 2; b.wait = 2.5 + Math.random() * 5; } }
-    const dx = b.tx - b.o.position.x, dy = b.ty - b.o.position.z, d = Math.hypot(dx, dy), sp = r.charge > 0 ? (keeper ? 1.5 : 0.9) : 0;
+    const parked = botIsParked(r);
+    const keeper = !parked && r.job === 'batteries' && r.charge > 0; if (keeper || b.cell) batteryCell(b).visible = keeper && b.leg === 1;
+    if (parked) {
+      [b.tx, b.ty] = botParkSpot(b.i);
+    } else if (b.wait <= 0) {
+      if (keeper) { [b.tx, b.ty] = keeperTarget(b); b.wait = 5 + Math.random() * 3; }
+      else { const [x, y] = botHome(r, b.i); b.tx = x + (Math.random() - 0.5) * 3; b.ty = y + (Math.random() - 0.5) * 2; b.wait = 2.5 + Math.random() * 5; }
+    }
+    const dx = b.tx - b.o.position.x, dy = b.ty - b.o.position.z, d = Math.hypot(dx, dy);
+    const sp = r.charge > 0 ? (keeper ? 1.5 : parked ? 1.2 : 0.9) : 0;
     if (d > 0.1 && sp) { b.o.position.x += dx / d * dt * sp; b.o.position.z += dy / d * dt * sp; b.o.rotation.y = Math.atan2(dx, dy); }
+    else if (parked && d <= 0.1) { b.o.rotation.y += (0 - b.o.rotation.y) * Math.min(1, dt * 6); }
     b.o.position.y = sp && d > 0.1 ? Math.abs(Math.sin(performance.now() / 120 + b.i)) * 0.04 : 0;
   }
 }
