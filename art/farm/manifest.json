@@ -61,6 +61,11 @@
       "w": 256,
       "h": 256
     },
+    "icons/belt_pepper": {
+      "file": "icons/belt_pepper.webp",
+      "w": 256,
+      "h": 256
+    },
     "icons/berry": {
       "file": "icons/berry.webp",
       "w": 256,
@@ -121,8 +126,18 @@
       "w": 256,
       "h": 256
     },
+    "icons/cellar_platter": {
+      "file": "icons/cellar_platter.webp",
+      "w": 256,
+      "h": 256
+    },
     "icons/cheese": {
       "file": "icons/cheese.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/cheese_fondue": {
+      "file": "icons/cheese_fondue.webp",
       "w": 256,
       "h": 256
     },
@@ -158,6 +173,16 @@
     },
     "icons/clippers": {
       "file": "icons/clippers.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/coffee_bean": {
+      "file": "icons/coffee_bean.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/colony_coffee": {
+      "file": "icons/colony_coffee.webp",
       "w": 256,
       "h": 256
     },
@@ -261,6 +286,11 @@
       "w": 256,
       "h": 256
     },
+    "icons/ember_tea": {
+      "file": "icons/ember_tea.webp",
+      "w": 256,
+      "h": 256
+    },
     "icons/feed": {
       "file": "icons/feed.webp",
       "w": 256,
@@ -306,6 +336,11 @@
       "w": 256,
       "h": 256
     },
+    "icons/fish_cloudfin": {
+      "file": "icons/fish_cloudfin.webp",
+      "w": 256,
+      "h": 256
+    },
     "icons/fish_dawnscale": {
       "file": "icons/fish_dawnscale.webp",
       "w": 256,
@@ -343,11 +378,6 @@
     },
     "icons/fish_l": {
       "file": "icons/fish_l.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/fish_cloudfin": {
-      "file": "icons/fish_cloudfin.webp",
       "w": 256,
       "h": 256
     },
@@ -461,6 +491,11 @@
       "w": 256,
       "h": 256
     },
+    "icons/glass_marbles": {
+      "file": "icons/glass_marbles.webp",
+      "w": 256,
+      "h": 256
+    },
     "icons/glowcap": {
       "file": "icons/glowcap.webp",
       "w": 256,
@@ -526,6 +561,11 @@
       "w": 256,
       "h": 256
     },
+    "icons/honey_glazed_fish": {
+      "file": "icons/honey_glazed_fish.webp",
+      "w": 256,
+      "h": 256
+    },
     "icons/honey_melon": {
       "file": "icons/honey_melon.webp",
       "w": 256,
@@ -548,6 +588,11 @@
     },
     "icons/hub_cup": {
       "file": "icons/hub_cup.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/hyperion_kai": {
+      "file": "icons/hyperion_kai.webp",
       "w": 256,
       "h": 256
     },
@@ -626,6 +671,11 @@
       "w": 256,
       "h": 256
     },
+    "icons/moon_cheese": {
+      "file": "icons/moon_cheese.webp",
+      "w": 256,
+      "h": 256
+    },
     "icons/moonflower": {
       "file": "icons/moonflower.webp",
       "w": 256,
@@ -651,6 +701,11 @@
       "w": 256,
       "h": 256
     },
+    "icons/music_box": {
+      "file": "icons/music_box.webp",
+      "w": 256,
+      "h": 256
+    },
     "icons/musicbox": {
       "file": "icons/musicbox.webp",
       "w": 256,
@@ -658,6 +713,21 @@
     },
     "icons/nickel_iron": {
       "file": "icons/nickel_iron.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/noble_grape": {
+      "file": "icons/noble_grape.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/noble_grape_juice": {
+      "file": "icons/noble_grape_juice.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/noble_wine": {
+      "file": "icons/noble_wine.webp",
       "w": 256,
       "h": 256
     },
@@ -683,6 +753,11 @@
     },
     "icons/pale_oyster": {
       "file": "icons/pale_oyster.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/paper_lantern": {
+      "file": "icons/paper_lantern.webp",
       "w": 256,
       "h": 256
     },
@@ -756,6 +831,11 @@
       "w": 256,
       "h": 256
     },
+    "icons/pumpkin_pie": {
+      "file": "icons/pumpkin_pie.webp",
+      "w": 256,
+      "h": 256
+    },
     "icons/record": {
       "file": "icons/record.webp",
       "w": 256,
@@ -768,6 +848,11 @@
     },
     "icons/ring_shard": {
       "file": "icons/ring_shard.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/roast_vegetables": {
+      "file": "icons/roast_vegetables.webp",
       "w": 256,
       "h": 256
     },
@@ -821,6 +906,11 @@
       "w": 256,
       "h": 256
     },
+    "icons/seed_grass": {
+      "file": "icons/seed_grass.webp",
+      "w": 256,
+      "h": 256
+    },
     "icons/seed_loaf": {
       "file": "icons/seed_loaf.webp",
       "w": 256,
@@ -848,6 +938,16 @@
     },
     "icons/silica": {
       "file": "icons/silica.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/silk_scarf": {
+      "file": "icons/silk_scarf.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/smoked_eel": {
+      "file": "icons/smoked_eel.webp",
       "w": 256,
       "h": 256
     },
@@ -888,6 +988,16 @@
     },
     "icons/spore_bag": {
       "file": "icons/spore_bag.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/star_chart": {
+      "file": "icons/star_chart.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/star_drops": {
+      "file": "icons/star_drops.webp",
       "w": 256,
       "h": 256
     },
@@ -1036,6 +1146,31 @@
       "w": 256,
       "h": 256
     },
+    "icons/yard_fence": {
+      "file": "icons/yard_fence.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/yard_glow": {
+      "file": "icons/yard_glow.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/yard_lamp": {
+      "file": "icons/yard_lamp.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/yard_path": {
+      "file": "icons/yard_path.webp",
+      "w": 256,
+      "h": 256
+    },
+    "icons/yard_planter": {
+      "file": "icons/yard_planter.webp",
+      "w": 256,
+      "h": 256
+    },
     "icons/yarn": {
       "file": "icons/yarn.webp",
       "w": 256,
@@ -1054,6 +1189,10 @@
     "music/autumn": {
       "file": "music/autumn.mp3",
       "seconds": 92.0
+    },
+    "music/autumn_acoustic": {
+      "file": "music/autumn_acoustic.mp3",
+      "seconds": 93.84
     },
     "music/belt": {
       "file": "music/belt.mp3",
@@ -1083,9 +1222,17 @@
       "file": "music/spring.mp3",
       "seconds": 92.0
     },
+    "music/spring_acoustic": {
+      "file": "music/spring_acoustic.mp3",
+      "seconds": 94.82
+    },
     "music/summer": {
       "file": "music/summer.mp3",
       "seconds": 92.0
+    },
+    "music/summer_acoustic": {
+      "file": "music/summer_acoustic.mp3",
+      "seconds": 93.99
     },
     "music/title": {
       "file": "music/title.mp3",
@@ -1107,6 +1254,10 @@
       "file": "music/winter.mp3",
       "seconds": 92.0
     },
+    "music/winter_acoustic": {
+      "file": "music/winter_acoustic.mp3",
+      "seconds": 93.97
+    },
     "people/calloway_front": {
       "file": "people/calloway_front.webp",
       "w": 280,
@@ -1116,12 +1267,30 @@
         766
       ]
     },
+    "people/captain_front": {
+      "file": "people/captain_front.webp",
+      "w": 328,
+      "h": 1024,
+      "anchor": [
+        152,
+        1021
+      ]
+    },
     "people/corran_front": {
       "file": "people/corran_front.webp",
       "w": 390,
       "h": 768,
       "anchor": [
         168,
+        765
+      ]
+    },
+    "people/farmer_rell_front": {
+      "file": "people/farmer_rell_front.webp",
+      "w": 264,
+      "h": 768,
+      "anchor": [
+        116,
         765
       ]
     },
@@ -1346,6 +1515,231 @@
         124,
         766
       ]
+    },
+    "pictures/calloway_1": {
+      "file": "pictures/calloway_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/calloway_2": {
+      "file": "pictures/calloway_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/corran_1": {
+      "file": "pictures/corran_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/corran_2": {
+      "file": "pictures/corran_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/fenn_1": {
+      "file": "pictures/fenn_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/fenn_2": {
+      "file": "pictures/fenn_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/general_1": {
+      "file": "pictures/general_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/general_2": {
+      "file": "pictures/general_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/hana_1": {
+      "file": "pictures/hana_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/hana_2": {
+      "file": "pictures/hana_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/kestrel_2": {
+      "file": "pictures/kestrel_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/lark_1": {
+      "file": "pictures/lark_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/lark_2": {
+      "file": "pictures/lark_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/maris_2": {
+      "file": "pictures/maris_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/marrow_1": {
+      "file": "pictures/marrow_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/marrow_2": {
+      "file": "pictures/marrow_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/moraine_1": {
+      "file": "pictures/moraine_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/moraine_2": {
+      "file": "pictures/moraine_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/mori_1": {
+      "file": "pictures/mori_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/mori_2": {
+      "file": "pictures/mori_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/noor_1": {
+      "file": "pictures/noor_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/noor_2": {
+      "file": "pictures/noor_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/oduya_1": {
+      "file": "pictures/oduya_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/pia_1": {
+      "file": "pictures/pia_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/pia_2": {
+      "file": "pictures/pia_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/ruess_1": {
+      "file": "pictures/ruess_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/ruess_2": {
+      "file": "pictures/ruess_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/sato_1": {
+      "file": "pictures/sato_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/sato_2": {
+      "file": "pictures/sato_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/sato_3": {
+      "file": "pictures/sato_3.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/seln_1": {
+      "file": "pictures/seln_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/seln_2": {
+      "file": "pictures/seln_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/thornes_1": {
+      "file": "pictures/thornes_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/thornes_2": {
+      "file": "pictures/thornes_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/tika_1": {
+      "file": "pictures/tika_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/tika_2": {
+      "file": "pictures/tika_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/vashti_2": {
+      "file": "pictures/vashti_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/venn_1": {
+      "file": "pictures/venn_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/venn_2": {
+      "file": "pictures/venn_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/vesna_1": {
+      "file": "pictures/vesna_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/vesna_2": {
+      "file": "pictures/vesna_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/wick_1": {
+      "file": "pictures/wick_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/wick_2": {
+      "file": "pictures/wick_2.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/yui_1": {
+      "file": "pictures/yui_1.webp",
+      "w": 256,
+      "h": 256
+    },
+    "pictures/yui_2": {
+      "file": "pictures/yui_2.webp",
+      "w": 256,
+      "h": 256
     },
     "scenes/descent": {
       "file": "scenes/descent.webp",
@@ -1617,6 +2011,18 @@
       "h": 1024,
       "tile": "edge"
     },
+    "textures/estate_bush_leaf": {
+      "file": "textures/estate_bush_leaf.webp",
+      "w": 1024,
+      "h": 1024,
+      "tile": "seamless"
+    },
+    "textures/estate_hedge": {
+      "file": "textures/estate_hedge.webp",
+      "w": 1024,
+      "h": 1024,
+      "tile": "seamless"
+    },
     "textures/glass_window": {
       "file": "textures/glass_window.webp",
       "w": 1024,
@@ -1646,6 +2052,54 @@
       "w": 1024,
       "h": 1024,
       "tile": "quilt"
+    },
+    "textures/home_alloy_panel": {
+      "file": "textures/home_alloy_panel.webp",
+      "w": 512,
+      "h": 512,
+      "tile": "seamless"
+    },
+    "textures/home_cedar_cladding": {
+      "file": "textures/home_cedar_cladding.webp",
+      "w": 512,
+      "h": 512,
+      "tile": "seamless"
+    },
+    "textures/home_dome_glass": {
+      "file": "textures/home_dome_glass.webp",
+      "w": 512,
+      "h": 512,
+      "tile": "seamless"
+    },
+    "textures/home_glasshouse_pane": {
+      "file": "textures/home_glasshouse_pane.webp",
+      "w": 512,
+      "h": 512,
+      "tile": "seamless"
+    },
+    "textures/home_roof_planter": {
+      "file": "textures/home_roof_planter.webp",
+      "w": 512,
+      "h": 512,
+      "tile": "seamless"
+    },
+    "textures/home_smart_trim": {
+      "file": "textures/home_smart_trim.webp",
+      "w": 512,
+      "h": 512,
+      "tile": "seamless"
+    },
+    "textures/home_solar_slate": {
+      "file": "textures/home_solar_slate.webp",
+      "w": 512,
+      "h": 512,
+      "tile": "seamless"
+    },
+    "textures/home_villa_glass": {
+      "file": "textures/home_villa_glass.webp",
+      "w": 512,
+      "h": 512,
+      "tile": "seamless"
     },
     "textures/hull_plate": {
       "file": "textures/hull_plate.webp",
@@ -1688,6 +2142,18 @@
       "w": 1024,
       "h": 1024,
       "tile": "period"
+    },
+    "textures/south_coffee_terrace": {
+      "file": "textures/south_coffee_terrace.webp",
+      "w": 512,
+      "h": 512,
+      "tile": "seamless"
+    },
+    "textures/south_memorial_stone": {
+      "file": "textures/south_memorial_stone.webp",
+      "w": 512,
+      "h": 512,
+      "tile": "seamless"
     },
     "textures/water": {
       "file": "textures/water.webp",
@@ -1853,436 +2319,20 @@
       "frames": 81,
       "loop": false
     },
-    "pictures/calloway_1": {
-      "file": "pictures/calloway_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/calloway_2": {
-      "file": "pictures/calloway_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/corran_1": {
-      "file": "pictures/corran_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/corran_2": {
-      "file": "pictures/corran_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/fenn_1": {
-      "file": "pictures/fenn_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/fenn_2": {
-      "file": "pictures/fenn_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/general_1": {
-      "file": "pictures/general_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/general_2": {
-      "file": "pictures/general_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/hana_1": {
-      "file": "pictures/hana_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/hana_2": {
-      "file": "pictures/hana_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/kestrel_2": {
-      "file": "pictures/kestrel_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/lark_1": {
-      "file": "pictures/lark_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/lark_2": {
-      "file": "pictures/lark_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/maris_2": {
-      "file": "pictures/maris_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/marrow_1": {
-      "file": "pictures/marrow_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/marrow_2": {
-      "file": "pictures/marrow_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/moraine_1": {
-      "file": "pictures/moraine_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/moraine_2": {
-      "file": "pictures/moraine_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/mori_1": {
-      "file": "pictures/mori_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/mori_2": {
-      "file": "pictures/mori_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/noor_1": {
-      "file": "pictures/noor_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/noor_2": {
-      "file": "pictures/noor_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/oduya_1": {
-      "file": "pictures/oduya_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/pia_1": {
-      "file": "pictures/pia_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/pia_2": {
-      "file": "pictures/pia_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/ruess_1": {
-      "file": "pictures/ruess_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/ruess_2": {
-      "file": "pictures/ruess_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/sato_1": {
-      "file": "pictures/sato_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/sato_2": {
-      "file": "pictures/sato_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/sato_3": {
-      "file": "pictures/sato_3.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/seln_1": {
-      "file": "pictures/seln_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/seln_2": {
-      "file": "pictures/seln_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/thornes_1": {
-      "file": "pictures/thornes_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/thornes_2": {
-      "file": "pictures/thornes_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/tika_1": {
-      "file": "pictures/tika_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/tika_2": {
-      "file": "pictures/tika_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/vashti_2": {
-      "file": "pictures/vashti_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/venn_1": {
-      "file": "pictures/venn_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/venn_2": {
-      "file": "pictures/venn_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/vesna_1": {
-      "file": "pictures/vesna_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/vesna_2": {
-      "file": "pictures/vesna_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/wick_1": {
-      "file": "pictures/wick_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/wick_2": {
-      "file": "pictures/wick_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/yui_1": {
-      "file": "pictures/yui_1.webp",
-      "w": 256,
-      "h": 256
-    },
-    "pictures/yui_2": {
-      "file": "pictures/yui_2.webp",
-      "w": 256,
-      "h": 256
-    },
-    "textures/home_solar_slate": {
-      "file": "textures/home_solar_slate.webp",
-      "w": 512,
-      "h": 512,
-      "tile": "seamless"
-    },
-    "textures/home_alloy_panel": {
-      "file": "textures/home_alloy_panel.webp",
-      "w": 512,
-      "h": 512,
-      "tile": "seamless"
-    },
-    "textures/home_cedar_cladding": {
-      "file": "textures/home_cedar_cladding.webp",
-      "w": 512,
-      "h": 512,
-      "tile": "seamless"
-    },
-    "textures/home_villa_glass": {
-      "file": "textures/home_villa_glass.webp",
-      "w": 512,
-      "h": 512,
-      "tile": "seamless"
-    },
-    "textures/home_roof_planter": {
-      "file": "textures/home_roof_planter.webp",
-      "w": 512,
-      "h": 512,
-      "tile": "seamless"
-    },
-    "textures/estate_hedge": {
-      "file": "textures/estate_hedge.webp",
+    "wiki/hyperion_jet": {
+      "file": "wiki/hyperion_jet.webp",
       "w": 1024,
-      "h": 1024,
-      "tile": "seamless"
+      "h": 576
     },
-    "textures/estate_bush_leaf": {
-      "file": "textures/estate_bush_leaf.webp",
+    "wiki/hyperion_kai": {
+      "file": "wiki/hyperion_kai.webp",
       "w": 1024,
-      "h": 1024,
-      "tile": "seamless"
+      "h": 576
     },
-    "textures/home_glasshouse_pane": {
-      "file": "textures/home_glasshouse_pane.webp",
-      "w": 512,
-      "h": 512,
-      "tile": "seamless"
-    },
-    "textures/home_smart_trim": {
-      "file": "textures/home_smart_trim.webp",
-      "w": 512,
-      "h": 512,
-      "tile": "seamless"
-    },
-    "textures/home_dome_glass": {
-      "file": "textures/home_dome_glass.webp",
-      "w": 512,
-      "h": 512,
-      "tile": "seamless"
-    },
-    "people/captain_front": {
-      "file": "people/captain_front.webp",
-      "w": 328,
-      "h": 1024,
-      "anchor": [
-        152,
-        1021
-      ]
-    },
-    "people/farmer_rell_front": {
-      "file": "people/farmer_rell_front.webp",
-      "w": 264,
-      "h": 768,
-      "anchor": [
-        116,
-        765
-      ]
-    },
-    "icons/belt_pepper": {
-      "file": "icons/belt_pepper.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/ember_tea": {
-      "file": "icons/ember_tea.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/glass_marbles": {
-      "file": "icons/glass_marbles.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/moon_cheese": {
-      "file": "icons/moon_cheese.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/music_box": {
-      "file": "icons/music_box.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/paper_lantern": {
-      "file": "icons/paper_lantern.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/seed_grass": {
-      "file": "icons/seed_grass.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/silk_scarf": {
-      "file": "icons/silk_scarf.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/smoked_eel": {
-      "file": "icons/smoked_eel.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/star_chart": {
-      "file": "icons/star_chart.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/star_drops": {
-      "file": "icons/star_drops.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/yard_fence": {
-      "file": "icons/yard_fence.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/yard_glow": {
-      "file": "icons/yard_glow.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/yard_lamp": {
-      "file": "icons/yard_lamp.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/yard_path": {
-      "file": "icons/yard_path.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/yard_planter": {
-      "file": "icons/yard_planter.webp",
-      "w": 256,
-      "h": 256
-    },
-    "music/spring_acoustic": {
-      "file": "music/spring_acoustic.mp3",
-      "seconds": 94.82
-    },
-    "music/summer_acoustic": {
-      "file": "music/summer_acoustic.mp3",
-      "seconds": 93.99
-    },
-    "music/autumn_acoustic": {
-      "file": "music/autumn_acoustic.mp3",
-      "seconds": 93.84
-    },
-    "music/winter_acoustic": {
-      "file": "music/winter_acoustic.mp3",
-      "seconds": 93.97
-    },
-    "icons/coffee_bean": {
-      "file": "icons/coffee_bean.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/colony_coffee": {
-      "file": "icons/colony_coffee.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/noble_grape": {
-      "file": "icons/noble_grape.webp",
-      "w": 256,
-      "h": 256
-    },
-    "icons/noble_wine": {
-      "file": "icons/noble_wine.webp",
-      "w": 256,
-      "h": 256
-    },
-    "textures/south_memorial_stone": {
-      "file": "textures/south_memorial_stone.webp",
-      "w": 512,
-      "h": 512,
-      "tile": "seamless"
-    },
-    "textures/south_coffee_terrace": {
-      "file": "textures/south_coffee_terrace.webp",
-      "w": 512,
-      "h": 512,
-      "tile": "seamless"
+    "wiki/south_willowfall": {
+      "file": "wiki/south_willowfall.webp",
+      "w": 1024,
+      "h": 576
     }
   }
 }

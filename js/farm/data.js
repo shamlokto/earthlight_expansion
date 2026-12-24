@@ -523,7 +523,7 @@ item('noble_grape', 'Noble wine-grape', 'food', 'Deep-purple wine grapes from th
   detail: 'Plump estate grapes grown under the South End-Cap glass domes. Press three bunches into Noble grape juice in your kitchen, then age the juice in a cellar cask.',
 });
 item('noble_grape_juice', 'Noble grape juice', 'food', 'Three bunches of noble wine-grapes, freshly pressed. Restores 35 stamina.', {
-  sell: 340, stamina: 35, iconOf: 'grape_juice',
+  sell: 340, stamina: 35,
   detail: 'Rich crimson must pressed from South Commons noble wine-grapes. Drink it fresh or age it in a cellar cask for Estate wine (7 days) and Estate reserve vintage (21 days).',
 });
 item('noble_wine', 'Estate reserve wine', 'food', 'Rich crimson wine pressed from South Commons noble wine-grapes. Restores 40 stamina.', {
@@ -548,12 +548,11 @@ for (const [base, [aged, vint, da, dv]] of Object.entries(CELLAR_GOODS)) {
 }
 
 // ---------------------------------------------------------------- dishes from the stone oven (2026-11-22, sim.OVEN_RECIPES)
-// Their icons borrow a related dish's picture (iconOf, no badge) until their own art lands.
-item('cellar_platter', 'Cellar platter', 'food', 'Aged cheese, a glass of grape wine and fresh fruit on an oak board. Restores 90 stamina.', { stamina: 90, sell: 2400, iconOf: 'cheese', detail: 'Cooked in the stone oven from any aged cheese, a grape wine and any fruit. The best thing you can carry up a mountain, and the General\'s idea of a picnic.' });
-item('cheese_fondue', 'Wine and cheese fondue', 'food', 'Aged cheese melted into grape wine, with bread to dip. Restores 80 stamina.', { stamina: 80, sell: 2100, iconOf: 'cheese_toast', detail: 'Stone-oven fondue: any aged cheese melted into a grape wine, with a loaf to dip. Made for sharing on a cold night, though nobody will stop you.' });
-item('honey_glazed_fish', 'Honey-glazed fish', 'food', 'Fish roasted under a crust of cellar honey. Restores 60 stamina.', { stamina: 60, sell: 1300, iconOf: 'fish_grill', detail: 'Any fish, roasted in the stone oven under a crust of cellar honey. Oduya asked for the recipe and then pretended he had not.' });
-item('pumpkin_pie', 'Pumpkin pie', 'food', 'A deep pie of your own pumpkin, baked in the stone oven. Restores 55 stamina.', { stamina: 55, sell: 600, iconOf: 'pie', detail: 'One pumpkin, an egg and a bottle of milk, baked in the stone oven. Lark says the crust is too thick. Lark had two slices.' });
-item('roast_vegetables', 'Oven-roast vegetables', 'food', 'Your vegetables, roasted slow with herbs until the edges catch. Restores 45 stamina.', { stamina: 45, sell: 650, iconOf: 'veg_soup', detail: 'Two vegetables and a handful of herb or wild mint, roasted slowly in the stone oven until the edges catch.' });
+item('cellar_platter', 'Cellar platter', 'food', 'Aged cheese, a glass of grape wine and fresh fruit on an oak board. Restores 90 stamina.', { stamina: 90, sell: 2400, detail: 'Cooked in the stone oven from any aged cheese, a grape wine and any fruit. The best thing you can carry up a mountain, and the General\'s idea of a picnic.' });
+item('cheese_fondue', 'Wine and cheese fondue', 'food', 'Aged cheese melted into grape wine, with bread to dip. Restores 80 stamina.', { stamina: 80, sell: 2100, detail: 'Stone-oven fondue: any aged cheese melted into a grape wine, with a loaf to dip. Made for sharing on a cold night, though nobody will stop you.' });
+item('honey_glazed_fish', 'Honey-glazed fish', 'food', 'Fish roasted under a crust of cellar honey. Restores 60 stamina.', { stamina: 60, sell: 1300, detail: 'Any fish, roasted in the stone oven under a crust of cellar honey. Oduya asked for the recipe and then pretended he had not.' });
+item('pumpkin_pie', 'Pumpkin pie', 'food', 'A deep pie of your own pumpkin, baked in the stone oven. Restores 55 stamina.', { stamina: 55, sell: 600, detail: 'One pumpkin, an egg and a bottle of milk, baked in the stone oven. Lark says the crust is too thick. Lark had two slices.' });
+item('roast_vegetables', 'Oven-roast vegetables', 'food', 'Your vegetables, roasted slow with herbs until the edges catch. Restores 45 stamina.', { stamina: 45, sell: 650, detail: 'Two vegetables and a handful of herb or wild mint, roasted slowly in the stone oven until the edges catch.' });
 
 // ---------------------------------------------------------------- things for the yard (2026-11-22, sim.YARD)
 item('yard_fence', 'Fence section', 'placeable', 'A post-and-rail fence section. Set it down on the farm; sections side by side join up.', { detail: 'Seln stocks them by the bundle: cedar posts and two rails, from the colony mill. Space sets one down on free ground on your farm; sections next to each other join into a fence. The axe takes one back up.' });
