@@ -270,27 +270,40 @@ export function museum(state, relics) {
 // The storage box or the fridge: the rucksack on top, the box below; click a stack to move it across.
 // `where` is 'storage', 'fridge' or 'chest:<i>' (a field chest); the box itself comes from sim.boxOf().
 export function boxWindow(state, where, onChange, title) {
-  title = title || (where === 'fridge' ? 'The fridge' : where === 'storage' ? 'Storage box' : 'Field chest');
+  title = title || (where === 'fridge' ? 'The fridge' : where === 'storage' ? 'Storage box' : where === 'cellar_cabinet' ? 'Vintage cellar cabinet' : 'Field chest');
   const draw = (msg = '') => {
     const box = sim.boxOf(state, where) || [], inv = state.player.inv;
     const cell = (s, i, side) => `<button class="fm-slot big" data-side="${side}" data-i="${i}" title="${s ? esc(ITEMS[s.id].name) : ''}">${s ? icon(s.id) + (s.n > 1 ? `<i>${s.n}</i>` : '') : ''}</button>`;
     const old = document.querySelector('#winBody .fm-boxgrid'), keep = old ? old.scrollTop : 0;   // a redraw keeps the big box grid where it was scrolled
-    const body = openWin(title, `<p class="fm-dim">Click something in your rucksack to put it ${where === 'fridge' ? 'in the fridge (food only)' : 'away'}; click something below to take it out.</p>
-      <h3>Rucksack</h3>${sortBar('inv')}<div class="fm-grid">${inv.map((s, i) => cell(s, i, 'inv')).join('')}</div>
-      <h3>${title}</h3>${sortBar(where)}<div class="fm-grid fm-boxgrid">${box.map((s, i) => cell(s, i, 'box')).join('')}</div>
+    const hint = where === 'fridge' ? 'in the fridge (food only)' : where === 'cellar_cabinet' ? 'in the vintage cabinet (vintage wine and cheese only)' : 'away';
+    const storeAllLabel = where === 'fridge' ? 'Store all food' : where === 'cellar_cabinet' ? 'Store all vintage' : 'Store all';
+    const up = sim.nextVillaBoxUpgrade(state, where);
+    const upBtn = up ? `<button data-upgrade="1" style="margin-left:8px">Upgrade (+${up.add} slots · ${up.price.toLocaleString()} cr)</button>` : '';
+    const body = openWin(title, `<p class="fm-dim">Click something in your rucksack to put it ${hint}; click something below to take it out. Single items move immediately.</p>
+      <h3>Rucksack <button data-storeall="1" style="margin-left:8px">${storeAllLabel}</button></h3>${sortBar('inv')}<div class="fm-grid">${inv.map((s, i) => cell(s, i, 'inv')).join('')}</div>
+      <h3>${title} <small class="fm-dim">(${box.filter(Boolean).length}/${box.length})</small>${upBtn}</h3>${sortBar(where)}<div class="fm-grid fm-boxgrid">${box.map((s, i) => cell(s, i, 'box')).join('')}</div>
       <p class="fm-dim">${esc(msg)}</p>`, null, 'menu');
     { const g = body.querySelector('.fm-boxgrid'); if (g && keep) g.scrollTop = keep; }
     body.onclick = (e) => {
+      if (e.target.closest('[data-storeall]')) {
+        const r = sim.storeAll(state, where); onChange && onChange(); draw(r.msg || ''); return;
+      }
+      if (e.target.closest('[data-upgrade]')) {
+        const r = sim.upgradeVillaBox(state, where); onChange && onChange(); draw(r.msg || ''); return;
+      }
       const so = e.target.closest('[data-sort]');
       if (so) { const i = so.dataset.sort.lastIndexOf(':'), r = sim.sortBox(state, so.dataset.sort.slice(0, i), so.dataset.sort.slice(i + 1)); onChange && onChange(); draw(r.msg || ''); return; }
       const b = e.target.closest('[data-side]'); if (!b) return;
-      // Ask how many: the stack's size is the default, and the rules still check the real count.
+      // Single items move immediately without prompting; stacks > 1 ask how many.
       const inv = b.dataset.side === 'inv', stack = inv ? (state.player.inv[+b.dataset.i] || {}).n : ((sim.boxOf(state, where) || [])[+b.dataset.i] || {}).n;   // sim.boxOf: field chests too (the old state[where] missed them)
       if (!stack) { draw('That space is empty.'); return; }
-      const ans = window.prompt(`How many to ${inv ? 'put away' : 'take out'}? (1–${stack})`, String(stack));
-      if (ans === null) return;
-      const n = Math.floor(Number(ans));
-      if (!(n >= 1)) { draw('Please enter a number of at least 1.'); return; }
+      let n = 1;
+      if (stack > 1) {
+        const ans = window.prompt(`How many to ${inv ? 'put away' : 'take out'}? (1–${stack})`, String(stack));
+        if (ans === null) return;
+        n = Math.floor(Number(ans));
+        if (!(n >= 1)) { draw('Please enter a number of at least 1.'); return; }
+      }
       const r = inv ? sim.storeItem(state, where, +b.dataset.i, n) : sim.takeItem(state, where, +b.dataset.i, n);
       onChange && onChange(); draw(r.msg || '');
     };

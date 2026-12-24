@@ -2108,6 +2108,18 @@
       "h": 512,
       "tile": "seamless"
     },
+    "textures/estate_hedge": {
+      "file": "textures/estate_hedge.webp",
+      "w": 1024,
+      "h": 1024,
+      "tile": "seamless"
+    },
+    "textures/estate_bush_leaf": {
+      "file": "textures/estate_bush_leaf.webp",
+      "w": 1024,
+      "h": 1024,
+      "tile": "seamless"
+    },
     "textures/home_glasshouse_pane": {
       "file": "textures/home_glasshouse_pane.webp",
       "w": 512,

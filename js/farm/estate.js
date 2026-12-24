@@ -15,7 +15,7 @@ const texOr = (slot, c, rep, o = {}) => { if (!has('textures/' + slot)) return m
 const CLAD = () => texOr('home_alloy_panel', 0xeef1f3, 0.5, { roughness: 0.4 }), CEDAR = () => texOr('home_cedar_cladding', 0xa86f42, 1, { roughness: 0.75 });
 const ALLOY = () => mat(0xe4e8eb, { roughness: 0.35, metalness: 0.2 }), DARK = () => mat(0x262c32, { roughness: 0.4, metalness: 0.3 }), TEAL = () => lit(0x3fd6c6, 1.4), WARM = () => lit(0xffd9a0, 1.1);
 const ROOF = () => mat(0xdfe3e6, { roughness: 0.5 }), PLINTH = () => mat(0x4a5158, { roughness: 0.7 }), PANEL = () => mat(0x1d2f5a, { metalness: 0.6, roughness: 0.25 });
-const LEAF = () => mat(0x4c8a45, { roughness: 0.9 }), LEAF2 = () => mat(0x67a557, { roughness: 0.9 }), HEDGE = () => mat(0x3f7a3c, { roughness: 0.95 }), HEDGE2 = () => mat(0x4a8744, { roughness: 0.95 });
+const LEAF = () => texOr('estate_bush_leaf', 0x4c8a45, 1.5, { roughness: 0.9 }), LEAF2 = () => texOr('estate_bush_leaf', 0x67a557, 1.2, { roughness: 0.9 }), HEDGE = () => texOr('estate_hedge', 0x3f7a3c, 1.2, { roughness: 0.92 }), HEDGE2 = () => texOr('estate_hedge', 0x4a8744, 1.5, { roughness: 0.92 });
 function box(w, h, d, m, x = 0, y = 0, z = 0, shadow = true) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y + h / 2, z); o.castShadow = shadow && !m.transparent; o.receiveShadow = !m.transparent; return o; }
 function cyl(r0, r1, h, m, x = 0, y = 0, z = 0, seg = 18) { const o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); o.position.set(x, y + h / 2, z); o.castShadow = !m.transparent; o.receiveShadow = true; return o; }
 function ball(r, m, x, y, z, sx = 1, sy = 1, sz = 1) { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; return o; }
@@ -147,10 +147,14 @@ export function estateProp(kind, o = {}) {
       for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) g.add(cyl(0.04, 0.07, Hm, ALLOY(), x, 0, z, 10), cyl(0.15, 0.19, 0.1, PLINTH(), x, 0, z, 12), cyl(0.2, 0.2, 0.02, TEAL(), x, 0.1, z, 16), cyl(0.07, 0.07, 0.16, TEAL(), x, Hm - 0.45, z, 10), ball(0.09, lit(0xf2fbff, 1.6), x, Hm + 0.07, z), box(0.5, 0.02, 0.02, ALLOY(), x, Hm - 0.2, z), box(0.02, 0.02, 0.5, ALLOY(), x, Hm - 0.2, z));
       break;
     }
-    case 'flower_border': {                                // a low stone kerb with a planted strip: clipped green and rows of small blossoms
-      const L = w - 0.1; g.add(box(L, 0.12, 0.7, mat(0xcfd3d6, { roughness: 0.7 }), cx, 0, 0), box(L - 0.1, 0.1, 0.56, mat(0x4a7d3f, { roughness: 0.95 }), cx, 0.1, 0));
+    case 'flower_border': {                                // a low stone kerb with a planted strip: textured foliage and rows of small blossoms
+      const L = w - 0.1; g.add(box(L, 0.12, 0.7, mat(0xcfd3d6, { roughness: 0.7 }), cx, 0, 0), box(L - 0.1, 0.12, 0.56, LEAF(), cx, 0.1, 0));
       const r = rnd(w * 131 + Math.round((o.x || 0) * 17 + (o.y || 0) * 29)), n = Math.round(w * 14), geo = new THREE.SphereGeometry(0.05, 7, 5), m4 = new THREE.Matrix4();
-      for (let c = 0; c < BLOOM.length; c++) { const im = new THREE.InstancedMesh(geo, mat(BLOOM[c], { roughness: 0.7 }), Math.ceil(n / BLOOM.length)); for (let i = 0; i < im.count; i++) { const s = 0.7 + r() * 0.6; m4.makeScale(s, s, s); m4.setPosition(-0.45 + r() * L, 0.22 + r() * 0.05, -0.22 + r() * 0.44); im.setMatrixAt(i, m4); } g.add(im); }
+      for (let i = 0; i < Math.max(2, Math.round(w * 1.4)); i++) {
+        const bx = -0.35 + ((i + 0.5) / Math.max(2, Math.round(w * 1.4))) * (L - 0.2);
+        g.add(ball(0.18 + r() * 0.06, i % 2 ? LEAF() : LEAF2(), bx, 0.22, (r() - 0.5) * 0.18, 1.3, 0.65, 1.1));
+      }
+      for (let c = 0; c < BLOOM.length; c++) { const im = new THREE.InstancedMesh(geo, mat(BLOOM[c], { roughness: 0.7 }), Math.ceil(n / BLOOM.length)); for (let i = 0; i < im.count; i++) { const s = 0.7 + r() * 0.6; m4.makeScale(s, s, s); m4.setPosition(-0.45 + r() * L, 0.25 + r() * 0.06, -0.22 + r() * 0.44); im.setMatrixAt(i, m4); } g.add(im); }
       break;
     }
     case 'orchard_tree': {                                 // a young blossom tree: a slim trunk, a round crown, blossom at its edge, a mulch ring
@@ -164,9 +168,21 @@ export function estateProp(kind, o = {}) {
       g.add(box(1.0, 0.05, 0.05, ALLOY(), 0, 0.5, 0), box(1.0, 0.05, 0.05, ALLOY(), 0, 0.9, 0), box(0.09, 1.05, 0.09, mat(0xf2f3f1, { roughness: 0.3 }), -0.5, 0, 0), box(0.11, 0.04, 0.11, TEAL(), -0.5, 1.05, 0, false));
       break;
     }
-    case 'estate_hedge': {                                 // a clipped hedge, one tile of it
-      const r = rnd(Math.round((o.x || 0) * 13 + (o.y || 0) * 71)), h = 0.95 + r() * 0.12;
-      g.add(box(1.02, h, 0.86, r() < 0.5 ? HEDGE() : HEDGE2(), 0, 0, 0), box(1.02, 0.08, 0.9, mat(0x5a4a3a, { roughness: 1 }), 0, 0, 0));
+    case 'estate_hedge': {                                 // a lush sculpted garden hedge with textured foliage clusters over a stone kerb
+      const r = rnd(Math.round((o.x || 0) * 13 + (o.y || 0) * 71)), h = 0.72 + r() * 0.14, m1 = r() < 0.5 ? HEDGE() : HEDGE2(), m2 = r() < 0.5 ? LEAF() : LEAF2();
+      g.add(box(1.02, 0.1, 0.88, mat(0x6b5c4d, { roughness: 0.95 }), 0, 0, 0));
+      g.add(box(1.0, h * 0.72, 0.76, m1, 0, 0.08, 0));
+      // Organic overlapping bush crowns so adjacent tiles blend into a natural hedge instead of flat green bricks
+      g.add(
+        ball(0.46, m1, -0.22 + (r() - 0.5) * 0.1, h * 0.78, (r() - 0.5) * 0.12, 1.05, 0.82, 0.95),
+        ball(0.48, m2, 0.2 + (r() - 0.5) * 0.1, h * 0.84, (r() - 0.5) * 0.12, 1.08, 0.88, 0.96),
+        ball(0.36, m2, (r() - 0.5) * 0.18, h * 0.96, (r() - 0.5) * 0.14, 1.15, 0.72, 0.92),
+        ball(0.32, m1, (r() - 0.5) * 0.3, h * 0.52, 0.26, 1.0, 0.8, 0.75),
+        ball(0.32, m1, (r() - 0.5) * 0.3, h * 0.52, -0.26, 1.0, 0.8, 0.75)
+      );
+      if (r() < 0.4) {
+        for (let i = 0; i < 3; i++) g.add(ball(0.045, mat(i % 2 ? 0xffffff : 0xf7c9d8, { roughness: 0.7 }), (r() - 0.5) * 0.7, h * 0.85 + r() * 0.2, (r() - 0.5) * 0.55));
+      }
       break;
     }
   }

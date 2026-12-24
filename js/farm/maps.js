@@ -637,11 +637,11 @@ function villaRooms(out) {
   [[0, 2], [0, 3], [0, 4], [0, 6], [0, 7], [0, 8]].forEach(([x, y], i) => m.prop('cask', x, y, { act: 'cask', cask: 6 + i, solid: false, decorSolid: true, when: 'cellar_racks', rot: W2 }));
   // the villa's grand cellar: six more casks along the east end of the back wall (sim.caskOpen: casks 12 to 17 come with the villa)
   [[16, 0], [17, 0], [18, 0], [20, 0], [21, 0], [22, 0]].forEach(([x, y], i) => m.prop('cask', x, y, { act: 'cask', cask: 12 + i }));
-  m.prop('lantern', 10, 0, { solid: false }); m.prop('lantern', 19, 0, { solid: false }); m.prop('wine_rack', 0, 0, { w: 2 }); m.prop('lantern', 23, 0, { solid: false });
-  m.prop('cheese_shelf', 23, 3, { rot: -W2 }); m.prop('preserves', 23, 5, { d: 2 });
-  m.prop('bottle_island', 4, 4, { w: 3, ...feel('Look over the vintages', 'Every bottle lies with its label up, lit from below. The oldest reads, in pencil: "Hollin. Do not open till it matters."') });
+  m.prop('lantern', 10, 0, { solid: false }); m.prop('lantern', 19, 0, { solid: false }); m.prop('wine_rack', 0, 0, { w: 2, act: 'cellar_cabinet', label: 'Vintage wine rack' }); m.prop('lantern', 23, 0, { solid: false });
+  m.prop('cheese_shelf', 23, 3, { rot: -W2, act: 'cellar_cabinet', label: 'Vintage cheese cabinet' }); m.prop('preserves', 23, 5, { d: 2 });
+  m.prop('bottle_island', 4, 4, { w: 3, act: 'cellar_cabinet', label: 'Vintage cellar cabinet' });
   m.prop('tasting_table', 16, 4, { w: 4, d: 2, ...feel('Sit at the tasting table', 'A long oak table, six stools and one glass already set out, as if the cellar had been expecting you.') });
-  m.prop('barrel_stack', 3, 9, { w: 2 }); m.prop('wine_rack', 8, 10, { w: 2 }); m.prop('wine_rack', 14, 10, { w: 2 }); m.prop('crate', 22, 10); m.prop('crate', 23, 10, { scale: 0.8 });
+  m.prop('barrel_stack', 3, 9, { w: 2 }); m.prop('wine_rack', 8, 10, { w: 2, act: 'cellar_cabinet', label: 'Vintage wine rack' }); m.prop('wine_rack', 14, 10, { w: 2, act: 'cellar_cabinet', label: 'Vintage wine rack' }); m.prop('crate', 22, 10); m.prop('crate', 23, 10, { scale: 0.8 });
   const B1 = m;
   // ---- B2: the plant room and the spa
   m = mk('villa_b2', 'Gym, arcade and pool', 'o', 'bottom'); m.cellar = true;
@@ -726,7 +726,7 @@ function interiors() {
   m = room('cellar', 10, 7, 'Cellar', 'o'); m.cellar = true;
   [[1, 0], [2, 0], [3, 0], [6, 0], [7, 0], [8, 0]].forEach(([x, y], i) => m.prop('cask', x, y, { act: 'cask', cask: i }));
   [[0, 2], [0, 3], [0, 4], [9, 2], [9, 3], [9, 4]].forEach(([x, y], i) => m.prop('cask', x, y, { act: 'cask', cask: 6 + i, solid: false, decorSolid: true, when: 'cellar_racks', rot: x ? -Math.PI / 2 : Math.PI / 2 }));
-  m.prop('wine_rack', 4, 0, { w: 2 }); m.prop('cheese_shelf', 0, 5, { rot: Math.PI / 2 }); m.prop('lantern', 9, 5, { solid: false }); m.prop('crate', 9, 0); m.prop('crate', 0, 0, { scale: 0.8 });
+  m.prop('wine_rack', 4, 0, { w: 2, act: 'cellar_cabinet', label: 'Vintage wine rack' }); m.prop('cheese_shelf', 0, 5, { rot: Math.PI / 2, act: 'cellar_cabinet', label: 'Vintage cheese cabinet' }); m.prop('lantern', 9, 5, { solid: false }); m.prop('crate', 9, 0); m.prop('crate', 0, 0, { scale: 0.8 });
   m.hasDecor = true; out.cellar = m;
   villaRooms(out);   // the Eden villa's five floors (2026-12-19): house, house_back and cellar swap to them at stage 5 (fitHome)
 

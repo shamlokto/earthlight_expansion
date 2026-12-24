@@ -27,9 +27,11 @@ import { MUSHROOMS as BED_CROPS, LOWER_LOGS } from './data.js';
 
 export const NPC_IDS = ['general', 'ruess', 'marrow', 'seln', 'corran', 'oduya', 'maris', 'vashti', 'moraine', 'kestrel', 'mori', 'yui', 'calloway', 'fenn', 'venn', 'thorne', 'moth', 'wick'];
 export const CAN_CAPACITY = [0, 20, 40, 80];
-export const STORAGE_SIZE = 40, FRIDGE_SIZE = 30;
+export const STORAGE_SIZE = 40, FRIDGE_SIZE = 30, CELLAR_CABINET_SIZE = 30;
 // What goes in the fridge: anything you can eat or cook with.
-const FRIDGE_KINDS = new Set(['crop', 'animal', 'fish', 'forage', 'food', 'fruit']);
+const FRIDGE_KINDS = new Set(['crop', 'animal', 'fish', 'forage', 'food', 'fruit', 'artisan']);
+// What goes in the special vintage cabinet in the cellar: vintage wine & vintage cheeses (and vintage cellar honey).
+export const CELLAR_CABINET_ITEMS = new Set(['vintage_grape_juice', 'vintage_cheese', 'vintage_goat_cheese', 'vintage_honey']);
 // The basket takes farm produce: crops, forage, fruit, eggs and milk.
 const PRODUCE = new Set(['crop', 'forage', 'fruit', 'animal']);
 export const BASKET_CAP = 30, CHEST_SIZE = 20, MAX_ROBOTS = 10, FORAGE_SPOT_COUNT = 14, ONSEN_PRICE = 100;
@@ -670,23 +672,53 @@ export function eat(state, slot) {
 // Each home stage adds cabinets and fridges (2026-12-13: "the home can have more storage cabinet and refrigerator when upgraded").
 // All the cabinets open the one store, all the fridges the other, so cooking and the kitchen robot reach every one.
 export const STORAGE_BY_LEVEL = [0, 40, 60, 80, 100, 120], FRIDGE_BY_LEVEL = [0, 30, 30, 45, 60, 80];
-export const storageSize = (state) => STORAGE_BY_LEVEL[homeLevel(state)];
-export const fridgeSize = (state) => FRIDGE_BY_LEVEL[homeLevel(state)];
+export const VILLA_STORAGE_UPGRADES = [
+  { tier: 1, add: 40, price: 6000, label: 'Villa cabinets II (+40 slots → 160)' },
+  { tier: 2, add: 40, price: 12000, label: 'Villa cabinets III (+40 slots → 200)' },
+  { tier: 3, add: 40, price: 20000, label: 'Villa cabinets IV (+40 slots → 240)' },
+];
+export const VILLA_FRIDGE_UPGRADES = [
+  { tier: 1, add: 30, price: 5000, label: 'Villa cold-larder II (+30 slots → 110)' },
+  { tier: 2, add: 30, price: 10000, label: 'Villa cold-larder III (+30 slots → 140)' },
+  { tier: 3, add: 30, price: 18000, label: 'Villa cold-larder IV (+30 slots → 170)' },
+];
+export const villaStorageTier = (state) => Math.max(0, Math.min(VILLA_STORAGE_UPGRADES.length, Number(state.flags && state.flags.villa_storage_tier) || 0));
+export const villaFridgeTier = (state) => Math.max(0, Math.min(VILLA_FRIDGE_UPGRADES.length, Number(state.flags && state.flags.villa_fridge_tier) || 0));
+export const storageSize = (state) => STORAGE_BY_LEVEL[homeLevel(state)] + (homeLevel(state) >= 5 ? villaStorageTier(state) * 40 : 0);
+export const fridgeSize = (state) => FRIDGE_BY_LEVEL[homeLevel(state)] + (homeLevel(state) >= 5 ? villaFridgeTier(state) * 30 : 0);
+export function nextVillaBoxUpgrade(state, where) {
+  if (homeLevel(state) < 5) return null;
+  if (where === 'storage') return VILLA_STORAGE_UPGRADES[villaStorageTier(state)] || null;
+  if (where === 'fridge') return VILLA_FRIDGE_UPGRADES[villaFridgeTier(state)] || null;
+  return null;
+}
+export function upgradeVillaBox(state, where) {
+  const up = nextVillaBoxUpgrade(state, where);
+  if (!up) return fail(homeLevel(state) < 5 ? 'Capacity upgrades are for the Eden Villa.' : 'Already at maximum capacity.');
+  if (state.player.money < up.price) return fail(`Need ${up.price.toLocaleString()} cr.`);
+  state.player.money -= up.price;
+  if (where === 'storage') state.flags.villa_storage_tier = up.tier;
+  else state.flags.villa_fridge_tier = up.tier;
+  boxes(state);
+  const total = where === 'storage' ? storageSize(state) : fridgeSize(state);
+  return { ok: true, size: total, msg: `${up.label} installed! Capacity is now ${total} slots.` };
+}
 function boxes(state) {
   if (!Array.isArray(state.storage)) state.storage = [];
   if (!Array.isArray(state.fridge)) state.fridge = [];
-  for (const [k, n] of [['storage', storageSize(state)], ['fridge', fridgeSize(state)]]) while (state[k].length < n) state[k].push(null);
-  return { storage: state.storage, fridge: state.fridge };
+  if (!Array.isArray(state.cellarCabinet)) state.cellarCabinet = [];
+  for (const [k, n] of [['storage', storageSize(state)], ['fridge', fridgeSize(state)], ['cellarCabinet', CELLAR_CABINET_SIZE]]) while (state[k].length < n) state[k].push(null);
+  return { storage: state.storage, fridge: state.fridge, cellar_cabinet: state.cellarCabinet };
 }
-// A box: 'storage', 'fridge' or 'chest:<index>' (a field chest).
+// A box: 'storage', 'fridge', 'cellar_cabinet' or 'chest:<index>' (a field chest).
 export function boxOf(state, where) {
-  if (where === 'storage' || where === 'fridge') return boxes(state)[where];
+  if (where === 'storage' || where === 'fridge' || where === 'cellar_cabinet') return boxes(state)[where];
   const m = typeof where === 'string' && /^chest:(\d{1,3})$/.exec(where);
   const c = m && Array.isArray(state.chests) ? state.chests[+m[1]] : null;
   return c && Array.isArray(c.items) ? c.items : null;
 }
-const boxName = (where) => (where === 'fridge' ? 'the fridge' : where === 'storage' ? 'the storage box' : 'the field chest');
-// Put a rucksack stack (or n of it) into the storage box or the fridge.
+const boxName = (where) => (where === 'fridge' ? 'the fridge' : where === 'storage' ? 'the storage box' : where === 'cellar_cabinet' ? 'the vintage cellar cabinet' : 'the field chest');
+// Put a rucksack stack (or n of it) into the storage box, the fridge, or the vintage cellar cabinet.
 export function storeItem(state, where, slot, n) {
   const box = boxOf(state, where); if (!box) return fail('There is nowhere like that to put things.');
   const s = slotItem(state, slot); if (!s) return fail('That slot is empty.');
@@ -695,6 +727,7 @@ export function storeItem(state, where, slot, n) {
   if (s.id === 'field_chest' && where.startsWith('chest:')) return fail('A chest does not fit inside a chest.');
   if (where === 'fridge' && !FRIDGE_KINDS.has(def.kind)) return fail('Only food goes in the fridge.');
   if (where === 'fridge' && !state.flags.kitchen) return fail('The fridge is not connected yet. Ruess can refit the kitchen.');
+  if (where === 'cellar_cabinet' && !CELLAR_CABINET_ITEMS.has(s.id)) return fail('Only vintage wine and vintage cheese belong in the cellar cabinet.');
   if (n === undefined || n === null) n = s.n;
   if (!int(n) || n < 1) return fail('Choose how many.');
   n = Math.min(n, s.n);
@@ -702,9 +735,34 @@ export function storeItem(state, where, slot, n) {
   for (const b of box) if (b && b.id === s.id && left && b.n < STACK) { const k = Math.min(left, STACK - b.n); b.n += k; left -= k; b.t = t; }
   for (let i = 0; i < box.length && left; i++) if (!box[i]) { const k = Math.min(left, STACK); box[i] = { id: s.id, n: k, t }; left -= k; }
   const put = n - left;
-  if (!put) return fail(where === 'fridge' ? 'The fridge is full.' : where === 'storage' ? 'The storage box is full.' : 'The field chest is full.');
+  if (!put) return fail(where === 'fridge' ? 'The fridge is full.' : where === 'storage' ? 'The storage box is full.' : where === 'cellar_cabinet' ? 'The vintage cellar cabinet is full.' : 'The field chest is full.');
   takeFromSlot(state, slot, put);
   return { ok: true, msg: `${put} × ${def.name} in ${boxName(where)}.` };
+}
+// Put every eligible non-tool stack in the rucksack into the chosen cabinet, fridge, cellar cabinet, or chest.
+export function storeAll(state, where) {
+  const box = boxOf(state, where); if (!box) return fail('There is nowhere like that to put things.');
+  if (where === 'fridge' && !state.flags.kitchen) return fail('The fridge is not connected yet. Ruess can refit the kitchen.');
+  let movedStacks = 0, movedItems = 0, full = false;
+  for (let i = 0; i < state.player.inv.length; i++) {
+    const s = state.player.inv[i]; if (!s) continue;
+    const def = ITEMS[s.id]; if (!def || def.kind === 'tool') continue;
+    if (where === 'fridge' && !FRIDGE_KINDS.has(def.kind)) continue;
+    if (where === 'cellar_cabinet' && !CELLAR_CABINET_ITEMS.has(s.id)) continue;
+    if (s.id === 'field_chest' && where.startsWith('chest:')) continue;
+    const before = s.n;
+    const r = storeItem(state, where, i, before);
+    if (r.ok) {
+      const after = state.player.inv[i] ? state.player.inv[i].n : 0;
+      const delta = before - after;
+      if (delta > 0) { movedStacks += 1; movedItems += delta; }
+      if (after > 0) full = true;
+    } else {
+      full = true;
+    }
+  }
+  if (!movedItems) return fail(full ? `${boxName(where).replace(/^t/, 'T')} is full.` : `Nothing in your rucksack can go in ${boxName(where)}.`);
+  return { ok: true, moved: movedItems, stacks: movedStacks, msg: `Stored ${movedItems} item${movedItems > 1 ? 's' : ''} (${movedStacks} stack${movedStacks > 1 ? 's' : ''}) in ${boxName(where)}${full ? ' (now full)' : ''}.` };
 }
 // Take a stack (or n of it) out of the box into the rucksack.
 export function takeItem(state, where, index, n) {
@@ -899,6 +957,11 @@ function shelvesOf(state, shopId) {
       apply: () => { state.flags.feed_mill = true; ensure(state); return 'Ruess will have the feed mill standing beside your silo by tonight. "It grinds. It does not judge."'; } });
     if (!state.flags.hoverboard) out.push({ key: 'hoverboard', label: 'Hover-board', desc: `Ruess builds you a maglev board out of alloy and copper windings. Outdoors and in the Undercroft, press B to step on: it glides at ${HOVERBOARD.speed} tiles a second, faster than a sprint, and never tires you.`, price: HOVERBOARD.price, req: HOVERBOARD.req, needs: '4 alloy, 4 copper ore, 1 battery', once: true,
       apply: () => { state.flags.hoverboard = true; return 'Ruess hands it over like a newborn. "It floats a hand above the deck. Lean where you want to go. Do NOT take it indoors; Maris will have my head."'; } });
+    else {
+      const nextB = HOVERBOARD_UPGRADES.find((u) => u.lv === boardLevel(state) + 1);
+      if (nextB) out.push({ key: 'hoverboard_' + nextB.lv, label: nextB.label, desc: `${nextB.desc} Speed rises from ${boardSpeed(state)} to ${nextB.speed} tiles a second.`, price: nextB.price, req: nextB.req, needs: nextB.needs, once: true,
+        apply: () => { state.flags.hoverboard_lv = nextB.lv; return nextB.done; } });
+    }
     sell('battery', 200);
     // What Ruess makes from belt ore (2026-11-19).
     sell('battery', 80, { key: 'wind_battery', label: 'Wind a battery from copper', desc: 'Ruess winds a new robot battery from two copper ore. Cheaper than a bought one.', req: [['copper', 2]], needs: '2 copper ore', once: true });
@@ -3261,6 +3324,16 @@ export function estateMove(s) {   // idempotent: a save already carried across i
   return moved;
 }
 function estateOffer(state, out) {
+  if (homeLevel(state) >= 5) {
+    const upS = nextVillaBoxUpgrade(state, 'storage');
+    if (upS) out.push({ key: 'villa_storage_' + upS.tier, label: upS.label, price: upS.price, once: true,
+      desc: `Ruess fits extra modular drawers into the Eden Villa's storage cabinets, raising total capacity to ${storageSize(state) + upS.add} slots.`,
+      apply: () => { state.flags.villa_storage_tier = upS.tier; boxes(state); return `Ruess slides the new alloy drawers into place. Villa storage capacity is now ${storageSize(state)} slots.`; } });
+    const upF = nextVillaBoxUpgrade(state, 'fridge');
+    if (upF) out.push({ key: 'villa_fridge_' + upF.tier, label: upF.label, price: upF.price, once: true,
+      desc: `Ruess expands the Eden Villa's cold-larder compressors and shelving, raising fridge capacity to ${fridgeSize(state) + upF.add} slots.`,
+      apply: () => { state.flags.villa_fridge_tier = upF.tier; boxes(state); return `The villa cold-larder hums a note deeper. Fridge capacity is now ${fridgeSize(state)} slots.`; } });
+  }
   if (homeLevel(state) < 5 || state.flags.estate) return;
   out.push({ key: 'estate', label: 'The Eden estate (the whole farm, re-laid)', price: ESTATE.price, once: true,
     desc: 'Ruess redraws the farm to match the villa: paved, lit avenues, a growing quarter and a livestock quarter, a walk-in hangar for the Pallas, a covered machine yard, a solar yard, orchard rows, a water garden and a transit pad to Willowfall. The land grows a little: two more columns of field and a bigger pasture. The domes come down for slim weather masts. Every crop keeps growing where it stands; machines, chargers, fruit trees and chests are moved to their new places for you.',
@@ -3416,7 +3489,14 @@ const partnerHome = (state) => (state.flags.partner && own(state.npc, state.flag
 // Sato's hover-board (owner 2026-12-21: "Build Sato's hover-board"): bought once at the workshop; ridden outdoors and on the
 // lower deck, never indoors, on the belt or on Earth. Faster than a sprint (7.4) and it needs no stamina.
 export const HOVERBOARD = { price: 6000, req: [['alloy', 4], ['copper', 4], ['battery', 1]], speed: 10.5 };
+export const HOVERBOARD_UPGRADES = [
+  { lv: 2, speed: 13.5, price: 5000, req: [['alloy', 3], ['copper', 3]], needs: '3 alloy, 3 copper ore', label: 'Hover-board Mk II (faster coils)', desc: 'Ruess rewinds the maglev coils for a cleaner glide.', done: 'Ruess taps the deck with a spanner. "Tighter windings. Mind the corners by the greenhouse."' },
+  { lv: 3, speed: 16.5, price: 10000, req: [['alloy', 4], ['crystal', 2]], needs: '4 alloy, 2 crystal', label: 'Hover-board Mk III (crystal rail)', desc: 'A pair of crystal-tuned stator rails for serious speed across the estate and colony.', done: 'Blue sparks kiss the deck as it lifts. "Mk III. Try not to overtake the shuttle."' },
+  { lv: 4, speed: 20.0, price: 18000, req: [['alloy', 6], ['crystal', 4]], needs: '6 alloy, 4 crystal', label: 'Hover-board Mk IV (overdrive)', desc: 'Full belt-grade maglev overdrive — the fastest board on Eden.', done: 'Ruess steps back behind his workbench. "Twenty tiles a second. If Maris asks, you built it yourself."' },
+];
 export const hasBoard = (state) => !!(state.flags && state.flags.hoverboard);
+export const boardLevel = (state) => (!hasBoard(state) ? 0 : Math.max(1, Math.min(4, Number(state.flags && state.flags.hoverboard_lv) || 1)));
+export const boardSpeed = (state) => { const lv = boardLevel(state); const u = HOVERBOARD_UPGRADES.find((x) => x.lv === lv); return u ? u.speed : HOVERBOARD.speed; };
 export function boardWhy(state, map) {
   if (!hasBoard(state)) return 'You have no hover-board. Prof. Ruess builds one at the workshop.';
   if (!map || map.belt || map.ruins) return 'The board stays home on a trip like this.';
