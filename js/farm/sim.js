@@ -39,7 +39,7 @@ export const MAX_STAMINA_CAP = 200, STAR_SPOT = 99, COLLECTOR_KINDS = 75, HYDRO_
 // The ten one-time star-plum sources (flags plum_<id>).
 export const STAR_PLUM_SOURCES = ['hill', 'ruins10', 'ruins20', 'harvest', 'lantern', 'seln7', 'marrow7', 'moraine', 'mori', 'collector'];
 export const RUCKSACK_TIERS = [[15, 1500], [20, 4000], [25, 8000], [30, 15000]];
-const FRUITS = ['cherry', 'peach', 'apple', 'persimmon', 'wild_apple', 'wild_grape', 'berry', 'plum', 'loquat', 'mulberry', 'yuzu'];
+const FRUITS = ['cherry', 'peach', 'apple', 'persimmon', 'wild_apple', 'wild_grape', 'noble_grape', 'berry', 'plum', 'loquat', 'mulberry', 'yuzu'];
 const MUSHROOMS = ['mushroom', 'frostcap', 'shiitake', 'pale_oyster'];
 const CAVE_SHROOMS = ['shiitake', 'pale_oyster', 'glowcap'], CAVE_FISH = ['cave_fish', 'glowfish', 'pipe_eel'];
 const VEG = ['turnip', 'potato', 'cucumber', 'tomato', 'corn', 'onion', 'pumpkin', 'carrot', 'eggplant', 'sweetpotato', 'spinach'];
@@ -141,7 +141,7 @@ export const GOALS = [
   { id: 'c5_earn', ch: 5, title: 'Earn 100,000 cr', hint: 'All you ship, all your life on Eden.', reward: 3000 },
   { id: 'c6_homely', ch: 6, title: 'Make the farmhouse lovely', hint: 'Home comfort "Lovely": more furniture, the kitchen, the hot tub, a pet.', reward: 2000 },
   { id: 'c6_back', ch: 6, title: 'Build the back bedroom', hint: 'Prof. Ruess builds it (the workshop): out the back of the farmhouse, or upstairs in the villa.', reward: 2000 },
-  { id: 'c6_vintage', ch: 6, title: 'Age a vintage in the cellar', hint: 'Leave a cheese, honey or juice in a cask for 21 days.', reward: 2000 },
+  { id: 'c6_vintage', ch: 6, title: 'Age a vintage in the cellar', hint: 'Leave a cheese, honey, grape juice or noble wine-grape in a cask for 21 days.', reward: 2000 },
   { id: 'c6_villa', ch: 6, title: 'Build the Eden villa', hint: 'Your home grows in five stages: Prof. Ruess (the workshop) and Tika (her garage) build each one once its chapter is done.', reward: 5000 },
   { id: 'c6_partner', ch: 6, title: 'Share your home', hint: 'Fall in love, or find a best friend for life, and give the pendant.', reward: 5000 },
 ];
@@ -3953,7 +3953,8 @@ export function caskPut(state, i, id) {
   if (!cellarGood(id)) return fail('Only cheese, honey, grape juice and noble wine-grapes age in a cask.');
   if (!countItem(state, id)) return fail(`You have no ${ITEMS[id].name.toLowerCase()}.`);
   removeItem(state, id, 1); cellarOf(state)[i] = { id, day: absDay(state) };
-  return { ok: true, msg: `The ${ITEMS[id].name.toLowerCase()} goes into the cask. A week makes it ${ITEMS['aged_' + id].name.toLowerCase()}; three, ${ITEMS['vintage_' + id].name.toLowerCase()}.` };
+  const [agedD, vintD] = caskDays(state);
+  return { ok: true, msg: `The ${ITEMS[id].name.toLowerCase()} goes into the cask. ${agedD === 7 ? 'A week' : `${agedD} days`} makes it ${ITEMS['aged_' + id].name.toLowerCase()}; ${vintD === 21 ? 'three weeks' : `${vintD} days`}, ${ITEMS['vintage_' + id].name.toLowerCase()}.` };
 }
 export function caskTake(state, i) {
   const info = caskInfo(state, i); if (!info) return fail('There is no cask there.');
@@ -4059,7 +4060,7 @@ export function readMail(state) {
 
 // ---------------------------------------------------------------- the stone oven's dishes (2026-11-22)
 const AGED_CHEESES = Object.assign(['aged_cheese', 'aged_goat_cheese', 'vintage_cheese', 'vintage_goat_cheese'], { label: 'any aged cheese' });
-const AGED_WINES = Object.assign(['aged_grape_juice', 'vintage_grape_juice', 'aged_noble_grape', 'vintage_noble_grape', 'noble_wine'], { label: 'grape wine' });
+const AGED_WINES = Object.assign(['aged_grape_juice', 'vintage_grape_juice', 'aged_noble_grape', 'vintage_noble_grape', 'noble_wine'], { label: 'any wine' });
 const AGED_HONEYS = Object.assign(['aged_honey', 'vintage_honey'], { label: 'cellar honey' });
 export const OVEN_RECIPES = [
   { id: 'cellar_platter', name: 'Cellar platter', oven: true, needs: [AGED_CHEESES, AGED_WINES, FRUITS] },
@@ -4167,6 +4168,10 @@ export const SEED_VAULT_MILESTONES = [
 export function seedVaultOf(state) {
   if (!state.seedVault || typeof state.seedVault !== 'object' || Array.isArray(state.seedVault)) state.seedVault = {};
   for (const k of Object.keys(state.seedVault)) if (!own(ITEMS, k)) delete state.seedVault[k];
+  const count = Object.keys(state.seedVault).length;
+  if (state.flags && count) {
+    for (const m of SEED_VAULT_MILESTONES) if (count >= m.at) state.flags[m.flag] = true;
+  }
   return state.seedVault;
 }
 

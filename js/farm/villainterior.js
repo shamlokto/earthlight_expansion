@@ -302,16 +302,16 @@ const EXTRA = {
     g.add(box(0.4, 0.04, 0.3, ALLOY(), 0, 1.2, -0.2), box(0.2, 0.01, 0.12, lit(0x7fe9ff, 1.2), 0, 1.245, -0.2, false));
   },
   dance_floor(g, o, style, w, d) {                           // a sprung maple floor: pale boards with a dark border, flush with the deck
-    const B = mat(0xe2c28e, { roughness: 0.35 }); g.add(box(w - 0.1, 0.03, d - 0.1, mat(0x4a3526, { roughness: 0.5 }), 0, 0, 0, false), box(w - 0.3, 0.034, d - 0.3, B, 0, 0, 0, false));
-    for (let i = 1; i < w * 2; i++) g.add(box(0.012, 0.035, d - 0.3, mat(0xc9a870, { roughness: 0.5 }), -w / 2 + 0.15 + i * (w - 0.3) / (w * 2), 0, 0, false));
+    const B = mat(0xe2c28e, { roughness: 0.35 }); g.add(box(w - 0.1, 0.03, d - 0.1, mat(0x4a3526, { roughness: 0.5 }), 0, 0, 0, false), box(w - 0.3, 0.035, d - 0.3, B, 0, 0, 0, false));
+    for (let i = 1; i < w * 2; i++) g.add(box(0.012, 0.038, d - 0.3, mat(0xc9a870, { roughness: 0.5 }), -w / 2 + 0.15 + i * (w - 0.3) / (w * 2), 0, 0, false));
   },
   ballet_barre(g, o, style, w, d) {                          // a double barre down the west wall
     const L = d * 0.94; for (const y of [0.85, 1.1]) { const r = cyl(0.03, 0.03, L, OAK(), 0, 0, 0, 10); r.rotation.x = Math.PI / 2; r.position.set(-0.2, y, 0); g.add(r); }
     for (let i = 0; i <= 3; i++) g.add(box(0.04, 1.14, 0.04, ALLOY(), -0.2, 0, -L / 2 + 0.1 + i * (L - 0.2) / 3), box(0.26, 0.03, 0.03, ALLOY(), -0.33, 0.97, -L / 2 + 0.1 + i * (L - 0.2) / 3));
   },
   gym_floor(g, o, style, w, d) {                             // black rubber tiles with a teal edge line
-    g.add(box(w - 0.1, 0.02, d - 0.1, mat(0x23272c, { roughness: 0.95 }), 0, 0, 0, false)); for (const sz of [-1, 1]) g.add(box(w - 0.2, 0.022, 0.04, TEAL(), 0, 0, sz * (d / 2 - 0.12), false));
-    for (let i = 1; i < w; i++) g.add(box(0.012, 0.022, d - 0.2, mat(0x30353b, { roughness: 0.9 }), -w / 2 + i, 0, 0, false));
+    g.add(box(w - 0.1, 0.02, d - 0.1, mat(0x23272c, { roughness: 0.95 }), 0, 0, 0, false)); for (const sz of [-1, 1]) g.add(box(w - 0.2, 0.026, 0.04, TEAL(), 0, 0, sz * (d / 2 - 0.12), false));
+    for (let i = 1; i < w; i++) g.add(box(0.012, 0.026, d - 0.2, mat(0x30353b, { roughness: 0.9 }), -w / 2 + i, 0, 0, false));
   },
   gym_board(g, o, style, w, d) {                             // the training board on the west wall: a dark panel with lit bars
     const L = d * 0.9; g.add(box(0.05, 1.1, L, DARK(), -0.42, 0.7, 0)); for (let i = 0; i < 5; i++) g.add(box(0.02, 0.1 + ((i * 7) % 5) * 0.15, 0.14, lit(i % 2 ? 0x7ff0a0 : 0x7fe9ff, 1.2), -0.39, 0.85, -L / 2 + 0.25 + i * (L - 0.5) / 4, false));
@@ -322,7 +322,7 @@ const EXTRA = {
   },
   arcade_floor(g, o, style, w, d) {                          // a dark carpet with scattered bright shapes
     g.add(box(w - 0.1, 0.02, d - 0.1, mat(0x1d1a33, { roughness: 1 }), 0, 0, 0, false)); const r = rnd(w * 31 + d);
-    for (let i = 0; i < w * d * 1.5; i++) { const q = box(0.16, 0.022, 0.05, mat([0xff7ab8, 0x38d6c6, 0xf2b84b, 0x8a7bff][i % 4], { roughness: 0.9 }), -w / 2 + 0.3 + r() * (w - 0.6), 0, -d / 2 + 0.3 + r() * (d - 0.6), false); q.rotation.y = r() * 3.14; g.add(q); }
+    for (let i = 0; i < w * d * 1.5; i++) { const q = box(0.16, 0.026, 0.05, mat([0xff7ab8, 0x38d6c6, 0xf2b84b, 0x8a7bff][i % 4], { roughness: 0.9 }), -w / 2 + 0.3 + r() * (w - 0.6), 0, -d / 2 + 0.3 + r() * (d - 0.6), false); q.rotation.y = r() * 3.14; g.add(q); }
   },
   neon_sign(g) {                                             // ARCADE, in light, on the back wall
     const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#14121f'; x.fillRect(0, 0, 256, 96); x.font = 'bold 54px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = '#ff7ab8'; x.shadowBlur = 18; x.fillStyle = '#ffd0e6'; x.fillText('ARCADE', 128, 50);
@@ -882,7 +882,7 @@ export function villaProp(kind, o = {}, style = 'living') {
       for (const [x, z, a, b] of [[0, -B / 2 + 0.05, L + 0.04, 0.14], [0, B / 2 - 0.05, L + 0.04, 0.14], [-L / 2 + 0.05, 0, 0.14, B], [L / 2 - 0.05, 0, 0.14, B]]) g.add(box(a, 0.03, b, WHITE(), x, 0.42, z));
       g.add(box(L - 0.2, 0.3, B - 0.2, mat(0x2a8a9a, { roughness: 0.2 }), 0, 0, 0), box(L - 0.2, 0.02, B - 0.2, mat(0x7fe7f0, { emissive: 0x3fd6d6, emissiveIntensity: 0.9, transparent: true, opacity: 0.85, roughness: 0.05 }), 0, 0.33, 0, false));
       for (const [x, z] of [[-L / 4, -B / 2 + 0.11], [L / 4, -B / 2 + 0.11], [-L / 4, B / 2 - 0.11], [L / 4, B / 2 - 0.11]]) g.add(cyl(0.04, 0.04, 0.01, lit(0xbff6ff, 2), x, 0.15, z, 12));
-      g.add(box(L, 0.03, 0.5, OAK(), 0, 0, B / 2 + 0.25)); for (let i = 1; i < 6; i++) g.add(box(L, 0.032, 0.01, DARK(), 0, 0, B / 2 + i * 0.083, false));
+      g.add(box(L, 0.03, 0.5, OAK(), 0, 0, B / 2 + 0.25)); for (let i = 1; i < 6; i++) g.add(box(L, 0.036, 0.01, DARK(), 0, 0, B / 2 + i * 0.083, false));
       const pl = new THREE.PointLight(0x6ff0f0, 2.2, 3, 1.6); pl.position.set(0, 0.8, 0); g.add(pl);
       break;
     }

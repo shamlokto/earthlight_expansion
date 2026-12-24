@@ -1091,9 +1091,25 @@ for (const id of Object.keys(NPCS)) {
 // The cellar's goods (2026-11-22): aged_X and vintage_X take the taste for X a step up (vintage: anyone who did not
 // dislike it likes it, and it is loved by those who liked or loved X); a few have a soft spot for the wine.
 const CELLAR_FANS = { ruess: 'grape_juice', general: 'grape_juice', moraine: 'grape_juice', lark: 'goat_cheese', calloway: 'honey', oduya: 'cheese' };
+const SOUTH_TASTES = {
+  colony_coffee: { loved: new Set(['ruess', 'oduya', 'vesna', 'general', 'kestrel']), liked: new Set(['mori', 'marrow', 'maris', 'tika', 'lark']) },
+  coffee_bean: { liked: new Set(['oduya', 'ruess', 'vesna', 'seln', 'noor']) },
+  noble_grape: { liked: new Set(['general', 'ruess', 'moraine', 'seln', 'lark', 'oduya']) },
+};
 export function giftTier(npcId, itemId) {
-  const aged = typeof itemId === 'string' && /^(aged|vintage)_(cheese|goat_cheese|honey|grape_juice)$/.exec(itemId);
-  if (aged) { if (CELLAR_FANS[npcId] === aged[2]) return 'loved'; const t = giftTier(npcId, aged[2]); return t === 'disliked' ? 'neutral' : t === 'loved' || t === 'liked' ? (aged[1] === 'vintage' || t === 'loved' ? 'loved' : 'liked') : aged[1] === 'vintage' ? 'liked' : 'neutral'; }
+  const aged = typeof itemId === 'string' && /^(aged|vintage)_(cheese|goat_cheese|honey|grape_juice|noble_grape)$/.exec(itemId);
+  if (aged) {
+    if (CELLAR_FANS[npcId] === aged[2] || (aged[2] === 'noble_grape' && CELLAR_FANS[npcId] === 'grape_juice')) return 'loved';
+    if (aged[2] === 'noble_grape' && npcId === 'moth') return 'neutral';
+    const t = giftTier(npcId, aged[2]);
+    return t === 'disliked' ? 'neutral' : t === 'loved' || t === 'liked' ? (aged[1] === 'vintage' || t === 'loved' ? 'loved' : 'liked') : aged[1] === 'vintage' ? 'liked' : 'neutral';
+  }
+  if (itemId === 'noble_wine') return CELLAR_FANS[npcId] === 'grape_juice' ? 'loved' : npcId === 'moth' ? 'neutral' : 'liked';
+  if (typeof itemId === 'string' && Object.prototype.hasOwnProperty.call(SOUTH_TASTES, itemId)) {
+    const st = SOUTH_TASTES[itemId];
+    if (st.loved && st.loved.has(npcId)) return 'loved';
+    if (st.liked && st.liked.has(npcId)) return 'liked';
+  }
   const m = tierOf[npcId];
   return (m && typeof itemId === 'string' && Object.prototype.hasOwnProperty.call(m, itemId) && m[itemId]) || 'neutral';
 }

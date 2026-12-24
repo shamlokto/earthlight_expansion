@@ -168,10 +168,10 @@ export function estateProp(kind, o = {}) {
       g.add(box(1.0, 0.05, 0.05, ALLOY(), 0, 0.5, 0), box(1.0, 0.05, 0.05, ALLOY(), 0, 0.9, 0), box(0.09, 1.05, 0.09, mat(0xf2f3f1, { roughness: 0.3 }), -0.5, 0, 0), box(0.11, 0.04, 0.11, TEAL(), -0.5, 1.05, 0, false));
       break;
     }
-    case 'estate_hedge': {                                 // a lush sculpted garden hedge with textured foliage clusters over a stone kerb
+    case 'estate_hedge': {                                 // a lush sculpted garden hedge with textured foliage clusters over a rounded mulch mound
       const r = rnd(Math.round((o.x || 0) * 13 + (o.y || 0) * 71)), h = 0.72 + r() * 0.14, m1 = r() < 0.5 ? HEDGE() : HEDGE2(), m2 = r() < 0.5 ? LEAF() : LEAF2();
-      g.add(box(1.02, 0.1, 0.88, mat(0x6b5c4d, { roughness: 0.95 }), 0, 0, 0));
-      g.add(box(1.0, h * 0.72, 0.76, m1, 0, 0.08, 0));
+      g.add(cyl(0.46, 0.52, 0.09, mat(0x5b4a3c, { roughness: 0.96 }), 0, 0, 0, 10));
+      g.add(box(0.88, h * 0.72, 0.74, m1, 0, 0.07, 0));
       // Organic overlapping bush crowns so adjacent tiles blend into a natural hedge instead of flat green bricks
       g.add(
         ball(0.46, m1, -0.22 + (r() - 0.5) * 0.1, h * 0.78, (r() - 0.5) * 0.12, 1.05, 0.82, 0.95),

@@ -290,8 +290,10 @@ function south() {
   // West quarter: Coffee Terraces, Vineyard Pergola, Seed Vault
   m.prop('coffee_terrace', 9, 9, { w: 6, d: 4, act: 'coffee_harvest', label: 'Coffee terrace' });
   m.prop('coffee_row', 16, 9, { w: 4, d: 4 });
+  m.prop('lantern', 15, 14);
   m.prop('vineyard_pergola', 9, 17, { w: 6, d: 4, act: 'vineyard_harvest', label: 'Vineyard pergola' });
   m.prop('vineyard_row', 16, 17, { w: 4, d: 4 });
+  m.prop('lantern', 15, 22);
   m.prop('seed_vault', 11, 28, { w: 6, d: 5, act: 'seed_vault', label: 'Seed Vault' });
   m.prop('flower_border', 9, 34, { w: 3, solid: false });
   m.prop('flower_border', 16, 34, { w: 3, solid: false });
@@ -325,7 +327,7 @@ function south() {
   m.prop('signpost', 34, 6, { act: 'sign', sign: 'south.commons' });
   m.prop('signpost', 29, 31, { act: 'sign', sign: 'south.arboretum' });
   m.prop('signpost', 44, 21, { act: 'sign', sign: 'south.concert' });
-  m.prop('signpost', 44, 41, { act: 'sign', sign: 'south.memorial' });
+  m.prop('signpost', 48, 41, { act: 'sign', sign: 'south.memorial' });
 
   // Southern End-Cap Starlight Viewport Overlook
   for (let x = 4; x < 60; x += 8) m.prop('south_viewport', x, 51, { w: Math.min(8, 60 - x), d: 1, tileSolid: true, label: 'Starlight viewport' });

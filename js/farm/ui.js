@@ -277,12 +277,13 @@ export function boxWindow(state, where, onChange, title) {
     const old = document.querySelector('#winBody .fm-boxgrid'), keep = old ? old.scrollTop : 0;   // a redraw keeps the big box grid where it was scrolled
     const hint = where === 'fridge' ? 'in the fridge (food only)' : where === 'cellar_cabinet' ? 'in the vintage cabinet (vintage wine and cheese only)' : 'away';
     const storeAllLabel = where === 'fridge' ? 'Store all food' : where === 'cellar_cabinet' ? 'Store all vintage' : 'Store all';
+    const used = box.filter(Boolean).length, full = used >= box.length;
     const up = sim.nextVillaBoxUpgrade(state, where);
-    const upBtn = up ? `<button data-upgrade="1" style="margin-left:8px">Upgrade (+${up.add} slots · ${up.price.toLocaleString()} cr)</button>` : '';
+    const upBtn = up ? `<button class="fm-actbtn upgrade" data-upgrade="1">Upgrade +${up.add} · ${up.price.toLocaleString()} cr</button>` : '';
     const body = openWin(title, `<p class="fm-dim">Click something in your rucksack to put it ${hint}; click something below to take it out. Single items move immediately.</p>
-      <h3>Rucksack <button data-storeall="1" style="margin-left:8px">${storeAllLabel}</button></h3>${sortBar('inv')}<div class="fm-grid">${inv.map((s, i) => cell(s, i, 'inv')).join('')}</div>
-      <h3>${title} <small class="fm-dim">(${box.filter(Boolean).length}/${box.length})</small>${upBtn}</h3>${sortBar(where)}<div class="fm-grid fm-boxgrid">${box.map((s, i) => cell(s, i, 'box')).join('')}</div>
-      <p class="fm-dim">${esc(msg)}</p>`, null, 'menu');
+      ${msg ? `<p class="fm-kready">${esc(msg)}</p>` : ''}
+      <div class="fm-boxhead"><h3>Rucksack</h3><div class="fm-boxacts"><button class="fm-actbtn" data-storeall="1">${storeAllLabel}</button></div></div>${sortBar('inv')}<div class="fm-grid">${inv.map((s, i) => cell(s, i, 'inv')).join('')}</div>
+      <div class="fm-boxhead"><h3>${esc(title)} <span class="fm-count${full ? ' full' : ''}">${used}/${box.length}</span></h3><div class="fm-boxacts">${upBtn}</div></div>${sortBar(where)}<div class="fm-grid fm-boxgrid">${box.map((s, i) => cell(s, i, 'box')).join('')}</div>`, null, 'menu');
     { const g = body.querySelector('.fm-boxgrid'); if (g && keep) g.scrollTop = keep; }
     body.onclick = (e) => {
       if (e.target.closest('[data-storeall]')) {
@@ -404,20 +405,25 @@ function holdings(state) {
   const m = new Map(), add = (s, where) => { if (!s || !ITEMS[s.id]) return; const e = m.get(s.id) || { id: s.id, n: 0, where: new Set() }; e.n += s.n; e.where.add(where); m.set(s.id, e); };
   state.player.inv.forEach((s) => add(s, 'rucksack')); (state.player.basket || []).forEach((s) => add(s, 'basket'));
   (state.storage || []).forEach((s) => add(s, 'storage box')); (state.fridge || []).forEach((s) => add(s, 'fridge'));
+  (state.cellarCabinet || []).forEach((s) => add(s, 'vintage cabinet'));
   (state.chests || []).forEach((c) => c.items.forEach((s) => add(s, `field chest (${c.map === 'farm' ? 'farm' : 'hill'})`)));
   (state.panels || []).forEach((p) => p.slots.forEach((b) => b && add({ id: b, n: 1 }, 'solar charger')));
   for (const k of ['lumber', 'fodder', 'feed']) if (state.stock[k]) add({ id: k, n: state.stock[k] }, 'stores');
   return [...m.values()];
 }
-const KIND_NAME = { tool: 'Tool', seed: 'Seeds', crop: 'Crop', animal: 'From the animals', fish: 'Fish', forage: 'Forage', fruit: 'Fruit', sapling: 'Sapling', placeable: 'Farm gear', part: 'Robot part', ore: 'Salvage', relic: 'Old-world find', valuable: 'Old-world valuable', food: 'Food', keepsake: 'Keepsake', stock: 'Stores', craft: 'Handmade goods' };
+const KIND_NAME = { tool: 'Tool', seed: 'Seeds', crop: 'Crop', animal: 'From the animals', fish: 'Fish', forage: 'Forage', fruit: 'Fruit', sapling: 'Sapling', placeable: 'Farm gear', part: 'Robot part', ore: 'Salvage', relic: 'Old-world find', valuable: 'Old-world valuable', food: 'Food', keepsake: 'Keepsake', stock: 'Stores', material: 'Wool and yarn', artisan: 'Artisan goods', craft: 'Handmade goods' };
 function examineText(state, id) {
   const it = ITEMS[id], facts = [];
   if (it.kind === 'tool' && state.player.toolLevel[id]) facts.push(`Your level: ${TOOL_LEVELS[state.player.toolLevel[id]]}.`);
   if (it.sell) facts.push(`Sells for ${it.sell} cr.`); if (it.stamina) facts.push(`Restores ${it.stamina} stamina.`);
+  if (it.speedBuff) facts.push(`Grants +${sim.COFFEE_PACE || 15}% walk/run pace until you sleep.`);
+  if (sim.CELLAR_CABINET_ITEMS && sim.CELLAR_CABINET_ITEMS.has(id)) facts.push('Stores in the vintage cellar cabinet.');
   if (CROPS[id]) facts.push(`${CROPS[id].days} days to grow${CROPS[id].regrow ? `, regrows every ${CROPS[id].regrow}` : ''}.`);
   const fs = sim.FORAGE.map((list, si) => (list.some(([x]) => x === id) ? SEASONS[si] : null)).filter(Boolean); if (fs.length) facts.push(`Found on Terrace Hill in ${fs.join(' and ').toLowerCase()}.`);
-  const uses = sim.RECIPES.filter((r) => r.needs.some((slot) => slot.includes(id))).map((r) => r.name); if (uses.length) facts.push(`Cooks into: ${uses.join(', ')}.`);
-  const rec = sim.RECIPES.find((r) => r.id === id); if (rec) facts.push(`Recipe: ${sim.recipeBook(state).find((r) => r.id === id).needs.join(' + ')}.`);
+  const allRecs = [...sim.RECIPES, ...(sim.OVEN_RECIPES || [])];
+  const uses = allRecs.filter((r) => r.needs.some((slot) => slot.includes(id))).map((r) => r.name); if (uses.length) facts.push(`Cooks into: ${uses.join(', ')}.`);
+  const rec = sim.RECIPES.find((r) => r.id === id);
+  if (rec) { const bk = sim.recipeBook(state).find((r) => r.id === id); if (bk) facts.push(`Recipe: ${bk.needs.join(' + ')}.`); }
   const who = (k) => Object.values(NPCS).filter((n) => n.id !== 'sato' && n[k] && n[k].includes(id)).map((n) => n.short || n.name);
   const lv = who('loves'), lk = who('likes'), dl = who('dislikes');
   if (lv.length) facts.push(`Loved by ${lv.join(', ')}.`); if (lk.length) facts.push(`Liked by ${lk.join(', ')}.`); if (dl.length) facts.push(`${dl.join(', ')} would rather not.`);
@@ -593,6 +599,44 @@ function toolShape(id) {
     case 'brush': add(new THREE.BoxGeometry(0.6, 0.12, 0.25), wood, 0, 0.06, 0); for (let i = 0; i < 12; i++) add(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 4), mat(0xe8d9a8), -0.25 + (i % 6) * 0.1, -0.08, (i < 6 ? -0.06 : 0.06)); break;
     case 'basket': { const b = mat(0xc99a5a); add(new THREE.CylinderGeometry(0.45, 0.35, 0.4, 18, 1, true), b, 0, 0, 0); add(new THREE.CircleGeometry(0.35, 18), b, 0, -0.2, 0, Math.PI / 2); add(new THREE.TorusGeometry(0.4, 0.03, 6, 18, Math.PI), mat(0x9a6a35), 0, 0.2, 0); break; }
     case 'battery': case 'battery_full': add(new THREE.BoxGeometry(0.5, 0.7, 0.3), mat(0xd9dee3, { metalness: 0.3 }), 0, 0, 0); add(new THREE.BoxGeometry(0.2, 0.1, 0.15), mat(0x9fb0bf), 0, 0.4, 0); add(new THREE.BoxGeometry(0.4, id === 'battery_full' ? 0.5 : 0.1, 0.02), new THREE.MeshBasicMaterial({ color: id === 'battery_full' ? 0x5fd08a : 0xe2463a }), 0, id === 'battery_full' ? 0 : -0.22, 0.16); break;
+    case 'coffee_bean': {
+      // Cluster of glossy roasted highland coffee beans with central clefts
+      const roast = mat(0x522e18, { roughness: 0.35 }), seam = mat(0x241208, { roughness: 0.8 });
+      const bean = (x, y, z, rx, ry, rz, sc = 1) => {
+        const bg = new THREE.Group(); bg.position.set(x, y, z); bg.rotation.set(rx, ry, rz); bg.scale.setScalar(sc);
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), roast); body.scale.set(0.78, 1.15, 0.62); bg.add(body);
+        const cleft = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.48, 0.04), seam); cleft.position.z = 0.15; bg.add(cleft);
+        g.add(bg);
+      };
+      bean(-0.22, 0.08, 0.08, 0.25, 0.4, -0.3, 1.05);
+      bean(0.24, 0.02, -0.05, -0.2, -0.5, 0.35, 0.96);
+      bean(0.02, -0.18, 0.18, 0.85, 0.15, 0.2, 0.92);
+      bean(-0.04, 0.28, -0.14, -0.55, 0.25, -0.15, 0.86);
+      break;
+    }
+    case 'colony_coffee': {
+      // Porcelain espresso cup & saucer with dark crema
+      const cup = mat(0xf6efe0, { roughness: 0.28 }), trim = mat(0xc8891a, { metalness: 0.45, roughness: 0.35 });
+      add(new THREE.CylinderGeometry(0.54, 0.38, 0.06, 24), cup, 0, -0.26, 0);
+      add(new THREE.TorusGeometry(0.52, 0.015, 6, 24), trim, 0, -0.23, 0, Math.PI / 2, 0, 0);
+      add(new THREE.CylinderGeometry(0.32, 0.23, 0.42, 22), cup, 0, -0.02, 0);
+      add(new THREE.CylinderGeometry(0.29, 0.29, 0.02, 20), mat(0x3a1e10, { roughness: 0.22 }), 0, 0.16, 0);
+      add(new THREE.TorusGeometry(0.14, 0.032, 8, 16, Math.PI * 1.15), cup, 0.33, 0.0, 0, 0, 0, -Math.PI * 0.55);
+      break;
+    }
+    case 'noble_wine': case 'aged_noble_grape': case 'vintage_noble_grape': {
+      // Estate reserve wine bottle with gold wax neck & vintage medallion
+      const vintage = id === 'vintage_noble_grape', aged = id === 'aged_noble_grape';
+      const glass = mat(vintage ? 0x261228 : 0x1e3824, { roughness: 0.22, metalness: 0.15 });
+      const foil = mat(vintage ? 0xe8b830 : 0x9c283a, { metalness: 0.45, roughness: 0.35 });
+      add(new THREE.CylinderGeometry(0.24, 0.24, 0.72, 20), glass, 0, -0.18, 0);
+      add(new THREE.SphereGeometry(0.24, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.18, 0);
+      add(new THREE.CylinderGeometry(0.085, 0.11, 0.36, 16), glass, 0, 0.48, 0);
+      add(new THREE.CylinderGeometry(0.092, 0.095, 0.15, 16), foil, 0, 0.62, 0);
+      add(new THREE.CylinderGeometry(0.246, 0.246, 0.32, 20, 1, true, -0.9, 1.8), mat(0xf6ecd2, { roughness: 0.75 }), 0, -0.14, 0);
+      if (aged || vintage) add(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 12), mat(0xffd36a, { metalness: 0.6, roughness: 0.25 }), 0, -0.02, 0.245, Math.PI / 2, 0, 0);
+      break;
+    }
     default: return null;
   }
   return g;
@@ -600,13 +644,28 @@ function toolShape(id) {
 // For things without a 3D model yet: the item's picture as a chunky cut-out with real thickness
 // (stacked slices of its silhouette, darker inside), not a card. Real models replace it as they arrive.
 function iconCard(id) {
-  const g = new THREE.Group(), html = icon(id), c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = new THREE.Group(), it = ITEMS[id], html = icon(id), c = document.createElement('canvas'); c.width = c.height = 256;
   const ctx = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const paint = (img) => { ctx.clearRect(0, 0, 256, 256); if (img) ctx.drawImage(img, 8, 8, 240, 240); tex.needsUpdate = true; };
+  const drawFallback = () => {
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.beginPath(); ctx.arc(128, 128, 100, 0, 7); ctx.fillStyle = '#c9a877'; ctx.fill();
+    ctx.font = 'bold 90px sans-serif'; ctx.fillStyle = '#5a3c10'; ctx.textAlign = 'center'; ctx.fillText((it ? it.name : id).slice(0, 2), 128, 160);
+    tex.needsUpdate = true;
+  };
+  const paint = (img) => {
+    ctx.clearRect(0, 0, 256, 256);
+    if (img) ctx.drawImage(img, 8, 8, 240, 240);
+    if (it && it.tier) {
+      ctx.font = 'bold 46px sans-serif'; ctx.textAlign = 'right'; ctx.lineWidth = 6; ctx.strokeStyle = '#3a2410'; ctx.fillStyle = '#ffd36a';
+      const stars = it.tier > 1 ? '★★' : '★'; ctx.strokeText(stars, 242, 238); ctx.fillText(stars, 242, 238);
+    }
+    tex.needsUpdate = true;
+  };
   const m = /src="([^"]+)"/.exec(html), svg = /<svg[\s\S]*?<\/svg>/.exec(html), img = new Image();
   img.onload = () => paint(img);
+  img.onerror = drawFallback;
   if (m) img.src = m[1]; else if (svg) img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg[0].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" '));
-  else { ctx.beginPath(); ctx.arc(128, 128, 100, 0, 7); ctx.fillStyle = '#c9a877'; ctx.fill(); ctx.font = 'bold 90px sans-serif'; ctx.fillStyle = '#5a3c10'; ctx.textAlign = 'center'; ctx.fillText(ITEMS[id].name.slice(0, 2), 128, 160); tex.needsUpdate = true; }
+  else drawFallback();
   const geo = new THREE.PlaneGeometry(1.5, 1.5), N = 9, depth = 0.16;
   for (let i = 0; i < N; i++) {
     const edge = i > 0 && i < N - 1, t = i / (N - 1);
@@ -616,7 +675,26 @@ function iconCard(id) {
   return g;
 }
 // Which model shows an item: its own id, crops as crop_<id>, saplings, and a few by sense.
-const MODEL_FOR = { solar_panel: ['solar_charger', 'solar_panel'], sapling_apple: ['sapling', 'fruit_tree_apple'], sapling_peach: ['sapling', 'fruit_tree_peach'], sapling_cherry: ['sapling', 'fruit_tree_cherry'], sapling_persimmon: ['sapling', 'fruit_tree_persimmon'], field_chest: ['field_chest', 'storage_box'], toy: ['toy', 'maint_bot'], lumber: ['lumber', 'crate'], fodder: ['fodder', 'haybale'] };
+const MODEL_FOR = {
+  solar_panel: ['solar_charger', 'solar_panel'],
+  sapling_apple: ['sapling', 'fruit_tree_apple'],
+  sapling_peach: ['sapling', 'fruit_tree_peach'],
+  sapling_cherry: ['sapling', 'fruit_tree_cherry'],
+  sapling_persimmon: ['sapling', 'fruit_tree_persimmon'],
+  field_chest: ['field_chest', 'storage_box'],
+  toy: ['toy', 'maint_bot'],
+  lumber: ['lumber', 'crate'],
+  fodder: ['fodder', 'haybale'],
+  noble_grape: ['noble_grape', 'wild_grape'],
+  aged_cheese: ['aged_cheese', 'cheese'],
+  vintage_cheese: ['vintage_cheese', 'cheese'],
+  aged_goat_cheese: ['aged_goat_cheese', 'goat_cheese'],
+  vintage_goat_cheese: ['vintage_goat_cheese', 'goat_cheese'],
+  aged_honey: ['aged_honey', 'honey'],
+  vintage_honey: ['vintage_honey', 'honey'],
+  aged_grape_juice: ['aged_grape_juice', 'grape_juice'],
+  vintage_grape_juice: ['vintage_grape_juice', 'grape_juice'],
+};
 export function modelNameFor(id) {
   const it = ITEMS[id]; if (!it) return null;
   const c = [...(MODEL_FOR[id] || []), id, it.kind === 'crop' ? 'crop_' + id : null, it.kind === 'seed' && it.crop ? 'crop_' + it.crop : null].filter(Boolean);
@@ -639,7 +717,7 @@ function startViewer(el, id) {
   const holder = new THREE.Group(); V.obj = holder; V.scene.add(holder); V.ry = 0; V.rx = 0.15; V.idle = 0;
   const fit = (o) => { const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), k = 1.7 / Math.max(s.x, s.y, s.z, 0.01); o.scale.multiplyScalar(k); o.position.sub(c.multiplyScalar(k)); holder.add(o); };
   const name = modelNameFor(id), shape = !name && toolShape(id);
-  if (name) art.model(name).then((m) => { if (V.obj !== holder) return; fit(m || iconCard(id)); });
+  if (name) art.model(name).then((m) => { if (V.obj !== holder) return; fit(m || iconCard(id)); }).catch(() => { if (V.obj === holder) fit(iconCard(id)); });
   else fit(shape || iconCard(id));
   V.on = true; let last = performance.now();
   const loop = (now) => {
@@ -695,21 +773,36 @@ export function siloWindow(state, onChange) {
 export function seedVaultWindow(state, onChange) {
   const draw = (msg = '') => {
     const st = sim.seedVaultStatus(state), vault = sim.seedVaultOf(state), inv = state.player.inv;
-    const canDonate = (s) => !!(s && ITEMS[s.id] && (sim.SEED_VAULT_KINDS.has(ITEMS[s.id].kind) || sim.SEED_VAULT_EXTRA.has(s.id)) && !vault[s.id]);
-    const msHtml = st.milestones.map((m) => `<div class="fm-row${m.unlocked ? ' can' : ''}"><div><b>${m.unlocked ? '✔' : '○'} ${esc(m.name)} (${Math.min(st.count, m.at)}/${m.at})</b><span>${esc(m.desc)}</span></div><span>${m.unlocked ? '<span class="fm-ok">Unlocked</span>' : `${m.at - st.count} more`}</span></div>`).join('');
+    const isSpecies = (s) => !!(s && ITEMS[s.id] && (sim.SEED_VAULT_KINDS.has(ITEMS[s.id].kind) || sim.SEED_VAULT_EXTRA.has(s.id)));
+    const canDonate = (s) => isSpecies(s) && !vault[s.id];
+    const maxAt = Math.max(15, ...st.milestones.map((m) => m.at));
+    const pct = Math.min(100, Math.round((st.count / maxAt) * 100));
+    const icons = { bees: '🐝', swifts: '🐦', deer: '🦌' };
+    const msHtml = `<div class="fm-sv-miles">${st.milestones.map((m) => `<div class="fm-sv-card${m.unlocked ? ' on' : ''}">
+      <div class="fm-sv-top"><span class="fm-sv-ico">${icons[m.key] || '🌱'}</span><b>${esc(m.name)}</b><span class="fm-sv-pill${m.unlocked ? ' on' : ''}">${m.unlocked ? 'Active' : `${Math.min(st.count, m.at)}/${m.at}`}</span></div>
+      <p>${esc(m.desc)}</p>
+    </div>`).join('')}</div>`;
+    const readyCount = inv.filter((s) => canDonate(s)).length;
     const bagHtml = inv.map((s, i) => {
-      const ok = canDonate(s), have = !!(s && vault[s.id]);
-      const tip = !s ? '' : ok ? `Donate 1 × ${ITEMS[s.id].name}` : have ? `${ITEMS[s.id].name} (already in the Seed Vault)` : `${ITEMS[s.id].name} (not a living species sample)`;
-      return `<button class="fm-slot big${ok ? ' sel' : ''}" data-donate="${i}" ${ok ? '' : 'disabled style="opacity:.32"'} title="${esc(tip)}">${s ? icon(s.id) + (s.n > 1 ? `<i>${s.n}</i>` : '') : ''}</button>`;
+      if (!s) return '<button class="fm-slot big sv-empty" disabled></button>';
+      const ok = canDonate(s), have = !!vault[s.id];
+      const cls = ok ? 'sv-ready' : have ? 'sv-done' : 'sv-na';
+      const tip = ok ? `Donate 1 × ${ITEMS[s.id].name}` : have ? `${ITEMS[s.id].name} (already banked)` : `${ITEMS[s.id].name} (not a living species sample)`;
+      const badge = ok ? '<em class="sv-badge add">+</em>' : have ? '<em class="sv-badge ok">✓</em>' : '';
+      return `<button class="fm-slot big ${cls}" data-donate="${i}" ${ok ? '' : 'disabled'} title="${esc(tip)}">${icon(s.id)}${s.n > 1 ? `<i>${s.n}</i>` : ''}${badge}</button>`;
     }).join('');
     const chipsHtml = st.items.length
       ? st.items.map((id) => `<span class="fm-chip">${icon(id)} ${esc(ITEMS[id] ? ITEMS[id].name : id)}</span>`).join('')
       : '<p class="fm-dim">No species banked yet. Click any highlighted item from your rucksack above to donate one.</p>';
     const body = openWin('South Willowfall · Seed Vault', `<p class="fm-lead">A living bank of Eden's flora and waters. Donate one of each unique crop, fruit, forage, fish, coffee bean or noble grape to bring the South Commons to full life.</p>
-      <div class="fm-stats"><span>Banked species <b>${st.count}</b></span><span>Bees <b>${st.bees ? 'Active' : `${Math.min(st.count, 5)}/5`}</b></span><span>Swifts ("Kevin") <b>${st.swifts ? 'Active' : `${Math.min(st.count, 10)}/10`}</b></span><span>Deer <b>${st.deer ? 'Active' : `${Math.min(st.count, 15)}/15`}</b></span></div>
+      <div class="fm-sv-prog">
+        <div class="fm-sv-phead"><span><b>${st.count}</b> unique species banked</span><span class="fm-dim">${st.count >= maxAt ? 'All ecosystem milestones restored!' : `${maxAt - st.count} more to restore the full Commons`}</span></div>
+        <div class="fm-sv-track"><i style="width:${pct}%"></i>${st.milestones.map((m) => `<span class="fm-sv-tick${m.unlocked ? ' on' : ''}" style="left:${Math.round((m.at / maxAt) * 100)}%" title="${esc(m.name)} (${m.at})">${m.at}</span>`).join('')}</div>
+      </div>
       ${msg ? `<p class="fm-kready"><b>${esc(msg)}</b></p>` : ''}
       <h3>Ecosystem milestones</h3>${msHtml}
-      <h3>Donate from your rucksack <small class="fm-dim">(click any highlighted species)</small></h3><div class="fm-grid">${bagHtml}</div>
+      <div class="fm-boxhead"><h3>Donate from your rucksack <span class="fm-count">${readyCount} ready</span></h3><div class="fm-sv-leg"><span class="sv-leg-add">+ ready</span><span class="sv-leg-ok">✓ banked</span></div></div>
+      <div class="fm-grid">${bagHtml}</div>
       <h3>Banked species (${st.count})</h3><div class="fm-chips">${chipsHtml}</div>`, null, 'menu');
     body.onclick = (e) => {
       const b = e.target.closest('[data-donate]'); if (!b || b.disabled) return;

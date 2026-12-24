@@ -63,6 +63,10 @@
     td.n { text-align: right; font-variant-numeric: tabular-nums; }
     .tw { overflow-x: auto; }
     img.ico { width: 30px; height: 30px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
+    .aged { position: relative; display: inline-block; width: 30px; height: 30px; vertical-align: middle; margin-right: 6px; }
+    .aged img.ico { margin-right: 0; width: 30px; height: 30px; display: block; }
+    .aged.t2 img.ico { filter: saturate(1.25) sepia(.25) brightness(.92); }
+    .aged b { position: absolute; right: -2px; bottom: -3px; font: 700 10px var(--f-display); color: #ffd36a; text-shadow: 0 0 2px #3a2410, 0 1px 2px #3a2410; letter-spacing: -1px; line-height: 1; }
     .fake { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; background: var(--edge); font: 700 11px var(--f-display); margin-right: 6px; vertical-align: middle; }
     .filter { margin: 8px 0; display: flex; gap: 6px; flex-wrap: wrap; }
     .filter button, .filter input { font: 600 13px var(--f-display); padding: 5px 11px; border-radius: 14px; border: 1px solid var(--edge); background: var(--paper-2); color: var(--ink); }
@@ -119,7 +123,13 @@
     const models = (await get('art/farm/models/manifest.json')) || {};
     const url = (slot) => (art[slot] ? 'art/farm/' + art[slot].file : null);
     const name = (id) => (ITEMS[id] ? ITEMS[id].name : id);
-    const ico = (id) => { const u = url('icons/' + id) || (ITEMS[id] && ITEMS[id].kind === 'seed' && url('icons/seedbag')); return u ? `<img class="ico" src="${u}" alt="" loading="lazy">` : `<span class="fake">${esc(name(id).slice(0, 2))}</span>`; };
+    const ico = (id) => {
+      const it = ITEMS[id];
+      const u = url('icons/' + id) || (it && it.iconOf && url('icons/' + it.iconOf)) || (it && it.kind === 'seed' && url('icons/seedbag'));
+      if (!u) return `<span class="fake">${esc(name(id).slice(0, 2))}</span>`;
+      if (it && it.tier) return `<span class="aged t${it.tier}"><img class="ico" src="${u}" alt="" loading="lazy"><b>${it.tier > 1 ? '★★' : '★'}</b></span>`;
+      return `<img class="ico" src="${u}" alt="" loading="lazy">`;
+    };
     const qty = (id, n) => { const w = name(id).toLowerCase(); if (n > 1 && w.startsWith('battery')) return `${n} ${w.includes('charged') && !w.includes('empty') ? 'charged batteries' : 'empty batteries'}`; return `${n} ${esc(n > 1 && /(kit|part|nugget|brooch|whistle|lantern|bag|tape|page|egg|chip|coin)$/.test(w) ? w + 's' : w)}`; };
     const shortName = (id) => (id === 'general' ? 'the General' : story.NPCS[id] ? story.NPCS[id].short || story.NPCS[id].name : id);
     const crf = (v) => Number(v).toLocaleString('en') + ' cr';
@@ -272,7 +282,9 @@
       add('home', 'Your farmhouse', `<p class="lead">The farmhouse starts with a cot, a stove and not much else. The village's makers sell furniture for it; each piece is in its own place the next time you go home.</p>
         <ul><li><b>Back bedroom</b> (Ruess, 8,000 cr and 120 lumber): a door in the farmhouse's back-left corner opens on a furnished second room, and a little annex appears beside the house.</li>
         <li><b>Wall paint</b> (Pia, 600 cr): ${Object.values(sim.HOUSE_PAINT || {}).map((v) => esc(v[0].replace(' (as it was)', '').toLowerCase())).join(', ')}. <b>Floor finish</b> (Tika, 900 cr): ${Object.values(sim.HOUSE_FLOOR || {}).map((v) => esc(v[0].replace(' (as it was)', '').toLowerCase())).join(', ')}. Change either whenever you like.</li>
-        <li>The <b>telescope</b> gives +10 stamina once a night (after 19:00), the <b>fish tank</b> shows off your catches, the <b>piano</b> plays a tune (your partner hums along), and the <b>double bed</b> replaces the cot.</li></ul>
+        <li>The <b>telescope</b> gives +10 stamina once a night (after 19:00), the <b>fish tank</b> shows off your catches, the <b>piano</b> plays a tune (your partner hums along), and the <b>double bed</b> replaces the cot.</li>
+        <li><b>Cellar, casks &amp; vintage cabinet:</b> casks age farm cheese, goat cheese, honey, grape juice, and noble wine-grapes (7 days → aged, 21 days → vintage). The <b>vintage cellar cabinet</b> stores vintage wines, vintage cheeses, vintage honey, and Estate reserve wine (${sim.CELLAR_CABINET_SIZE || 30} slots). Farm cheese and goat cheese are classified as <b>food</b> and store in the fridge as well.</li>
+        <li><b>Eden Villa storage &amp; Store all:</b> every storage box, fridge, vintage cabinet, and field chest has a one-click <b>Store all</b> button; in the Eden Villa, storage and fridge capacity can be upgraded directly from the box header.</li></ul>
         <div class="tw"><table><tr><th>Furniture</th><th>Sold at</th><th class="n">Price</th></tr>${rows}</table></div>`);
     }
     // ---- crops
@@ -347,7 +359,11 @@
       from('data_core', 'Earth city ruins: the sealed vaults in the core'); from('credit_chip', 'Earth city ruins: safes and vaults');
       for (const [k, m] of Object.entries(sim.CITY_MONSTERS || {})) for (const id of Object.keys(m.drops || {})) from(id, `Dropped by the ${m.name}`);
       for (const r of [...(sim.RECIPES || [])]) from(r.id, 'Cooking');
+      for (const r of sim.OVEN_RECIPES || []) from(r.id, 'Stone oven (cellar / villa)');
       for (const r of sim.LANE_RECIPES || []) from(r.id, 'Cooking');
+      for (const base of Object.keys(sim.CELLAR_GOODS || {})) { from('aged_' + base, 'Cellar cask (7 days)'); from('vintage_' + base, 'Cellar cask (21 days; stores in vintage cabinet)'); }
+      from('coffee_bean', 'South Willowfall: Coffee Terraces (daily harvest)');
+      from('noble_grape', 'South Willowfall: Vineyard Pergola (daily harvest)');
       for (const w of sim.WORKS_RECIPES || []) { const m = w[6] || {}; if (m.give) from(m.give, 'The Works press'); }
       for (const m of Object.values(sim.MACHINES || {})) for (const [, [o]] of Object.entries(m.takes || {})) from(o, m.name);
       from('honey', 'Beehive');
@@ -379,8 +395,8 @@
       const GROUND = { g: '#93c870', f: '#a8805a', p: '#e6d3a4', c: '#ddd5c4', s: '#ecdfb2', w: '#72b9de', k: '#bb8c5a', r: '#8c877f', o: '#c4c0b6', h: '#dcc06c', b: '#b48a5c', d: '#c6d0d6', a: '#8c877e', x: '#33302c' };
       const ROOF = { gov_office: '#8ea3b8', exchange: '#9a5ab0', arrivals: '#a3b0ba', apartment: '#9fb0bf', townhouse: '#d98a6a', observatory: '#eef1f3', onsen_house: '#c9583a', house: '#e0905a', barn: '#c8553e', coop: '#dca85e', silo: '#a3b0ba', greenhouse: '#c3eaee', store: '#ea8762', cafe: '#8299b4', workshop: '#cba36c', hall: '#c45c4a', ranch: '#bc543f', clinic: '#f2efe8', library: '#9378b4', pumphouse: '#93a7b4', post: '#e6c454', guard: '#7393ac', lift: '#8c7c6c', orbital_elevator: '#5fb3b0', school: '#f2c230', church: '#3fa7a3', safety_depot: '#e0782a', bakery: '#d9534f', tailor: '#5a8f92', seedhouse: '#cfeee0', garage: '#8a98a2', radio_station: '#5b4a7a', fold: '#9a8a70', duckhouse: '#7ab0d8' };
       const SKIP = new Set(['nothing', 'hull_wall', 'glass_roof', 'hull_window', 'bay_window', 'work_barrier', 'bulkhead', 'tarp', 'vault_door', 'flowers', 'reeds', 'house_door', 'home_door']);
-      const DOT = { tree: '#5a9a48', pine: '#3f7a4a', bush: '#6aa858', lantern: '#ffd36a', colony_lamp: '#ffd36a', glow_lamp: '#9cf0c8', fountain: '#8fd3e8', hydro_tower: '#5fae4a', water_tank: '#f3ecdc', fan_tower: '#f3ecdc', well: '#9a9790', lift_kiosk: '#5fb3b0', liftpad: '#5fb3b0', lower_lift: '#5fb3b0', vent: '#9aa3a8', scarecrow: '#c9a26e', plantpot: '#7aa060' };
-      const BOX = { market_stall: '#f08a6c', cargo_crate: '#d9a35a', crate: '#d9a35a', noticeboard: '#c9a26e', memorial: '#a9a69d', bench: '#a07a4a', bin: '#a07a4a', solar_panel: '#2c4f8c', landing_pad: '#8a96a0', trader_ship: '#7a1f2b', shuttle: '#3a78b8', shuttle_gate: '#e0782a', onsen_pool: '#8fd3e8', vent_bath: '#8fd3e8', mushroom_bed: '#6a4a32', shelter: '#a08a6a', works_hall: '#8a7c6c', zero_g_arena: '#6a6aa8', decimator_ring: '#5a5a62', pump_station: '#7a98a6', terminal: '#3a8a6a', reactor_console: '#c86a3a', crypt_wall: '#6a6460', catacomb_arch: '#8a7f72', fabricator: '#b08a4a', scrap_bin: '#7a6a50', haybale: '#dcc06c', radio_mast: '#c0c4c8' };
+      const DOT = { tree: '#5a9a48', pine: '#3f7a4a', orchard_tree: '#6aa84a', bush: '#6aa858', lantern: '#ffd36a', colony_lamp: '#ffd36a', glow_lamp: '#9cf0c8', fountain: '#8fd3e8', hydro_tower: '#5fae4a', water_tank: '#f3ecdc', fan_tower: '#f3ecdc', well: '#9a9790', lift_kiosk: '#5fb3b0', liftpad: '#5fb3b0', lower_lift: '#5fb3b0', vent: '#9aa3a8', scarecrow: '#c9a26e', plantpot: '#7aa060', deer_pair: '#c89a64', telescope_stand: '#8fd3e8' };
+      const BOX = { market_stall: '#f08a6c', cargo_crate: '#d9a35a', crate: '#d9a35a', noticeboard: '#c9a26e', memorial: '#a9a69d', bench: '#a07a4a', bin: '#a07a4a', solar_panel: '#2c4f8c', landing_pad: '#8a96a0', trader_ship: '#7a1f2b', shuttle: '#3a78b8', shuttle_gate: '#e0782a', onsen_pool: '#8fd3e8', vent_bath: '#8fd3e8', mushroom_bed: '#6a4a32', shelter: '#a08a6a', works_hall: '#8a7c6c', zero_g_arena: '#6a6aa8', decimator_ring: '#5a5a62', pump_station: '#7a98a6', terminal: '#3a8a6a', reactor_console: '#c86a3a', crypt_wall: '#6a6460', catacomb_arch: '#8a7f72', fabricator: '#b08a4a', scrap_bin: '#7a6a50', haybale: '#dcc06c', radio_mast: '#c0c4c8', concert_hall: '#c98a5a', hall_of_names: '#8f9aa6', gov_pavilion: '#d8c9a8', seed_vault: '#5fa87a', coffee_terrace: '#5b7a3a', coffee_row: '#5b7a3a', vineyard_pergola: '#6a4a8a', vineyard_row: '#6a4a8a', hover_gate: '#3fd6c6', south_viewport: '#1f2e4a', estate_hedge: '#3b6e3a', flower_border: '#6ea858' };
       const roomName = (id) => { const r = allMaps()[id]; return r ? r.name.split(' · ')[0] : id; };
       const LIFT = { liftdown: '⇣ Lift: Eden Central and the Lower deck', liftup: '⇡ Lift: Willowfall (and down to the Lower deck)', lift: '⇡ Lift: Eden Central and Willowfall', shuttle: '✈ Shuttle to Earth (the Old World)' };
       const P = sim.LOWER_PROJECTS || [], PR = sim.PUMP_REPAIRS || [];
@@ -395,10 +411,12 @@
         for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const k = flooded(x, y) ? 'w' : m.at(x, y); g.fillStyle = m.under && k === 'r' ? '#1d2126' : GROUND[k] || '#999'; g.fillRect(x * T, y * T, T + 0.5, T + 0.5); }
         for (const f of m.fields || (m.field ? [m.field] : [])) { g.fillStyle = 'rgba(80,50,25,.25)'; for (let y = 0; y < f.h; y++) g.fillRect(f.x * T, (f.y + y) * T + T * 0.45, f.w * T, 2); }
         const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+        if (m.id === 'south') { g.strokeStyle = 'rgba(63, 185, 178, .55)'; g.lineWidth = 2.5; g.setLineDash([7, 5]); rr(4.5 * T, 4.5 * T, 55 * T, 42 * T, 14); g.stroke(); g.setLineDash([]); }
         for (const p of m.props) {
           if (SKIP.has(p.kind)) continue;
           const cx = (p.x + p.w / 2) * T, cy = (p.y + p.d / 2) * T, k = p.kind;
-          if (k === 'fence') { g.strokeStyle = '#8a6a45'; g.lineWidth = 2; g.beginPath(); if (p.rot) { g.moveTo(cx, cy - T / 2); g.lineTo(cx, cy + T / 2); } else { g.moveTo(cx - T / 2, cy); g.lineTo(cx + T / 2, cy); } g.stroke(); }
+          if (k === 'arboretum_dome') { const r = Math.min(p.w, p.d) * T * 0.48; g.fillStyle = 'rgba(170,232,226,.76)'; g.strokeStyle = '#3fa7a3'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#4c8e42'; g.beginPath(); g.arc(cx, cy, r * 0.5, 0, 7); g.fill(); }
+          else if (k === 'fence') { g.strokeStyle = '#8a6a45'; g.lineWidth = 2; g.beginPath(); if (p.rot) { g.moveTo(cx, cy - T / 2); g.lineTo(cx, cy + T / 2); } else { g.moveTo(cx - T / 2, cy); g.lineTo(cx + T / 2, cy); } g.stroke(); }
           else if (k === 'pipe_run') { g.strokeStyle = '#8fb1b8'; g.lineWidth = 3; g.beginPath(); if (p.d > p.w) { g.moveTo(cx, p.y * T); g.lineTo(cx, (p.y + p.d) * T); } else { g.moveTo(p.x * T, cy); g.lineTo((p.x + p.w) * T, cy); } g.stroke(); }
           else if (k === 'signpost') { g.fillStyle = '#6a4a2a'; g.fillRect(cx - 1.5, cy - T * 0.2, 3, T * 0.6); g.fillStyle = '#ffe9a8'; g.strokeStyle = '#6a4a2a'; g.lineWidth = 1.5; rr(cx - T * 0.4, cy - T * 0.45, T * 0.8, T * 0.4, 2); g.fill(); g.stroke(); }
           else if (DOT[k] && p.w * p.d < 2) { const r = (k === 'tree' || k === 'pine' ? 0.5 : k.includes('lamp') || k === 'lantern' ? 0.16 : 0.36) * T * Math.min(1.3, p.scale || 1); g.fillStyle = DOT[k]; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); }
@@ -423,8 +441,8 @@
         // labels: areas, buildings, labelled props, doors' homes, exits, lifts, then gate names on top
         for (const [txt, x, y] of m.areas || []) label(txt, clampX(txt, x * T, 15), y * T, 15, '#3d5030', 600, 'italic');
         for (const b of m.buildings) if (b.label) label(b.label, (b.x + b.w / 2) * T, (b.y + b.d / 2) * T, b.w < 5 ? 10 : 12);
-        const seen = new Set();
-        for (const p of m.props) if (p.label && !SKIP.has(p.kind) && !LIFT[p.act] && p.kind !== 'memorial' && !seen.has(p.label) && seen.add(p.label)) label(p.label, clampX(p.label, (p.x + p.w / 2) * T, 10), (p.y + p.d) * T + 7, 10, '#24565a', 600);
+        const seen = new Set(), areaNames = new Set((m.areas || []).map(([t]) => t.toLowerCase()));
+        for (const p of m.props) if (p.label && !SKIP.has(p.kind) && !LIFT[p.act] && p.kind !== 'memorial' && p.kind !== 'south_viewport' && p.kind !== 'telescope_stand' && !areaNames.has(p.label.toLowerCase()) && !seen.has(p.label) && seen.add(p.label)) label(p.label, clampX(p.label, (p.x + p.w / 2) * T, 10), Math.min(cv.height - 10, (p.y + p.d) * T + 7), 10, '#24565a', 600);
         for (const b of m.buildings) if (b.homeLabel) label('⌂ ' + b.homeLabel, (b.x + b.w / 2) * T, (b.y + b.d) * T + 8, 10, '#7a3a5a', 600, 'italic');
         for (const p of m.props) if (LIFT[p.act] && !seen.has(p.act) && seen.add(p.act)) { const t = LIFT[p.act]; label(t, clampX(t, (p.x + p.w / 2) * T, 12), p.act === 'lift' ? (p.y + p.d / 2) * T : (p.y + p.d) * T + 9, 12, '#7a5410', 700); }
         for (const e of m.exits) { const to = allMaps()[e.to.map], t = '➜ ' + (to ? to.name.split(' · ')[0] : e.to.map), x = ((e.x0 + e.x1) / 2 + 0.5) * T, y = ((e.y0 + e.y1) / 2 + 0.5) * T;
@@ -436,7 +454,8 @@
       }
       const MAPS = [
         ['farm', 'The Hollin field: the farmhouse yard and the first field (west), the pasture and pond, and since the farm grew east, the East Terrace, the fold and the duck pond. The south road goes to Willowfall; the hill road runs out of the east edge to Terrace Hill.'],
-        ['village', 'Willowfall on the Lantern Ring: Market Street and Lantern Square, the river, Willow Lane and Fountain Park, the lift plaza, and in the east Market Lane, the Mill Bridge and the Lane cottages.'],
+        ['village', 'Willowfall on the Lantern Ring: Market Street and Lantern Square, the river, Willow Lane and Fountain Park, the lift plaza, and in the east Market Lane, the Mill Bridge and the Lane cottages. The south road leads to South Willowfall.'],
+        ['south', 'South Willowfall (Eden Commons): the hover-board promenade loop, Coffee Terraces, Vineyard Pergola, living Seed Vault, Governor\'s Garden, Grand Arboretum & Founding Tree, rewilded Deer Forest, Concert Hall, Hall of Names, and Starlight Viewport Overlook.'],
         ['hill', 'Terrace Hill: the onsen, the hill lake, the orbital elevator (its door leads to Vashti\'s hangar and the belt), the orchard terraces and the falls.'],
         ['central', 'Eden Central on the Main deck, under the glass roof: the space dock with the shuttle to Earth (north-west), the plaza, the Grand Market, Arrivals, the canal, the side streets and the lift terminal.'],
         ['lower', 'The Undercroft (Lower deck), as you first find it. Coloured bars are the barriers and doors the restoration projects open (the number is the project); dashed blue boxes are flooded tunnels the pumps drain.'],
@@ -478,6 +497,21 @@
         const zy = [[0, py - 12], [1, py - 36], [2, 6]];
         for (const [z, y] of zy) label((sim.CITY_ZONES || [])[z] || '', (px + 0.5) * T, y * T, 18, '#fff3d6');
       } catch (e) { console.error('city map', e); } });
+    }
+
+    // ---- South Willowfall: Eden Commons
+    {
+      const SOUTH_PLACES = [
+        ['Coffee Terraces', `Pick ${ico('coffee_bean')} <b>Colony coffee beans</b> once a day. Brew two handfuls in your kitchen for ${ico('colony_coffee')} <b>Colony espresso</b> (+35 stamina and +${sim.COFFEE_PACE || 15}% walk/run pace until you sleep).`],
+        ['Vineyard Pergola', `Pick ${ico('noble_grape')} <b>Noble wine-grapes</b> once a day. Press three bunches in the kitchen for ${ico('noble_wine')} <b>Estate reserve wine</b>, or age them in cellar casks into ${ico('aged_noble_grape')} <b>Estate wine</b> (7 days) and ${ico('vintage_noble_grape')} <b>Estate reserve vintage</b> (21 days).`],
+        ['The Seed Vault', 'Donate unique crops, fruits, forage, fish, coffee beans, and noble wine-grapes to restore the South Commons ecosystem: <b>5 species</b> bring Bees, <b>10 species</b> bring Swifts ("Kevin"), and <b>15 species</b> bring the rewilded Deer herd.'],
+        ['Grand Arboretum & Founding Tree', 'The central glass dome sheltering Eden\'s Founding Tree — a quiet landmark at the heart of the Commons.'],
+        ['Governor\'s Garden & Deer Forest', 'Shaded garden pavilion north of the dome, and a rewilded forest clearing and pond to the south where deer gather once the Seed Vault reaches 15 species.'],
+        ['Concert Hall & Hall of Names', 'The east quarter\'s cultural plaza: evening concerts at the Concert Hall, and the Hall of Names memorial garden overlooking a reflecting basin.'],
+        ['Hover-board Loop & Starlight Overlook', 'A 3-tile-wide outer promenade loop with a timed Hover-board gate on the north edge, and the southern End-Cap Starlight Viewport looking straight out into deep space.'],
+      ];
+      add('south', 'South Willowfall: Eden Commons', `<p class="lead">Walk south out of Willowfall onto Eden's southern End-Cap Commons: terraces, glass domes, a living Seed Vault, cultural halls, and the Starlight Viewport.</p>
+        <div class="cards">${SOUTH_PLACES.map(([t, d]) => `<div class="card"><div><b>${esc(t)}</b><div class="g">${d}</div></div></div>`).join('')}</div>`);
     }
 
     // ---- Eden Central
@@ -584,7 +618,7 @@
     add('art', 'About the art', `<p>Everything in Sato's Harvest is original. The 3D models (${Object.keys(models).length} of them) were made by turning anime-style concept pictures into textured meshes. The story pictures, film clips, skies and icons were generated from our own prompts. The cast's look comes from the colony game's portraits, and the dialogue uses ${Object.values(PX).reduce((a, o) => a + Object.keys(o).length, 0)} expression portraits drawn from them (shy, joyful, tearful and more), so faces change with the conversation.</p>`);
 
     $('#main').innerHTML = sections.map((s) => `<section id="${s.id}"><h2>${esc(s.title)}</h2>${s.html}</section>`).join('');
-    const TOC_SHORT = { home: 'Farmhouse', people: 'People', homes: 'Homes', hours: 'Hours', where: 'Where to find', hearts: 'Heart events', lower: 'Lower deck', belt: 'The belt', robots: 'Robots', ruins: 'Earth', lane: 'Market Lane', help: 'How to play', art: 'Art' };
+    const TOC_SHORT = { home: 'Farmhouse', people: 'People', homes: 'Homes', hours: 'Hours', where: 'Where to find', hearts: 'Heart events', south: 'South Willowfall', lower: 'Lower deck', belt: 'The belt', robots: 'Robots', ruins: 'Earth', lane: 'Market Lane', help: 'How to play', art: 'Art' };
     $('#toc').innerHTML = sections.map((s) => `<a href="#${s.id}">${esc(TOC_SHORT[s.id] || s.title)}</a>`).join('');
     // maps: draw once the fonts are in (or after a second), then click to see full size
     await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1000))]);

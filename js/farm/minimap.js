@@ -36,9 +36,17 @@ function baseOf(m, season) {
   }
   for (const f of m.fields || (m.field ? [m.field] : [])) { g.fillStyle = 'rgba(80,50,25,.25)'; for (let y = 0; y < f.h; y++) g.fillRect(f.x * T, (f.y + y) * T + T * 0.45, f.w * T, 2); }   // furrows on every field
   if (m.pasture) { const P = m.pasture; g.fillStyle = season === 3 ? 'rgba(170,200,150,.45)' : 'rgba(190,225,120,.55)'; g.fillRect(P.x * T, P.y * T, P.w * T, P.h * T); g.strokeStyle = '#8a6a45'; g.lineWidth = 2; g.setLineDash([6, 3]); g.strokeRect(P.x * T + 1, P.y * T + 1, P.w * T - 2, P.h * T - 2); g.setLineDash([]); }   // the pasture: paler grass inside a rail
+  if (m.id === 'south') {
+    // subtle teal-gold dashed promenade loop centerline so the hover-board track reads at a glance
+    g.strokeStyle = 'rgba(63, 185, 178, .55)'; g.lineWidth = 2.5; g.setLineDash([7, 5]);
+    rr(g, 4.5 * T, 4.5 * T, 55 * T, 42 * T, 14); g.stroke(); g.setLineDash([]);
+  }
   for (const p of m.props) {
     const x = (p.x + p.w / 2) * T, y = (p.y + p.d / 2) * T, k = p.kind;
-    if (k === 'tree' || k === 'pine' || k === 'bush') { const r = (k === 'bush' ? 0.32 : 0.5) * T * (p.scale || 1); g.fillStyle = k === 'pine' ? '#3f7a4a' : season === 3 ? '#b9c9c2' : season === 2 ? '#c9853a' : '#5a9a48'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.45, 0, 7); g.fill(); }
+    if (k === 'tree' || k === 'pine' || k === 'bush' || k === 'orchard_tree') { const r = (k === 'bush' ? 0.32 : 0.5) * T * (p.scale || 1); g.fillStyle = k === 'pine' ? '#3f7a4a' : k === 'orchard_tree' ? '#6aa84a' : season === 3 ? '#b9c9c2' : season === 2 ? '#c9853a' : '#5a9a48'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.45, 0, 7); g.fill(); }
+    else if (k === 'estate_hedge') { g.fillStyle = '#3b6e3a'; g.fillRect(p.x * T + 1, p.y * T + 1, p.w * T - 2, p.d * T - 2); g.fillStyle = 'rgba(180,225,140,.22)'; g.fillRect(p.x * T + 2, p.y * T + 2, p.w * T - 4, Math.max(2, p.d * T * 0.35)); }
+    else if (k === 'flower_border') { g.fillStyle = '#5a9a48'; rr(g, p.x * T + 1, p.y * T + 2, p.w * T - 2, p.d * T - 4, 3); g.fill(); g.fillStyle = '#f2a6c4'; for (let i = 0; i < Math.max(2, Math.round(p.w)); i++) { g.beginPath(); g.arc((p.x + 0.5 + i) * T, y, 2, 0, 7); g.fill(); } }
+    else if (k === 'telescope_stand') { g.fillStyle = '#8fd3e8'; g.strokeStyle = '#1f3a4a'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, T * 0.34, 0, 7); g.fill(); g.stroke(); }
     else if (k === 'fence') { g.strokeStyle = '#8a6a45'; g.lineWidth = 2; g.beginPath(); if (p.rot) { g.moveTo(x, y - T / 2); g.lineTo(x, y + T / 2); } else { g.moveTo(x - T / 2, y); g.lineTo(x + T / 2, y); } g.stroke(); }
     else if (k === 'solar_panel') { g.fillStyle = '#2c4f8c'; rr(g, p.x * T + 1, p.y * T + 2, p.w * T - 2, p.d * T - 4, 2); g.fill(); }
     else if (k === 'hydro_tower') { g.fillStyle = '#5fae4a'; g.strokeStyle = '#5fb3b0'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, T * 0.32, 0, 7); g.fill(); g.stroke(); }
@@ -48,13 +56,13 @@ function baseOf(m, season) {
     else if (k === 'barge') { g.fillStyle = '#8a5a3a'; rr(g, p.x * T + 2, p.y * T + 3, p.w * T - 4, p.d * T - 6, 6); g.fill(); }
     else if (k === 'pipe_run') { g.strokeStyle = '#8fb1b8'; g.lineWidth = 3; g.beginPath(); if (p.d > p.w) { g.moveTo(x, p.y * T); g.lineTo(x, (p.y + p.d) * T); } else { g.moveTo(p.x * T, y); g.lineTo((p.x + p.w) * T, y); } g.stroke(); }
     else if (k === 'lantern' || k === 'colony_lamp') { g.fillStyle = '#ffd36a'; g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); }
-    else if (k === 'arboretum_dome') { g.fillStyle = 'rgba(170,232,226,.72)'; g.strokeStyle = '#3fa7a3'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, Math.min(p.w, p.d) * T * 0.48, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#4c8e42'; g.beginPath(); g.arc(x, y, Math.min(p.w, p.d) * T * 0.24, 0, 7); g.fill(); }
-    else if (['concert_hall', 'hall_of_names', 'gov_pavilion', 'seed_vault'].includes(k)) { const col = { concert_hall: '#c98a5a', hall_of_names: '#8f9aa6', gov_pavilion: '#d8c9a8', seed_vault: '#5fa87a' }[k]; g.fillStyle = 'rgba(0,0,0,.18)'; rr(g, p.x * T + 3, p.y * T + 4, p.w * T, p.d * T, 5); g.fill(); g.fillStyle = col; rr(g, p.x * T, p.y * T, p.w * T, p.d * T, 5); g.fill(); g.strokeStyle = 'rgba(60,40,25,.55)'; g.lineWidth = 1.5; g.stroke(); }
+    else if (k === 'arboretum_dome') { const r = Math.min(p.w, p.d) * T * 0.48; g.fillStyle = 'rgba(170,232,226,.76)'; g.strokeStyle = '#3fa7a3'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); g.fillStyle = '#4c8e42'; g.beginPath(); g.arc(x, y, r * 0.52, 0, 7); g.fill(); }
+    else if (['concert_hall', 'hall_of_names', 'gov_pavilion', 'seed_vault'].includes(k)) { const col = { concert_hall: '#c98a5a', hall_of_names: '#8f9aa6', gov_pavilion: '#d8c9a8', seed_vault: '#5fa87a' }[k]; g.fillStyle = 'rgba(0,0,0,.18)'; rr(g, p.x * T + 3, p.y * T + 4, p.w * T, p.d * T, 5); g.fill(); g.fillStyle = col; rr(g, p.x * T, p.y * T, p.w * T, p.d * T, 5); g.fill(); g.strokeStyle = 'rgba(60,40,25,.55)'; g.lineWidth = 1.5; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.32)'; g.beginPath(); g.moveTo(p.x * T + 4, y); g.lineTo((p.x + p.w) * T - 4, y); g.stroke(); }
     else if (k === 'coffee_terrace' || k === 'coffee_row') { g.fillStyle = '#5b7a3a'; rr(g, p.x * T + 1, p.y * T + 1, p.w * T - 2, p.d * T - 2, 3); g.fill(); g.strokeStyle = '#7a4a2a'; g.lineWidth = 1.5; g.stroke(); }
     else if (k === 'vineyard_pergola' || k === 'vineyard_row') { g.fillStyle = '#6a4a8a'; rr(g, p.x * T + 1, p.y * T + 1, p.w * T - 2, p.d * T - 2, 3); g.fill(); g.strokeStyle = '#5a8a4a'; g.lineWidth = 1.5; g.stroke(); }
     else if (k === 'hover_gate') { g.fillStyle = '#3fd6c6'; rr(g, p.x * T + 1, p.y * T + 1, p.w * T - 2, p.d * T - 2, 3); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.stroke(); }
     else if (k === 'south_viewport') { g.fillStyle = '#1f2e4a'; rr(g, p.x * T, p.y * T, p.w * T, p.d * T, 3); g.fill(); g.strokeStyle = '#8fd3e8'; g.lineWidth = 1.5; g.stroke(); }
-    else if (k === 'deer_pair') { g.fillStyle = '#c89a64'; g.beginPath(); g.arc(x, y, T * 0.42, 0, 7); g.fill(); }
+    else if (k === 'deer_pair') { g.fillStyle = '#c89a64'; g.strokeStyle = '#5a3a1a'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, T * 0.42, 0, 7); g.fill(); g.stroke(); }
     else if (['market_stall', 'cargo_crate', 'noticeboard', 'memorial', 'airlock_door', 'well', 'bin', 'wind_turbine_small', 'bench'].includes(k)) { g.fillStyle = { market_stall: '#f08a6c', cargo_crate: '#d9a35a', noticeboard: '#c9a26e', memorial: '#a9a69d', airlock_door: '#8a98a6', well: '#9a9790', bin: '#a07a4a', wind_turbine_small: '#f3ecdc', bench: '#a07a4a' }[k]; rr(g, p.x * T + 2, p.y * T + 2, p.w * T - 4, p.d * T - 4, 2); g.fill(); }
   }
   for (const b of m.buildings) {
@@ -66,6 +74,7 @@ function baseOf(m, season) {
   }
   if (V) { g.fillStyle = 'rgba(0,0,0,.18)'; rr(g, V.x * T + 3, V.y * T + 4, V.w * T, V.d * T, 6); g.fill(); g.fillStyle = '#eef1f3'; rr(g, V.x * T, V.y * T, V.w * T, V.d * T, 6); g.fill(); g.strokeStyle = '#3fd6c6'; g.lineWidth = 2; g.stroke(); }
   for (const d of m.doors) { g.fillStyle = '#5a3a24'; g.fillRect(d.x * T + 2, d.y * T - 2, T - 4, 4); }
+  for (const e of m.exits || []) { g.fillStyle = '#d4941a'; g.fillRect(e.x0 * T, e.y0 * T, (e.x1 - e.x0 + 1) * T, (e.y1 - e.y0 + 1) * T); }
   base.set(key, c); return c;
 }
 
@@ -151,7 +160,18 @@ function drawScreen(t) {
     const lines = b.label.length > 14 && b.w * s < 110 ? (/^\S+\s\S+\s/.test(b.label) && b.label.length > 18 ? b.label.replace(/^(\S+\s\S+)\s/, '$1\n') : b.label.replace(/\s(\S+)$/, '\n$1')).split('\n') : [b.label]; lines.forEach((l, i) => label(l, (b.x + b.w / 2) * s, (b.y + b.d / 2) * s + (i - (lines.length - 1) / 2) * s * 1.05, `600 ${Math.max(9, Math.min(13, s * 0.92))}px "IBM Plex Sans", sans-serif`)); }
   const fl = (hooks.get().S && hooks.get().S.flags) || {};
   for (const b of m.buildings) if (b.homeLabel && (!b.homeFlag || fl[b.homeFlag])) label('⌂ ' + b.homeLabel, (b.x + b.w / 2) * s, (b.y + b.d) * s + s * 0.15, `italic 600 ${Math.max(8, Math.min(12, s * 0.8))}px "IBM Plex Sans", sans-serif`, '#7a3a5a');   // whose home is upstairs or behind (§15)
-  for (const p of m.props) if (p.label && p.kind !== 'memorial') label(p.label, (p.x + p.w / 2) * s, (p.y + p.d + 0.7) * s, `600 ${Math.max(9, s * 0.8)}px "IBM Plex Sans", sans-serif`, '#24565a');
+  const areaNames = new Set((m.areas || []).map(([t]) => t.toLowerCase()));
+  const seenProps = new Set();
+  for (const p of m.props) {
+    if (!p.label || p.kind === 'memorial' || p.kind === 'south_viewport' || p.kind === 'telescope_stand') continue;
+    const low = p.label.toLowerCase();
+    if (seenProps.has(low) || areaNames.has(low)) continue;
+    if (m.id === 'south' && (p.kind === 'coffee_terrace' || p.kind === 'vineyard_pergola')) continue;
+    seenProps.add(low);
+    const lx = Math.min(cw - 44, Math.max(44, (p.x + p.w / 2) * s));
+    const ly = Math.min(ch - 10, Math.max(10, (p.y + p.d + 0.7) * s));
+    label(p.label, lx, ly, `600 ${Math.max(9, s * 0.8)}px "IBM Plex Sans", sans-serif`, '#24565a');
+  }
   for (const e of m.exits) { const to = allMaps()[e.to.map], x = ((e.x0 + e.x1) / 2 + 0.5) * s, y = ((e.y0 + e.y1) / 2 + 0.5) * s; const nm = '➜ ' + (to ? to.name.split(' · ')[0] : e.to.map); label(nm, Math.min(cw - 50, Math.max(50, x)), Math.min(ch - 10, Math.max(10, y + (e.y0 === 0 ? s * 0.9 : e.y0 >= m.h - 1 ? -s * 0.9 : 0))), `700 ${Math.max(10, s * 0.85)}px "Chakra Petch", sans-serif`, '#7a5410'); }
   open.dots = [];
   for (const v of villagers(open.tab)) { const x = v.x * s, y = v.y * s; g.fillStyle = colourOf(v.id); g.strokeStyle = '#2b2118'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, Math.max(4, s * 0.38), 0, 7); g.fill(); g.stroke(); open.dots.push({ x, y, text: nameOf(v.id) }); }

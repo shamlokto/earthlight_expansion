@@ -10,7 +10,7 @@ import { laneProp, laneBuilding, flowerHead, LANE_PROPS, LANE_BUILDINGS, LANE_CR
 import { homeProp, HOME_PROPS } from './homeworld.js';
 import { futureProp } from './futurehome.js';
 import { estateBuilding, estateProp } from './estate.js';
-import { southProp } from './southworld.js';
+import { southProp, southItemModel } from './southworld.js';
 import { commonsProp } from './commons.js';
 import { villaStyle, villaShell, villaProp, VILLA_KINDS, caskLuxe, caskCradle } from './villainterior.js';
 import { cityProp, CITY_PROPS } from './cityworld.js';
@@ -801,7 +801,7 @@ export class World {
         for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const arm = box(0.32, 0.03, 0.04, SLATE(), x * 0.16, 0.02, z * 0.16); arm.rotation.y = x * z * 0.78; d0.add(arm, cyl(0.12, 0.12, 0.02, std({ color: 0xdfe6ea, transparent: true, opacity: 0.6 }), x * 0.28, 0.04, z * 0.28, 12)); }
         g.add(d0); break;
       }
-      default: { const c = cityProp(kind, o) || lowerProp(kind, o) || laneProp(kind, o) || homeProp(kind, o) || futureProp(kind, o) || estateProp(kind, o) || southProp(kind, o) || commonsProp(kind, o) || colonyProp(kind, o, this.colonyFx || undefined); g.add(c || box(0.6, 0.6, 0.6, std({ color: 0x999999 }))); }
+      default: { const c = cityProp(kind, o) || lowerProp(kind, o) || laneProp(kind, o) || homeProp(kind, o) || futureProp(kind, o) || estateProp(kind, o) || southProp(kind, o) || southItemModel(kind) || commonsProp(kind, o) || colonyProp(kind, o, this.colonyFx || undefined); g.add(c || box(0.6, 0.6, 0.6, std({ color: 0x999999 }))); }
     }
     if (kind === 'memorial' || kind === 'bench') for (const c of g.children) c.position.x += 0.5;
     return g;
@@ -1087,6 +1087,8 @@ export class World {
       const rr = p.rot && o.userData.is3d ? p.rot : 0;
       for (const q of this.colonyFx.glow) pools.push({ x: p.x + p.w / 2 + q.x * Math.cos(rr) + q.z * Math.sin(rr), z: p.y + p.d / 2 - q.x * Math.sin(rr) + q.z * Math.cos(rr), warm: q.warm });
       if (kind === 'lantern') pools.push({ x: p.x + 0.5, z: p.y + 0.5, warm: true, r: 2.2 });
+      if (kind === 'arboretum_dome' || kind === 'gov_pavilion' || kind === 'concert_hall' || kind === 'hall_of_names') pools.push({ x: p.x + p.w / 2, z: p.y + p.d / 2, warm: true, r: Math.max(p.w, p.d) * 0.65 });
+      if (kind === 'seed_vault' || kind === 'hover_gate') pools.push({ x: p.x + p.w / 2, z: p.y + p.d / 2, warm: false, r: Math.max(p.w, p.d) * 0.6 });
       o.position.set(p.x + p.w / 2, p.onWater ? -0.18 : 0, p.y + p.d / 2);
       if (p.rot && (o.userData.is3d || kind === 'fence')) o.rotation.y = p.rot;
       if (o.userData.turn) o.rotation.y = Math.PI / 2;
