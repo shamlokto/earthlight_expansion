@@ -53,7 +53,7 @@ const DRAWN = {
 };
 const KIND_COLOR = { material: '#c9b28a', artisan: '#e0a83a', craft: '#c96a9a', fruit: '#d8564a', sapling: '#5f9a3a', placeable: '#5f7f8f', part: '#8a98a6', keepsake: '#c98ab0', tool: '#6f7f95', seed: '#8a6f3d', crop: '#4f9a3a', animal: '#d9c79a', fish: '#3f7fa8', forage: '#7a9a4a', ore: '#77736d', relic: '#b08d3c', valuable: '#d4a63a', food: '#c9853a', stock: '#a37a4f' };
 // Round fruit and forage drawn in their own colour when the art pack has no picture yet.
-const ROUND = { coffee_bean: '#6b4226', colony_coffee: '#4a2b18', noble_grape: '#5a2f7a', noble_wine: '#7a2040', belt_pepper: '#c8372d', ember_tea: '#5a3a2a', star_drops: '#f2b84b', smoked_eel: '#8a6a4a', moon_cheese: '#f0ead2', silk_scarf: '#b48ad8', music_box: '#c9a24a', star_chart: '#3f5f9a', glass_marbles: '#4fc0d8', paper_lantern: '#f08a5a', yard_glow: '#6fe8d8', star_plum: '#9a5ad8', comet_ice: '#cfeefa', star_metal: '#c9d2dc', colony_feast: '#e0782a', founders_cake: '#e8c46a', cherry: '#c8102e', peach: '#ffa48a', apple: '#d8362a', persimmon: '#f07a1a', wild_apple: '#d8a03a', wild_grape: '#5a2f7a', chestnut: '#7a4a2a', pine_nut: '#a07a4a', honeycomb: '#f0b32a', winter_root: '#efe2c8', bamboo_shoot: '#c9d27a', wild_mint: '#58c08a', fiddlehead: '#7a9a3a', matsutake: '#e8d8b8' };
+const ROUND = { coffee_bean: '#6b4226', colony_coffee: '#4a2b18', noble_grape: '#5a2f7a', noble_grape_juice: '#6e2248', noble_wine: '#7a2040', belt_pepper: '#c8372d', ember_tea: '#5a3a2a', star_drops: '#f2b84b', smoked_eel: '#8a6a4a', moon_cheese: '#f0ead2', silk_scarf: '#b48ad8', music_box: '#c9a24a', star_chart: '#3f5f9a', glass_marbles: '#4fc0d8', paper_lantern: '#f08a5a', yard_glow: '#6fe8d8', star_plum: '#9a5ad8', comet_ice: '#cfeefa', star_metal: '#c9d2dc', colony_feast: '#e0782a', founders_cake: '#e8c46a', cherry: '#c8102e', peach: '#ffa48a', apple: '#d8362a', persimmon: '#f07a1a', wild_apple: '#d8a03a', wild_grape: '#5a2f7a', chestnut: '#7a4a2a', pine_nut: '#a07a4a', honeycomb: '#f0b32a', winter_root: '#efe2c8', bamboo_shoot: '#c9d27a', wild_mint: '#58c08a', fiddlehead: '#7a9a3a', matsutake: '#e8d8b8' };
 const roundIcon = (c, id) => id === 'honeycomb' ? `<path d="M20 18h12l6 10-6 10H20l-6-10Z M38 28h12l6 10-6 10H38l-6-10Z M20 38h12l6 10-6 10H20l-6-10Z" fill="${c}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`
   : id === 'matsutake' ? `<path d="M12 30c0-16 40-16 40 0Z" fill="#a8743f" stroke="${INK}" stroke-width="2"/><path d="M26 30h12l3 24H23Z" fill="${c}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`
   : ['bamboo_shoot', 'fiddlehead', 'wild_mint', 'winter_root'].includes(id) ? `<path d="M32 56C18 44 22 20 32 8c10 12 14 36 0 48Z" fill="${c}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M32 52V16" stroke="${INK}" stroke-width="1.5" opacity=".5"/>`
@@ -624,9 +624,9 @@ function toolShape(id) {
       add(new THREE.TorusGeometry(0.14, 0.032, 8, 16, Math.PI * 1.15), cup, 0.33, 0.0, 0, 0, 0, -Math.PI * 0.55);
       break;
     }
-    case 'noble_wine': case 'aged_noble_grape': case 'vintage_noble_grape': {
-      // Estate reserve wine bottle with gold wax neck & vintage medallion
-      const vintage = id === 'vintage_noble_grape', aged = id === 'aged_noble_grape';
+    case 'noble_wine': case 'noble_grape_juice': case 'aged_noble_grape_juice': case 'vintage_noble_grape_juice': case 'aged_noble_grape': case 'vintage_noble_grape': {
+      // Estate reserve wine / juice bottle with gold wax neck & vintage medallion
+      const vintage = id === 'vintage_noble_grape_juice' || id === 'vintage_noble_grape', aged = id === 'aged_noble_grape_juice' || id === 'aged_noble_grape';
       const glass = mat(vintage ? 0x261228 : 0x1e3824, { roughness: 0.22, metalness: 0.15 });
       const foil = mat(vintage ? 0xe8b830 : 0x9c283a, { metalness: 0.45, roughness: 0.35 });
       add(new THREE.CylinderGeometry(0.24, 0.24, 0.72, 20), glass, 0, -0.18, 0);

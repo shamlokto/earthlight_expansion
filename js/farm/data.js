@@ -520,22 +520,26 @@ item('colony_coffee', 'Colony espresso', 'food', 'Dark, fragrant espresso brewed
 });
 item('noble_grape', 'Noble wine-grape', 'food', 'Deep-purple wine grapes from the South Commons Vineyard Domes. Restores 18 stamina.', {
   sell: 140, stamina: 18, iconOf: 'wild_grape',
-  detail: 'Plump estate grapes grown under the South End-Cap glass domes. Press them into Estate reserve wine in your kitchen, or age them directly in a cellar cask.',
+  detail: 'Plump estate grapes grown under the South End-Cap glass domes. Press three bunches into Noble grape juice in your kitchen, then age the juice in a cellar cask.',
+});
+item('noble_grape_juice', 'Noble grape juice', 'food', 'Three bunches of noble wine-grapes, freshly pressed. Restores 35 stamina.', {
+  sell: 340, stamina: 35, iconOf: 'grape_juice',
+  detail: 'Rich crimson must pressed from South Commons noble wine-grapes. Drink it fresh or age it in a cellar cask for Estate wine (7 days) and Estate reserve vintage (21 days).',
 });
 item('noble_wine', 'Estate reserve wine', 'food', 'Rich crimson wine pressed from South Commons noble wine-grapes. Restores 40 stamina.', {
   sell: 520, stamina: 40, iconOf: 'grape_juice',
-  detail: 'Pressed from three bunches of noble wine-grapes. Smooth, dry, and prized across the Lantern Ring; can be kept in the cellar\'s vintage cabinet.',
+  detail: 'Smooth, dry estate reserve wine prized across the Lantern Ring; can be kept in the cellar\'s vintage cabinet.',
 });
 
 // ---------------------------------------------------------------- the cellar's aged goods (2026-11-22)
-// A cask in the farmhouse cellar ages one cheese, honey, grape juice or noble wine-grape: 7 days makes it aged (×1.8),
+// A cask in the farmhouse cellar ages one cheese, honey, grape juice or noble grape juice: 7 days makes it aged (×1.8),
 // 21 days vintage (×3). Their icons are the plain good's with a star badge (iconOf, tier).
 export const CELLAR_GOODS = {
   cheese: ['Cellar cheese', 'Vintage cheese', 'A wheel of farm cheese that sat a week in your cellar: firmer, nuttier, sharper.', 'Three weeks in the cask. It crumbles into crystals and tastes of the whole year.'],
   goat_cheese: ['Aged goat cheese', 'Vintage goat cheese', 'A goat cheese that waited a week in the cool: the herbs have sunk all the way in.', 'Three weeks in the cellar have turned it dense and golden. Lark would trade a kidney for it.'],
   honey: ['Cellar honey', 'Vintage honey', 'A week in the dark and the honey has set creamy and pale.', 'Three weeks: dark amber, thick as toffee, smelling of every flower on the farm.'],
   grape_juice: ['Grape wine', 'Vintage grape wine', 'Wild-grape juice that worked a week in the cask: light, tart, a little fizzy.', 'Three weeks in oak. Deep red, and Ruess pretends he does not want a bottle.'],
-  noble_grape: ['Estate wine', 'Estate reserve vintage', 'Noble wine-grapes that worked a week in the cellar cask: ruby-clear, fragrant and dry.', 'Three weeks in oak. Deep, velvety estate reserve vintage — the pride of South Willowfall.'],
+  noble_grape_juice: ['Estate wine', 'Estate reserve vintage', 'Noble grape juice that worked a week in the cellar cask: ruby-clear, fragrant and dry.', 'Three weeks in oak. Deep, velvety estate reserve vintage — the pride of South Willowfall.'],
 };
 for (const [base, [aged, vint, da, dv]] of Object.entries(CELLAR_GOODS)) {
   const b = ITEMS[base];

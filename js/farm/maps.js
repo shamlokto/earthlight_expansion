@@ -301,7 +301,7 @@ function south() {
   m.prop('bench', 16, 38, { w: 2 });
 
   // Centre quarter: Governor's Garden pavilion, Grand Arboretum dome & Founding Tree, rewilded Deer Forest edge
-  m.prop('gov_pavilion', 23, 8, { w: 6, d: 4, label: "Governor's Garden" });
+  m.prop('gov_pavilion', 23, 8, { w: 6, d: 4, act: 'gov_commission', label: "Governor's Garden · Civic Board" });
   m.prop('flower_border', 23, 12, { w: 6, solid: false });
   m.prop('bench', 35, 13, { w: 2 });
   m.prop('arboretum_dome', 28, 19, { w: 8, d: 7, act: 'founding_tree', label: 'Founding Tree' });
@@ -331,8 +331,8 @@ function south() {
 
   // Southern End-Cap Starlight Viewport Overlook
   for (let x = 4; x < 60; x += 8) m.prop('south_viewport', x, 51, { w: Math.min(8, 60 - x), d: 1, tileSolid: true, label: 'Starlight viewport' });
-  m.prop('telescope_stand', 14, 49, { label: 'Starlight lookout' });
-  m.prop('telescope_stand', 49, 49, { label: 'Starlight lookout' });
+  m.prop('telescope_stand', 14, 49, { act: 'sky_survey', label: 'Starlight lookout · Sky Survey' });
+  m.prop('telescope_stand', 49, 49, { act: 'sky_survey', label: 'Starlight lookout · Sky Survey' });
   for (const x of [20, 31, 42]) m.prop('bench', x, 49, { w: 2, rot: Math.PI });
 
   // Promenade and avenue lamps

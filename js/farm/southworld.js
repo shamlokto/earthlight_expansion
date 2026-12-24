@@ -452,6 +452,9 @@ export function southItemModel(id) {
       return g;
     }
     case 'noble_wine':
+    case 'noble_grape_juice':
+    case 'aged_noble_grape_juice':
+    case 'vintage_noble_grape_juice':
     case 'aged_noble_grape':
     case 'vintage_noble_grape': {
       // Dark Bordeaux wine bottle with gold-banded label, wax seal & filled crystal wine glass

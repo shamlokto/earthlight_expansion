@@ -1104,7 +1104,7 @@ export function giftTier(npcId, itemId) {
     const t = giftTier(npcId, aged[2]);
     return t === 'disliked' ? 'neutral' : t === 'loved' || t === 'liked' ? (aged[1] === 'vintage' || t === 'loved' ? 'loved' : 'liked') : aged[1] === 'vintage' ? 'liked' : 'neutral';
   }
-  if (itemId === 'noble_wine') return CELLAR_FANS[npcId] === 'grape_juice' ? 'loved' : npcId === 'moth' ? 'neutral' : 'liked';
+  if (itemId === 'noble_wine' || itemId === 'noble_grape_juice') return CELLAR_FANS[npcId] === 'grape_juice' ? 'loved' : npcId === 'moth' ? 'neutral' : 'liked';
   if (typeof itemId === 'string' && Object.prototype.hasOwnProperty.call(SOUTH_TASTES, itemId)) {
     const st = SOUTH_TASTES[itemId];
     if (st.loved && st.loved.has(npcId)) return 'loved';

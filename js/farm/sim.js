@@ -31,7 +31,7 @@ export const STORAGE_SIZE = 40, FRIDGE_SIZE = 30, CELLAR_CABINET_SIZE = 30;
 // What goes in the fridge: anything you can eat or cook with.
 const FRIDGE_KINDS = new Set(['crop', 'animal', 'fish', 'forage', 'food', 'fruit', 'artisan']);
 // What goes in the special vintage cabinet in the cellar: vintage wine & vintage cheeses (and vintage cellar honey).
-export const CELLAR_CABINET_ITEMS = new Set(['vintage_grape_juice', 'vintage_cheese', 'vintage_goat_cheese', 'vintage_honey', 'vintage_noble_grape', 'noble_wine']);
+export const CELLAR_CABINET_ITEMS = new Set(['vintage_grape_juice', 'vintage_cheese', 'vintage_goat_cheese', 'vintage_honey', 'vintage_noble_grape_juice', 'noble_wine']);
 // The basket takes farm produce: crops, forage, fruit, eggs and milk.
 const PRODUCE = new Set(['crop', 'forage', 'fruit', 'animal']);
 export const BASKET_CAP = 30, CHEST_SIZE = 20, MAX_ROBOTS = 10, FORAGE_SPOT_COUNT = 14, ONSEN_PRICE = 100;
@@ -3597,7 +3597,7 @@ export function useSwim(state) {
 }
 // The bar on the roof: from five, one drink a day from the rucksack. Grape juice or mint tea +30, a cellar wine or honey +45, a
 // vintage +60; and a partner at home shares it (+2 love).
-export const barTier = (id) => (id === 'grape_juice' || id === 'mint_tea' ? 0 : id === 'aged_grape_juice' || id === 'aged_honey' || id === 'aged_noble_grape' ? 1 : id === 'vintage_grape_juice' || id === 'vintage_honey' || id === 'vintage_noble_grape' || id === 'noble_wine' ? 2 : -1);
+export const barTier = (id) => (id === 'grape_juice' || id === 'noble_grape_juice' || id === 'mint_tea' ? 0 : id === 'aged_grape_juice' || id === 'aged_honey' || id === 'aged_noble_grape_juice' ? 1 : id === 'vintage_grape_juice' || id === 'vintage_honey' || id === 'vintage_noble_grape_juice' || id === 'noble_wine' ? 2 : -1);
 export const barDrinks = (state) => [...new Set(state.player.inv.filter((x) => x && barTier(x.id) >= 0).map((x) => x.id))].sort((a, b) => barTier(b) - barTier(a));
 export function useBar(state, id) {
   const no = villaOnly(state); if (no) return no;
@@ -3998,7 +3998,8 @@ export function caskPut(state, i, id) {
   if (!state.flags.cellar) return fail('There is no cellar yet.');
   const info = caskInfo(state, i); if (!info) return fail('There is no cask there.');
   if (!info.empty) return fail(`That cask already holds ${ITEMS[info.id].name.toLowerCase()}.`);
-  if (!cellarGood(id)) return fail('Only cheese, honey, grape juice and noble wine-grapes age in a cask.');
+  if (id === 'noble_grape') return fail('Press noble wine-grapes into noble grape juice in your kitchen first before casking.');
+  if (!cellarGood(id)) return fail('Only cheese, honey, grape juice and noble grape juice age in a cask.');
   if (!countItem(state, id)) return fail(`You have no ${ITEMS[id].name.toLowerCase()}.`);
   removeItem(state, id, 1); cellarOf(state)[i] = { id, day: absDay(state) };
   const [agedD, vintD] = caskDays(state);
@@ -4108,7 +4109,7 @@ export function readMail(state) {
 
 // ---------------------------------------------------------------- the stone oven's dishes (2026-11-22)
 const AGED_CHEESES = Object.assign(['aged_cheese', 'aged_goat_cheese', 'vintage_cheese', 'vintage_goat_cheese'], { label: 'any aged cheese' });
-const AGED_WINES = Object.assign(['aged_grape_juice', 'vintage_grape_juice', 'aged_noble_grape', 'vintage_noble_grape', 'noble_wine'], { label: 'any wine' });
+const AGED_WINES = Object.assign(['aged_grape_juice', 'vintage_grape_juice', 'aged_noble_grape_juice', 'vintage_noble_grape_juice', 'noble_wine'], { label: 'any wine' });
 const AGED_HONEYS = Object.assign(['aged_honey', 'vintage_honey'], { label: 'cellar honey' });
 export const OVEN_RECIPES = [
   { id: 'cellar_platter', name: 'Cellar platter', oven: true, needs: [AGED_CHEESES, AGED_WINES, FRUITS] },
@@ -4178,9 +4179,46 @@ export function repairHull(state, n = 15) { const m = inCity(state); if (!m || !
 // ---------------------------------------------------------------- South Willowfall: the End-Cap Commons
 export const SOUTH_RECIPES = [
   { id: 'colony_coffee', name: 'Colony espresso', needs: [['coffee_bean'], ['coffee_bean']], same: true },
-  { id: 'noble_wine', name: 'Estate reserve wine', needs: [['noble_grape'], ['noble_grape'], ['noble_grape']], same: true },
+  { id: 'noble_grape_juice', name: 'Noble grape juice', needs: [['noble_grape'], ['noble_grape'], ['noble_grape']], same: true },
 ];
 RECIPES.push(...SOUTH_RECIPES);
+
+// South Willowfall building functions (2026-12-24): Governor's Garden Civic Commissions & Starlight Lookout Sky Survey
+const GOV_COMMISSIONS = [
+  { id: 'colony_coffee', n: 2, pay: 950, label: 'Colony espresso for the council morning brief' },
+  { id: 'noble_grape_juice', n: 2, pay: 1100, label: 'Fresh-pressed noble grape juice for the Arboretum reception' },
+  { id: 'cheese', n: 3, pay: 1150, label: 'Farm cheese wheels for the Commons pantry' },
+  { id: 'honey', n: 2, pay: 900, label: 'Meadow honey jars for the South End-Cap infirmary' },
+  { id: 'aged_noble_grape_juice', n: 1, pay: 1500, label: 'Estate wine for the Founding Tree banquet' },
+];
+export function govCommission(state) {
+  const s = ensure(state), d = absDay(s), idx = Math.floor(d / 3) % GOV_COMMISSIONS.length;
+  const c = GOV_COMMISSIONS[idx], done = s.flags.govCommDay === Math.floor(d / 3);
+  return { ...c, done, have: countItem(s, c.id), itemName: ITEMS[c.id] ? ITEMS[c.id].name : c.id };
+}
+export function fillGovCommission(state) {
+  const s = ensure(state), c = govCommission(s);
+  if (c.done) return fail('The Governor\'s Garden commission for this three-day cycle is already filled.');
+  if (c.have < c.n) return fail(`You need ${c.n} × ${c.itemName.toLowerCase()} (you have ${c.have}).`);
+  removeItem(s, c.id, c.n);
+  s.player.money += c.pay;
+  s.flags.govCommDay = Math.floor(absDay(s) / 3);
+  let cheered = 0;
+  for (const n of Object.values(s.npc || {})) if (n && n.met) { n.hearts = Math.min(100, (n.hearts || 0) + 4); cheered++; }
+  return { ok: true, pay: c.pay, cheered, msg: `Civic commission delivered! Received ${c.pay} cr, and ${cheered} met neighbours warm to your generosity (+4 friendship).` };
+}
+export function skySurvey(state) {
+  const s = ensure(state), d = absDay(s);
+  if (s.flags.skySurveyDay === d) return fail('You already logged today\'s deep-space sky survey from the Starlight Lookout.');
+  s.flags.skySurveyDay = d;
+  const h = hash32(s.seed || 1, 709, d);
+  const ores = ['platinum nuggets', 'crystal veins', 'star-metal drift', 'titanium clusters'];
+  const forecast = ores[h % ores.length];
+  const bonus = (h % 3 === 0) ? addItem(s, 'comet_ice', 1) : null;
+  if (bonus && bonus.ok) return { ok: true, item: 'comet_ice', msg: `Sky survey logged! Orbital sensors spot ${forecast} in the outer belt today, and a passing micro-comet yields 1 × comet ice.` };
+  s.player.money += 180;
+  return { ok: true, pay: 180, msg: `Sky survey logged! Orbital sensors spot ${forecast} in the outer belt today (+180 cr survey stipend).` };
+}
 RECIPE_GROUPS.push(['South Willowfall', SOUTH_RECIPES.map((r) => r.id)]);
 
 function harvestSouthCrop(state, id, flagKey, placeName) {

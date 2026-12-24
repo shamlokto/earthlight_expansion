@@ -1757,6 +1757,25 @@ async function act(p) {
       if (sc && sc.lines) { mode = 'talk'; await ui.say(sc.lines); mode = 'play'; }
       break;
     }
+    case 'gov_commission': {
+      const c = sim.govCommission(S);
+      if (c.done) {
+        ui.toast('Governor\'s Garden: Civic commission filled for this cycle. Check back in a few days.', 3600);
+      } else if (c.have >= c.n) {
+        const r = sim.fillGovCommission(S);
+        ui.toast(r.msg, 4500);
+        if (r.ok) { sfx('good'); save(); refreshHud(); }
+      } else {
+        ui.toast(`Governor's Garden commission: Bring ${c.n} × ${c.itemName} (${c.label}) for ${c.pay} cr + town friendship. You have ${c.have}.`, 4800);
+      }
+      break;
+    }
+    case 'sky_survey': {
+      const r = sim.skySurvey(S);
+      ui.toast(r.msg, 4400);
+      if (r.ok) { sfx('good'); save(); refreshHud(); }
+      break;
+    }
     case 'deer_spot': {
       const sc = story.SOUTH_SCENES && story.SOUTH_SCENES.deer_spot;
       if (sc) { mode = 'talk'; await ui.say(S.flags.south_deer ? sc.lines : (sc.locked || sc.lines)); mode = 'play'; }
