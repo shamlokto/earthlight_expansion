@@ -840,9 +840,26 @@ const SOUTH_VISITORS = [
   { name: 'Elin (Stargazer)', tall: 1.58, look: 6, speed: 0.85, pts: [[24, 48.5], [38, 48.5], [31, 48.5]],
     lines: ['Elin: "You can see the whole Earth orbital corridor from this south viewport. Best view on the Ring!"', 'Elin: "Half the village has been coming down here after dinner to watch the stars."'] },
 ];
+const KID_MODELS = [
+  { modelId: 'moth', tint: '#ffe8d6' },
+  { modelId: 'yui', tint: '#e0f4ff' },
+  { modelId: 'pia', tint: '#e8ffd8' },
+  { modelId: 'noor', tint: '#fff2cc' },
+  { modelId: 'tika', tint: '#f0e2ff' },
+  { modelId: 'lark', tint: '#ffe0ec' },
+];
+const VISITOR_MODELS = [
+  { modelId: 'hana', tint: '#e2f6f0' },
+  { modelId: 'kestrel', tint: '#f6e4d8' },
+  { modelId: 'vesna', tint: '#ebe2f8' },
+  { modelId: 'wick', tint: '#dceafa' },
+  { modelId: 'pia', tint: '#f8e0e8' },
+  { modelId: 'mori', tint: '#e2f2e0' },
+  { modelId: 'thorne', tint: '#e6e8f6' },
+];
 function spawnPupils() {
   pupils = []; if (!sim.schoolDay(S) || !map.pupilDesks) return;
-  sim.PUPILS.filter((n) => n !== 'moth').forEach((name, i) => { const [x, y] = map.pupilDesks[i], a = new Actor(W, 'pupil' + i, PUPIL_LOOK[i % PUPIL_LOOK.length], { tall: 1.08 }); a.x = x; a.y = y; a.dir = 1; W.actors.set('pupil' + i, a); pupils.push({ a, name }); });
+  sim.PUPILS.filter((n) => n !== 'moth').forEach((name, i) => { const [x, y] = map.pupilDesks[i], km = KID_MODELS[i % KID_MODELS.length], a = new Actor(W, 'pupil' + i, PUPIL_LOOK[i % PUPIL_LOOK.length], { tall: 1.08, modelId: km.modelId, tint: km.tint }); a.x = x; a.y = y; a.dir = 1; W.actors.set('pupil' + i, a); pupils.push({ a, name }); });
 }
 function spawnAmbientFolk() {
   const m = S.cal.minute;
@@ -852,7 +869,8 @@ function spawnAmbientFolk() {
     for (const k of TOWN_KIDS) {
       if (k.map !== map.id) continue;
       const id = 'kid_' + idx++;
-      const a = new Actor(W, id, PUPIL_LOOK[k.look % PUPIL_LOOK.length], { tall: k.tall });
+      const km = KID_MODELS[k.look % KID_MODELS.length];
+      const a = new Actor(W, id, PUPIL_LOOK[k.look % PUPIL_LOOK.length], { tall: k.tall, modelId: km.modelId, tint: km.tint });
       a.x = k.pts[0][0]; a.y = k.pts[0][1]; a.dir = 0; W.actors.set(id, a);
       pupils.push({ a, name: k.name, lines: k.lines, pts: k.pts, wp: 1 % k.pts.length, speed: k.speed, wait: 1 + (idx % 3) });
     }
@@ -860,7 +878,8 @@ function spawnAmbientFolk() {
   if (map.id === 'south' && m >= 480 && m <= 1320) {
     SOUTH_VISITORS.forEach((v, vi) => {
       const id = 'svis_' + vi;
-      const a = new Actor(W, id, VISITOR_LOOK[v.look % VISITOR_LOOK.length], { tall: v.tall });
+      const vm = VISITOR_MODELS[v.look % VISITOR_MODELS.length];
+      const a = new Actor(W, id, VISITOR_LOOK[v.look % VISITOR_LOOK.length], { tall: v.tall, modelId: vm.modelId, tint: vm.tint });
       a.x = v.pts[0][0]; a.y = v.pts[0][1]; a.dir = 0; W.actors.set(id, a);
       pupils.push({ a, name: v.name, lines: v.lines, pts: v.pts, wp: 1 % v.pts.length, speed: v.speed, wait: 1.5 + (vi % 4) });
     });

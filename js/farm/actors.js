@@ -278,27 +278,62 @@ function hyperionRobot() {                         // Hyperion Kai (HU-SN7K): he
   return g;
 }
 
+function hyperionAttachments() {
+  const g = new THREE.Group();
+  const dark = std({ color: '#1f2833', metalness: 0.6, roughness: 0.34 }), em = std({ color: '#26b872', metalness: 0.45, roughness: 0.32 }), gold = std({ color: '#f2c244', metalness: 0.72, roughness: 0.25 }), glowMat = new THREE.MeshBasicMaterial({ color: '#6effb0' }), cyanMat = new THREE.MeshBasicMaterial({ color: '#7df4ff' });
+  const b = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+  // Dorsal Corona Halo Ring + twin swept sniper stabilizer wings
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.042, 10, 36), glowMat);
+  halo.position.set(0, 2.08, -0.46); g.add(halo);
+  const haloIn = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.02, 8, 30), cyanMat);
+  haloIn.position.set(0, 2.08, -0.46); g.add(haloIn);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; b(0.09, 0.09, 0.12, gold, Math.cos(a) * 0.62, 2.08 + Math.sin(a) * 0.62, -0.46); }
+  for (const s2 of [-1, 1]) {
+    const w = b(0.1, 1.05, 0.4, dark, s2 * 0.62, 2.0, -0.38); w.rotation.z = s2 * 0.48;
+    b(0.05, 0.85, 0.41, em, s2 * 0.67, 2.0, -0.38).rotation.z = s2 * 0.48;
+    b(0.035, 0.65, 0.07, glowMat, s2 * 0.71, 2.05, -0.2).rotation.z = s2 * 0.48;
+  }
+  // Long-barrel Hyperion Rail Sniper Rifle mounted on the right arm
+  b(0.13, 0.17, 2.05, dark, 0.68, 1.24, 0.68);
+  b(0.055, 0.045, 1.72, glowMat, 0.68, 1.32, 0.82);
+  b(0.05, 0.035, 1.5, cyanMat, 0.68, 1.16, 0.86);
+  for (const z of [0.55, 0.98, 1.4]) b(0.16, 0.2, 0.065, gold, 0.68, 1.24, z);
+  const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.46, 10), dark); sc.rotation.x = Math.PI / 2; sc.position.set(0.68, 1.4, 0.36); g.add(sc);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.04, 10), cyanMat); lens.rotation.x = Math.PI / 2; lens.position.set(0.68, 1.4, 0.6); g.add(lens);
+  return g;
+}
+
 export class Actor {
   constructor(world, id, look = {}, o = {}) {
     this.id = id; this.x = 0; this.y = 0; this.dir = 0; this.moving = false; this.phase = Math.random() * 6; this.tall = o.tall || 1.5;
     this.group = new THREE.Group(); world.dyn.add(this.group); this.world = world;
     const isMech = !!(o.pallas || o.hyperion);
     this.group.add(world.blob(isMech ? 0.8 : 0.3));
-    const key = o.pallas ? 'sprites/pallas' : 'people/' + id;
-    this.views = o.hyperion ? {} : { front: art.pic(key + '_front'), back: art.pic(key + '_back'), side: art.pic(key + '_side') };
+    const key = o.pallas || o.hyperion ? 'sprites/pallas' : 'people/' + (o.modelId || id);
+    this.views = { front: art.pic(key + '_front'), back: art.pic(key + '_back'), side: art.pic(key + '_side') };
     this.sheets = isMech ? {} : { front: art.sheet(key + '_walk_front'), back: art.sheet(key + '_walk_back'), side: art.sheet(key + '_walk_side') };
     this.idle = isMech ? null : art.sheet(key + '_idle_front');
     this.acts = {}; if (!isMech) for (const a of ['hoe', 'water', 'fish']) this.acts[a] = art.sheet(`${key}_${a}`);
     this.act = null; this.actT = 0;
-    const mname = o.hyperion ? null : (o.pallas ? 'pallas' : o.suit || o.noModel ? null : id);      // in the suit or Hyperion Kai, use the built figure
+    const mname = o.modelId || (o.pallas || o.hyperion ? 'pallas' : o.suit || o.noModel ? null : id);
     if (mname && art.hasModel(mname)) {
       this.mode = 'model'; this.body = new THREE.Group(); this.inner = new THREE.Group(); this.body.add(this.inner); this.group.add(this.body);
       art.model(mname).then((m) => {
         if (!m) return; const s = art.modelInfo(mname).size || [1, 1, 1];
-        if (!o.pallas) { const r = rigFigurine(m); r.scale.setScalar(this.tall / r.userData.height); this.body.userData.limbs = r.userData.limbs; this.inner.add(r); this.rigged = true; this.rigH = r.userData.height; this.applyTool(); }
-        else { m.scale.setScalar(this.tall / (s[1] || 1)); this.inner.add(m); }
+        if (!isMech) {
+          if (o.tint) { const tc = new THREE.Color(o.tint); m.traverse((q) => { if (!q.isMesh || !q.material) return; const fn = (mt) => { const c = mt.clone(); if (c.color) c.color.multiply(tc); return c; }; q.material = Array.isArray(q.material) ? q.material.map(fn) : fn(q.material); }); }
+          const r = rigFigurine(m); r.scale.setScalar(this.tall / r.userData.height); this.body.userData.limbs = r.userData.limbs; this.inner.add(r); this.rigged = true; this.rigH = r.userData.height; this.applyTool();
+        } else {
+          m.scale.setScalar(this.tall / (s[1] || 1));
+          if (o.hyperion) {
+            const emTint = new THREE.Color(0x46e094), emGlow = new THREE.Color(0x0b3a22);
+            m.traverse((q) => { if (!q.isMesh || !q.material) return; const fn = (mt) => { const c = mt.clone(); if (c.color) c.color.multiply(emTint); if (c.emissive) { c.emissive.copy(emGlow); c.emissiveIntensity = 0.45; } if ('metalness' in c) c.metalness = Math.max(c.metalness || 0, 0.48); if ('roughness' in c) c.roughness = Math.min(c.roughness ?? 0.6, 0.36); return c; }; q.material = Array.isArray(q.material) ? q.material.map(fn) : fn(q.material); });
+            const kit = hyperionAttachments(); kit.scale.setScalar(this.tall / 2.4); this.inner.add(kit);
+          }
+          this.inner.add(m);
+        }
       });
-    } else if (o.pallas && this.views.front && !o.suit) {
+    } else if (isMech && this.views.front && !o.suit) {
       this.mode = 'pic'; this.mat = world.spriteMat(this.views.front.tex);
       this.plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mat); this.plane.geometry.translate(0, 0.5, 0);
       this.body = new THREE.Group(); this.body.add(this.plane); this.group.add(this.body); world.facers.push(this.body);

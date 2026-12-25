@@ -37,7 +37,7 @@ export const CITY_PROPS = {
   scrap_titan: { model: 'scrap_titan', h: 2.6, maxW: 2.0, turn: true }, dragon_battery: { model: 'dragon_battery', h: 1.3, maxW: 1.5, turn: true },   // 2026-11-23
   searched_mark: { h: 0.2 },
   spot_glint: { h: 0.4, hover: 0.5 },   // the sparkle over a treasure spot not yet searched (gold for safes and the vault)
-  camp_spot: { h: 0.4 }, camp: { model: 'camp', h: 1.3, maxW: 2.2, fire: [0.2, 0.6, 0.5] }, pallas_jet: { model: 'pallas_jet', h: 1.0, maxW: 2.2 }, hyperion_jet: { h: 1.0, maxW: 2.3 }, lobster_kai: { h: 0.95, maxW: 2.4 },   // safe spots, a built camp, Pallas, Hyperion Kai & Rell's Lobster Kai (FS-41K)
+  camp_spot: { h: 0.4 }, camp: { model: 'camp', h: 1.3, maxW: 2.2, fire: [0.2, 0.6, 0.5] }, pallas_jet: { model: 'pallas_jet', h: 1.0, maxW: 2.2 }, hyperion_jet: { model: 'pallas_jet', h: 1.08, maxW: 2.4, reskin: [0x3ce08e, 0x0b3a22, 0x6effb0] }, lobster_kai: { model: 'pallas_jet', h: 0.98, maxW: 2.35, reskin: [0xe83b42, 0x420b0e, 0xff5a4a] },   // safe spots, a built camp, Pallas, Hyperion Kai & Rell's Lobster Kai (FS-41K)
 };
 export const CITY_MONSTER_KINDS = new Set([
   'rad_hound', 'glow_slime', 'rust_crawler', 'smog_wraith', 'spore_brute', 'scrap_drone', 'ash_stalker', 'scrap_titan', 'tunnel_maw', 'bile_spitter', 'hive_carrier', 'spore_nest', 'siege_warden',

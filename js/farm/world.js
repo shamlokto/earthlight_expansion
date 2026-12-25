@@ -850,6 +850,11 @@ export class World {
         if (def.soft) m.traverse((q) => { if (q.isMesh) q.castShadow = false; });
         if (o.wool != null) shornLook(m, o.wool);
         if (kind === 'cask' && this.villa === 'cellar') caskLuxe(m);   // the villa's wine cellar: a darker stain on the casks
+        if (def.reskin) {
+          const [tintHex, emHex, railHex] = def.reskin, tc = col(tintHex), ec = col(emHex);
+          m.traverse((q) => { if (!q.isMesh || !q.material) return; const fn = (mt) => { const c = mt.clone(); if (c.color) c.color.multiply(tc); if (c.emissive) { c.emissive.copy(ec); c.emissiveIntensity = 0.45; } if ('metalness' in c) c.metalness = Math.max(c.metalness || 0, 0.48); if ('roughness' in c) c.roughness = Math.min(c.roughness ?? 0.6, 0.35); return c; }; q.material = Array.isArray(q.material) ? q.material.map(fn) : fn(q.material); });
+          if (railHex) { const rm = glow(railHex); for (const sx of [-0.72, 0.72]) holder.add(box(0.05, 0.05, 1.05, rm, sx, 0.36, 0)); }
+        }
         holder.add(m);
       });
       if (def.lamp) { const pl = new THREE.PointLight(0xffc878, 0, 9, 1.6); pl.position.y = def.lamp; holder.add(pl); holder.userData.lamp = pl; }
