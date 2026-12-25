@@ -1297,17 +1297,17 @@ function estateStables() {
   const big = (id, name, feed, beasts) => {
     const m = room(id, 16, 11, name, 'h'); m.stable = true; m.beasts = beasts; m.pen = [1, 2, 10, 7];
     m.prop('climate_panel', 0, 0, say('Read the climate panel', id === 'barn' ? 'Nineteen degrees, fresh straw, air changed six times an hour. The cows have better weather than the village.' : 'Dry, cool and draught-free. The panel notes one goat has been standing on the sensor again.'));
-    m.prop('trough', 2, 0, { w: 8, act: feed }); m.prop('water_bowl', 10, 0, { solid: true }); m.prop('feed_dispenser', 11, 0, say('Look at the feed dispenser', 'It weighs out each ration to the gram and keeps a tally. It still cannot tell when someone is only pretending to be hungry.'));
+    m.prop('trough', 2, 0, { w: 8, act: feed }); m.prop('water_bowl', 10, 0, { solid: true }); m.prop('feed_dispenser', 11, 0, { act: 'autofeed', label: 'Run auto-feed dispenser' });
     m.prop('pen_edge', 1, 2, { w: 10, d: 6, solid: false });
     return m;
   };
   let m = big('barn', 'Barn', 'feedcow', ['cow']);
-  m.prop('milking_station', 12, 0, { w: 3, ...say('Look over the milking station', 'The arm folds away into the wall and the steel is still warm from the wash. Everything in here hums a little.') });
-  m.prop('cow_brush', 11, 4, say('Spin the brush', 'The big brush turns on its arm. From the pen, someone large is watching it with open longing.'));
+  m.prop('milking_station', 12, 0, { w: 3, act: 'automilk', label: 'Run milking station (milk all cows)' });
+  m.prop('cow_brush', 11, 4, { act: 'autobrush', label: 'Run auto-brush (groom all livestock)' });
   m.prop('haybale', 0, 9); m.prop('haybale', 1, 9, { scale: 0.9 }); m.prop('haybale', 15, 9); m.prop('feed_sacks', 15, 8); m.prop('crate', 0, 8); m.prop('lantern', 15, 0, { solid: false });
   out.barn = m;
   m = big('fold', 'The fold', 'feedfold', ['goat', 'sheep']);
-  m.prop('shearing_stand', 12, 0, { w: 2, ...say('Look at the shearing stand', 'A low platform, a soft strap and clippers on a sprung arm. The sheep regard it the way people regard the dentist.') });
+  m.prop('shearing_stand', 12, 0, { w: 2, act: 'autoshear', label: 'Run shearing & goat milking stand' });
   m.prop('tool_wall', 14, 0, { w: 2, solid: false }); m.prop('climbing_rock', 11, 5, say('Look at the climbing rock', 'Ruess poured it for the goats. There is always exactly one goat on top of it, and it is never the same goat.'));
   m.prop('haybale', 0, 9); m.prop('haybale', 15, 9); m.prop('haybale', 14, 9, { scale: 0.85 }); m.prop('feed_sacks', 15, 8); m.prop('crate', 0, 8);
   out.fold = m;

@@ -625,6 +625,67 @@ export function brush(state, index) {
   a.brushed = true; bump(a, 3);
   return { ok: true, msg: `${a.name} leans into the brush.` };
 }
+// Estate animal house automation: auto-feed dispenser, motorized brush, milking station, shearing stand.
+export function estateAutoFeed(state, kinds = ['cow', 'goat', 'sheep', 'chicken', 'duck']) {
+  const want = new Set(kinds);
+  const targets = state.animals.filter((a) => want.has(a.kind));
+  if (!targets.length) return fail('No animals live in here yet.');
+  const hungry = targets.filter((a) => !a.fed);
+  if (!hungry.length) return { ok: true, fed: 0, msg: `Everyone is already fed. Silo stock: ${state.stock.fodder || 0} fodder, ${state.stock.feed || 0} hen feed.` };
+  let fed = 0, out = false;
+  for (const a of hungry) {
+    const food = HOUSING[a.kind].food;
+    if ((state.stock[food] || 0) < 1) { out = true; continue; }
+    state.stock[food]--; a.fed = true; fed++;
+  }
+  if (!fed) return fail('The silo is out of feed or fodder. Refill the silo or visit Corran.');
+  return { ok: true, fed, out, msg: `Auto-dispenser fed ${fed} animal${fed === 1 ? '' : 's'} from the silo${out ? ' (some feed ran out)' : ''}. Remaining: ${state.stock.fodder || 0} fodder, ${state.stock.feed || 0} hen feed.` };
+}
+export function estateAutoBrush(state, kinds = ['cow', 'goat', 'sheep']) {
+  const want = new Set(kinds);
+  const targets = state.animals.filter((a) => want.has(a.kind) && a.kind !== 'chicken' && a.kind !== 'duck');
+  if (!targets.length) return fail('No livestock in here to groom.');
+  const todo = targets.filter((a) => !a.brushed);
+  if (!todo.length) return { ok: true, brushed: 0, msg: 'Every animal here has already been groomed today.' };
+  for (const a of todo) { a.brushed = true; bump(a, 3); }
+  return { ok: true, brushed: todo.length, msg: `The motorized brush whirs to life and grooms ${todo.length} animal${todo.length === 1 ? '' : 's'} (+affection).` };
+}
+export function estateAutoMilk(state, kinds = ['cow']) {
+  const want = new Set(kinds), gained = [];
+  const targets = state.animals.filter((a) => want.has(a.kind) && (a.kind === 'cow' || a.kind === 'goat'));
+  if (!targets.length) return fail('No dairy animals in here yet.', { gained });
+  const [mid, big] = researched(state, 'feed') ? [24, 52] : [34, 67];
+  let full = false, hungry = 0;
+  for (const a of targets) {
+    if (a.milked) continue;
+    if (!a.fed) { hungry++; continue; }
+    const id = a.kind === 'goat' ? (a.love < big ? 'goat_milk' : 'goat_milk_l') : a.love < mid ? 'milk_s' : a.love < big ? 'milk_m' : 'milk_l';
+    if (!addItem(state, id, 1).ok) { full = true; break; }
+    a.milked = true;
+    const g = gained.find((x) => x.id === id);
+    if (g) g.n++; else gained.push({ id, n: 1 });
+  }
+  if (!gained.length) return fail(full ? FULL : hungry ? 'Feed the animals first before using the milking station.' : 'Everyone here has already been milked today.', { gained });
+  return { ok: true, gained, msg: `Milking station collected from ${gained.reduce((s, g) => s + g.n, 0)} animal(s)${full ? ' (rucksack full)' : ''}.` };
+}
+export function estateAutoShear(state) {
+  const gained = [];
+  const sheep = state.animals.filter((a) => a.kind === 'sheep');
+  let full = false, hungry = 0;
+  for (const a of sheep) {
+    if ((a.fleece || 0) < 3) continue;
+    if (!a.fed) { hungry++; continue; }
+    const id = a.love >= 67 ? 'fine_wool' : 'wool';
+    if (!addItem(state, id, 1).ok) { full = true; break; }
+    a.fleece = 0; a.shorn = true; bump(a, 1);
+    const g = gained.find((x) => x.id === id);
+    if (g) g.n++; else gained.push({ id, n: 1 });
+  }
+  const goatRes = estateAutoMilk(state, ['goat']);
+  if (goatRes.ok && goatRes.gained) for (const g of goatRes.gained) { const e = gained.find((x) => x.id === g.id); if (e) e.n += g.n; else gained.push({ ...g }); }
+  if (!gained.length) return fail(full ? FULL : hungry ? 'Feed the fold first before using the shearing stand.' : 'No fleeces ready to shear or goats left to milk today.', { gained });
+  return { ok: true, gained, msg: `Shearing & dairy stand processed the fold${full ? ' (rucksack full)' : ''}.` };
+}
 export function petAnimal(state, index) {
   const a = animalAt(state, index);
   if (!a) return fail('There is no animal there.');
@@ -2736,6 +2797,16 @@ export function sleep(state, { collapsed = false } = {}) {
       if (up.tool === 'can') p.water = CAN_CAPACITY[up.level];
       notes.push(`Ruess finished your ${name}.`);
     } else notes.push(`Ruess finished your ${name}, but your rucksack is full. He will keep it until you have room.`);
+  }
+  // 7a. Estate animal house automation: auto-feeders and motorized barn brush run at dawn.
+  if (state.flags.estate && state.animals.length) {
+    const fRes = estateAutoFeed(state);
+    const bRes = estateAutoBrush(state);
+    const parts = [];
+    if (fRes.ok && fRes.fed) parts.push(`auto-feeders fed ${fRes.fed} animal${fRes.fed === 1 ? '' : 's'} from the silo${fRes.out ? ' (silo ran low)' : ''}`);
+    else if (!fRes.ok && state.animals.some((a) => !a.fed)) parts.push('auto-feeders waited for feed or fodder in the silo');
+    if (bRes.ok && bRes.brushed) parts.push(`the motorized brush groomed ${bRes.brushed} livestock`);
+    if (parts.length) notes.push(`Estate stables: ${parts.join(', and ')}.`);
   }
   // 7b. The Field-units do their morning work (after the rain and the deliveries).
   const robots = robotsWork(state, notes), mining = minersOvernight(state, notes);   // the mining crew's night in the belt, after the keepers' battery round
