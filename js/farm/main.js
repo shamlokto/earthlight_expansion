@@ -1806,6 +1806,10 @@ function probe() {                                   // → { label, run } for E
   }
   const fa = fieldAt(tx, ty) || fieldAt(Math.floor(me.x), Math.floor(me.y));
   if (fa && fa.tile.crop && !fa.tile.crop.dead && sim.cropStage(fa.tile.crop) === 3) return { label: `Harvest the ${CROPS[fa.tile.crop.id].name.toLowerCase()}${sim.basketHeld(S) ? ' into the basket' : ''}`, run: () => { const r = sim.harvest(S, fa.f.id, fa.x, fa.y); if (r.ok) { sfx('pick'); pickedToast(r); refreshChanged(fa.f.id, [{ x: fa.x, y: fa.y }]); goals(); } else ui.toast(r.msg); refreshHud(); } };
+  if (fa && fa.tile.crop && !fa.tile.crop.dead && sim.selected(S)?.id === 'sickle') {
+    const cname = CROPS[fa.tile.crop.id]?.name.toLowerCase() || 'crop';
+    return { label: `Cut down the ${cname} with the sickle`, run: () => cutLivingCrop(fa) };
+  }
   const wild = !map.indoor && plantAhead(['tree']);
   if (wild && wild.p.fruit && !felledAt(wild.pi) && sim.wildReady(S, wild.key, wild.p.fruit, !!map.wildShared)) return { label: `Pick ${ITEMS[WILD_TREES[wild.p.fruit].fruit].name.toLowerCase()}`, run: () => { const r = sim.pickWild(S, wild.key, wild.p.fruit, !!map.wildShared); if (r.ok) { sfx('pick'); ui.gainedToast(r.gained); const f = wild.p.obj && wild.p.obj.userData.fruits; if (f) f.visible = false; } else ui.toast(r.msg); refreshHud(); } };
   const bush = !map.indoor && plantAhead(['bush']); if (bush && sim.bushReady(S, bush.key)) return { label: 'Pick berries', run: () => { const r = sim.pickBush(S, bush.key); if (r.ok) { sfx('pick'); pickedToast(r); W.swapProp(bush.p, 'bush', { model: 'bush_bare' }); } else ui.toast(r.msg); refreshHud(); } };
@@ -2252,6 +2256,24 @@ function use() {                                     // Space: the held tool or 
     const colr = { till: 0x8a6a45, water: 0x7fc4ff, cut: 0x6fbf5a, smash: 0x9a958c, chop: 0xc9a877, sow: 0xe8dcae }[r.fx] || 0xc9a877;
     for (const c of (r.changed || []).slice(0, 9)) W.puff((fa ? fa.f.x : map.pasture.x) + c.x + 0.5, (fa ? fa.f.y : map.pasture.y) + c.y + 0.5, colr, 5);
     sfx(r.fx || 'till'); ui.gainedToast(r.gained); goals(); me.play(r.fx === 'water' ? 'water' : 'hoe');
+  } else if (fa && s.id === 'sickle' && fa.tile.crop && !fa.tile.crop.dead) {
+    return cutLivingCrop(fa);
+  } else if (r.msg) ui.toast(r.msg);
+  refreshHud(); if (r.fainted) night(true);
+}
+async function cutLivingCrop(fa) {
+  if (!fa || !fa.tile || !fa.tile.crop) return;
+  const cname = CROPS[fa.tile.crop.id]?.name.toLowerCase() || 'crop';
+  mode = 'talk';
+  const i = await ui.choose(`Cut down this ${cname}?`, ['Cut it down (keeps tilled soil)', 'Leave it']);
+  mode = 'play';
+  if (i !== 0) return;
+  const r = sim.clearCrop(S, fa.f.id, fa.x, fa.y);
+  if (r.ok) {
+    refreshChanged(fa.f.id, r.changed);
+    W.puff(fa.f.x + fa.x + 0.5, fa.f.y + fa.y + 0.5, 0x6fbf5a, 8);
+    sfx('cut'); me.play('hoe');
+    ui.toast(`Cut down the ${r.name}. The soil is clear to replant.`);
   } else if (r.msg) ui.toast(r.msg);
   refreshHud(); if (r.fainted) night(true);
 }

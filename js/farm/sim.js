@@ -504,6 +504,18 @@ export function useTool(state, fieldId, x, y, dir) {
   return spend(state, res.cost, res);
 }
 
+// Deliberately remove a single living (or dead) crop with the sickle, keeping the tilled soil ready to replant.
+export function clearCrop(state, fieldId, x, y) {
+  if (!own(state.fields, fieldId)) return nothing('There is no field there.');
+  const f = state.fields[fieldId];
+  if (!int(x) || !int(y) || !inside(f, x, y)) return nothing('There is nothing there.');
+  const t = f.tiles[y * f.w + x];
+  if (!t || !t.crop) return nothing('There is no crop here to cut.');
+  const name = CROPS[t.crop.id] ? CROPS[t.crop.id].name.toLowerCase() : 'crop';
+  t.crop = null;
+  return spend(state, toolCost(state, 1), { ok: true, fx: 'cut', changed: [{ x, y }], gained: [], name });
+}
+
 function sow(state, fieldId, f, seedId, x, y) {
   const crop = ITEMS[seedId].crop;
   if (!crop) return nothing('Grass seed is for the pasture.');
