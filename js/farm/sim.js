@@ -2920,6 +2920,10 @@ function laneShelves(state, shopId, sell, once, out) {
       apply: () => { state.flags.cellar = true; cellarOf(state); return 'Ruess hauls the last of the rubble out by lamplight and rolls six casks down the steps. "Cool, dark, quiet. Like me."'; } });
     else if (!state.flags.cellar_racks) out.push({ key: 'cellar_racks', label: 'Cellar racks', desc: 'Six more casks on racks along the cellar walls: twelve in all.', price: 3000, lumber: 40, req: [['nickel_iron', 4]], needs: '40 lumber, 4 nickel-iron', once: true,
       apply: () => { state.flags.cellar_racks = true; return 'Ruess bolts iron racks to the cellar walls and fills them with casks. "Patience, stacked."'; } });
+    else if (!state.flags.cellar_racks2) out.push({ key: 'cellar_racks2', label: 'Oak barrel aisles', desc: 'Six more oak casks down the cellar aisle so you can age a full harvest of wine, honey and cheese at once.', price: 4500, lumber: 60, req: [['alloy', 4]], needs: '60 lumber, 4 alloy', once: true,
+      apply: () => { state.flags.cellar_racks2 = true; cellarOf(state); return 'Ruess rolls six fresh oak casks down into the cellar aisle and chocks them tight. "More barrels, more patience."'; } });
+    else if (homeLevel(state) >= 5 && !state.flags.cellar_racks3) out.push({ key: 'cellar_racks3', label: 'Grand vintage reserve (villa, B1)', desc: 'Six more reserve casks along the east gallery of B1: thirty aging casks in all.', price: 6500, lumber: 80, req: [['alloy', 4], ['titanium', 2]], needs: '80 lumber, 4 alloy, 2 titanium ore', once: true,
+      apply: () => { state.flags.cellar_racks3 = true; cellarOf(state); return 'Ruess finishes the east gallery in B1 with six titanium-hooped reserve casks. "Thirty barrels. You are officially a winery."'; } });
     if (homeLevel(state) >= 5) for (const o of out) { const V = VILLA_ROOMS[o.key]; if (!V) continue; const build = o.apply; Object.assign(o, { label: V.label, desc: V.desc, apply: (n) => { build(n); return V.done || 'Ruess is done by evening.'; } }); }   // in the villa the extras are its floors
     if (!state.flags.eastfield) out.push({ key: 'eastfield', label: 'Clear the East Terrace', desc: 'Ruess clears the old terrace east of the farm and runs the irrigation main out to it: a second field, 12 by 10.', price: 3000, lumber: 40, needs: '40 lumber', once: true,
       apply: () => { state.flags.eastfield = true; ensure(state); return 'By evening the East Terrace has water and a gate. "The rocks are yours. I only moved the big ones."'; } });
@@ -3592,6 +3596,7 @@ export const VILLA_ROOMS = {
   house_back: { label: 'Bedroom suite (villa, level 2)', desc: 'Ruess fits out the villa\'s bare second floor as a bedroom suite: a bed, a wardrobe, shelves and room to breathe. Somewhere for two, one day. The lift stops there.', done: 'By evening the second floor is a bedroom suite, smelling of sawdust. Ruess hangs the door himself. "It sticks. Even in a villa. That is character."' },
   cellar: { label: 'Wine cellar (villa, B1)', desc: 'Ruess lines the villa\'s first basement in stone and rolls in six oak casks. A week in a cask ages cheese, honey or grape juice; three weeks makes it vintage. The lift stops there.', done: 'Ruess rolls six casks out of the lift into B1 and lights the lamps. "Cool, dark, quiet. Like me. With a lift."' },
   cellar_racks: { label: 'Cellar racks (villa, B1)', desc: 'Six more casks on racks along the cellar walls: twelve in all.', done: 'Ruess bolts iron racks to the walls of B1 and fills them with casks. "Patience, stacked."' },
+  cellar_racks2: { label: 'Oak barrel aisles (villa, B1)', desc: 'Six more oak casks down the west aisle of B1: twenty-four casks in all.', done: 'Ruess rolls six fresh oak casks down into B1 and chocks them tight. "More barrels, more patience."' },
   hot_tub: { label: 'Cedar hot tub (villa spa, B2)', desc: 'A round cedar tub in the spa beside the plant room, warmed by the villa\'s own heat. One long soak each evening from five: +40 stamina.', done: 'Ruess hoops the last stave and fills the tub in the spa on B2. "Cedar, underground. A forest that has given up worrying, and the sky."' },
 };
 export const COMFORT_TIERS = [[0, 'Bare'], [6, 'Cosy'], [14, 'Homely'], [24, 'Lovely'], [34, 'Dream home']];
@@ -4168,9 +4173,15 @@ export function buyGlowLamp(state) {
 }
 export const caskDays = (state) => (researched(state, 'yeast') ? [5, 15] : [CASK_AGED, CASK_VINTAGE]);
 export { CELLAR_GOODS };
-export const CASK_AGED = 7, CASK_VINTAGE = 21, CELLAR_CASKS = 6, CELLAR_MAX = 18;
-// Casks 0 to 5 come with the cellar, 6 to 11 with the racks, and 12 to 17 with the Eden villa's grand cellar (2026-12-20).
-export const caskOpen = (state, i) => !!state.flags.cellar && int(i) && i >= 0 && (i < 6 || (i < 12 ? !!state.flags.cellar_racks : i < CELLAR_MAX && homeLevel(state) >= 5));
+export const CASK_AGED = 7, CASK_VINTAGE = 21, CELLAR_CASKS = 6, CELLAR_MAX = 30;
+// Casks 0..5 come with the cellar, 6..11 with cellar_racks, 12..17 with the Eden villa's grand cellar, 18..23 with cellar_racks2, and 24..29 with cellar_racks3 in B1.
+export const caskOpen = (state, i) => !!state.flags.cellar && int(i) && i >= 0 && (
+  i < 6 ? true
+  : i < 12 ? !!state.flags.cellar_racks
+  : i < 18 ? homeLevel(state) >= 5
+  : i < 24 ? !!state.flags.cellar_racks2
+  : i < CELLAR_MAX && homeLevel(state) >= 5 && !!state.flags.cellar_racks3
+);
 export const cellarCasks = (state) => { let n = 0; for (let i = 0; i < CELLAR_MAX; i++) if (caskOpen(state, i)) n++; return n; };
 function cellarOf(state) {
   if (!Array.isArray(state.cellar)) state.cellar = [];
