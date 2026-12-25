@@ -1136,16 +1136,74 @@ export const CITY_MONSTERS = {
   spore_nest: { name: 'spore nest', hp: 14, dmg: 4, speed: 0.01, sight: 12, boss: true, nest: true, credits: [40, 70], drops: { crystal: 0.4, alloy: 0.3, seedtin: 0.2 } },
   siege_warden: { name: 'siege warden', hp: 45, dmg: 18, speed: 0.5, sight: 11, boss: true, titan: true, warden: true, credits: [120, 200], drops: { star_metal: 1, platinum: 1, alloy: 1, crystal: 1 } },
   scrap_titan: { name: 'scrap titan', hp: 40, dmg: 16, speed: 0.6, sight: 9, boss: true, titan: true, credits: [90, 160], drops: { alloy: 1, platinum: 0.6, star_metal: 0.25, crystal: 0.6 } },
+  // 2026-12-25: Earth Reclamation — upgraded radiation enemies & 10 unique Sector Bosses
+  rad_scorpion: { name: 'rad-scorpion', hp: 8, dmg: 9, speed: 2.5, sight: 10, armour: true, leaper: true, credits: [8, 18], drops: { titanium: 0.14, crystal: 0.08, alloy: 0.12 } },
+  plasma_wasp: { name: 'plasma wasp', hp: 6, dmg: 8, speed: 2.2, sight: 11, ranged: true, float: true, credits: [9, 19], drops: { copper: 0.25, crystal: 0.14, battery: 0.08 } },
+  irradiated_goliath: { name: 'irradiated goliath', hp: 18, dmg: 13, speed: 1.0, sight: 9, armour: true, lob: true, credits: [18, 34], drops: { alloy: 0.35, titanium: 0.22, platinum: 0.1 } },
+  void_sentinel: { name: 'void sentinel', hp: 22, dmg: 14, speed: 1.5, sight: 12, ranged: true, float: true, drain: true, armour: true, credits: [26, 46], drops: { crystal: 0.35, platinum: 0.18, star_metal: 0.08 } },
+  ashfall_broodmother: { name: 'Ashfall Broodmother', hp: 28, dmg: 8, speed: 0.65, sight: 12, boss: true, titan: true, warden: true, sectorBoss: 1, credits: [140, 220], drops: { alloy: 1, crystal: 1, seedtin: 0.6 } },
+  iron_leviathan: { name: 'Iron Leviathan', hp: 48, dmg: 10, speed: 0.72, sight: 12, boss: true, titan: true, warden: true, armour: true, sectorBoss: 2, credits: [200, 300], drops: { titanium: 1, alloy: 1, crystal: 1 } },
+  rad_mantis: { name: 'Irradiated Mantis', hp: 70, dmg: 12, speed: 1.35, sight: 13, boss: true, titan: true, leaper: true, sectorBoss: 3, credits: [260, 380], drops: { titanium: 1, crystal: 1, platinum: 0.7 } },
+  rail_colossus: { name: 'Rail-Yard Colossus', hp: 98, dmg: 14, speed: 0.6, sight: 13, boss: true, titan: true, warden: true, armour: true, sectorBoss: 4, credits: [340, 480], drops: { titanium: 1, platinum: 1, alloy: 1 } },
+  mire_hydra: { name: 'Mire-Reactor Hydra', hp: 130, dmg: 15, speed: 0.7, sight: 13, boss: true, titan: true, warden: true, lob: true, sectorBoss: 5, credits: [420, 580], drops: { crystal: 1, platinum: 1, star_metal: 0.5 } },
+  wraith_matriarch: { name: 'Smog Sovereign', hp: 165, dmg: 17, speed: 0.95, sight: 14, boss: true, titan: true, float: true, drain: true, ranged: true, sectorBoss: 6, credits: [520, 700], drops: { crystal: 1, platinum: 1, star_metal: 0.75 } },
+  sky_reaper: { name: 'Rogue Sky-Reaper', hp: 205, dmg: 19, speed: 1.05, sight: 15, boss: true, titan: true, warden: true, float: true, ranged: true, sectorBoss: 7, credits: [640, 840], drops: { titanium: 1, platinum: 1, star_metal: 1 } },
+  slag_juggernaut: { name: 'Meltdown Juggernaut', hp: 250, dmg: 21, speed: 0.75, sight: 14, boss: true, titan: true, warden: true, armour: true, sectorBoss: 8, credits: [780, 1020], drops: { alloy: 1, platinum: 1, star_metal: 1 } },
+  zero_warden: { name: 'Reactor Zero Warden', hp: 310, dmg: 24, speed: 0.72, sight: 15, boss: true, titan: true, warden: true, armour: true, ranged: true, sectorBoss: 9, credits: [940, 1240], drops: { crystal: 1, platinum: 1, star_metal: 1 } },
+  radiation_overlord: { name: 'Apex Radiation Overlord', hp: 390, dmg: 27, speed: 0.85, sight: 16, boss: true, titan: true, warden: true, armour: true, ranged: true, sectorBoss: 10, credits: [1200, 1600], drops: { star_metal: 1, platinum: 1, crystal: 1, alloy: 1 } },
 };
+export const EARTH_SECTORS = [
+  { area: 1, name: 'Ashfall Suburbs', rad: 'Low Rad', rec: 'Stock Pallas + Rell Escort', boss: 'ashfall_broodmother', hpMul: 1.0, dmgMul: 1.0, extraCount: 0, eliteBonus: 0, lootMul: 1.0, clearBounty: 500, clearOre: ['alloy', 2], extraKinds: [], desc: 'Overgrown perimeter suburbs where radiation spores first took hold.' },
+  { area: 2, name: 'Rust Canal Docks', rad: 'Moderate Rad', rec: 'Hull Plating & Coil Mk I', boss: 'iron_leviathan', hpMul: 1.35, dmgMul: 1.2, extraCount: 14, eliteBonus: 0.05, lootMul: 1.25, clearBounty: 800, clearOre: ['titanium', 2], extraKinds: ['rad_scorpion'], desc: 'Flooded shipping locks prowled by armored rad-scorpions and scrap crawlers.' },
+  { area: 3, name: 'Glass Highway', rad: 'Elevated Rad', rec: 'Beam Laser / Missiles Mk I', boss: 'rad_mantis', hpMul: 1.75, dmgMul: 1.4, extraCount: 22, eliteBonus: 0.09, lootMul: 1.5, clearBounty: 1100, clearOre: ['crystal', 2], extraKinds: ['rad_scorpion', 'plasma_wasp'], desc: 'Shattered elevated freeways haunted by plasma wasps and leaping predators.' },
+  { area: 4, name: 'Shattered Rail Yard', rad: 'High Rad', rec: 'Dragon Battery + Hydra Mk I', boss: 'rail_colossus', hpMul: 2.2, dmgMul: 1.6, extraCount: 30, eliteBonus: 0.13, lootMul: 1.75, clearBounty: 1500, clearOre: ['titanium', 3], extraKinds: ['rad_scorpion', 'plasma_wasp'], desc: 'Derelict heavy freight yards fortified by rogue siege artillery.' },
+  { area: 5, name: 'Mire Refinery', rad: 'Severe Rad', rec: 'Filters + Mk II Plating', boss: 'mire_hydra', hpMul: 2.7, dmgMul: 1.85, extraCount: 38, eliteBonus: 0.17, lootMul: 2.0, clearBounty: 2000, clearOre: ['platinum', 2], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath'], desc: 'Boiling chemical basins crawling with irradiated goliaths and acid spitters.' },
+  { area: 6, name: 'Sunken Arcology', rad: 'Critical Rad', rec: 'Mk II Weapons + Lobster Refit Mk I', boss: 'wraith_matriarch', hpMul: 3.3, dmgMul: 2.1, extraCount: 46, eliteBonus: 0.21, lootMul: 2.3, clearBounty: 2600, clearOre: ['crystal', 3], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath'], desc: 'Collapsed megastructure shrouded in charge-draining smog wraiths.' },
+  { area: 7, name: 'Cratered Airfield', rad: 'Extreme Rad', rec: 'Jet Bombs + Sky Hammer', boss: 'sky_reaper', hpMul: 4.0, dmgMul: 2.35, extraCount: 54, eliteBonus: 0.25, lootMul: 2.6, clearBounty: 3300, clearOre: ['platinum', 3], extraKinds: ['plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Old-world interceptor runways controlled by rogue gunships and void sentinels.' },
+  { area: 8, name: 'Meltdown Foundry', rad: 'Extreme Rad', rec: 'Hyperion Kai or Full Mk II Pallas', boss: 'slag_juggernaut', hpMul: 4.8, dmgMul: 2.65, extraCount: 62, eliteBonus: 0.30, lootMul: 2.9, clearBounty: 4200, clearOre: ['star_metal', 1], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Molten industrial furnace complex swarming with elite armored packs.' },
+  { area: 9, name: 'Dead Reactor Ring', rad: 'Lethal Rad', rec: 'Hyperion Kai + Lobster Refit Mk II', boss: 'zero_warden', hpMul: 5.7, dmgMul: 3.0, extraCount: 72, eliteBonus: 0.35, lootMul: 3.25, clearBounty: 5500, clearOre: ['star_metal', 2], extraKinds: ['plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Outer containment ring of the war-era fission array guarded by heavy wardens.' },
+  { area: 10, name: 'Ground Zero Citadel', rad: 'Apex Rad', rec: 'Full Endgame HU + Jet + Rell Mk II', boss: 'radiation_overlord', hpMul: 6.8, dmgMul: 3.4, extraCount: 84, eliteBonus: 0.40, lootMul: 3.75, clearBounty: 8000, clearOre: ['star_metal', 3], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'The irradiated heart of Earth. Defeat the Apex Radiation Overlord to reclaim the planet.' },
+];
+export const earthSector = (area) => EARTH_SECTORS[clamp(int(area) ? area : 1, 1, EARTH_SECTORS.length) - 1];
+export function earthCleared(state) {
+  const c = cityOf(state);
+  if (!c.cleared || typeof c.cleared !== 'object' || Array.isArray(c.cleared)) c.cleared = {};
+  return c.cleared;
+}
+export function earthUnlocked(state) {
+  if (state.flags && state.flags.beta) return EARTH_SECTORS.length;
+  const cl = earthCleared(state);
+  let top = 1;
+  for (let a = 1; a <= EARTH_SECTORS.length; a++) {
+    if (cl[a] != null) top = Math.min(EARTH_SECTORS.length, a + 1);
+  }
+  return top;
+}
+export function earthClearedCount(state) {
+  const cl = earthCleared(state);
+  return EARTH_SECTORS.filter((s) => cl[s.area] != null).length;
+}
 export const CITY_MIX = [{ rad_hound: 6, glow_slime: 4, rust_crawler: 1, scrap_drone: 2 }, { rad_hound: 3, glow_slime: 3, rust_crawler: 3, smog_wraith: 2, scrap_drone: 3, ash_stalker: 3, tunnel_maw: 2, bile_spitter: 2 }, { rad_hound: 2, glow_slime: 2, rust_crawler: 3, smog_wraith: 3, scrap_drone: 3, ash_stalker: 4, tunnel_maw: 3, bile_spitter: 3, hive_carrier: 2 }];
 export const CITY_MONSTER_COUNT = [16, 28, 36];
 // Elites (2026-12-21): past the suburbs a few creatures glow gold: tougher, harder-hitting, quicker, and worth twice as much.
 export const CITY_ELITE = { chance: [0, 0.08, 0.14], hp: 2.5, dmg: 1.4, speed: 1.15, credits: 2 };
 export const CITY_NESTS = [0, 2, 3];   // spore nests a zone: each keeps hatching creatures while she is near, until it is broken
-export const CITY_BROOD = { spore_nest: { max: 4, kinds: ['rad_hound', 'glow_slime', 'ash_stalker'] }, hive_carrier: { max: 3, kinds: ['scrap_drone'], small: true }, siege_warden: { max: 3, kinds: ['scrap_drone'] } };
+export const CITY_BROOD = {
+  spore_nest: { max: 4, kinds: ['rad_hound', 'glow_slime', 'ash_stalker'] },
+  hive_carrier: { max: 3, kinds: ['scrap_drone'], small: true },
+  siege_warden: { max: 3, kinds: ['scrap_drone'] },
+  ashfall_broodmother: { max: 3, kinds: ['rad_hound', 'glow_slime'] },
+  iron_leviathan: { max: 3, kinds: ['rust_crawler', 'rad_scorpion'] },
+  rail_colossus: { max: 3, kinds: ['scrap_drone', 'plasma_wasp'] },
+  mire_hydra: { max: 3, kinds: ['bile_spitter', 'glow_slime'] },
+  sky_reaper: { max: 4, kinds: ['plasma_wasp', 'scrap_drone'] },
+  slag_juggernaut: { max: 3, kinds: ['rad_scorpion', 'ash_stalker'] },
+  zero_warden: { max: 4, kinds: ['plasma_wasp', 'void_sentinel'] },
+  radiation_overlord: { max: 4, kinds: ['rad_scorpion', 'plasma_wasp', 'void_sentinel'] },
+};
 export function cityMonster(kind, zone, elite = false) {
   const b = own(CITY_MONSTERS, kind) ? CITY_MONSTERS[kind] : CITY_MONSTERS.rad_hound, z = clamp(int(zone) ? zone : 0, 0, 2), E = elite && !b.boss ? CITY_ELITE : null;
-  return { kind: own(CITY_MONSTERS, kind) ? kind : 'rad_hound', zone: z, hp: Math.round(b.hp * (1 + 0.5 * z) * (E ? E.hp : 1)), dmg: Math.round(b.dmg * (1 + 0.35 * z) * (E ? E.dmg : 1)), speed: b.speed * (E ? E.speed : 1), elite: !!E, burrow: !!b.burrow, lob: !!b.lob, carrier: !!b.carrier, nest: !!b.nest, warden: !!b.warden, sight: b.sight, boss: !!b.boss, armour: !!b.armour, drain: !!b.drain, float: !!b.float, ranged: !!b.ranged, leaper: !!b.leaper, titan: !!b.titan };
+  return { kind: own(CITY_MONSTERS, kind) ? kind : 'rad_hound', zone: z, hp: Math.round(b.hp * (1 + 0.5 * z) * (E ? E.hp : 1)), dmg: Math.round(b.dmg * (1 + 0.35 * z) * (E ? E.dmg : 1)), speed: b.speed * (E ? E.speed : 1), elite: !!E, burrow: !!b.burrow, lob: !!b.lob, carrier: !!b.carrier, nest: !!b.nest, warden: !!b.warden, sight: b.sight, boss: !!b.boss, sectorBoss: b.sectorBoss || 0, armour: !!b.armour, drain: !!b.drain, float: !!b.float, ranged: !!b.ranged, leaper: !!b.leaper, titan: !!b.titan };
 }
 const CITY_LAYOUTS = new Map();
 // The city for a seed: { w, h, cells, haz (1 = gas), towers: [{ x, y, w, d, h, zone }], spots: [{ i, kind }],
@@ -1351,10 +1409,22 @@ export const HYPERION_MODS = {
   corona: { label: 'Corona beam ring', stat: [5.5, 7.0, 8.5], unit: 'ring radius', what: (v) => `${v}-tile 360° beam ring`, more: 'recharges faster, ignores obstacles',
     marks: [{ price: 3000, req: [['crystal', 2], ['copper', 4]] }, { price: 5800, req: [['crystal', 3], ['platinum', 2], ['star_metal', 1]] }],
     line: ['Wider dorsal ring emitters on the Hyperion Kai. The halo sweeps clear across the street.', 'A star-metal capacitor bank. The Corona ring blooms wide and recharges in a breath.'] },
+  lobster: { label: 'Rell\'s Lobster Kai refit', stat: [0, 1, 2], unit: 'escort tier', what: (v) => (v === 2 ? 'ace beam 15 dmg + twin 24-dmg missiles' : v === 1 ? 'upgraded beam 9 dmg + twin 14-dmg missiles' : 'stock FS-41K escort'), more: 'boosts your aerial escort on Earth',
+    marks: [{ price: 2800, req: [['titanium', 3], ['crystal', 2]] }, { price: 5800, req: [['titanium', 4], ['platinum', 2], ['star_metal', 1]] }],
+    line: ['Ruess and Vashti tune the FS-41K Lobster Kai\'s twin thrusters and lengthen its crimson beam. Rell grins from the cockpit.', 'Star-metal beam focusing coils and twin high-yield missile pods on the Lobster Kai. "Nothing on Earth outruns us now."'] },
 };
 const mechModOf = (k) => PALLAS_MODS[k] || HYPERION_MODS[k];
 export const pallasLevel = (state, k) => { const m = mechModOf(k), l = state.flags.pal && state.flags.pal[k]; return int(l) && l > 0 && m ? Math.min(l, m.marks.length) : 0; };
 export const pallasStat = (state, k) => mechModOf(k).stat[pallasLevel(state, k)];
+export const lobsterLevel = (state) => pallasLevel(state, 'lobster');
+export function lobsterStats(state) {
+  const lv = lobsterLevel(state);
+  return lv >= 2
+    ? { level: 2, label: 'FS-41K Mk II', beamDmg: 15, beamCd: 0.78, missileDmg: 24, missileCd: 2.2, range: 20 }
+    : lv === 1
+    ? { level: 1, label: 'FS-41K Mk I', beamDmg: 9, beamCd: 1.05, missileDmg: 14, missileCd: 3.0, range: 18 }
+    : { level: 0, label: 'FS-41K Stock', beamDmg: 5, beamCd: 1.38, missileDmg: 8, missileCd: 4.1, range: 16 };
+}
 export const hasHyperion = (state) => !!(state.flags.pal && state.flags.pal.hyperion);
 export const activeMech = (state) => (hasHyperion(state) && state.flags.mech === 'hyperion' ? 'hyperion' : 'pallas');
 export function setActiveMech(state, m) {
@@ -1400,7 +1470,11 @@ function pallasShelves(state, out) {
       });
     }
   }
-  const mods = hasHyperion(state) ? [...Object.entries(PALLAS_MODS), ...Object.entries(HYPERION_MODS)] : Object.entries(PALLAS_MODS);
+  const mods = [
+    ...Object.entries(PALLAS_MODS),
+    ...(hasHyperion(state) ? [['sniper', HYPERION_MODS.sniper], ['corona', HYPERION_MODS.corona]] : []),
+    ...(showHyperion ? [['lobster', HYPERION_MODS.lobster]] : []),
+  ];
   let modAdded = 0;
   for (const [k, mod] of mods) {
     const l = pallasLevel(state, k), mk = mod.marks[l]; if (!mk) continue;
@@ -1412,12 +1486,59 @@ function pallasShelves(state, out) {
   }
   if (!modAdded) out.push({ key: 'pal_polish', label: 'Polish and service', desc: 'Every line on the gantry is fitted. Vashti\'s crew will still wax the Pallas till it shines.', price: 60, once: true, apply: () => 'The crew waxes the Pallas. You can see yourself in its shoulder plates.' });
 }
-export function enterCity(state) {
+export function enterCity(state, area = 1, opts = {}) {
   const c = cityOf(state); c.trips++;
-  const seed = hash32(state.seed || 1, 911, c.trips) % 1000000007, L = cityLayout(seed), hm = hullMax(state);
-  state.mine = { mode: 'city', seed, w: L.w, h: L.h, cells: L.cells.slice(), haz: L.haz, spots: L.spots.map((s) => ({ ...s, open: false })), vault: L.vault, towers: L.towers, pad: L.pad, camps: L.camps.map((c) => ({ ...c, built: false })), saveCamp: null,
-    monsters: L.monsters.map((m, k) => ({ id: k, x: m.x, y: m.y, ...cityMonster(m.kind, m.zone, m.elite), guard: !!m.guard })), nextId: L.monsters.length,
-    pos: [CITY_PAD[0] + 0.5, CITY_PAD[1] + 0.5], zone: 0, hull: hm, hullMax: hm, credits: 0, finds: 0, start: state.cal.minute, depth: 1, floor: 1 };
+  const maxArea = earthUnlocked(state);
+  const chosen = clamp(int(area) ? area : 1, 1, maxArea);
+  const sec = earthSector(chosen);
+  const seed = hash32(state.seed || 1, 911 + (chosen - 1) * 37, c.trips) % 1000000007, L = cityLayout(seed), hm = hullMax(state);
+  const r = seeded(seed ^ (chosen * 4099));
+  const monsters = L.monsters.map((m, k) => {
+    const mon = { id: k, x: m.x, y: m.y, ...cityMonster(m.kind, m.zone, m.elite || (chosen >= 2 && !CITY_MONSTERS[m.kind].boss && r() < sec.eliteBonus)), guard: !!m.guard };
+    if (chosen >= 2) {
+      mon.hp = Math.round(mon.hp * sec.hpMul);
+      mon.dmg = Math.round(mon.dmg * sec.dmgMul);
+    }
+    return mon;
+  });
+  let nextId = monsters.length;
+  const openCore = [];
+  const openMid = [];
+  for (let i = 0; i < L.w * L.h; i++) {
+    const x = i % L.w, y = Math.floor(i / L.w);
+    if (!citySolid(L.cells[i]) && L.cells[i] !== 6 && L.cells[i] !== 9 && Math.hypot(x - CITY_PAD[0], y - CITY_PAD[1]) > 16) {
+      const z = cityZone(x, y);
+      if (z === 2) openCore.push([x, y]);
+      else if (z === 1) openMid.push([x, y]);
+    }
+  }
+  if (chosen >= 2 && sec.extraCount > 0 && sec.extraKinds.length) {
+    const pool = [...openCore, ...openMid];
+    for (let n = 0; n < sec.extraCount && pool.length; n++) {
+      const [ex, ey] = pool[Math.floor(r() * pool.length)];
+      const kind = sec.extraKinds[Math.floor(r() * sec.extraKinds.length)];
+      const z = cityZone(ex, ey);
+      const elite = r() < CITY_ELITE.chance[z] + sec.eliteBonus;
+      const mon = { id: nextId++, x: ex, y: ey, ...cityMonster(kind, z, elite), guard: false };
+      mon.hp = Math.round(mon.hp * sec.hpMul);
+      mon.dmg = Math.round(mon.dmg * sec.dmgMul);
+      monsters.push(mon);
+    }
+  }
+  // Spawn the unique Sector Boss for this Area in the deep irradiated core
+  const bossSpot = openCore.length
+    ? openCore.reduce((best, pt) => {
+        const d = Math.hypot(pt[0] - CITY_PAD[0], pt[1] - CITY_PAD[1]);
+        return !best || d > best.d ? { pt, d } : best;
+      }, null).pt
+    : [CITY_PAD[0], 14];
+  monsters.push({ id: nextId++, x: bossSpot[0], y: bossSpot[1], ...cityMonster(sec.boss, 2, false), guard: false, sectorBoss: chosen });
+  state.mine = {
+    mode: 'city', area: chosen, sectorName: sec.name, bossKind: sec.boss, rellEscort: opts.escort !== false,
+    seed, w: L.w, h: L.h, cells: L.cells.slice(), haz: L.haz, spots: L.spots.map((s) => ({ ...s, open: false })), vault: L.vault, towers: L.towers, pad: L.pad, camps: L.camps.map((c2) => ({ ...c2, built: false })), saveCamp: null,
+    monsters, nextId,
+    pos: [CITY_PAD[0] + 0.5, CITY_PAD[1] + 0.5], zone: 0, hull: hm, hullMax: hm, credits: 0, finds: 0, start: state.cal.minute, depth: chosen, floor: chosen,
+  };
   return state.mine;
 }
 const inCity = (state) => (state.mine && state.mine.mode === 'city' ? state.mine : null);
@@ -1469,18 +1590,35 @@ export function searchSpot(state, x, y) {
 function cityDefeat(state, m, index) {
   const q = m.monsters[index], b = CITY_MONSTERS[q.kind]; m.monsters.splice(index, 1); state.stats.monsters++;
   recordGuardianKill(state, q.kind, q.zone, !!q.boss);
-  const credits = q.small ? 1 + rint(state, 3) : Math.round((b.credits[0] + rnd(state) * (b.credits[1] - b.credits[0])) * (1 + 0.5 * q.zone) * 0.5 * (q.elite ? CITY_ELITE.credits : 1));
+  const sec = earthSector(m.area || 1);
+  const credits = q.small ? 1 + rint(state, 3) : Math.round((b.credits[0] + rnd(state) * (b.credits[1] - b.credits[0])) * (1 + 0.5 * q.zone) * 0.5 * (q.elite ? CITY_ELITE.credits : 1) * (sec.lootMul || 1));
   const drops = q.small ? [] : Object.entries(b.drops).filter(([, p]) => rnd(state) < p * (q.elite ? 2 : 1)).map(([id]) => [id, 1]);
-  const res = take(state, drops, { ok: true, gained: [], credits, kind: q.kind, spawned: [], elite: !!q.elite });
+  const sbArea = q.sectorBoss || b.sectorBoss || 0;
+  let firstSectorClear = false, unlockedArea = null, clearBounty = 0;
+  if (sbArea) {
+    const cl = earthCleared(state);
+    firstSectorClear = cl[sbArea] == null;
+    cl[sbArea] = absDay(state) + 1;
+    if (firstSectorClear) {
+      const sdef = earthSector(sbArea);
+      clearBounty = sdef.clearBounty || 0;
+      if (sdef.clearOre) drops.push(sdef.clearOre);
+      if (sbArea < EARTH_SECTORS.length) unlockedArea = sbArea + 1;
+    }
+  }
+  const res = take(state, drops, { ok: true, gained: [], credits: credits + clearBounty, kind: q.kind, spawned: [], elite: !!q.elite, sectorCleared: sbArea || 0, firstSectorClear, unlockedArea, bossName: b.name });
   if (b.nest) { state.stats.nests = (int(state.stats.nests) ? state.stats.nests : 0) + 1; res.nest = true; }
-  if (b.warden) { res.first = !state.flags.warden_down; state.flags.warden_down = true; res.warden = true; }
-  state.player.money += credits; m.credits += credits;
+  if (b.warden && q.kind === 'siege_warden') { res.first = !state.flags.warden_down; state.flags.warden_down = true; res.warden = true; }
+  state.player.money += credits + clearBounty; m.credits += credits + clearBounty;
   if (b.split && !q.small) for (const d of [-0.4, 0.4]) { const s = { id: m.nextId++, x: q.x + d, y: q.y, ...cityMonster('glow_slime', q.zone), small: true }; s.hp = 1; m.monsters.push(s); res.spawned.push(s); }
   return res;
 }
 // A hit on the Pallas from a creature (kind, zone), or the drain of a smog-wraith: the hull takes it.
 function cityHit(state, m, kind, zone, scale = 1) {
-  const d = Math.max(1, Math.round(cityMonster(kind, zone).dmg * (scale > 0 && scale <= 2 ? scale : 1))); m.hull = Math.max(0, m.hull - d);   // scale: a titan's thrown scrap hurts less than its fists
+  const sec = earthSector(m.area || 1);
+  const b = CITY_MONSTERS[kind] || CITY_MONSTERS.rad_hound;
+  const areaMul = (m.area || 1) >= 2 && !b.sectorBoss ? sec.dmgMul : 1;
+  const d = Math.max(1, Math.round(cityMonster(kind, zone).dmg * areaMul * (scale > 0 && scale <= 2 ? scale : 1))); m.hull = Math.max(0, m.hull - d);   // scale: a titan's thrown scrap hurts less than its fists
   return { ok: true, dmg: d, hull: m.hull, out: m.hull <= 0, msg: m.hull <= 0 ? 'The Pallas sags: hull gone. Maris is sending the tow.' : CITY_MONSTERS[kind] && CITY_MONSTERS[kind].drain ? 'The smog-wraith drinks the Pallas\'s charge.' : `Something clipped the Pallas. Hull ${Math.ceil(m.hull)}/${m.hullMax}.` };
 }
 // The ground under her (the UI ticks it about once a second): a toxic pool eats 3 hull, gas 1 (none with filters).
@@ -1816,11 +1954,12 @@ export function chargeMiner(state, i = 0) {
 // Juno Maris's courier shuttle to the Old World: 200 cr a trip, free once she is a good friend (5 hearts).
 export const SHUTTLE_FARE = 200;
 export const shuttleFare = (state) => (hearts(state, 'maris') >= 5 ? 0 : SHUTTLE_FARE);
-export function takeShuttle(state) {
+export function takeShuttle(state, area = 1, opts = {}) {
   const fare = shuttleFare(state);
   if (state.player.money < fare) return fail(`The shuttle costs ${fare} cr a trip.`);
-  state.player.money -= fare; enterCity(state);
-  return { ok: true, fare, msg: fare ? `You paid Maris ${fare} cr. Strap in.` : 'Maris waves away your money. "Friends fly free."' };
+  state.player.money -= fare; enterCity(state, area, opts);
+  const sec = earthSector(state.mine.area || 1);
+  return { ok: true, fare, area: sec.area, msg: fare ? `You paid Maris ${fare} cr. Dropping into Earth Area ${sec.area}: ${sec.name}.` : `Maris waves away your money. "Friends fly free." Dropping into Earth Area ${sec.area}: ${sec.name}.` };
 }
 // Gas and toxic pools in the city (cityHazard): hazardAt is 2 on a pool, 1 in gas; hazardTick wears the hull.
 export function hazardAt(state, x, y) { const m = inCity(state); if (!m || !int(x) || !int(y) || x < 0 || y < 0 || x >= m.w || y >= m.h) return 0; const i = y * m.w + x; return m.cells[i] === 6 ? 2 : m.haz[i] ? 1 : 0; }
@@ -4773,6 +4912,10 @@ export function milestonesSummary(state) {
     oldWorld: {
       trips: cityTrips,
       zones: cityZones,
+      earthCleared: earthClearedCount(s),
+      earthTotal: EARTH_SECTORS.length,
+      earthUnlocked: earthUnlocked(s),
+      lobsterLevel: lobsterLevel(s),
       hyperion: hasHyperion(s),
       activeMech: activeMech(s),
       bounties: s.flags.bountyCount || 0,

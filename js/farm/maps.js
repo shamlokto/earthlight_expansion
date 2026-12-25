@@ -951,7 +951,8 @@ const CITY_GROUND = { 0: 'm', 1: 'a', 2: 'o', 3: 'm', 4: 'm', 5: 'a', 6: 't', 7:
 const CITY_SOLID_CELLS = new Set([2, 3, 4, 5, 8, 10, 11, 12, 13, 14]);
 function cityMap(mine) {
   const W = mine.w + 2, H = mine.h + 2;
-  const m = new MapDef('ruins', W, H, 'x', { name: 'The Old World', ruins: true, belt: false, earth: true, city: true, ver: 'city' + mine.seed });
+  const label = mine.area ? `Earth Area ${mine.area} · ${mine.sectorName || 'The Old World'}` : 'The Old World';
+  const m = new MapDef('ruins', W, H, 'x', { name: label, ruins: true, belt: false, earth: true, city: true, ver: 'city' + mine.seed + '_a' + (mine.area || 1) });
   m.origin = [1, 1];
   for (let y = 0; y < mine.h; y++) for (let x = 0; x < mine.w; x++) {
     const c = mine.cells[y * mine.w + x], i = (y + 1) * W + x + 1;

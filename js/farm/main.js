@@ -829,6 +829,13 @@ function popMonster(mon) {
   const k = W.facers.indexOf(mon.barG); if (k >= 0) W.facers.splice(k, 1);
   if (map.city && (mon.big || mon.elite || Math.random() < 0.12)) dropOrb(mon.x, mon.y);
   if (r.nest) { ui.toast('The nest caves in on itself. This street will be quieter now.', 4200); sfx('good'); } if (r.warden) { sfx('good'); if (r.first) ui.celebrate('The siege warden is down! The old defence grid has stood guard over nothing for two hundred years. It can rest now.'); } if (r.elite) floatText(mon.x, mon.y - 0.4, 'ELITE down!');
+  if (r.sectorCleared) {
+    sfx('good');
+    const wingName = sim.isRell(S) ? 'Mira' : 'Rell';
+    const nextNote = r.unlockedArea ? ` Earth Area ${r.unlockedArea} (${sim.earthSector(r.unlockedArea).name}) is now unlocked!` : r.sectorCleared === 10 ? ' All 10 irradiated sectors of Earth have been reclaimed!' : '';
+    if (r.firstSectorClear) ui.celebrate(`Area ${r.sectorCleared} Boss Defeated: ${r.bossName}! +${r.credits.toLocaleString()} cr.${nextNote} ${wingName}: "Sector clear — one more piece of Earth back!"`);
+    else ui.toast(`Area ${r.sectorCleared} Boss ${r.bossName} defeated! (+${r.credits} cr)`, 4800);
+  }
   if (map.city) { const now = performance.now(); combo = now - comboAt < 2500 ? combo + 1 : 1; comboAt = now; if (combo >= 3) { floatText(me.x, me.y - 0.6, `${combo}× streak!`); if (combo % 5 === 0) sfx('good'); } }   // a kill streak   // a repair orb now and then (always from a boss)
   dying.push({ o: mon.o, t: 0, s0: mon.o.scale.x, tele: mon.tele }); mon.barG.visible = false; W.tileObjs.delete('mon' + (mon.ref.id ?? '')); monsters.splice(monsters.indexOf(mon), 1);   // it spins, shrinks and is gone (weaponsTick) sfx('pop'); floatText(mon.x, mon.y, pick(mon.kind === 'glow_slime' || mon.kind === 'smog_wraith' ? ['fizzle!', 'pff…', 'blorp'] : mon.kind === 'spore_brute' ? ['it flees!', 'stomp… stomp… gone'] : ['pop!', 'poof', 'shoo!', 'it flees!']));
   ui.gainedToast(r.gained); if (r.credits) floatText(mon.x, mon.y + 0.3, `+${r.credits} cr`); if (Math.random() < 0.35) ui.toast(pick(story.RUINS.monster));
@@ -904,7 +911,7 @@ function pallasDash() { if (dashCd > 0) return; dashCd = sim.pallasStat(S, 'thru
 // V cycles the arm weapon (blaster, beam laser, seeker missiles); G sets down the Dragon battery (long range, slow,
 // heavy shells that cannot land closer than 2 tiles); T folds the Pallas into its jet: twice as fast, over towers,
 // gas and pools, out of reach of claws, and Space drops bombs. Explosions, beams and missiles live in `shots`.
-let hammerCd = 0, sniperCd = 0, ringCd = 0, mgCd = 0, elecCd = 0, combo = 0, comboAt = 0, hitStop = 0, weapon = 'blaster', laserHold = 0, laserBeam = null, laserNum = 0, missileCd = 0, bombCd = 0, dragon = null, dragonCd = 0, jet = null, jetCd = 0, packT = 40, shots = [], dying = [];
+let hammerCd = 0, sniperCd = 0, ringCd = 0, mgCd = 0, elecCd = 0, combo = 0, comboAt = 0, hitStop = 0, weapon = 'blaster', laserHold = 0, laserBeam = null, laserNum = 0, missileCd = 0, bombCd = 0, dragon = null, dragonCd = 0, jet = null, jetCd = 0, wingman = null, packT = 40, shots = [], dying = [];
 const WEAPON_NAME = { blaster: 'Blaster', laser: 'Beam laser', missiles: 'Seeker missiles', sniper: 'Sniper rail rifle', ring: 'Corona beam ring' };
 function weaponsOwned() {
   if (sim.activeMech(S) === 'hyperion') return ['sniper', 'ring'];
@@ -1003,7 +1010,7 @@ function combatReset() {
   for (const q of [...lobs, ...puddles]) W.scene.remove(q.m); lobs = []; puddles = [];
   for (const q of shots) W.scene.remove(q.m); shots = []; for (const q of dying) W.dyn.remove(q.o); dying = [];
   if (shifting && shifting.fold) { try { shifting.fold.restore(); } catch {} } shifting = null; for (const q of shots) if (q.ring) W.scene.remove(q.ring); hammerCd = 0;
-  if (laserBeam) { W.scene.remove(laserBeam); laserBeam = null; } if (jet) { W.unplace('pjet'); jet = null; } if (me && me.group) me.group.visible = true;
+  if (laserBeam) { W.scene.remove(laserBeam); laserBeam = null; } if (jet) { W.unplace('pjet'); jet = null; } if (wingman) { W.unplace('wingman'); wingman = null; } if (me && me.group) me.group.visible = true;
   dragon = null; laserHold = 0; packT = 35 + Math.random() * 20; if (W) W.wantZoom = 0; { const e = $('bossBar'); if (e) e.hidden = true; }
 }
 // The Dragon battery in the expansion's colours: its model's paint pulled toward white and blue (again when the model loads late)
@@ -1014,10 +1021,85 @@ function dropOrb(x, y) {
 }
 // the boss bar: a wide health bar at the top of the screen while a titan or brute is close and angry
 function bossBar() {
-  let e = $('bossBar'); const b = monsters.find((m2) => m2.big && m2.state !== 'wander' && Math.hypot(m2.x - me.x, m2.y - me.y) < 14);
+  let e = $('bossBar');
+  const b = monsters.find((m2) => m2.sectorBoss && Math.hypot(m2.x - me.x, m2.y - me.y) < 22)
+    || monsters.find((m2) => m2.big && m2.state !== 'wander' && Math.hypot(m2.x - me.x, m2.y - me.y) < 15);
   if (!b) { if (e) e.hidden = true; return; }
   if (!e) { e = document.createElement('div'); e.id = 'bossBar'; e.innerHTML = '<b></b><div><i></i></div>'; document.body.appendChild(e); }
-  e.hidden = false; e.firstChild.textContent = sim.CITY_MONSTERS[b.kind] ? sim.CITY_MONSTERS[b.kind].name.toUpperCase() : 'BOSS'; e.lastChild.firstChild.style.width = Math.max(0, Math.round(b.hp / b.max * 100)) + '%';
+  e.hidden = false;
+  const nm = sim.CITY_MONSTERS[b.kind] ? sim.CITY_MONSTERS[b.kind].name.toUpperCase() : 'BOSS';
+  e.firstChild.textContent = b.sectorBoss ? `AREA ${b.sectorBoss} BOSS · ${nm} (${Math.max(0, Math.ceil(b.hp))}/${b.max})` : nm;
+  e.lastChild.firstChild.style.width = Math.max(0, Math.round(b.hp / b.max * 100)) + '%';
+}
+// Rell's FS-41K Lobster Kai aerial escort (or Mira's Pallas Jet when playing as Rell)
+function spawnWingman() {
+  if (!map || !map.city || !S.mine || S.mine.rellEscort === false) return;
+  const kind = sim.isRell(S) ? 'pallas_jet' : 'lobster_kai';
+  const o = W.place('wingman', kind, me.x + 2.5, me.y + 1.5, { scale: 1.2 });
+  wingman = { o, kind, x: me.x + 2.5, y: me.y + 1.5, yaw: Math.PI, bank: 0, ang: 0, beamCd: 1.2, misCd: 3.0, barkedBoss: false };
+}
+function wingmanTick(dt) {
+  if (!wingman || !map || !map.city || !S.mine) return;
+  const w = wingman, ls = sim.lobsterStats(S);
+  w.ang += dt * 1.15; w.beamCd -= dt; w.misCd -= dt;
+  const tx = me.x + Math.cos(w.ang) * 3.4, ty = me.y + Math.sin(w.ang) * 3.4;
+  const dx = tx - w.x, dy = ty - w.y, sp = Math.min(14, Math.hypot(dx, dy) * 3.5);
+  const dl = Math.hypot(dx, dy) || 1;
+  w.x += dx / dl * sp * dt; w.y += dy / dl * sp * dt;
+  const wantYaw = Math.atan2(dx, dy);
+  const dyaw = ((wantYaw - w.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  w.yaw += dyaw * Math.min(1, dt * 6);
+  w.bank += (Math.max(-0.55, Math.min(0.55, -dyaw * 1.6)) - w.bank) * Math.min(1, dt * 5);
+  const h = 2.55 + Math.sin(w.ang * 2.1) * 0.18;
+  w.o.position.set(w.x, h, w.y);
+  w.o.rotation.set(0, w.yaw + Math.PI, w.bank, 'YXZ');
+  if (Math.random() < 0.45) W.puff(w.x - Math.sin(w.yaw) * 0.85, w.y - Math.cos(w.yaw) * 0.85, w.kind === 'lobster_kai' ? 0xff7844 : 0x9fd8ee, 1, h - 0.15);
+
+  // Pick priority target within escort range (Sector Boss first, then ranged/elites, then nearest)
+  let best = null, bs = -1e9;
+  for (const mon of monsters) {
+    if (mon.hidden) continue;
+    const d = Math.hypot(mon.x - me.x, mon.y - me.y);
+    if (d > ls.range) continue;
+    const sc = (mon.sectorBoss ? 120 : mon.big ? 60 : mon.ranged ? 25 : 0) + (mon.elite ? 15 : 0) - d * 2;
+    if (sc > bs) { bs = sc; best = mon; }
+  }
+  if (!best) return;
+  if (best.sectorBoss && !w.barkedBoss) {
+    w.barkedBoss = true;
+    const who = sim.isRell(S) ? 'Mira' : 'Rell';
+    ui.toast(`${who}: "Boss sighted — ${sim.CITY_MONSTERS[best.kind].name}! Keep moving, I've got your six!"`, 4000);
+  }
+  if (w.beamCd <= 0) {
+    w.beamCd = ls.beamCd;
+    const bx = best.x - w.x, by = best.y - w.y, len = Math.hypot(bx, by) || 1;
+    const bg = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, len, 6), new THREE.MeshBasicMaterial({ color: 0xfff0d8 }));
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, len, 8), new THREE.MeshBasicMaterial({ color: w.kind === 'lobster_kai' ? 0xff503c : 0x7df4ff, transparent: true, opacity: 0.65, depthWrite: false }));
+    bg.add(core, outer);
+    bg.position.set(w.x + bx / 2, (h + 0.9) / 2, w.y + by / 2);
+    bg.rotation.order = 'YXZ';
+    bg.rotation.set(Math.PI / 2, Math.atan2(bx, by), 0);
+    W.scene.add(bg);
+    shots.push({ kind: 'sniper_beam', m: bg, glow: outer, t: 0, life: 0.2 });
+    hurtMonster(best, ls.beamDmg, w.x, w.y);
+    W.puff(best.x, best.y, w.kind === 'lobster_kai' ? 0xff503c : 0x7df4ff, 6, 0.9);
+  }
+  if (w.misCd <= 0) {
+    w.misCd = ls.missileCd;
+    const bx = best.x - w.x, by = best.y - w.y, len = Math.hypot(bx, by) || 1;
+    for (const side of [-0.5, 0.5]) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.34, 6), new THREE.MeshStandardMaterial({ color: 0xf4eee4 }));
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 6), new THREE.MeshStandardMaterial({ color: 0xc8242c }));
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), new THREE.MeshBasicMaterial({ color: 0xff8a3a }));
+      body.rotation.x = nose.rotation.x = Math.PI / 2; nose.position.z = 0.22; fl.position.z = -0.2; g.add(body, nose, fl);
+      const sx = w.x - by / len * side, sy = w.y + bx / len * side;
+      g.position.set(sx, h - 0.15, sy); W.scene.add(g);
+      shots.push({ kind: 'missile', m: g, x: sx, y: sy, h: h - 0.15, vx: (bx / len - by / len * side * 0.4) * 6, vy: (by / len + bx / len * side * 0.4) * 6, target: best, customDmg: ls.missileDmg, t: 0, life: 3.0, trail: 0 });
+    }
+    sfx('zap');
+  }
 }
 function dmgNumber(mon, dmg) { const v = Math.round(dmg * 10) / 10; if (v > 0) floatText(mon.x + (Math.random() - 0.5) * 0.4, mon.y - 0.2, `-${v}`); }
 function boom(x, y, rad, dmg, color = 0xffa040, from = 'pallas') {
@@ -1184,7 +1266,7 @@ function titanThink(mon, dt, d, ex, ey) {
 }
 function weaponsTick(dt) {
   missileCd -= dt; bombCd -= dt; hammerCd -= dt; sniperCd -= dt; ringCd -= dt; mgCd -= dt; elecCd -= dt; dragonCd -= dt; jetCd -= dt;
-  laserTick(dt); shiftTick(dt);
+  laserTick(dt); shiftTick(dt); wingmanTick(dt);
   if (jet && jet.rising) { jet.h = Math.min(2.2, jet.h + dt * 4); if (jet.h >= 2.2) jet.rising = false; }
   W.wantZoom = jet ? 0.45 : 0;
   bossBar();
@@ -1265,6 +1347,7 @@ function weaponsTick(dt) {
       if (q.heavy && !q.target && Math.hypot(q.fx - q.x, q.fy - q.y) < 0.6) done = true;   // no target: it strikes where it was aimed
       if (hitMon || (!q.heavy && map.solid(q.x, q.y))) done = true;
       if (done && q.hammer) hammerBlast(q.x, q.y);
+      else if (done && q.customDmg) boom(q.x, q.y, 1.5, q.customDmg, 0xff503c);
       else if (done && q.heavy) { boom(q.x, q.y, 2.2 + 0.3 * sim.pallasLevel(S, 'bombs'), 6 + 2 * sim.pallasLevel(S, 'bombs'), 0xffd36a); W.shake = 0.4; } else if (done) boom(q.x, q.y, 1.3, 3 + sim.pallasLevel(S, 'missiles'), 0xffa040);
     } else if (q.kind === 'bomb' || q.kind === 'shell') {
       const k = Math.max(0, q.t) / q.life, x = q.x0 + (q.x - q.x0) * k, y = q.y0 + (q.y - q.y0) * k, h = q.kind === 'bomb' ? 2.0 * (1 - k * k) : 0.9 + Math.sin(k * Math.PI) * 3.2 - k * 0.8;
@@ -1376,14 +1459,15 @@ function cityStream(force) {
 function cityMonsterObj(ref) {
   const o = W.place('mon' + ref.id, ref.kind, ref.x + 1.5, ref.y + 1.5, { small: !!ref.small, scale: ref.small ? 0.6 : ref.elite ? 1.25 : 1 });
   if (ref.elite) { const a = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 24), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })); a.rotation.x = -Math.PI / 2; a.position.y = 0.05; o.add(a); const l = new THREE.PointLight(0xffd24a, 0.8, 3); l.position.y = 0.6; o.add(l); }   // an elite: a gold ring and a glow
-  const mon = { ref, o, kind: ref.kind, big: ref.boss, x: ref.x + 1.5, y: ref.y + 1.5, hp: ref.hp, max: ref.hp, wob: Math.random() * 6, state: 'wander', t: Math.random() * 2, squash: 0, shotT: 1, spd: ref.speed * (ref.small ? 1.3 : 1), sight: ref.sight, drain: ref.drain, armour: ref.armour, ranged: ref.ranged, leaper: ref.leaper, titan: ref.titan, elite: ref.elite, burrow: ref.burrow, lob: ref.lob, carrier: ref.carrier, nest: ref.nest, warden: ref.warden, hidden: !!ref.burrow, home: [ref.x + 1.5, ref.y + 1.5] };
+  const mon = { ref, o, kind: ref.kind, big: ref.boss, sectorBoss: ref.sectorBoss || 0, x: ref.x + 1.5, y: ref.y + 1.5, hp: ref.hp, max: ref.hp, wob: Math.random() * 6, state: 'wander', t: Math.random() * 2, squash: 0, shotT: 1, spd: ref.speed * (ref.small ? 1.3 : 1), sight: ref.sight, drain: ref.drain, armour: ref.armour, ranged: ref.ranged, leaper: ref.leaper, titan: ref.titan, elite: ref.elite, burrow: ref.burrow, lob: ref.lob, carrier: ref.carrier, nest: ref.nest, warden: ref.warden, hidden: !!ref.burrow, home: [ref.x + 1.5, ref.y + 1.5] };
   if (mon.hidden) o.visible = false; if (ref.carrier || ref.nest) mon.shotT = 3;
-  hpBar(mon); if (ref.warden) mon.barG.position.y = 3.3; else if (ref.carrier) mon.barG.position.y = 2.3; else if (ref.nest) mon.barG.position.y = 1.7; else if (ref.titan) mon.barG.position.y = 2.9; else if (ref.boss) mon.barG.position.y = 2.0; else if (ref.ranged) mon.barG.position.y = 2.0; else if (ref.float) mon.barG.position.y = 1.55; monsters.push(mon); return mon;
+  hpBar(mon); if (ref.sectorBoss) mon.barG.position.y = 3.7; else if (ref.warden) mon.barG.position.y = 3.3; else if (ref.carrier) mon.barG.position.y = 2.3; else if (ref.nest) mon.barG.position.y = 1.7; else if (ref.titan) mon.barG.position.y = 2.9; else if (ref.boss) mon.barG.position.y = 2.0; else if (ref.ranged) mon.barG.position.y = 2.0; else if (ref.float) mon.barG.position.y = 1.55; monsters.push(mon); return mon;
 }
 function drawCity() {
   for (const k of ['pallas_jet', 'dragon_battery']) if (art.hasModel(k)) art.model(k).catch(() => {});   // warm the jet and the Dragon so the first transform has no gap
   const m = S.mine; combatReset(); monsters = []; bolts = []; dashT = 0; debris = []; cityPlaced = new Set(); cityAt = [1e9, 1e9]; cityZoneNow = -1; hullWarned = 0; cityTowing = false;
   for (const ref of m.monsters) cityMonsterObj(ref);
+  spawnWingman();
   drawCamps(); cityStream(true); hullBar(true);
 }
 function cityTick(dt) {
@@ -1391,6 +1475,18 @@ function cityTick(dt) {
   cityStream(false);
   const r = sim.cityMove(S, me.x - 1, me.y - 1);
   if (r.ok && (r.changed || cityZoneNow < 0)) { if (cityZoneNow >= 0) { ui.toast(r.first ? story.RUINS.zoneFirst[r.zone] : story.RUINS.zone[r.zone], r.first ? 4600 : 2600); if (r.first) sfx('good'); } cityZoneNow = r.zone; refreshHud(); }
+  // Live Sector Boss compass on hPlace so Sato & Rell can track down the area boss
+  const sb = monsters.find((q) => q.sectorBoss);
+  const hpEl = $('hPlace');
+  if (hpEl && m.area) {
+    if (sb) {
+      const dx = sb.x - me.x, dy = sb.y - me.y, dist = Math.round(Math.hypot(dx, dy));
+      const dir = (dy < -3 ? 'N' : dy > 3 ? 'S' : '') + (dx > 3 ? 'E' : dx < -3 ? 'W' : '');
+      hpEl.textContent = `Area ${m.area} · ${m.sectorName} · Boss ${dist}m ${dir || 'HERE'}`;
+    } else {
+      hpEl.textContent = `Area ${m.area} · ${m.sectorName} · ✓ Boss Defeated`;
+    }
+  }
   hazTick -= dt;
   if (hazTick <= 0) {
     hazTick = 1; if (jet) return;   // above the gas and the pools
@@ -1970,19 +2066,44 @@ async function garageLaunch() {
     const hs = S.player.inv.findIndex((x) => x && x.id === 'hammer'); if (hs >= 0) S.player.sel = hs;
     await go({ map: 'ruins', x: S.mine.pos[0] + 1, y: S.mine.pos[1] + 1, dir: 1 }); ui.toast(starts[i] > 1 ? story.BELT.start(starts[i]) : 'The garage roof slides open and the Pallas lifts you clear of the dome. The belt, sector 1.', 5200); return;
   }
-  homeLaunch = true; sim.enterCity(S); sim.setFlag(S, 'descended'); sim.setFlag(S, 'shuttled');
-  await go({ map: 'ruins' }); ui.toast('The garage roof slides open. The Pallas lifts you over the dome, out of the deck and down through the haze to the old city. Your own pad waits behind you.', 6200);
+  ui.earthDeployWindow(S, {
+    garage: true,
+    onLaunch: async (area, escort) => {
+      homeLaunch = true;
+      sim.enterCity(S, area, { escort });
+      sim.setFlag(S, 'descended'); sim.setFlag(S, 'shuttled');
+      await go({ map: 'ruins' });
+      const sec = sim.earthSector(area);
+      const wing = escort ? (sim.isRell(S) ? ' Mira\'s Pallas Jet falls in on your wing.' : ' Rell\'s FS-41K Lobster Kai falls in on your wing.') : '';
+      ui.toast(`Dropped into Earth Area ${area}: ${sec.name}.${wing} Track down the Sector Boss to unlock Area ${Math.min(10, area + 1)}.`, 6400);
+    },
+  });
 }
-// Maris's courier shuttle from the space dock down to the Old World.
+// Maris's courier shuttle from the space dock down to Earth (10 Reclamation Sectors + Rell's Lobster Kai escort).
 async function boardShuttle() {
-  const fare = sim.shuttleFare(S);
-  mode = 'talk'; const i = await ui.choose(`Juno Maris's courier shuttle to the Old World · ${fare ? fare + ' cr' : 'free for a friend'} · Pallas hull ${sim.hullMax(S)}${S.flags.filters ? ' (filters fitted)' : ''}`, ['Fly down to the old city', 'Not today']); mode = 'play'; if (i !== 0) return;
-  const r = sim.takeShuttle(S); if (!r.ok) return ui.toast(r.msg);
-  ui.toast(r.msg); mode = 'talk'; await ui.say([...(S.flags.shuttled ? story.SHUTTLE.boardAlt : story.SHUTTLE.board), { who: 'narrator', text: story.SHUTTLE.descent }]); mode = 'play';
-  const first = !S.flags.descended; sim.setFlag(S, 'descended'); sim.setFlag(S, 'shuttled');
-  if (first) { mode = 'talk'; await ui.say(story.RUINS.first.map((t) => ({ who: 'narrator', text: t }))); mode = 'play'; }
-  await go({ map: 'ruins' });
-  ui.toast(first ? 'Walk the Pallas anywhere. Space fires (up close it swings the beam sabre), F sets down the Hydra, Shift boosts, E searches cars, rubble, lockers and safes. Mind the hull bar: gas, toxic pools and creatures wear it down. The shuttle waits on its pad.' : pick(story.RUINS.arrive), 7000);
+  ui.earthDeployWindow(S, {
+    garage: false,
+    onLaunch: async (area, escort) => {
+      const r = sim.takeShuttle(S, area, { escort }); if (!r.ok) return ui.toast(r.msg);
+      ui.toast(r.msg); mode = 'talk';
+      await ui.say([...(S.flags.shuttled ? story.SHUTTLE.boardAlt : story.SHUTTLE.board), { who: 'narrator', text: story.SHUTTLE.descent }]);
+      mode = 'play';
+      const first = !S.flags.descended; sim.setFlag(S, 'descended'); sim.setFlag(S, 'shuttled');
+      if (first) {
+        mode = 'talk';
+        await ui.say([
+          ...story.RUINS.first.map((t) => ({ who: 'narrator', text: t })),
+          { who: 'general', text: 'The orbital fleet stays up here — heavy cruisers fight poorly in Earth\'s gravity well and radiation haze. Heavy Units and atmospheric fighters do the real work.' },
+          { who: sim.isRell(S) ? 'sato' : 'kestrel', text: sim.isRell(S) ? 'I\'ll fly wingman in the Pallas, Rell. Clear the sector boss and we push deeper into Earth.' : 'Lobster Kai is fuelled and airborne, Mira. I\'ll fly escort overhead — take down each area\'s boss and we reclaim Earth one sector at a time.' },
+        ]);
+        mode = 'play';
+      }
+      await go({ map: 'ruins' });
+      const sec = sim.earthSector(area);
+      const wing = escort ? (sim.isRell(S) ? ' Mira is flying wingman overhead.' : ' Rell\'s Lobster Kai is flying escort overhead.') : '';
+      ui.toast(first ? `Earth Area ${area} (${sec.name}).${wing} Space fires, T transforms to Jet, F sets Hydra, G sets Dragon. Follow the Boss compass to reclaim the sector!` : `Earth Area ${area} · ${sec.name}.${wing}`, 6500);
+    },
+  });
 }
 
 function use() {                                     // Space: the held tool or item

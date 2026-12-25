@@ -31,12 +31,19 @@ export const CITY_PROPS = {
   spore_brute: { model: 'spore_brute', h: 1.6, turn: true },
   scrap_drone: { model: 'scrap_drone', h: 0.55, maxW: 0.9, turn: true }, ash_stalker: { model: 'ash_stalker', h: 0.7, maxW: 1.3, turn: true },
   tunnel_maw: { h: 0.8, turn: true }, bile_spitter: { h: 0.8, turn: true }, hive_carrier: { h: 0.9, turn: true }, spore_nest: { h: 1.3 }, siege_warden: { h: 3.0, turn: true },   // 2026-12-21: built here (no models yet)
+  rad_scorpion: { h: 0.9, turn: true }, plasma_wasp: { h: 0.75, hover: 1.1, turn: true }, irradiated_goliath: { h: 1.7, turn: true }, void_sentinel: { h: 1.4, hover: 1.2, turn: true },
+  ashfall_broodmother: { h: 2.8, turn: true }, iron_leviathan: { h: 2.8, turn: true }, rad_mantis: { h: 2.9, turn: true }, rail_colossus: { h: 3.2, turn: true }, mire_hydra: { h: 2.9, turn: true },
+  wraith_matriarch: { h: 3.0, hover: 1.0, turn: true }, sky_reaper: { h: 2.6, hover: 1.8, turn: true }, slag_juggernaut: { h: 3.3, turn: true }, zero_warden: { h: 3.4, turn: true }, radiation_overlord: { h: 3.8, turn: true },
   scrap_titan: { model: 'scrap_titan', h: 2.6, maxW: 2.0, turn: true }, dragon_battery: { model: 'dragon_battery', h: 1.3, maxW: 1.5, turn: true },   // 2026-11-23
   searched_mark: { h: 0.2 },
   spot_glint: { h: 0.4, hover: 0.5 },   // the sparkle over a treasure spot not yet searched (gold for safes and the vault)
-  camp_spot: { h: 0.4 }, camp: { model: 'camp', h: 1.3, maxW: 2.2, fire: [0.2, 0.6, 0.5] }, pallas_jet: { model: 'pallas_jet', h: 1.0, maxW: 2.2 }, hyperion_jet: { h: 1.0, maxW: 2.3 },   // safe spots, a built camp, Pallas & Hyperion Kai flight forms
+  camp_spot: { h: 0.4 }, camp: { model: 'camp', h: 1.3, maxW: 2.2, fire: [0.2, 0.6, 0.5] }, pallas_jet: { model: 'pallas_jet', h: 1.0, maxW: 2.2 }, hyperion_jet: { h: 1.0, maxW: 2.3 }, lobster_kai: { h: 0.95, maxW: 2.4 },   // safe spots, a built camp, Pallas, Hyperion Kai & Rell's Lobster Kai (FS-41K)
 };
-export const CITY_MONSTER_KINDS = new Set(['rad_hound', 'glow_slime', 'rust_crawler', 'smog_wraith', 'spore_brute', 'scrap_drone', 'ash_stalker', 'scrap_titan', 'tunnel_maw', 'bile_spitter', 'hive_carrier', 'spore_nest', 'siege_warden']);
+export const CITY_MONSTER_KINDS = new Set([
+  'rad_hound', 'glow_slime', 'rust_crawler', 'smog_wraith', 'spore_brute', 'scrap_drone', 'ash_stalker', 'scrap_titan', 'tunnel_maw', 'bile_spitter', 'hive_carrier', 'spore_nest', 'siege_warden',
+  'rad_scorpion', 'plasma_wasp', 'irradiated_goliath', 'void_sentinel',
+  'ashfall_broodmother', 'iron_leviathan', 'rad_mantis', 'rail_colossus', 'mire_hydra', 'wraith_matriarch', 'sky_reaper', 'slag_juggernaut', 'zero_warden', 'radiation_overlord',
+]);
 
 let concreteTex = null, glintTex = null;
 function concrete() {                                   // a soft grey-beige concrete with stains, made once
@@ -171,6 +178,37 @@ export function cityProp(kind, o = {}) {
       }
       break;
     }
+    case 'lobster_kai': {                                // Rell's FS-41K Lobster Kai ace interceptor (crimson-scarlet pincer wings, dorsal red beam cannon, twin thrusters)
+      const crim = std({ color: 0xc8242c, roughness: 0.35, metalness: 0.4 }), dark = std({ color: 0x262b33, roughness: 0.35, metalness: 0.55 }), ivory = std({ color: 0xf4eee4, roughness: 0.4 }), gold = std({ color: 0xf2c230, metalness: 0.65, roughness: 0.25 }), beamG = glow(0xff503c), jetG = glow(0xff9840), canG = glow(0x88f4ff);
+      const fuse = cyl(0.14, 0.24, 1.9, crim, 0, 0, 0, 12); fuse.rotation.x = Math.PI / 2; fuse.position.set(0, 0.48, 0); g.add(fuse);
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.62, 12), ivory); nose.rotation.x = -Math.PI / 2; nose.position.set(0, 0.48, -1.25); g.add(nose);
+      g.add(ball(0.13, canG, 0, 0.63, -0.35, 0.9, 0.55, 1.8));
+      // Swept crimson lobster-pincer wings + white/gold ace stripes + underwing missile pods
+      const wings = new THREE.Group();
+      wings.add(
+        box(2.5, 0.05, 0.5, crim, 0, 0.45, 0.14),
+        box(2.2, 0.06, 0.12, ivory, 0, 0.47, 0.04),
+        box(0.32, 0.055, 0.95, crim, -1.12, 0.45, -0.25),
+        box(0.32, 0.055, 0.95, crim, 1.12, 0.45, -0.25),
+        box(0.12, 0.06, 0.5, gold, -1.12, 0.48, -0.45),
+        box(0.12, 0.06, 0.5, gold, 1.12, 0.48, -0.45)
+      );
+      for (const s2 of [-0.68, 0.68]) {
+        const pod = cyl(0.065, 0.065, 0.58, dark, s2, 0.34, 0.02, 8); pod.rotation.x = Math.PI / 2; wings.add(pod);
+        wings.add(ball(0.055, beamG, s2, 0.34, -0.28));
+      }
+      g.add(wings); g.userData.wings = wings;
+      // Dorsal long-range crimson beam emitter
+      const cannon = cyl(0.04, 0.055, 1.25, dark, 0, 0.72, -0.22, 8); cannon.rotation.x = Math.PI / 2; g.add(cannon);
+      g.add(ball(0.06, beamG, 0, 0.72, -0.86));
+      // Twin tail fins + hot orange-red twin afterburners
+      for (const s2 of [-0.28, 0.28]) {
+        const fin = box(0.04, 0.42, 0.38, crim, s2, 0.64, 0.68); fin.rotation.z = s2 * 0.55; g.add(fin);
+        const nozzle = cyl(0.11, 0.13, 0.34, dark, s2 * 0.85, 0.46, 0.88, 10); nozzle.rotation.x = Math.PI / 2; g.add(nozzle);
+        const flame = ball(0.11, jetG, s2 * 0.85, 0.46, 1.08); flame.castShadow = false; g.add(flame);
+      }
+      break;
+    }
     // ---- the creatures: round, a little silly, glowing eyes
     case 'rad_hound': {
       const fur = std({ color: 0xb8a888 }), spot = glow(0xc8ff6a), eye = glow(0xeaff5a);
@@ -266,6 +304,79 @@ export function cityProp(kind, o = {}) {
       const c = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), cap); c.position.y = 1.05; c.castShadow = true; g.add(c);
       for (let i = 0; i < 7; i++) g.add(ball(0.06, dot, Math.cos(i * 0.9) * 0.42, 1.25 + (i % 2) * 0.15, Math.sin(i * 0.9) * 0.42));
       for (const x of [-0.15, 0.15]) g.add(ball(0.06, eye, x, 0.8, 0.43));
+      break;
+    }
+    // ---- Upgraded Earth Reclamation Enemies (Areas 2-10)
+    case 'rad_scorpion': {
+      const ch = std({ color: 0x5c3648, metalness: 0.35, roughness: 0.5 }), gl = glow(0xb8ff3c), claw = std({ color: 0x7c4658, metalness: 0.4 });
+      g.add(ball(0.32, ch, 0, 0.28, 0, 1.15, 0.65, 1.45), ball(0.14, gl, 0, 0.62, -0.45));
+      for (const s2 of [-1, 1]) { g.add(box(0.14, 0.14, 0.48, claw, s2 * 0.34, 0.22, 0.38)); g.add(ball(0.04, gl, s2 * 0.09, 0.34, 0.46)); }
+      const st = cyl(0.06, 0.09, 0.65, ch, 0, 0.45, -0.35, 8); st.rotation.x = 0.65; g.add(st);
+      break;
+    }
+    case 'plasma_wasp': {
+      const body = std({ color: 0x3a2e46, metalness: 0.4 }), band = glow(0xffaa2a), wing = std({ color: 0xbef6ff, transparent: true, opacity: 0.55 });
+      g.add(ball(0.22, body, 0, 0.35, 0, 0.85, 0.85, 1.7), cyl(0.18, 0.16, 0.12, band, 0, 0.35, -0.05, 10), ball(0.07, glow(0xff4a3a), 0, 0.34, 0.35));
+      for (const s2 of [-1, 1]) { const w2 = box(0.62, 0.03, 0.22, wing, s2 * 0.38, 0.52, 0); w2.rotation.z = s2 * 0.25; g.add(w2); }
+      break;
+    }
+    case 'irradiated_goliath': {
+      const hide = std({ color: 0x4a5e44, roughness: 0.7 }), core = glow(0x9cff44), rock = std({ color: 0x343c32, metalness: 0.3 });
+      g.add(box(1.0, 0.95, 0.72, hide, 0, 0.55, 0), ball(0.32, core, 0, 1.05, 0.28), box(0.68, 0.42, 0.52, rock, 0, 1.48, 0));
+      for (const x of [-0.66, 0.66]) g.add(box(0.32, 0.9, 0.34, hide, x, 0.35, 0));
+      for (const x of [-0.26, 0.26]) g.add(box(0.3, 0.58, 0.36, rock, x, 0, 0));
+      break;
+    }
+    case 'void_sentinel': {
+      const dark = std({ color: 0x1e2230, metalness: 0.65, roughness: 0.3 }), vio = glow(0xc86aff);
+      g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), dark), new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 8, 24), vio));
+      g.children[0].position.y = 0.65; g.children[1].position.y = 0.65; g.children[1].rotation.x = Math.PI / 2;
+      g.add(ball(0.14, glow(0xff52d8), 0, 0.65, 0.38));
+      break;
+    }
+    // ---- 10 Unique Earth Sector Bosses (colossal distinct silhouettes + glowing radiation cores)
+    case 'ashfall_broodmother': case 'iron_leviathan': case 'rad_mantis': case 'rail_colossus': case 'mire_hydra':
+    case 'wraith_matriarch': case 'sky_reaper': case 'slag_juggernaut': case 'zero_warden': case 'radiation_overlord': {
+      const B_STYLE = {
+        ashfall_broodmother: { base: 0x5c7a3e, trim: 0xd84c3a, core: 0xffd34a, sc: 1.55, shape: 'bio' },
+        iron_leviathan:      { base: 0x546a7a, trim: 0x9a5a3a, core: 0x7dffb0, sc: 1.6,  shape: 'walker' },
+        rad_mantis:          { base: 0x3b6e4c, trim: 0xc8ff44, core: 0xff8a2a, sc: 1.55, shape: 'mantis' },
+        rail_colossus:       { base: 0x62707e, trim: 0xd9a520, core: 0x6ad8ff, sc: 1.7,  shape: 'walker' },
+        mire_hydra:          { base: 0x4a6b38, trim: 0xb8f04a, core: 0xd8ff6a, sc: 1.65, shape: 'bio' },
+        wraith_matriarch:    { base: 0x4c3a6e, trim: 0xc86aff, core: 0xff62d8, sc: 1.65, shape: 'air' },
+        sky_reaper:          { base: 0x2e3440, trim: 0xc83232, core: 0xff5a3a, sc: 1.7,  shape: 'air' },
+        slag_juggernaut:     { base: 0x3c2c28, trim: 0xff6a24, core: 0xffc844, sc: 1.75, shape: 'walker' },
+        zero_warden:         { base: 0x34465a, trim: 0x6ef2ff, core: 0xffffff, sc: 1.8,  shape: 'walker' },
+        radiation_overlord:  { base: 0x1e1a28, trim: 0xff3060, core: 0x7dff6a, sc: 2.0,  shape: 'overlord' },
+      }[kind];
+      const mBase = std({ color: B_STYLE.base, metalness: B_STYLE.shape === 'bio' ? 0.15 : 0.45, roughness: 0.45 });
+      const mTrim = std({ color: B_STYLE.trim, metalness: 0.4, roughness: 0.35 });
+      const mCore = glow(B_STYLE.core);
+      if (B_STYLE.shape === 'air') {
+        g.add(box(2.6, 0.5, 1.5, mBase, 0, 1.2, 0), box(3.4, 0.12, 0.7, mTrim, 0, 1.35, 0), ball(0.4, mCore, 0, 1.45, 0.72));
+        for (const x of [-1.2, 1.2]) g.add(cyl(0.24, 0.28, 0.9, mTrim, x, 0.9, 0.1, 10), ball(0.22, mCore, x, 1.0, 0.65));
+      } else if (B_STYLE.shape === 'mantis') {
+        g.add(ball(0.65, mBase, 0, 1.1, 0, 0.9, 1.3, 1.5), ball(0.38, mTrim, 0, 1.95, 0.55), ball(0.22, mCore, 0, 1.2, 0.68));
+        for (const s2 of [-1, 1]) {
+          const blade = box(0.16, 1.3, 0.35, mTrim, s2 * 0.85, 0.9, 0.55); blade.rotation.x = 0.55; g.add(blade);
+          g.add(box(0.22, 1.0, 0.24, mBase, s2 * 0.55, 0, -0.35), ball(0.1, mCore, s2 * 0.18, 2.05, 0.88));
+        }
+      } else if (B_STYLE.shape === 'bio') {
+        g.add(ball(0.95, mBase, 0, 0.95, 0, 1.2, 0.95, 1.15), ball(0.42, mCore, 0, 1.55, 0.35));
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.add(ball(0.36, mTrim, Math.cos(a) * 0.85, 0.8 + (i % 2) * 0.35, Math.sin(a) * 0.85)); }
+        for (const x of [-0.32, 0.32]) g.add(ball(0.12, mCore, x, 1.35, 0.95));
+      } else if (B_STYLE.shape === 'overlord') {
+        g.add(box(2.0, 1.5, 1.3, mBase, 0, 1.4, 0), box(1.5, 0.8, 1.0, mTrim, 0, 2.85, 0), ball(0.48, mCore, 0, 2.15, 0.72));
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.08, 10, 32), mCore); halo.position.set(0, 2.5, -0.2); g.add(halo);
+        for (const x of [-1.35, 1.35]) g.add(box(0.55, 1.7, 0.55, mTrim, x, 1.0, 0), ball(0.24, mCore, x, 1.85, 0.32));
+        for (const x of [-0.65, 0.65]) g.add(box(0.55, 1.4, 0.65, mBase, x, 0, 0));
+      } else {
+        g.add(box(1.6, 0.95, 1.2, mBase, 0, 1.35, 0), box(1.2, 0.55, 0.9, mTrim, 0, 2.3, 0), ball(0.3, mCore, 0, 1.85, 0.65));
+        for (const [x, z] of [[-0.95, -0.6], [0.95, -0.6], [-0.95, 0.6], [0.95, 0.6]]) g.add(box(0.34, 1.4, 0.34, mTrim, x, 0, z));
+        const cannon = cyl(0.22, 0.28, 1.0, mTrim, 0, 2.75, 0.1, 10); cannon.rotation.x = Math.PI / 2 - 0.35; g.add(cannon);
+      }
+      const aura = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.38, 32), glow(B_STYLE.core, { transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
+      aura.rotation.x = -Math.PI / 2; aura.position.y = 0.06; g.add(aura);
       break;
     }
     default: return null;

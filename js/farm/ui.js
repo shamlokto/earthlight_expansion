@@ -838,9 +838,9 @@ export function milestonesSectionHtml(state) {
         <div class="fm-ms-bar"><i style="width:${beltPct}%"></i></div>
         <p>Launch pods: ${m.belt.milestones.map((x) => `${x.unlocked ? '✓' : '○'} S${x.sector}`).join(' · ')}</p>
       </div>
-      <div class="fm-sv-card${m.oldWorld.zones.every((z) => z.unlocked) ? ' on' : ''}">
-        <div class="fm-sv-top"><span class="fm-sv-ico">🤖</span><b>Old World & Mech</b><span class="fm-sv-pill${m.oldWorld.hyperion ? ' on' : ''}">${m.oldWorld.hyperion ? 'Hyperion Kai' : 'Pallas'}</span></div>
-        <p>${m.oldWorld.zones.map((z) => `${z.unlocked ? '✓' : '○'} ${esc(z.name)}`).join(' · ')} · Bounties: ${m.oldWorld.bounties}</p>
+      <div class="fm-sv-card${m.oldWorld.earthCleared >= m.oldWorld.earthTotal ? ' on' : ''}">
+        <div class="fm-sv-top"><span class="fm-sv-ico">🤖</span><b>Earth Reclamation & Mech</b><span class="fm-sv-pill${m.oldWorld.earthCleared >= m.oldWorld.earthTotal ? ' on' : ''}">Area ${m.oldWorld.earthCleared}/${m.oldWorld.earthTotal}</span></div>
+        <p>HU: <b>${m.oldWorld.hyperion ? 'Hyperion Kai' : 'Pallas'}</b> · Escort: Lobster Kai Mk ${m.oldWorld.lobsterLevel} · Bounties: ${m.oldWorld.bounties}</p>
       </div>
       <div class="fm-sv-card${m.undercroft.vaultOpen ? ' on' : ''}">
         <div class="fm-sv-top"><span class="fm-sv-ico">⚙️</span><b>Undercroft & Reactor</b><span class="fm-sv-pill${m.undercroft.vaultOpen ? ' on' : ''}">${m.undercroft.projectsDone}/${m.undercroft.projectsTotal}</span></div>
@@ -995,6 +995,68 @@ export function observatoryWindow(state, onChange, onStargaze) {
         closeWin();
         onStargaze && onStargaze();
       }
+    };
+  };
+  draw();
+}
+
+export function earthDeployWindow(state, opts = {}) {
+  const fromGarage = !!opts.garage;
+  const fare = fromGarage ? 0 : sim.shuttleFare(state);
+  const unlocked = sim.earthUnlocked(state);
+  const cleared = sim.earthCleared(state);
+  const clearedN = sim.earthClearedCount(state);
+  const ls = sim.lobsterStats(state);
+  const mech = sim.activeMech(state) === 'hyperion' ? 'Hyperion Kai (HU-SN7K)' : 'Pallas HU';
+  const pilotLine = sim.isRell(state)
+    ? `Mira Sato's Pallas Jet Escort (${ls.label}: ${ls.beamDmg} beam / ${ls.missileDmg} missile)`
+    : `Rell Kestrel's FS-41K Lobster Kai Escort (${ls.label}: ${ls.beamDmg} beam / ${ls.missileDmg} missile)`;
+  let escortOn = true;
+  const draw = () => {
+    const cards = sim.EARTH_SECTORS.map((sec) => {
+      const isCleared = !!cleared[sec.area];
+      const isOpen = sec.area <= unlocked;
+      const bossName = (sim.CITY_MONSTERS[sec.boss] && sim.CITY_MONSTERS[sec.boss].name) || sec.boss;
+      return `<div class="fm-sv-card${isCleared ? ' on' : ''}" style="${isOpen ? '' : 'opacity:.52'}">
+        <div class="fm-sv-top">
+          <span class="fm-sv-ico">${isCleared ? '✅' : isOpen ? '☢️' : '🔒'}</span>
+          <b>Area ${sec.area} · ${esc(sec.name)}</b>
+          <span class="fm-sv-pill${isCleared ? ' on' : ''}">${esc(sec.rad)}</span>
+        </div>
+        <p>${esc(sec.desc)}</p>
+        <p style="margin-top:4px !important"><b>Boss:</b> ${esc(bossName)} · <b>Rec:</b> ${esc(sec.rec)}</p>
+        <div class="fm-boxacts" style="margin-top:6px">
+          ${isOpen
+            ? `<button class="fm-actbtn${isCleared ? '' : ' upgrade'}" data-area="${sec.area}">${isCleared ? `Re-deploy Area ${sec.area}` : `▶ Deploy Area ${sec.area}`}${fare ? ` (${fare} cr)` : ' (Free)'}</button>`
+            : `<button class="fm-actbtn" disabled>Defeat Area ${sec.area - 1} Boss first</button>`}
+        </div>
+      </div>`;
+    }).join('');
+    const body = openWin(
+      fromGarage ? 'Earth Reclamation · Launch from Garage' : "Earth Reclamation · Maris's Shuttle",
+      `<p class="fm-lead">Eden's space fleet stays in orbit — heavy cruisers handle poorly in Earth's gravity and radiation haze. Heavy Units and atmospheric fighters like Rell's <b>FS-41K Lobster Kai</b> lead the reclamation. Defeat each sector's boss to unlock the next area (<b>${clearedN}/10</b> reclaimed).</p>
+      <div class="fm-sv-prog" style="padding:9px 12px">
+        <div class="fm-sv-phead" style="margin-bottom:4px">
+          <span>Active HU: <b>${esc(mech)}</b> (Hull ${sim.hullMax(state)}${state.flags.filters ? ', Filters ON' : ''})</span>
+          <span class="fm-dim">${fromGarage ? 'Direct garage drop (free)' : fare ? `Shuttle fare: ${fare} cr` : 'Shuttle fare: Free'}</span>
+        </div>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer">
+          <input type="checkbox" id="earthEscortChk" ${escortOn ? 'checked' : ''} />
+          <span>✈️ <b>${esc(pilotLine)}</b> (upgrade at Vashti's gantry)</span>
+        </label>
+      </div>
+      <div class="fm-earth-grid">${cards}</div>`,
+      null,
+      'menu',
+    );
+    body.onchange = (e) => {
+      if (e.target && e.target.id === 'earthEscortChk') escortOn = !!e.target.checked;
+    };
+    body.onclick = (e) => {
+      const b = e.target.closest('[data-area]'); if (!b || b.disabled) return;
+      const area = +b.dataset.area;
+      closeWin();
+      opts.onLaunch && opts.onLaunch(area, escortOn);
     };
   };
   draw();
