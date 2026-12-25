@@ -1215,9 +1215,13 @@ export class World {
 
   // ------------------------------------------------------------ effects
   puff(x, y, color = 0xc9a877, n = 8, h = 0.2) {
-    for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05 + Math.random() * 0.05, 5, 4), new THREE.MeshBasicMaterial({ color, transparent: true })); m.position.set(x, h, y); this.scene.add(m); this.fx.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * 2, 1.5 + Math.random() * 1.5, (Math.random() - 0.5) * 2), life: 0.6 }); }
+    if (!this._puffGeo) this._puffGeo = new THREE.SphereGeometry(0.075, 5, 4);
+    const room = Math.max(0, 140 - this.fx.length);
+    const count = Math.min(n, room);
+    for (let i = 0; i < count; i++) { const m = new THREE.Mesh(this._puffGeo, new THREE.MeshBasicMaterial({ color, transparent: true })); m.scale.setScalar(0.7 + Math.random() * 0.65); m.position.set(x, h, y); this.scene.add(m); this.fx.push({ m, sharedGeo: true, v: new THREE.Vector3((Math.random() - 0.5) * 2, 1.5 + Math.random() * 1.5, (Math.random() - 0.5) * 2), life: 0.55 }); }
   }
   beam(x0, y0, h0, x1, y1, h1, color = 0xff6a3a) {
+    if (this.fx.length >= 160) return;
     const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x0, h0, y0), new THREE.Vector3(x1, h1, y1)]);
     const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true })); this.scene.add(m); this.fx.push({ m, v: null, life: 0.16 });
   }
@@ -1319,7 +1323,7 @@ export class World {
       for (let i = 0; i < p.count; i++) { let y = p.getY(i) - this.weatherSpeed * dt; if (y < 0) y += 18; p.setY(i, y); }
       p.needsUpdate = true;
     }
-    for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.life -= dt; if (f.v) { f.v.y -= 6 * dt; f.m.position.addScaledVector(f.v, dt); } f.m.material.opacity = Math.max(0, f.life * 2); if (f.life <= 0) { this.scene.remove(f.m); this.fx.splice(i, 1); } }
+    for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.life -= dt; if (f.v) { f.v.y -= 6 * dt; f.m.position.addScaledVector(f.v, dt); } f.m.material.opacity = Math.max(0, f.life * 2); if (f.life <= 0) { this.scene.remove(f.m); if (!f.sharedGeo && f.m.geometry) f.m.geometry.dispose(); if (f.m.material) f.m.material.dispose(); this.fx.splice(i, 1); } }
     this.renderer.render(this.scene, c);
   }
 }

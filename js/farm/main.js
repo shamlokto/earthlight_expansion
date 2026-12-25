@@ -1472,7 +1472,10 @@ function ruinsTick(dt) {
   if (me.group) me.group.visible = !jet && !(hurtT > 0 && Math.floor(hurtT * 12) % 2);
   if (jet && jet.o) jet.o.visible = !(hurtT > 0 && Math.floor(hurtT * 12) % 2);
   for (const mon of [...monsters]) {
-    const ex = me.x - mon.x, ey = me.y - mon.y, d = Math.hypot(ex, ey) || 0.01; if (mon.nest && d > 26) continue; if (map.city && d > 26) { mon.wob += dt; const hx = mon.home[0] - mon.x, hy = mon.home[1] - mon.y, far = hx * hx + hy * hy > 9, nx = mon.x + (far ? Math.sign(hx) : Math.cos(mon.wob * 0.4)) * 0.3 * dt, ny = mon.y + (far ? Math.sign(hy) : Math.sin(mon.wob * 0.5)) * 0.3 * dt; if (!blocked(nx, ny) && !inCamp(nx, ny)) { mon.x = nx; mon.y = ny; } mon.state = 'wander'; mon.o.position.set(mon.x, mon.drain ? 0.25 + Math.sin(mon.wob * 2.2) * 0.12 : 0, mon.y); continue; }   // far away: a slow idle amble near home
+    const ex = me.x - mon.x, ey = me.y - mon.y, d = Math.hypot(ex, ey) || 0.01;
+    if (map.city && d > 28) { if (mon.o.visible) mon.o.visible = false; continue; }   // cull far off-screen monsters from draw & shadow pass
+    if (map.city && !mon.hidden && !mon.o.visible) mon.o.visible = true;
+    if (mon.nest && d > 26) continue; if (map.city && d > 26) { mon.wob += dt; const hx = mon.home[0] - mon.x, hy = mon.home[1] - mon.y, far = hx * hx + hy * hy > 9, nx = mon.x + (far ? Math.sign(hx) : Math.cos(mon.wob * 0.4)) * 0.3 * dt, ny = mon.y + (far ? Math.sign(hy) : Math.sin(mon.wob * 0.5)) * 0.3 * dt; if (!blocked(nx, ny) && !inCamp(nx, ny)) { mon.x = nx; mon.y = ny; } mon.state = 'wander'; mon.o.position.set(mon.x, mon.drain ? 0.25 + Math.sin(mon.wob * 2.2) * 0.12 : 0, mon.y); continue; }   // far away: a slow idle amble near home
     mon.wob += dt; mon.t -= dt;
     let sp = 0, tx = 0, ty = 0;
     if (mon.titan) titanThink(mon, dt, d, ex, ey);                         // the scrap titan: slams and thrown scrap
@@ -1560,7 +1563,7 @@ function cityStream(force) {
 }
 function cityMonsterObj(ref) {
   const o = W.place('mon' + ref.id, ref.kind, ref.x + 1.5, ref.y + 1.5, { small: !!ref.small, scale: ref.small ? 0.6 : ref.elite ? 1.25 : 1 });
-  if (ref.elite) { const a = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 24), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })); a.rotation.x = -Math.PI / 2; a.position.y = 0.05; o.add(a); const l = new THREE.PointLight(0xffd24a, 0.8, 3); l.position.y = 0.6; o.add(l); }   // an elite: a gold ring and a glow
+  if (ref.elite) { const a = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.58, 20), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })); a.rotation.x = -Math.PI / 2; a.position.y = 0.05; o.add(a); }   // an elite: crisp gold ring without WebGL PointLight shader stalls
   const mon = { ref, o, kind: ref.kind, big: ref.boss, sectorBoss: ref.sectorBoss || 0, x: ref.x + 1.5, y: ref.y + 1.5, hp: ref.hp, max: ref.hp, wob: Math.random() * 6, state: 'wander', t: Math.random() * 2, squash: 0, shotT: 1, spd: ref.speed * (ref.small ? 1.3 : 1), sight: ref.sight, drain: ref.drain, armour: ref.armour, ranged: ref.ranged, leaper: ref.leaper, titan: ref.titan, elite: ref.elite, burrow: ref.burrow, lob: ref.lob, carrier: ref.carrier, nest: ref.nest, warden: ref.warden, hidden: !!ref.burrow, home: [ref.x + 1.5, ref.y + 1.5] };
   if (mon.hidden) o.visible = false; if (ref.carrier || ref.nest) mon.shotT = 3;
   hpBar(mon); if (ref.sectorBoss) mon.barG.position.y = 3.7; else if (ref.warden) mon.barG.position.y = 3.3; else if (ref.carrier) mon.barG.position.y = 2.3; else if (ref.nest) mon.barG.position.y = 1.7; else if (ref.titan) mon.barG.position.y = 2.9; else if (ref.boss) mon.barG.position.y = 2.0; else if (ref.ranged) mon.barG.position.y = 2.0; else if (ref.float) mon.barG.position.y = 1.55; monsters.push(mon); return mon;
