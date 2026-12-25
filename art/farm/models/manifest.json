@@ -1,4739 +1,4761 @@
 {
- "farmhouse": {
-  "file": "farmhouse.glb",
-  "tris": 20000,
-  "size": [
-   0.8064,
-   1.0,
-   0.9048
-  ],
-  "note": "Sato's house; porch and door on +Z"
- },
- "barn": {
-  "file": "barn.glb",
-  "tris": 20000,
-  "size": [
-   0.955,
-   1.0,
-   0.8975
-  ],
-  "note": "double doors on +Z"
- },
- "coop": {
-  "file": "coop.glb",
-  "tris": 12000,
-  "size": [
-   0.7935,
-   1.0,
-   0.9786
-  ],
-  "note": "ramp and door on +Z; a hen sits on the roof"
- },
- "cow": {
-  "file": "cow.glb",
-  "tris": 12000,
-  "size": [
-   0.5657,
-   0.7848,
-   1.0
-  ],
-  "note": "head towards +Z"
- },
- "chicken": {
-  "file": "chicken.glb",
-  "tris": 8000,
-  "size": [
-   0.7968,
-   1.0,
-   0.9778
-  ],
-  "note": "head towards +Z"
- },
- "sato": {
-  "file": "sato.glb",
-  "tris": 30000,
-  "size": [
-   0.6634,
-   1.0,
-   0.652
-  ],
-  "note": "Mira Sato, chibi figurine in a relaxed A-pose, straw hat on her head; faces +Z; 2048 px texture",
-  "unit": "height"
- },
- "stump": {
-  "file": "stump.glb",
-  "tris": 5000,
-  "size": [
-   0.9925,
-   0.7398,
-   1.0
-  ],
-  "note": "tree stump (field debris)"
- },
- "tree": {
-  "file": "tree.glb",
-  "tris": 12000,
-  "size": [
-   0.8775,
-   1.0,
-   0.8617
-  ],
-  "note": "broadleaf tree, summer green"
- },
- "well": {
-  "file": "well.glb",
-  "tris": 8000,
-  "size": [
-   0.9591,
-   0.9347,
-   1.0
-  ],
-  "note": "stone well with red roof, on a small grass patch"
- },
- "fence": {
-  "file": "fence.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.5285,
-   0.1682
-  ],
-  "note": "one straight section, length along X"
- },
- "silo": {
-  "file": "silo.glb",
-  "tris": 12000,
-  "size": [
-   0.8256,
-   1.0,
-   0.9391
-  ],
-  "note": "feed silo, hatch on +Z, small grass patch"
- },
- "memorial": {
-  "file": "memorial.glb",
-  "tris": 6000,
-  "size": [
-   0.9162,
-   1.0,
-   0.9594
-  ],
-  "note": "stone memorial with wreath and plaque (provisional: a tiny face sits inside the wreath)"
- },
- "lift": {
-  "file": "lift.glb",
-  "tris": 12000,
-  "size": [
-   0.5083,
-   1.0,
-   0.6035
-  ],
-  "note": "cargo lift head-frame on a small stone base"
- },
- "drone": {
-  "file": "drone.glb",
-  "tris": 8000,
-  "size": [
-   0.9849,
-   1.0,
-   0.6707
-  ],
-  "note": "old spherical maintenance drone with small rotors; eye faces +Z"
- },
- "cottage_b": {
-  "file": "cottage_b.glb",
-  "tris": 16000,
-  "size": [
-   0.8885,
-   1.0,
-   0.8497
-  ],
-  "note": "blue clapboard cottage, red tile roof, door on +Z"
- },
- "general": {
-  "file": "general.glb",
-  "tris": 24000,
-  "size": [
-   0.6402,
-   1.0,
-   0.4345
-  ],
-  "note": "the General, chibi figurine, A-pose",
-  "unit": "height"
- },
- "ruess": {
-  "file": "ruess.glb",
-  "tris": 24000,
-  "size": [
-   0.6671,
-   1.0,
-   0.5001
-  ],
-  "note": "Prof. Ruess, chibi figurine, A-pose",
-  "unit": "height"
- },
- "weed": {
-  "file": "weed.glb",
-  "tris": 4000,
-  "size": [
-   0.9843,
-   0.9338,
-   1.0
-  ],
-  "note": "weed clump with a yellow flower"
- },
- "greenhouse": {
-  "file": "greenhouse.glb",
-  "tris": 16000,
-  "size": [
-   1.0,
-   0.9686,
-   0.8684
-  ],
-  "note": "repaired greenhouse, opaque mint panes, door on +Z"
- },
- "barge": {
-  "file": "barge.glb",
-  "tris": 12000,
-  "size": [
-   1.0,
-   0.7115,
-   0.9196
-  ],
-  "note": "Moraine's trader barge with purple canopy; bow on +Z"
- },
- "bridge": {
-  "file": "bridge.glb",
-  "tris": 10000,
-  "size": [
-   0.5976,
-   0.4508,
-   1.0
-  ],
-  "note": "arched wooden footbridge; you walk across along Z"
- },
- "hydra": {
-  "file": "hydra.glb",
-  "tris": 8000,
-  "size": [
-   0.6405,
-   1.0,
-   0.9375
-  ],
-  "note": "Hydra autoturret on a tripod, twin barrels towards +Z"
- },
- "boulder": {
-  "file": "boulder.glb",
-  "tris": 5000,
-  "size": [
-   0.9998,
-   0.9288,
-   1.0
-  ],
-  "note": "mossy boulder (field debris)"
- },
- "rubble": {
-  "file": "rubble.glb",
-  "tris": 6000,
-  "size": [
-   0.9989,
-   0.6134,
-   1.0
-  ],
-  "note": "searchable rubble heap with metal beams"
- },
- "crawler": {
-  "file": "crawler.glb",
-  "tris": 10000,
-  "size": [
-   0.8146,
-   0.7266,
-   1.0
-  ],
-  "note": "crawler, a round rust-orange beetle; head towards +Z"
- },
- "store": {
-  "file": "store.glb",
-  "tris": 20000,
-  "size": [
-   0.9321,
-   1.0,
-   0.8443
-  ],
-  "note": "Seln's Seed & Sundry, striped awning and door on +Z"
- },
- "cafe": {
-  "file": "cafe.glb",
-  "tris": 20000,
-  "size": [
-   0.9394,
-   1.0,
-   0.7299
-  ],
-  "note": "The Hangar cafe in a half-cylinder shuttle hangar, door on +Z"
- },
- "workshop": {
-  "file": "workshop.glb",
-  "tris": 20000,
-  "size": [
-   0.969,
-   0.8844,
-   1.0
-  ],
-  "note": "Ruess's workshop, roller door on +Z, crane on the roof"
- },
- "hall": {
-  "file": "hall.glb",
-  "tris": 20000,
-  "size": [
-   0.8821,
-   1.0,
-   0.9422
-  ],
-  "note": "village hall with bell tower, door on +Z"
- },
- "rock": {
-  "file": "rock.glb",
-  "tris": 3000,
-  "size": [
-   0.9504,
-   0.3413,
-   1.0
-  ],
-  "note": "small field stone (debris)"
- },
- "branch": {
-  "file": "branch.glb",
-  "tris": 3000,
-  "size": [
-   1.0,
-   0.5314,
-   0.6066
-  ],
-  "note": "fallen branch (debris), lies along X"
- },
- "sprout": {
-  "file": "sprout.glb",
-  "tris": 3000,
-  "size": [
-   1.0,
-   1.0,
-   0.9921
-  ],
-  "note": "seedling in a soil mound (crop stage 1)"
- },
- "young_plant": {
-  "file": "young_plant.glb",
-  "tris": 5000,
-  "size": [
-   0.9102,
-   1.0,
-   0.8975
-  ],
-  "note": "generic half-grown leafy crop in a soil mound (crop stage 2)"
- },
- "crop_turnip": {
-  "file": "crop_turnip.glb",
-  "tris": 5000,
-  "size": [
-   0.8116,
-   1.0,
-   0.8492
-  ],
-  "note": ""
- },
- "crop_potato": {
-  "file": "crop_potato.glb",
-  "tris": 5000,
-  "size": [
-   1.0,
-   0.935,
-   0.9965
-  ],
-  "note": ""
- },
- "crop_cucumber": {
-  "file": "crop_cucumber.glb",
-  "tris": 5000,
-  "size": [
-   0.7715,
-   1.0,
-   0.7811
-  ],
-  "note": ""
- },
- "crop_strawberry": {
-  "file": "crop_strawberry.glb",
-  "tris": 5000,
-  "size": [
-   1.0,
-   0.9782,
-   0.8872
-  ],
-  "note": ""
- },
- "crop_tomato": {
-  "file": "crop_tomato.glb",
-  "tris": 5000,
-  "size": [
-   0.7407,
-   1.0,
-   0.7885
-  ],
-  "note": ""
- },
- "crop_corn": {
-  "file": "crop_corn.glb",
-  "tris": 5000,
-  "size": [
-   0.6047,
-   1.0,
-   0.5208
-  ],
-  "note": ""
- },
- "crop_onion": {
-  "file": "crop_onion.glb",
-  "tris": 5000,
-  "size": [
-   0.7711,
-   1.0,
-   0.808
-  ],
-  "note": ""
- },
- "crop_pumpkin": {
-  "file": "crop_pumpkin.glb",
-  "tris": 5000,
-  "size": [
-   0.9281,
-   1.0,
-   0.8993
-  ],
-  "note": ""
- },
- "crop_carrot": {
-  "file": "crop_carrot.glb",
-  "tris": 5000,
-  "size": [
-   0.8475,
-   1.0,
-   0.8413
-  ],
-  "note": ""
- },
- "crop_eggplant": {
-  "file": "crop_eggplant.glb",
-  "tris": 5000,
-  "size": [
-   0.7647,
-   1.0,
-   0.7592
-  ],
-  "note": ""
- },
- "crop_sweetpotato": {
-  "file": "crop_sweetpotato.glb",
-  "tris": 5000,
-  "size": [
-   0.8132,
-   1.0,
-   0.8503
-  ],
-  "note": ""
- },
- "crop_spinach": {
-  "file": "crop_spinach.glb",
-  "tris": 5000,
-  "size": [
-   0.8734,
-   1.0,
-   0.9061
-  ],
-  "note": ""
- },
- "crop_moonflower": {
-  "file": "crop_moonflower.glb",
-  "tris": 5000,
-  "size": [
-   0.7383,
-   1.0,
-   0.7791
-  ],
-  "note": ""
- },
- "dead_plant": {
-  "file": "dead_plant.glb",
-  "tris": 5000,
-  "size": [
-   0.7998,
-   1.0,
-   0.8251
-  ],
-  "note": ""
- },
- "grass_tuft": {
-  "file": "grass_tuft.glb",
-  "tris": 4000,
-  "size": [
-   0.9966,
-   0.9671,
-   1.0
-  ],
-  "note": ""
- },
- "tree_autumn": {
-  "file": "tree_autumn.glb",
-  "tris": 12000,
-  "size": [
-   0.8714,
-   1.0,
-   0.8701
-  ],
-  "note": ""
- },
- "tree_blossom": {
-  "file": "tree_blossom.glb",
-  "tris": 12000,
-  "size": [
-   0.8768,
-   1.0,
-   0.8719
-  ],
-  "note": ""
- },
- "tree_winter": {
-  "file": "tree_winter.glb",
-  "tris": 12000,
-  "size": [
-   0.7566,
-   1.0,
-   0.3614
-  ],
-  "note": ""
- },
- "pine": {
-  "file": "pine.glb",
-  "tris": 7999,
-  "size": [
-   0.686,
-   1.0,
-   0.67
-  ],
-  "note": ""
- },
- "bush": {
-  "file": "bush.glb",
-  "tris": 5000,
-  "size": [
-   0.988,
-   0.9625,
-   1.0
-  ],
-  "note": ""
- },
- "flowers": {
-  "file": "flowers.glb",
-  "tris": 5000,
-  "size": [
-   1.0,
-   0.968,
-   0.9808
-  ],
-  "note": ""
- },
- "cottage_a": {
-  "file": "cottage_a.glb",
-  "tris": 16000,
-  "size": [
-   0.9884,
-   1.0,
-   0.97
-  ],
-  "note": ""
- },
- "ranch": {
-  "file": "ranch.glb",
-  "tris": 20000,
-  "size": [
-   0.9606,
-   0.735,
-   1.0
-  ],
-  "note": ""
- },
- "signpost": {
-  "file": "signpost.glb",
-  "tris": 4000,
-  "size": [
-   0.6939,
-   1.0,
-   0.1969
-  ],
-  "note": ""
- },
- "lantern": {
-  "file": "lantern.glb",
-  "tris": 5000,
-  "size": [
-   0.2102,
-   1.0,
-   0.3706
-  ],
-  "note": ""
- },
- "stairs": {
-  "file": "stairs.glb",
-  "tris": 7999,
-  "size": [
-   0.966,
-   0.6939,
-   1.0
-  ],
-  "note": ""
- },
- "ruin_wall": {
-  "file": "ruin_wall.glb",
-  "tris": 8000,
-  "size": [
-   0.9132,
-   1.0,
-   0.303
-  ],
-  "note": ""
- },
- "bed": {
-  "file": "bed.glb",
-  "tris": 6000,
-  "size": [
-   0.6673,
-   0.5909,
-   1.0
-  ],
-  "note": ""
- },
- "counter": {
-  "file": "counter.glb",
-  "tris": 5000,
-  "size": [
-   1.0,
-   0.2571,
-   0.2236
-  ],
-  "note": "plain long shop counter, empty top, length along X"
- },
- "shelf": {
-  "file": "shelf.glb",
-  "tris": 8000,
-  "size": [
-   0.8312,
-   1.0,
-   0.3711
-  ],
-  "note": ""
- },
- "radio": {
-  "file": "radio.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.989,
-   0.6323
-  ],
-  "note": ""
- },
- "nestbox": {
-  "file": "nestbox.glb",
-  "tris": 5000,
-  "size": [
-   0.8961,
-   1.0,
-   0.6973
-  ],
-  "note": ""
- },
- "moraine": {
-  "file": "moraine.glb",
-  "tris": 24000,
-  "size": [
-   0.6031,
-   1.0,
-   0.4519
-  ],
-  "note": "",
-  "unit": "height"
- },
- "vashti": {
-  "file": "vashti.glb",
-  "tris": 24000,
-  "size": [
-   0.6957,
-   1.0,
-   0.4639
-  ],
-  "note": "",
-  "unit": "height"
- },
- "corran": {
-  "file": "corran.glb",
-  "tris": 24000,
-  "size": [
-   0.8334,
-   1.0,
-   0.4576
-  ],
-  "note": "",
-  "unit": "height"
- },
- "maris": {
-  "file": "maris.glb",
-  "tris": 24000,
-  "size": [
-   0.595,
-   1.0,
-   0.4607
-  ],
-  "note": "",
-  "unit": "height"
- },
- "marrow": {
-  "file": "marrow.glb",
-  "tris": 24000,
-  "size": [
-   0.6174,
-   1.0,
-   0.425
-  ],
-  "note": "",
-  "unit": "height"
- },
- "oduya": {
-  "file": "oduya.glb",
-  "tris": 24000,
-  "size": [
-   0.6207,
-   1.0,
-   0.5562
-  ],
-  "note": "",
-  "unit": "height"
- },
- "seln": {
-  "file": "seln.glb",
-  "tris": 24000,
-  "size": [
-   0.5711,
-   1.0,
-   0.4528
-  ],
-  "note": "",
-  "unit": "height"
- },
- "bin": {
-  "file": "bin.glb",
-  "tris": 6000,
-  "size": [
-   0.737,
-   1.0,
-   0.6993
-  ],
-  "note": ""
- },
- "bench": {
-  "file": "bench.glb",
-  "tris": 5000,
-  "size": [
-   1.0,
-   0.7394,
-   0.5281
-  ],
-  "note": ""
- },
- "table": {
-  "file": "table.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.5395,
-   0.9873
-  ],
-  "note": ""
- },
- "scarecrow": {
-  "file": "scarecrow.glb",
-  "tris": 8000,
-  "size": [
-   0.8996,
-   1.0,
-   0.5235
-  ],
-  "note": ""
- },
- "trough": {
-  "file": "trough.glb",
-  "tris": 5000,
-  "size": [
-   1.0,
-   0.5844,
-   0.529
-  ],
-  "note": ""
- },
- "rubble_done": {
-  "file": "rubble_done.glb",
-  "tris": 4000,
-  "size": [
-   0.9776,
-   0.3892,
-   1.0
-  ],
-  "note": "low flat rubble patch (searched heap), with one orange scrap sticking up"
- },
- "haybale": {
-  "file": "haybale.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.9808,
-   0.9632
-  ],
-  "note": "round hay bale, axis along Z"
- },
- "crate": {
-  "file": "crate.glb",
-  "tris": 3000,
-  "size": [
-   1.0,
-   0.7785,
-   0.994
-  ],
-  "note": "closed wooden storage crate"
- },
- "workbench": {
-  "file": "workbench.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.8815,
-   0.5793
-  ],
-  "note": "workbench with vice, hammer and toolbox; length along X"
- },
- "kestrel": {
-  "file": "kestrel.glb",
-  "tris": 24000,
-  "size": [
-   0.6884,
-   1.0,
-   0.4418
-  ],
-  "note": "Commander Kestrel, chibi figurine, arms out wide",
-  "unit": "height"
- },
- "reeds": {
-  "file": "reeds.glb",
-  "tris": 5000,
-  "size": [
-   0.6896,
-   1.0,
-   0.7672
-  ],
-  "note": "pond reeds with cattails"
- },
- "greenhouse_ruin": {
-  "file": "greenhouse_ruin.glb",
-  "tris": 16000,
-  "size": [
-   1.0,
-   0.8243,
-   0.8923
-  ],
-  "note": "broken greenhouse before repair, door on +Z"
- },
- "ruin_tower": {
-  "file": "ruin_tower.glb",
-  "tris": 14000,
-  "size": [
-   0.9991,
-   0.9444,
-   1.0
-  ],
-  "note": "earth prop; collapsed office-tower stub, window grid, vines, on a square slab"
- },
- "yui": {
-  "file": "yui.glb",
-  "tris": 24000,
-  "size": [
-   0.4915,
-   1.0,
-   0.3987
-  ],
-  "note": "Yui Hoshino, chibi figurine, A-pose; hair in a bun (the braid always came forward over her shoulder, which the rig cannot take)",
-  "unit": "height"
- },
- "plantpot": {
-  "file": "plantpot.glb",
-  "tris": 3999,
-  "size": [
-   0.8558,
-   1.0,
-   0.849
-  ],
-  "note": "terracotta pot with a fern"
- },
- "fish_float": {
-  "file": "fish_float.glb",
-  "tris": 2000,
-  "size": [
-   0.8224,
-   1.0,
-   0.8443
-  ],
-  "note": "red and white fishing float"
- },
- "mori": {
-  "file": "mori.glb",
-  "tris": 24000,
-  "size": [
-   0.6058,
-   1.0,
-   0.4812
-  ],
-  "note": "Dr. Haruto Mori, chibi figurine, A-pose, doctor's coat with stethoscope",
-  "unit": "height"
- },
- "bookshelf": {
-  "file": "bookshelf.glb",
-  "tris": 8000,
-  "size": [
-   0.5303,
-   1.0,
-   0.2552
-  ],
-  "note": "tall library bookshelf, books face +Z (back is plain, put it against a wall)"
- },
- "clinic_bed": {
-  "file": "clinic_bed.glb",
-  "tris": 6000,
-  "size": [
-   0.5843,
-   0.7508,
-   1.0
-  ],
-  "note": "clinic bed with IV pole, length along X"
- },
- "pendant": {
-  "file": "pendant.glb",
-  "tris": 3000,
-  "size": [
-   0.5424,
-   1.0,
-   0.3917
-  ],
-  "note": "blue glass teardrop on a cord (close-up prop; cord ends are cut)"
- },
- "airlock_door": {
-  "file": "airlock_door.glb",
-  "tris": 7999,
-  "size": [
-   0.7494,
-   1.0,
-   0.4243
-  ],
-  "note": "round-topped airlock hatch in a frame (village gate), faces +Z"
- },
- "clinic": {
-  "file": "clinic.glb",
-  "tris": 20000,
-  "size": [
-   1.0,
-   0.8311,
-   0.96
-  ],
-  "note": "colony clinic: hull-plate roof, portholes, green cross, door on +Z; a round pod annex on the +X side"
- },
- "display_case": {
-  "file": "display_case.glb",
-  "tris": 6000,
-  "size": [
-   0.6026,
-   1.0,
-   0.5933
-  ],
-  "note": "museum display stand: crystal on a cushion inside an open brass frame (no glass; add a transparent box in code if wanted)"
- },
- "egg": {
-  "file": "egg.glb",
-  "tris": 1500,
-  "size": [
-   0.9998,
-   0.8082,
-   1.0
-  ],
-  "note": "single brown egg, lies along X"
- },
- "rug_round": {
-  "file": "rug_round.glb",
-  "tris": 1500,
-  "size": [
-   1.0,
-   0.067,
-   0.9932
-  ],
-  "note": "flat round rug, navy and cream"
- },
- "library": {
-  "file": "library.glb",
-  "tris": 20000,
-  "size": [
-   0.9117,
-   1.0,
-   0.9188
-  ],
-  "note": "colony library: hull-plate roof, porthole, door on +Z, book window on the +X side"
- },
- "maint_bot": {
-  "file": "maint_bot.glb",
-  "tris": 6000,
-  "size": [
-   0.8099,
-   1.0,
-   0.7721
-  ],
-  "note": "small wheeled maintenance robot, lens faces +Z"
- },
- "fridge": {
-  "file": "fridge.glb",
-  "tris": 5000,
-  "size": [
-   0.7586,
-   1.0,
-   0.7485
-  ],
-  "note": "retro cold-locker fridge with porthole, door on +Z"
- },
- "scrap_heap": {
-  "file": "scrap_heap.glb",
-  "tris": 6000,
-  "size": [
-   0.9629,
-   0.6111,
-   1.0
-  ],
-  "note": "heap of scrap: gears, pipes, a wheel"
- },
- "kitchen": {
-  "file": "kitchen.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.7547,
-   0.6437
-  ],
-  "note": "kitchen counter with stove and sink, front +Z, length along X"
- },
- "storage_box": {
-  "file": "storage_box.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.9671,
-   0.9904
-  ],
-  "note": "wooden storage chest with metal corners and a cyan status light, front +Z"
- },
- "wardrobe": {
-  "file": "wardrobe.glb",
-  "tris": 6000,
-  "size": [
-   0.5933,
-   1.0,
-   0.4333
-  ],
-  "note": "two-door wooden wardrobe, doors on +Z"
- },
- "bookcase_small": {
-  "file": "bookcase_small.glb",
-  "tris": 5000,
-  "size": [
-   0.659,
-   1.0,
-   0.4205
-  ],
-  "note": "low bookcase with a pot plant on top, books on +Z"
- },
- "tv": {
-  "file": "tv.glb",
-  "tris": 4000,
-  "size": [
-   0.9815,
-   0.9872,
-   1.0
-  ],
-  "note": "chunky retro TV showing the weather, screen on +Z (deep grey tube box at the back)"
- },
- "lamp": {
-  "file": "lamp.glb",
-  "tris": 3000,
-  "size": [
-   0.6242,
-   1.0,
-   0.6239
-  ],
-  "note": "table lamp with cream shade"
- },
- "chair": {
-  "file": "chair.glb",
-  "tris": 3000,
-  "size": [
-   0.6378,
-   1.0,
-   0.584
-  ],
-  "note": "wooden chair with cushion, seat faces +Z"
- },
- "calendar_board": {
-  "file": "calendar_board.glb",
-  "tris": 4000,
-  "size": [
-   0.6685,
-   1.0,
-   0.4529
-  ],
-  "note": "calendar noticeboard on an easel, faces +Z"
- },
- "solar_panel": {
-  "file": "solar_panel.glb",
-  "tris": 2999,
-  "size": [
-   0.6727,
-   1.0,
-   0.583
-  ],
-  "note": "solar panel on a post, faces +Z"
- },
- "hydro_tower": {
-  "file": "hydro_tower.glb",
-  "tris": 8000,
-  "size": [
-   0.397,
-   1.0,
-   0.3961
-  ],
-  "note": "vertical hydroponic garden tower (grow lights faint in the texture; add an emissive glow in code if wanted)"
- },
- "colony_lamp": {
-  "file": "colony_lamp.glb",
-  "tris": 4000,
-  "size": [
-   0.4944,
-   1.0,
-   0.5988
-  ],
-  "note": "street lamp shaped like a spacecraft running light"
- },
- "pipe_run": {
-  "file": "pipe_run.glb",
-  "tris": 3999,
-  "size": [
-   1.0,
-   0.5815,
-   0.3801
-  ],
-  "note": "pipe section with a valve wheel, length along X (two tiny loose flecks)"
- },
- "vent": {
-  "file": "vent.glb",
-  "tris": 3000,
-  "size": [
-   1.0,
-   0.7206,
-   0.9986
-  ],
-  "note": "floor vent / cooling unit with a fan grille on top"
- },
- "cargo_crate": {
-  "file": "cargo_crate.glb",
-  "tris": 3000,
-  "size": [
-   1.0,
-   0.991,
-   0.9929
-  ],
-  "note": "stackable colony cargo container"
- },
- "lift_kiosk": {
-  "file": "lift_kiosk.glb",
-  "tris": 8000,
-  "size": [
-   0.8173,
-   1.0,
-   0.7282
-  ],
-  "note": "deck lift kiosk, sliding door on +Z"
- },
- "water_tank": {
-  "file": "water_tank.glb",
-  "tris": 6000,
-  "size": [
-   0.5791,
-   1.0,
-   0.6253
-  ],
-  "note": "tall water tank on legs with gauges and a ladder"
- },
- "wind_turbine_small": {
-  "file": "wind_turbine_small.glb",
-  "tris": 5000,
-  "size": [
-   0.4654,
-   1.0,
-   0.2885
-  ],
-  "note": "air-circulation fan tower, fan faces +Z"
- },
- "noticeboard": {
-  "file": "noticeboard.glb",
-  "tris": 4000,
-  "size": [
-   0.6906,
-   1.0,
-   0.5723
-  ],
-  "note": "village noticeboard with a little roof, faces +Z (a small loose fleck at its foot)"
- },
- "crawler_big": {
-  "file": "crawler_big.glb",
-  "tris": 9339,
-  "size": [
-   0.8653,
-   0.9393,
-   1.0
-  ],
-  "note": "big rust crawler with mossy shell; face on +Z (baked shadow sheet removed with drop_floor.py)"
- },
- "drone_swarm": {
-  "file": "drone_swarm.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.7267,
-   0.5316
-  ],
-  "note": "three linked drones as one model, faces +Z"
- },
- "sentry": {
-  "file": "sentry.glb",
-  "tris": 6000,
-  "size": [
-   0.9768,
-   1.0,
-   0.9753
-  ],
-  "note": "old rusty squat sentry turret, barrel points to +X"
- },
- "ruin_car": {
-  "file": "ruin_car.glb",
-  "tris": 10000,
-  "size": [
-   0.7289,
-   0.4437,
-   1.0
-  ],
-  "note": "overgrown rusty old car, bonnet on +Z"
- },
- "ruin_sign": {
-  "file": "ruin_sign.glb",
-  "tris": 3000,
-  "size": [
-   1.0,
-   0.1274,
-   0.9227
-  ],
-  "note": "fallen rusty street sign, blank plates"
- },
- "ruin_lamp": {
-  "file": "ruin_lamp.glb",
-  "tris": 4000,
-  "size": [
-   0.4411,
-   1.0,
-   0.2338
-  ],
-  "note": "bent rusty street lamp"
- },
- "cow_brown": {
-  "file": "cow_brown.glb",
-  "tris": 12000,
-  "size": [
-   0.5395,
-   0.7794,
-   1.0
-  ],
-  "note": "brown-and-white dairy cow, head towards +Z"
- },
- "pallas": {
-  "file": "pallas.glb",
-  "tris": 24000,
-  "size": [
-   0.5867,
-   1.0,
-   0.52
-  ],
-  "note": "redesigned Pallas (successor of the Athena Kai): white and crimson, visor band, swept crest horns, round shoulder binders; rifle by the left leg, cyan sabre in the right hand, both pointing down; chibi figurine, faces +Z",
-  "unit": "height"
- },
- "pallas_unarmed": {
-  "file": "pallas_unarmed.glb",
-  "tris": 24000,
-  "size": [
-   0.6293,
-   1.0,
-   0.4706
-  ],
-  "note": "the same redesigned Pallas with empty hands",
-  "unit": "height"
- },
- "fountain": {
-  "file": "fountain.glb",
-  "tris": 8000,
-  "size": [
-   0.9993,
-   0.6,
-   1.0
-  ],
-  "note": "colony fountain with hull-plate basin and cyan light ring"
- },
- "market_stall": {
-  "file": "market_stall.glb",
-  "tris": 12000,
-  "size": [
-   1.0,
-   0.9799,
-   0.7688
-  ],
-  "note": "striped-awning market stall with vegetable crates, length along X (2 tiles), front +Z"
- },
- "post_office": {
-  "file": "post_office.glb",
-  "tris": 16000,
-  "size": [
-   0.7689,
-   1.0,
-   0.6121
-  ],
-  "note": "courier post office with satellite dish, door on +Z"
- },
- "pumphouse": {
-  "file": "pumphouse.glb",
-  "tris": 14000,
-  "size": [
-   0.9629,
-   0.8355,
-   1.0
-  ],
-  "note": "colony pump house with valve wheels and pipes, door on +Z"
- },
- "guard_post": {
-  "file": "guard_post.glb",
-  "tris": 12000,
-  "size": [
-   0.5657,
-   1.0,
-   0.9678
-  ],
-  "note": "Guardians' post booth with navy-and-white banner; door on +Z, big window on the +X side"
- },
- "farm_bot": {
-  "file": "farm_bot.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.9618,
-   0.9428
-  ],
-  "note": "farm robot with watering spout and basket, lens faces +Z"
- },
- "field_chest": {
-  "file": "field_chest.glb",
-  "tris": 5000,
-  "size": [
-   1.0,
-   0.9075,
-   0.8601
-  ],
-  "note": "outdoor storage chest with hull-plate corners, latch on +Z"
- },
- "onsen_pool": {
-  "file": "onsen_pool.glb",
-  "tris": 8000,
-  "size": [
-   0.9986,
-   0.2012,
-   1.0
-  ],
-  "note": "hot-spring pool ringed with stones, bucket on +Z; the water is a flat sheet at floor level with a pale rim (one loose pebble)"
- },
- "sapling": {
-  "file": "sapling.glb",
-  "tris": 4000,
-  "size": [
-   0.5881,
-   1.0,
-   0.613
-  ],
-  "note": "young tree sapling tied to a stake, in a soil mound"
- },
- "fruit_tree_apple": {
-  "file": "fruit_tree_apple.glb",
-  "tris": 12000,
-  "size": [
-   0.909,
-   1.0,
-   0.7871
-  ],
-  "note": "apple tree with red apples"
- },
- "fruit_tree_peach": {
-  "file": "fruit_tree_peach.glb",
-  "tris": 12000,
-  "size": [
-   0.8637,
-   1.0,
-   0.8383
-  ],
-  "note": "peach tree with peaches (fruit mostly on the front and top)"
- },
- "fruit_tree_cherry": {
-  "file": "fruit_tree_cherry.glb",
-  "tris": 12000,
-  "size": [
-   0.8313,
-   1.0,
-   0.8027
-  ],
-  "note": "cherry tree with pink blossoms and cherries"
- },
- "fruit_tree_persimmon": {
-  "file": "fruit_tree_persimmon.glb",
-  "tris": 12000,
-  "size": [
-   0.8857,
-   1.0,
-   0.891
-  ],
-  "note": "persimmon tree with orange persimmons"
- },
- "bread": {
-  "file": "bread.glb",
-  "tris": 4000,
-  "size": [
-   0.9591,
-   0.7815,
-   1.0
-  ],
-  "note": "item"
- },
- "omelette": {
-  "file": "omelette.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.1956,
-   0.9596
-  ],
-  "note": "item"
- },
- "salad": {
-  "file": "salad.glb",
-  "tris": 4000,
-  "size": [
-   0.9967,
-   0.5335,
-   1.0
-  ],
-  "note": "item"
- },
- "veg_soup": {
-  "file": "veg_soup.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.5145,
-   0.9983
-  ],
-  "note": "item"
- },
- "fish_grill": {
-  "file": "fish_grill.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.1854,
-   0.5704
-  ],
-  "note": "item"
- },
- "cooked_meal": {
-  "file": "cooked_meal.glb",
-  "tris": 3705,
-  "size": [
-   0.8218,
-   0.575,
-   1.0
-  ],
-  "note": "item"
- },
- "forest_bento": {
-  "file": "forest_bento.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.4247,
-   0.7832
-  ],
-  "note": "item"
- },
- "fruit_tart": {
-  "file": "fruit_tart.glb",
-  "tris": 4000,
-  "size": [
-   0.997,
-   0.7243,
-   1.0
-  ],
-  "note": "item"
- },
- "pie": {
-  "file": "pie.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.3324,
-   0.9883
-  ],
-  "note": "item"
- },
- "soup": {
-  "file": "soup.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.7894,
-   0.9351
-  ],
-  "note": "item"
- },
- "tea": {
-  "file": "tea.glb",
-  "tris": 2912,
-  "size": [
-   1.0,
-   0.8426,
-   0.8065
-  ],
-  "note": "item"
- },
- "mint_tea": {
-  "file": "mint_tea.glb",
-  "tris": 4000,
-  "size": [
-   0.703,
-   1.0,
-   0.6929
-  ],
-  "note": "item"
- },
- "grape_juice": {
-  "file": "grape_juice.glb",
-  "tris": 4000,
-  "size": [
-   0.4326,
-   1.0,
-   0.4344
-  ],
-  "note": "item"
- },
- "honey_toast": {
-  "file": "honey_toast.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.2456,
-   0.998
-  ],
-  "note": "item"
- },
- "persimmon_jam": {
-  "file": "persimmon_jam.glb",
-  "tris": 4000,
-  "size": [
-   0.9851,
-   0.7765,
-   1.0
-  ],
-  "note": "item"
- },
- "mushroom_soup": {
-  "file": "mushroom_soup.glb",
-  "tris": 4000,
-  "size": [
-   0.9979,
-   0.6152,
-   1.0
-  ],
-  "note": "item"
- },
- "root_stew": {
-  "file": "root_stew.glb",
-  "tris": 3999,
-  "size": [
-   1.0,
-   0.3802,
-   0.9472
-  ],
-  "note": "item"
- },
- "bamboo_stirfry": {
-  "file": "bamboo_stirfry.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.1836,
-   0.9952
-  ],
-  "note": "item"
- },
- "matsutake_grill": {
-  "file": "matsutake_grill.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.2282,
-   0.6515
-  ],
-  "note": "item"
- },
- "tonic": {
-  "file": "tonic.glb",
-  "tris": 4000,
-  "size": [
-   0.5011,
-   1.0,
-   0.4848
-  ],
-  "note": "item"
- },
- "fish_s": {
-  "file": "fish_s.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.5894,
-   0.2988
-  ],
-  "note": "item"
- },
- "fish_m": {
-  "file": "fish_m.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.4554,
-   0.282
-  ],
-  "note": "item"
- },
- "fish_l": {
-  "file": "fish_l.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.6848,
-   0.4292
-  ],
-  "note": "item"
- },
- "fish_spring": {
-  "file": "fish_spring.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.6177,
-   0.3315
-  ],
-  "note": "item"
- },
- "fish_summer": {
-  "file": "fish_summer.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.7567,
-   0.4298
-  ],
-  "note": "item"
- },
- "fish_autumn": {
-  "file": "fish_autumn.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.7418,
-   0.4212
-  ],
-  "note": "item"
- },
- "fish_winter": {
-  "file": "fish_winter.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.551,
-   0.2459
-  ],
-  "note": "item"
- },
- "fish_king": {
-  "file": "fish_king.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.7502,
-   0.4423
-  ],
-  "note": "item"
- },
- "apple": {
-  "file": "apple.glb",
-  "tris": 4000,
-  "size": [
-   0.8605,
-   1.0,
-   0.8303
-  ],
-  "note": "item"
- },
- "peach": {
-  "file": "peach.glb",
-  "tris": 4000,
-  "size": [
-   0.9836,
-   0.9565,
-   1.0
-  ],
-  "note": "item"
- },
- "cherry": {
-  "file": "cherry.glb",
-  "tris": 4000,
-  "size": [
-   0.9406,
-   1.0,
-   0.5283
-  ],
-  "note": "item"
- },
- "persimmon": {
-  "file": "persimmon.glb",
-  "tris": 4000,
-  "size": [
-   0.9996,
-   0.8797,
-   1.0
-  ],
-  "note": "item"
- },
- "chestnut": {
-  "file": "chestnut.glb",
-  "tris": 4000,
-  "size": [
-   0.8953,
-   0.7515,
-   1.0
-  ],
-  "note": "item"
- },
- "wild_grape": {
-  "file": "wild_grape.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.9768,
-   0.6219
-  ],
-  "note": "item"
- },
- "honeycomb": {
-  "file": "honeycomb.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.5087,
-   0.9844
-  ],
-  "note": "item"
- },
- "matsutake": {
-  "file": "matsutake.glb",
-  "tris": 3999,
-  "size": [
-   0.8859,
-   1.0,
-   0.8738
-  ],
-  "note": "item"
- },
- "mushroom": {
-  "file": "mushroom.glb",
-  "tris": 4000,
-  "size": [
-   0.9181,
-   1.0,
-   0.9179
-  ],
-  "note": "item"
- },
- "frostcap": {
-  "file": "frostcap.glb",
-  "tris": 4000,
-  "size": [
-   0.7773,
-   1.0,
-   0.7846
-  ],
-  "note": "item"
- },
- "herb": {
-  "file": "herb.glb",
-  "tris": 4000,
-  "size": [
-   0.8056,
-   1.0,
-   0.3592
-  ],
-  "note": "item"
- },
- "wild_mint": {
-  "file": "wild_mint.glb",
-  "tris": 3999,
-  "size": [
-   0.9526,
-   1.0,
-   0.9069
-  ],
-  "note": "item"
- },
- "bamboo_shoot": {
-  "file": "bamboo_shoot.glb",
-  "tris": 4000,
-  "size": [
-   0.4793,
-   1.0,
-   0.4607
-  ],
-  "note": "item"
- },
- "fiddlehead": {
-  "file": "fiddlehead.glb",
-  "tris": 3999,
-  "size": [
-   0.8326,
-   1.0,
-   0.202
-  ],
-  "note": "item"
- },
- "pine_nut": {
-  "file": "pine_nut.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.5878,
-   0.6477
-  ],
-  "note": "item"
- },
- "winter_root": {
-  "file": "winter_root.glb",
-  "tris": 4000,
-  "size": [
-   0.7643,
-   1.0,
-   0.7547
-  ],
-  "note": "item"
- },
- "berry": {
-  "file": "berry.glb",
-  "tris": 4000,
-  "size": [
-   0.9974,
-   1.0,
-   0.683
-  ],
-  "note": "item"
- },
- "milk_s": {
-  "file": "milk_s.glb",
-  "tris": 4000,
-  "size": [
-   0.5321,
-   1.0,
-   0.5281
-  ],
-  "note": "item"
- },
- "milk_m": {
-  "file": "milk_m.glb",
-  "tris": 4000,
-  "size": [
-   0.4098,
-   1.0,
-   0.4164
-  ],
-  "note": "item"
- },
- "milk_l": {
-  "file": "milk_l.glb",
-  "tris": 4000,
-  "size": [
-   0.5575,
-   1.0,
-   0.6044
-  ],
-  "note": "item"
- },
- "photo": {
-  "file": "photo.glb",
-  "tris": 4000,
-  "size": [
-   0.8654,
-   1.0,
-   0.1373
-  ],
-  "note": "item"
- },
- "teacup": {
-  "file": "teacup.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.6406,
-   0.8497
-  ],
-  "note": "item"
- },
- "book": {
-  "file": "book.glb",
-  "tris": 4000,
-  "size": [
-   0.6668,
-   0.2838,
-   1.0
-  ],
-  "note": "item"
- },
- "watch": {
-  "file": "watch.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.9172,
-   0.9333
-  ],
-  "note": "item"
- },
- "toy": {
-  "file": "toy.glb",
-  "tris": 4000,
-  "size": [
-   0.7069,
-   0.9898,
-   1.0
-  ],
-  "note": "item"
- },
- "medal": {
-  "file": "medal.glb",
-  "tris": 3999,
-  "size": [
-   0.636,
-   1.0,
-   0.3938
-  ],
-  "note": "item"
- },
- "seedtin": {
-  "file": "seedtin.glb",
-  "tris": 4000,
-  "size": [
-   0.7788,
-   1.0,
-   0.8898
-  ],
-  "note": "item"
- },
- "musicbox": {
-  "file": "musicbox.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.9502,
-   0.9367
-  ],
-  "note": "item"
- },
- "datachip": {
-  "file": "datachip.glb",
-  "tris": 4000,
-  "size": [
-   0.7705,
-   0.3395,
-   1.0
-  ],
-  "note": "item"
- },
- "ring": {
-  "file": "ring.glb",
-  "tris": 4000,
-  "size": [
-   0.9977,
-   1.0,
-   0.2785
-  ],
-  "note": "item"
- },
- "scrap": {
-  "file": "scrap.glb",
-  "tris": 3999,
-  "size": [
-   0.9791,
-   0.5359,
-   1.0
-  ],
-  "note": "item"
- },
- "alloy": {
-  "file": "alloy.glb",
-  "tris": 4000,
-  "size": [
-   0.6209,
-   0.3884,
-   1.0
-  ],
-  "note": "item"
- },
- "crystal": {
-  "file": "crystal.glb",
-  "tris": 4000,
-  "size": [
-   0.835,
-   1.0,
-   0.7717
-  ],
-  "note": "item"
- },
- "battery": {
-  "file": "battery.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.6118,
-   0.6102
-  ],
-  "note": "item"
- },
- "battery_full": {
-  "file": "battery_full.glb",
-  "tris": 3445,
-  "size": [
-   1.0,
-   0.5339,
-   0.5744
-  ],
-  "note": "item"
- },
- "can": {
-  "file": "can.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.7403,
-   0.5055
-  ],
-  "note": "item"
- },
- "sickle": {
-  "file": "sickle.glb",
-  "tris": 4000,
-  "size": [
-   0.6484,
-   1.0,
-   0.1338
-  ],
-  "note": "item"
- },
- "hammer": {
-  "file": "hammer.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.3475,
-   0.6132
-  ],
-  "note": "item"
- },
- "axe": {
-  "file": "axe.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.1802,
-   0.6604
-  ],
-  "note": "item"
- },
- "rod": {
-  "file": "rod.glb",
-  "tris": 4000,
-  "size": [
-   0.2013,
-   0.4328,
-   1.0
-  ],
-  "note": "item"
- },
- "milker": {
-  "file": "milker.glb",
-  "tris": 4000,
-  "size": [
-   0.6683,
-   1.0,
-   0.6442
-  ],
-  "note": "item"
- },
- "brush": {
-  "file": "brush.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.5287,
-   0.523
-  ],
-  "note": "item"
- },
- "basket": {
-  "file": "basket.glb",
-  "tris": 4000,
-  "size": [
-   0.9884,
-   0.9863,
-   1.0
-  ],
-  "note": "item"
- },
- "plum": {
-  "file": "plum.glb",
-  "tris": 4000,
-  "size": [
-   0.9448,
-   1.0,
-   0.9152
-  ],
-  "note": "item"
- },
- "loquat": {
-  "file": "loquat.glb",
-  "tris": 4000,
-  "size": [
-   0.9294,
-   0.913,
-   1.0
-  ],
-  "note": "item"
- },
- "yuzu": {
-  "file": "yuzu.glb",
-  "tris": 4000,
-  "size": [
-   0.8474,
-   1.0,
-   0.7771
-  ],
-  "note": "item"
- },
- "wild_apple": {
-  "file": "wild_apple.glb",
-  "tris": 4000,
-  "size": [
-   0.8133,
-   1.0,
-   0.7931
-  ],
-  "note": "item"
- },
- "mulberry": {
-  "file": "mulberry.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.7409,
-   0.9497
-  ],
-  "note": "item model (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "berry_jam": {
-  "file": "berry_jam.glb",
-  "tris": 4000,
-  "size": [
-   0.9744,
-   0.9306,
-   1.0
-  ],
-  "note": "item"
- },
- "chestnut_roast": {
-  "file": "chestnut_roast.glb",
-  "tris": 4000,
-  "size": [
-   0.5204,
-   1.0,
-   0.5231
-  ],
-  "note": "item"
- },
- "honeyed_nuts": {
-  "file": "honeyed_nuts.glb",
-  "tris": 4000,
-  "size": [
-   0.8241,
-   1.0,
-   0.6668
-  ],
-  "note": "item"
- },
- "star_plum": {
-  "file": "star_plum.glb",
-  "tris": 3000,
-  "size": [
-   0.964,
-   1.0,
-   0.8738
-  ],
-  "note": "item model from the icon; leaf and star on top"
- },
- "colony_feast": {
-  "file": "colony_feast.glb",
-  "tris": 3000,
-  "size": [
-   0.9996,
-   0.3152,
-   1.0
-  ],
-  "note": "item model; round platter, lies flat (height 0.32)"
- },
- "founders_cake": {
-  "file": "founders_cake.glb",
-  "tris": 3000,
-  "size": [
-   0.9963,
-   0.7842,
-   1.0
-  ],
-  "note": "item model"
- },
- "comet_ice": {
-  "file": "comet_ice.glb",
-  "tris": 3000,
-  "size": [
-   0.9988,
-   0.6308,
-   1.0
-  ],
-  "note": "item model"
- },
- "star_metal": {
-  "file": "star_metal.glb",
-  "tris": 3500,
-  "size": [
-   0.9712,
-   0.9983,
-   1.0
-  ],
-  "note": "item; faceted mirror-bright meteorite fragment, faint blue sheen, dark crust on one side"
- },
- "fiddlehead_tempura": {
-  "file": "fiddlehead_tempura.glb",
-  "tris": 3000,
-  "size": [
-   1.0,
-   0.287,
-   0.992
-  ],
-  "note": "item model; plate, lies flat (height 0.29)"
- },
- "hoe": {
-  "file": "hoe.glb",
-  "tris": 3000,
-  "size": [
-   0.476,
-   0.9883,
-   1.0
-  ],
-  "note": "item model; field hoe standing on the end of its handle, flat blade hanging down at a right angle at the top"
- },
- "observatory": {
-  "file": "observatory.glb",
-  "tris": 8000,
-  "size": [
-   0.8758,
-   1.0,
-   0.8414
-  ],
-  "note": "door on +Z; telescope slit in the dome"
- },
- "gov_office": {
-  "file": "gov_office.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.7766,
-   0.6357
-  ],
-  "note": "entrance porch and steps on +Z"
- },
- "exchange": {
-  "file": "exchange.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.7416,
-   0.8871
-  ],
-  "note": "awning and shop counter on +Z"
- },
- "arrivals": {
-  "file": "arrivals.glb",
-  "tris": 6655,
-  "size": [
-   1.0,
-   0.4318,
-   0.4021
-  ],
-  "note": "sliding doors and canopy on +Z; control tower at +X end; base sheet dropped"
- },
- "apartment": {
-  "file": "apartment.glb",
-  "tris": 8000,
-  "size": [
-   0.6756,
-   1.0,
-   0.6038
-  ],
-  "note": "front door on +Z"
- },
- "townhouse": {
-  "file": "townhouse.glb",
-  "tris": 8000,
-  "size": [
-   0.8649,
-   1.0,
-   0.7386
-  ],
-  "note": "front door on +Z"
- },
- "shuttle": {
-  "file": "shuttle.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.5815,
-   0.9892
-  ],
-  "note": "nose and cockpit on +Z; wings along X"
- },
- "cartel_ship": {
-  "file": "cartel_ship.glb",
-  "tris": 8000,
-  "size": [
-   0.9231,
-   0.7133,
-   1.0
-  ],
-  "note": "cargo ramp on +Z"
- },
- "asteroid": {
-  "file": "asteroid.glb",
-  "tris": 4000,
-  "size": [
-   0.9989,
-   0.7263,
-   1.0
-  ],
-  "note": "lumpy rock, no front"
- },
- "asteroid_big": {
-  "file": "asteroid_big.glb",
-  "tris": 5000,
-  "size": [
-   1.0,
-   0.9457,
-   0.9981
-  ],
-  "note": "lumpy cratered rock, no front"
- },
- "vending": {
-  "file": "vending.glb",
-  "tris": 5000,
-  "size": [
-   0.5706,
-   1.0,
-   0.5316
-  ],
-  "note": "window and buttons on +Z"
- },
- "feed_sacks": {
-  "file": "feed_sacks.glb",
-  "tris": 4000,
-  "size": [
-   1.0,
-   0.5838,
-   0.4316
-  ],
-  "note": "three sacks in a row along X"
- },
- "feed_mill": {
-  "file": "feed_mill.glb",
-  "tris": 6000,
-  "size": [
-   0.8518,
-   1.0,
-   0.8243
-  ],
-  "note": "grinder wheel on +Z"
- },
- "charge_terminal": {
-  "file": "charge_terminal.glb",
-  "tris": 4000,
-  "size": [
-   0.5541,
-   1.0,
-   0.5161
-  ],
-  "note": "green screen on +Z"
- },
- "dock_crane": {
-  "file": "dock_crane.glb",
-  "tris": 6000,
-  "size": [
-   0.6493,
-   1.0,
-   0.4559
-  ],
-  "note": "cab on top; short jib toward +X"
- },
- "launch_cradle": {
-  "file": "launch_cradle.glb",
-  "tris": 6000,
-  "size": [
-   0.7707,
-   0.5798,
-   1.0
-  ],
-  "note": "rails along Z; four clamp posts"
- },
- "jump_buoy": {
-  "file": "jump_buoy.glb",
-  "tris": 5000,
-  "size": [
-   0.7919,
-   1.0,
-   0.7747
-  ],
-  "note": "cyan ring; antennas on top"
- },
- "school": {
-  "file": "school.glb",
-  "tris": 8000,
-  "size": [
-   0.6396,
-   0.9403,
-   1.0
-  ],
-  "note": "clock and arched door on the +Z gable end; bell turret on top; long axis along Z (0.64 x 0.94 x 1)"
- },
- "church": {
-  "file": "church.glb",
-  "tris": 8000,
-  "size": [
-   0.7458,
-   1.0,
-   0.9392
-  ],
-  "note": "arched door, rose window and spire on the +Z gable end; long axis along Z"
- },
- "safety_depot": {
-  "file": "safety_depot.glb",
-  "tris": 8000,
-  "size": [
-   0.9088,
-   0.8711,
-   1.0
-  ],
-  "note": "entrance door with canopy on +Z, garage door on +X; beacon dish and antenna on the roof"
- },
- "orbital_elevator": {
-  "file": "orbital_elevator.glb",
-  "tris": 8000,
-  "size": [
-   0.5443,
-   1.0,
-   0.5325
-  ],
-  "note": "slim tower up Y on a round platform; elevator car at the base facing +Z"
- },
- "lower_lift": {
-  "file": "lower_lift.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.7621,
-   0.9981
-  ],
-  "note": "Lower deck lift landing (3x3); open cage, control post at the back"
- },
- "pump_station": {
-  "file": "pump_station.glb",
-  "tris": 8000,
-  "size": [
-   0.9983,
-   0.9642,
-   1.0
-  ],
-  "note": "Lower deck water pump (4x3); gauge and red valves on +Z"
- },
- "shelter": {
-  "file": "shelter.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.9995,
-   0.9661
-  ],
-  "note": "Undercroft survivors' home (4x4); curtained door and porch on +Z"
- },
- "vault_door": {
-  "file": "vault_door.glb",
-  "tris": 8000,
-  "size": [
-   0.9024,
-   1.0,
-   0.2686
-  ],
-  "note": "round sealed vault door in a frame (3x1); door face on +Z, plain back"
- },
- "catacomb_arch": {
-  "file": "catacomb_arch.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.8619,
-   0.7303
-  ],
-  "note": "stone-and-steel tunnel arch (3x1), walk-through along Z; arch is fairly deep (z 0.73)"
- },
- "mushroom_bed": {
-  "file": "mushroom_bed.glb",
-  "tris": 5000,
-  "size": [
-   1.0,
-   0.5418,
-   0.6532
-  ],
-  "note": "raised log-and-soil mushroom bed (2x1), mushrooms on top; tag on +Z"
- },
- "terminal": {
-  "file": "terminal.glb",
-  "tris": 5000,
-  "size": [
-   0.659,
-   1.0,
-   0.8881
-  ],
-  "note": "old green-screen story terminal (1x1); screen and keyboard on +Z"
- },
- "glow_lamp": {
-  "file": "glow_lamp.glb",
-  "tris": 4000,
-  "size": [
-   0.5511,
-   1.0,
-   0.9474
-  ],
-  "note": "standing caged work lamp (1x1), warm bulb; lamp head toward +Z"
- },
- "works_hall": {
-  "file": "works_hall.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.4712,
-   0.5159
-  ],
-  "note": "Tobias Venn's recycling and fabrication hall (8x6); roll-up door on the long +Z side, length along X (depth only 0.52, stretch Z for 8x6)"
- },
- "cave_fish": {
-  "file": "cave_fish.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.6389,
-   0.341
-  ],
-  "note": "item: blind white cave fish, side-on along X"
- },
- "glowfish": {
-  "file": "glowfish.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.9027,
-   0.7367
-  ],
-  "note": "item: round cyan glowfish, side-on along X"
- },
- "pipe_eel": {
-  "file": "pipe_eel.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.4824,
-   0.3484
-  ],
-  "note": "item model (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "abyss_koi": {
-  "file": "abyss_koi.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.9776,
-   0.439
-  ],
-  "note": "item: legendary deep-blue koi, side-on along X"
- },
- "shiitake": {
-  "file": "shiitake.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.776,
-   0.6852
-  ],
-  "note": "item: two shiitake mushrooms"
- },
- "glowcap": {
-  "file": "glowcap.glb",
-  "tris": 3500,
-  "size": [
-   0.8178,
-   1.0,
-   0.5738
-  ],
-  "note": "item: three glowing teal mushrooms"
- },
- "pale_oyster": {
-  "file": "pale_oyster.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.9478,
-   0.8427
-  ],
-  "note": "item: pale oyster mushroom cluster"
- },
- "deep_truffle": {
-  "file": "deep_truffle.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.9887,
-   0.9182
-  ],
-  "note": "item: dark truffle with a cut face on +Z"
- },
- "spore_bag": {
-  "file": "spore_bag.glb",
-  "tris": 3500,
-  "size": [
-   0.9714,
-   1.0,
-   0.805
-  ],
-  "note": "item: cloth bag of mushroom spawn"
- },
- "log_tape": {
-  "file": "log_tape.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.7708,
-   0.4045
-  ],
-  "note": "item: old colony tape recorder, cassette window on +Z"
- },
- "pump_part": {
-  "file": "pump_part.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.8455,
-   0.5219
-  ],
-  "note": "item: brass pump valve with red handwheel, pipe along X"
- },
- "lamp_kit": {
-  "file": "lamp_kit.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.8516,
-   0.9943
-  ],
-  "note": "item: open box with a caged work lamp"
- },
- "diary_page": {
-  "file": "diary_page.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.9963,
-   0.943
-  ],
-  "note": "item: folded diary page standing like a tent card, crayon drawing on +Z (back side less clean)"
- },
- "goat": {
-  "file": "goat.glb",
-  "tris": 8000,
-  "size": [
-   0.6387,
-   0.9884,
-   1.0
-  ],
-  "note": "head towards +Z"
- },
- "sheep": {
-  "file": "sheep.glb",
-  "tris": 8000,
-  "size": [
-   0.776,
-   0.8812,
-   1.0
-  ],
-  "note": "head towards +Z"
- },
- "cheese_press": {
-  "file": "cheese_press.glb",
-  "tris": 8000,
-  "size": [
-   0.7382,
-   1.0,
-   0.7156
-  ],
-  "note": "screw handle on top, front +Z"
- },
- "spinning_wheel": {
-  "file": "spinning_wheel.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.76,
-   0.575
-  ],
-  "note": "wheel on the left (-X), long side along X"
- },
- "beehive": {
-  "file": "beehive.glb",
-  "tris": 6000,
-  "size": [
-   0.6468,
-   1.0,
-   0.6083
-  ],
-  "note": "entrance slit on +Z"
- },
- "fold": {
-  "file": "fold.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.9877,
-   0.8256
-  ],
-  "note": "double door on +Z"
- },
- "duckhouse": {
-  "file": "duckhouse.glb",
-  "tris": 8000,
-  "size": [
-   0.9998,
-   0.7415,
-   1.0
-  ],
-  "note": "round door and ramp on +Z, grass disc base"
- },
- "bakery": {
-  "file": "bakery.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.888,
-   0.7697
-  ],
-  "note": "shop front and awning on +Z"
- },
- "tailor": {
-  "file": "tailor.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.9276,
-   0.8443
-  ],
-  "note": "shop windows and door on +Z"
- },
- "seedhouse": {
-  "file": "seedhouse.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.7699,
-   0.8892
-  ],
-  "note": "door on +Z; glass is painted, not transparent"
- },
- "duck": {
-  "file": "duck.glb",
-  "tris": 8000,
-  "size": [
-   0.6813,
-   0.8841,
-   1.0
-  ],
-  "note": "head towards +Z"
- },
- "garage": {
-  "file": "garage.glb",
-  "tris": 8000,
-  "size": [
-   1.0,
-   0.7322,
-   0.8615
-  ],
-  "note": "roll door, wrench sign and side door all on +Z"
- },
- "radio_station": {
-  "file": "radio_station.glb",
-  "tris": 8000,
-  "size": [
-   0.8012,
-   1.0,
-   0.8594
-  ],
-  "note": "studio window and red lamp on +Z; the door came out on the back (-Z)"
- },
- "bakery_oven": {
-  "file": "bakery_oven.glb",
-  "tris": 6000,
-  "size": [
-   0.9989,
-   0.9341,
-   1.0
-  ],
-  "note": "oven mouth on +Z"
- },
- "bread_shelf": {
-  "file": "bread_shelf.glb",
-  "tris": 6000,
-  "size": [
-   0.5555,
-   1.0,
-   0.2673
-  ],
-  "note": "open shelves on +Z"
- },
- "flour_sacks": {
-  "file": "flour_sacks.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.9949,
-   0.8333
-  ],
-  "note": ""
- },
- "dress_form": {
-  "file": "dress_form.glb",
-  "tris": 6000,
-  "size": [
-   0.346,
-   1.0,
-   0.3401
-  ],
-  "note": "dress front on +Z"
- },
- "bolt_shelf": {
-  "file": "bolt_shelf.glb",
-  "tris": 6000,
-  "size": [
-   0.5814,
-   1.0,
-   0.2904
-  ],
-  "note": "open shelves on +Z"
- },
- "sewing_table": {
-  "file": "sewing_table.glb",
-  "tris": 6000,
-  "size": [
-   0.7237,
-   1.0,
-   0.4959
-  ],
-  "note": "machine faces +Z"
- },
- "flower_bed": {
-  "file": "flower_bed.glb",
-  "tris": 5999,
-  "size": [
-   1.0,
-   0.6769,
-   0.5874
-  ],
-  "note": "long side along X"
- },
- "seed_drawers": {
-  "file": "seed_drawers.glb",
-  "tris": 6000,
-  "size": [
-   0.4822,
-   1.0,
-   0.311
-  ],
-  "note": "drawers on +Z"
- },
- "tool_wall": {
-  "file": "tool_wall.glb",
-  "tris": 6000,
-  "size": [
-   0.6715,
-   1.0,
-   0.5792
-  ],
-  "note": "tools on +Z"
- },
- "engine_block": {
-  "file": "engine_block.glb",
-  "tris": 6000,
-  "size": [
-   0.7031,
-   1.0,
-   0.8395
-  ],
-  "note": ""
- },
- "radio_desk": {
-  "file": "radio_desk.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.7245,
-   0.5787
-  ],
-  "note": "presenter side on +Z"
- },
- "record_shelf": {
-  "file": "record_shelf.glb",
-  "tris": 6000,
-  "size": [
-   0.484,
-   1.0,
-   0.2839
-  ],
-  "note": "records on +Z"
- },
- "speaker": {
-  "file": "speaker.glb",
-  "tris": 6000,
-  "size": [
-   0.5707,
-   1.0,
-   0.5082
-  ],
-  "note": "cones on +Z"
- },
- "sofa": {
-  "file": "sofa.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.7168,
-   0.5652
-  ],
-  "note": "seat faces +Z"
- },
- "radio_mast": {
-  "file": "radio_mast.glb",
-  "tris": 5999,
-  "size": [
-   0.3562,
-   1.0,
-   0.3477
-  ],
-  "note": "slim red-and-white tower on a square base; ladder on +Z"
- },
- "mic_stand": {
-  "file": "mic_stand.glb",
-  "tris": 6000,
-  "size": [
-   0.4864,
-   1.0,
-   0.4857
-  ],
-  "note": "chunky vintage mic, short stand: head is ~45% of the height"
- },
- "mining_bot": {
-  "file": "mining_bot.glb",
-  "tris": 8000,
-  "size": [
-   0.952,
-   0.9377,
-   1.0
-  ],
-  "note": "orange mining unit on treads, drill arm on its right, lamp faces +Z"
- },
- "onsen_house": {
-  "file": "onsen_house.glb",
-  "tris": 16000,
-  "size": [
-   0.9474,
-   1.0,
-   0.9934
-  ],
-  "note": "Japanese bathhouse, noren doorway faces +Z"
- },
- "cottage_c": {
-  "file": "cottage_c.glb",
-  "tris": 16000,
-  "size": [
-   0.8649,
-   1.0,
-   0.7355
-  ],
-  "note": "cream plaster cottage, slate-blue roof, door faces +Z"
- },
- "cottage_d": {
-  "file": "cottage_d.glb",
-  "tris": 16000,
-  "size": [
-   0.7878,
-   1.0,
-   0.8842
-  ],
-  "note": "wooden plank cottage, red roof, porch faces +Z"
- },
- "fan_tower": {
-  "file": "fan_tower.glb",
-  "tris": 8000,
-  "size": [
-   0.4846,
-   1.0,
-   0.3205
-  ],
-  "note": "air-circulation fan tower, fan faces +Z"
- },
- "cheese": {
-  "file": "cheese.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.3915,
-   0.986
-  ],
-  "note": "item"
- },
- "duck_egg": {
-  "file": "duck_egg.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.8713,
-   1.0
-  ],
-  "note": "item"
- },
- "duck_feather": {
-  "file": "duck_feather.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.9929,
-   0.4317
-  ],
-  "note": "item"
- },
- "fine_wool": {
-  "file": "fine_wool.glb",
-  "tris": 3500,
-  "size": [
-   0.6732,
-   1.0,
-   0.6789
-  ],
-  "note": "item"
- },
- "goat_cheese": {
-  "file": "goat_cheese.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.5171,
-   0.819
-  ],
-  "note": "item"
- },
- "goat_milk": {
-  "file": "goat_milk.glb",
-  "tris": 3500,
-  "size": [
-   0.3992,
-   1.0,
-   0.4355
-  ],
-  "note": "item"
- },
- "goat_milk_l": {
-  "file": "goat_milk_l.glb",
-  "tris": 3500,
-  "size": [
-   0.5911,
-   1.0,
-   0.5873
-  ],
-  "note": "item"
- },
- "honey": {
-  "file": "honey.glb",
-  "tris": 3500,
-  "size": [
-   0.9936,
-   0.927,
-   1.0
-  ],
-  "note": "item"
- },
- "turnip": {
-  "file": "turnip.glb",
-  "tris": 3500,
-  "size": [
-   0.8312,
-   1.0,
-   0.684
-  ],
-  "note": "item"
- },
- "wool": {
-  "file": "wool.glb",
-  "tris": 3500,
-  "size": [
-   0.9811,
-   0.9494,
-   1.0
-  ],
-  "note": "item"
- },
- "yarn": {
-  "file": "yarn.glb",
-  "tris": 3500,
-  "size": [
-   0.6016,
-   1.0,
-   0.5804
-  ],
-  "note": "item"
- },
- "beet": {
-  "file": "beet.glb",
-  "tris": 3500,
-  "size": [
-   0.8319,
-   1.0,
-   0.6786
-  ],
-  "note": "item"
- },
- "bell_pepper": {
-  "file": "bell_pepper.glb",
-  "tris": 3500,
-  "size": [
-   0.8646,
-   1.0,
-   0.8892
-  ],
-  "note": "item"
- },
- "cabbage": {
-  "file": "cabbage.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.9314,
-   0.9407
-  ],
-  "note": "item"
- },
- "carrot": {
-  "file": "carrot.glb",
-  "tris": 3500,
-  "size": [
-   0.8313,
-   1.0,
-   0.4291
-  ],
-  "note": "item"
- },
- "corn": {
-  "file": "corn.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.9837,
-   0.6256
-  ],
-  "note": "item"
- },
- "cranberry": {
-  "file": "cranberry.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.5444,
-   0.9981
-  ],
-  "note": "item"
- },
- "eggplant": {
-  "file": "eggplant.glb",
-  "tris": 3500,
-  "size": [
-   0.7349,
-   1.0,
-   0.5924
-  ],
-  "note": "item"
- },
- "melon": {
-  "file": "melon.glb",
-  "tris": 3500,
-  "size": [
-   0.9828,
-   0.9986,
-   1.0
-  ],
-  "note": "item"
- },
- "pumpkin": {
-  "file": "pumpkin.glb",
-  "tris": 3500,
-  "size": [
-   0.9865,
-   0.85,
-   1.0
-  ],
-  "note": "item"
- },
- "snap_pea": {
-  "file": "snap_pea.glb",
-  "tris": 3500,
-  "size": [
-   0.9751,
-   0.4333,
-   1.0
-  ],
-  "note": "item"
- },
- "spinach": {
-  "file": "spinach.glb",
-  "tris": 3500,
-  "size": [
-   0.9904,
-   1.0,
-   0.4143
-  ],
-  "note": "item"
- },
- "strawberry": {
-  "file": "strawberry.glb",
-  "tris": 3500,
-  "size": [
-   0.8205,
-   1.0,
-   0.8047
-  ],
-  "note": "item"
- },
- "tomato": {
-  "file": "tomato.glb",
-  "tris": 3500,
-  "size": [
-   0.9927,
-   1.0,
-   0.9966
-  ],
-  "note": "item"
- },
- "cabbage_rolls": {
-  "file": "cabbage_rolls.glb",
-  "tris": 3500,
-  "size": [
-   0.9871,
-   0.2502,
-   1.0
-  ],
-  "note": "item"
- },
- "cheese_toast": {
-  "file": "cheese_toast.glb",
-  "tris": 3500,
-  "size": [
-   0.9394,
-   0.3486,
-   1.0
-  ],
-  "note": "item"
- },
- "cosmos": {
-  "file": "cosmos.glb",
-  "tris": 3500,
-  "size": [
-   0.9592,
-   1.0,
-   0.5341
-  ],
-  "note": "item"
- },
- "duck_custard": {
-  "file": "duck_custard.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.2873,
-   0.9972
-  ],
-  "note": "item"
- },
- "frost_leek": {
-  "file": "frost_leek.glb",
-  "tris": 3500,
-  "size": [
-   0.9686,
-   1.0,
-   0.366
-  ],
-  "note": "item"
- },
- "goat_cheese_salad": {
-  "file": "goat_cheese_salad.glb",
-  "tris": 3500,
-  "size": [
-   0.9981,
-   0.5182,
-   1.0
-  ],
-  "note": "item"
- },
- "honey_cake": {
-  "file": "honey_cake.glb",
-  "tris": 3500,
-  "size": [
-   0.9323,
-   0.4978,
-   1.0
-  ],
-  "note": "item; honey loaf cake on a plate, one slice cut, honey dipper"
- },
- "kale": {
-  "file": "kale.glb",
-  "tris": 3500,
-  "size": [
-   0.9831,
-   1.0,
-   0.5599
-  ],
-  "note": "item"
- },
- "moonflower": {
-  "file": "moonflower.glb",
-  "tris": 3500,
-  "size": [
-   0.7706,
-   1.0,
-   0.1642
-  ],
-  "note": "item"
- },
- "snowbell": {
-  "file": "snowbell.glb",
-  "tris": 3500,
-  "size": [
-   0.7394,
-   1.0,
-   0.4011
-  ],
-  "note": "item"
- },
- "sunflower": {
-  "file": "sunflower.glb",
-  "tris": 3500,
-  "size": [
-   0.7195,
-   1.0,
-   0.2383
-  ],
-  "note": "item"
- },
- "tulip": {
-  "file": "tulip.glb",
-  "tris": 3500,
-  "size": [
-   0.6992,
-   1.0,
-   0.3904
-  ],
-  "note": "item"
- },
- "bouquet": {
-  "file": "bouquet.glb",
-  "tris": 3499,
-  "size": [
-   0.7248,
-   1.0,
-   0.5643
-  ],
-  "note": "item"
- },
- "fruit_salad": {
-  "file": "fruit_salad.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.7895,
-   0.9987
-  ],
-  "note": "item"
- },
- "glowcap_broth": {
-  "file": "glowcap_broth.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.5991,
-   0.999
-  ],
-  "note": "item"
- },
- "kale_frittata": {
-  "file": "kale_frittata.glb",
-  "tris": 3500,
-  "size": [
-   0.9286,
-   0.2922,
-   1.0
-  ],
-  "note": "item"
- },
- "mushroom_skewer": {
-  "file": "mushroom_skewer.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.2412,
-   0.8113
-  ],
-  "note": "item"
- },
- "oyster_fry": {
-  "file": "oyster_fry.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.2426,
-   0.9989
-  ],
-  "note": "item"
- },
- "ruby_soup": {
-  "file": "ruby_soup.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.7466,
-   0.9558
-  ],
-  "note": "item"
- },
- "sun_bun": {
-  "file": "sun_bun.glb",
-  "tris": 3500,
-  "size": [
-   0.998,
-   0.526,
-   1.0
-  ],
-  "note": "item"
- },
- "tin_lantern": {
-  "file": "tin_lantern.glb",
-  "tris": 3500,
-  "size": [
-   0.5019,
-   1.0,
-   0.5314
-  ],
-  "note": "item"
- },
- "truffle_omelette": {
-  "file": "truffle_omelette.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.2516,
-   0.9496
-  ],
-  "note": "item"
- },
- "undercroft_stew": {
-  "file": "undercroft_stew.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.5208,
-   0.9241
-  ],
-  "note": "item"
- },
- "yarn_scarf": {
-  "file": "yarn_scarf.glb",
-  "tris": 3499,
-  "size": [
-   0.8844,
-   1.0,
-   0.8415
-  ],
-  "note": "item"
- },
- "copper": {
-  "file": "copper.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.9763,
-   0.9999
-  ],
-  "note": "item; dark charcoal rock with polished red-orange copper bands (texture hue-corrected after paint)"
- },
- "feed": {
-  "file": "feed.glb",
-  "tris": 3500,
-  "size": [
-   0.9392,
-   1.0,
-   0.9179
-  ],
-  "note": "item"
- },
- "hub_cup": {
-  "file": "hub_cup.glb",
-  "tris": 3500,
-  "size": [
-   0.9875,
-   1.0,
-   0.8796
-  ],
-  "note": "item"
- },
- "lumber": {
-  "file": "lumber.glb",
-  "tris": 3500,
-  "size": [
-   0.6817,
-   0.5809,
-   1.0
-  ],
-  "note": "item"
- },
- "nickel_iron": {
-  "file": "nickel_iron.glb",
-  "tris": 3500,
-  "size": [
-   0.992,
-   0.9965,
-   1.0
-  ],
-  "note": "item"
- },
- "pipe_whistle": {
-  "file": "pipe_whistle.glb",
-  "tris": 3500,
-  "size": [
-   0.3628,
-   0.5674,
-   1.0
-  ],
-  "note": "item"
- },
- "platinum": {
-  "file": "platinum.glb",
-  "tris": 5000,
-  "size": [
-   1.0,
-   0.4327,
-   0.8683
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "potato": {
-  "file": "potato.glb",
-  "tris": 3500,
-  "size": [
-   0.8928,
-   1.0,
-   0.9413
-  ],
-  "note": "item"
- },
- "ring_shard": {
-  "file": "ring_shard.glb",
-  "tris": 3500,
-  "size": [
-   0.4839,
-   1.0,
-   0.1403
-  ],
-  "note": "item"
- },
- "sapling_apple": {
-  "file": "sapling_apple.glb",
-  "tris": 3500,
-  "size": [
-   0.4532,
-   1.0,
-   0.3802
-  ],
-  "note": "item"
- },
- "sapling_cherry": {
-  "file": "sapling_cherry.glb",
-  "tris": 3500,
-  "size": [
-   0.467,
-   1.0,
-   0.4285
-  ],
-  "note": "item"
- },
- "sapling_peach": {
-  "file": "sapling_peach.glb",
-  "tris": 3500,
-  "size": [
-   0.4923,
-   1.0,
-   0.4122
-  ],
-  "note": "item"
- },
- "sapling_persimmon": {
-  "file": "sapling_persimmon.glb",
-  "tris": 3500,
-  "size": [
-   0.6805,
-   1.0,
-   0.4776
-  ],
-  "note": "item"
- },
- "titanium": {
-  "file": "titanium.glb",
-  "tris": 3500,
-  "size": [
-   0.9889,
-   1.0,
-   0.9915
-  ],
-  "note": "item"
- },
- "clippers": {
-  "file": "clippers.glb",
-  "tris": 3500,
-  "size": [
-   0.3097,
-   0.1443,
-   1.0
-  ],
-  "note": "item"
- },
- "elderflower": {
-  "file": "elderflower.glb",
-  "tris": 3500,
-  "size": [
-   0.902,
-   1.0,
-   0.6211
-  ],
-  "note": "item"
- },
- "fodder": {
-  "file": "fodder.glb",
-  "tris": 3500,
-  "size": [
-   0.7507,
-   0.9661,
-   1.0
-  ],
-  "note": "item"
- },
- "rosehip": {
-  "file": "rosehip.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.9048,
-   0.3599
-  ],
-  "note": "item"
- },
- "snowdrop": {
-  "file": "snowdrop.glb",
-  "tris": 3500,
-  "size": [
-   0.4685,
-   1.0,
-   0.2511
-  ],
-  "note": "item"
- },
- "wild_violet": {
-  "file": "wild_violet.glb",
-  "tris": 3500,
-  "size": [
-   0.968,
-   1.0,
-   0.7936
-  ],
-  "note": "item"
- },
- "onion": {
-  "file": "onion.glb",
-  "tris": 3499,
-  "size": [
-   0.9397,
-   1.0,
-   0.9634
-  ],
-  "note": "item"
- },
- "record": {
-  "file": "record.glb",
-  "tris": 3500,
-  "size": [
-   0.9037,
-   1.0,
-   0.2648
-  ],
-  "note": "item"
- },
- "blossom_tea": {
-  "file": "blossom_tea.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.4824,
-   0.9924
-  ],
-  "note": "item"
- },
- "honey_melon": {
-  "file": "honey_melon.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.5495,
-   0.9992
-  ],
-  "note": "item"
- },
- "gear_brooch": {
-  "file": "gear_brooch.glb",
-  "tris": 3500,
-  "size": [
-   0.9886,
-   0.4932,
-   1.0
-  ],
-  "note": "item"
- },
- "silica": {
-  "file": "silica.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.3076,
-   0.9029
-  ],
-  "note": "item"
- },
- "cucumber": {
-  "file": "cucumber.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.9842,
-   0.5535
-  ],
-  "note": "item"
- },
- "stuffed_peppers": {
-  "file": "stuffed_peppers.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.7291,
-   0.3618
-  ],
-  "note": "item"
- },
- "sweetpotato": {
-  "file": "sweetpotato.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.4426,
-   0.4251
-  ],
-  "note": "item"
- },
- "cheese_omelette": {
-  "file": "cheese_omelette.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.2843,
-   0.6831
-  ],
-  "note": "item"
- },
- "rad_hound": {
-  "file": "rad_hound.glb",
-  "tris": 10000,
-  "size": [
-   0.4855,
-   0.7378,
-   1.0
-  ],
-  "note": "earth monster; small scrappy mutant pup, glowing green spots and eyes; face on +Z"
- },
- "glow_slime": {
-  "file": "glow_slime.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.5081,
-   0.9779
-  ],
-  "note": "earth monster; lime/cyan jelly blob with glowing core and dot eyes; face on +Z"
- },
- "rust_crawler": {
-  "file": "rust_crawler.glb",
-  "tris": 10000,
-  "size": [
-   0.9365,
-   0.547,
-   1.0
-  ],
-  "note": "earth monster; rusty orange-brown plated beetle, amber eyes; head on +Z"
- },
- "smog_wraith": {
-  "file": "smog_wraith.glb",
-  "tris": 8000,
-  "size": [
-   0.7069,
-   1.0,
-   0.6783
-  ],
-  "note": "earth monster; purple-grey smog cloud with violet eyes and curling tail (tail tip at y=0, hover it in code); face on +Z"
- },
- "spore_brute": {
-  "file": "spore_brute.glb",
-  "tris": 12000,
-  "size": [
-   1.0,
-   0.9897,
-   0.8452
-  ],
-  "note": "earth mini-boss; mossy mushroom golem with glowing spotted cap; face on +Z"
- },
- "ruin_rubble": {
-  "file": "ruin_rubble.glb",
-  "tris": 6000,
-  "size": [
-   0.9857,
-   0.6261,
-   1.0
-  ],
-  "note": "earth prop; concrete chunks, bricks and a twisted girder"
- },
- "ruin_vault": {
-  "file": "ruin_vault.glb",
-  "tris": 6000,
-  "size": [
-   0.9569,
-   1.0,
-   0.4464
-  ],
-  "note": "earth prop; round steel vault door in a concrete frame, gold seam; door faces +Z"
- },
- "ruin_bus": {
-  "file": "ruin_bus.glb",
-  "tris": 10000,
-  "size": [
-   0.4497,
-   0.4984,
-   1.0
-  ],
-  "note": "earth prop; rusty yellow/teal city bus, length along Z, front on +Z"
- },
- "ruin_locker": {
-  "file": "ruin_locker.glb",
-  "tris": 5000,
-  "size": [
-   0.6334,
-   1.0,
-   0.6179
-  ],
-  "note": "earth prop; three-door steel locker bank, one door ajar; doors face +Z"
- },
- "ruin_billboard": {
-  "file": "ruin_billboard.glb",
-  "tris": 3999,
-  "size": [
-   1.0,
-   0.9053,
-   0.3327
-  ],
-  "note": "earth prop; leaning blank billboard on two posts; board faces +Z"
- },
- "toxic_pool": {
-  "file": "toxic_pool.glb",
-  "tris": 3000,
-  "size": [
-   1.0,
-   0.1056,
-   0.9947
-  ],
-  "note": "earth prop; flat glowing lime-green puddle in a cracked tarmac rim"
- },
- "teddy_bear": {
-  "file": "teddy_bear.glb",
-  "tris": 3500,
-  "size": [
-   0.7373,
-   1.0,
-   0.6395
-  ],
-  "note": "item"
- },
- "film_camera": {
-  "file": "film_camera.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.6959,
-   0.7064
-  ],
-  "note": "item"
- },
- "credit_chip": {
-  "file": "credit_chip.glb",
-  "tris": 3500,
-  "size": [
-   1.0,
-   0.2366,
-   0.9988
-  ],
-  "note": "item"
- },
- "old_coin": {
-  "file": "old_coin.glb",
-  "tris": 3000,
-  "size": [
-   0.9989,
-   1.0,
-   0.0809
-  ],
-  "note": "item; thin bronze leaf coin standing on its edge, face toward +Z"
- },
- "data_core": {
-  "file": "data_core.glb",
-  "tris": 3500,
-  "size": [
-   0.9993,
-   0.9992,
-   1.0
-  ],
-  "note": "item; solid blue crystal core with cyan circuit lines on a silver stand"
- },
- "camp": {
-  "file": "camp.glb",
-  "tris": 12000,
-  "size": [
-   0.9923,
-   0.4388,
-   1.0
-  ],
-  "note": "earth prop; Sato's ruins camp: tent (door on +Z), stone fire ring, crate and striped windbreak on a round grass patch"
- },
- "pallas_jet": {
-  "file": "pallas_jet.glb",
-  "tris": 16000,
-  "size": [
-   1.0,
-   0.2847,
-   0.8767
-  ],
-  "note": "Pallas jet form; crimson-magenta/white with orange accents and cyan canopy, nose on +Z, wings along X"
- },
- "bush_bare": {
-  "file": "bush_bare.glb",
-  "tris": 5000,
-  "size": [
-   0.988,
-   0.9625,
-   1.0
-  ],
-  "note": "bush with its fruit picked (bare.py: fruit repainted leaf green)"
- },
- "fruit_tree_apple_bare": {
-  "file": "fruit_tree_apple_bare.glb",
-  "tris": 12000,
-  "size": [
-   0.909,
-   1.0,
-   0.7871
-  ],
-  "note": "fruit_tree_apple with its fruit picked (bare.py: fruit repainted leaf green)"
- },
- "fruit_tree_peach_bare": {
-  "file": "fruit_tree_peach_bare.glb",
-  "tris": 12000,
-  "size": [
-   0.8637,
-   1.0,
-   0.8383
-  ],
-  "note": "fruit_tree_peach with its fruit picked (bare.py: fruit repainted leaf green)"
- },
- "fruit_tree_cherry_bare": {
-  "file": "fruit_tree_cherry_bare.glb",
-  "tris": 12000,
-  "size": [
-   0.8313,
-   1.0,
-   0.8027
-  ],
-  "note": "fruit_tree_cherry with its fruit picked (bare.py: fruit repainted leaf green)"
- },
- "fruit_tree_persimmon_bare": {
-  "file": "fruit_tree_persimmon_bare.glb",
-  "tris": 12000,
-  "size": [
-   0.8857,
-   1.0,
-   0.891
-  ],
-  "note": "fruit_tree_persimmon with its fruit picked (bare.py: fruit repainted leaf green)"
- },
- "fish_admiral": {
-  "file": "fish_admiral.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.3366,
-   0.1394
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_cistern_sturgeon": {
-  "file": "fish_cistern_sturgeon.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.4449,
-   0.3582
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_cloudfin": {
-  "file": "fish_cloudfin.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.708,
-   0.3336
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_dawnscale": {
-  "file": "fish_dawnscale.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.709,
-   0.3399
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_deep_angler": {
-  "file": "fish_deep_angler.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.7377,
-   0.2944
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_earthlight_trout": {
-  "file": "fish_earthlight_trout.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.6714,
-   0.3345
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_ferryman": {
-  "file": "fish_ferryman.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.7168,
-   0.3513
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_halo_eel": {
-  "file": "fish_halo_eel.glb",
-  "tris": 6000,
-  "size": [
-   0.983,
-   0.1725,
-   1.0
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_lantern_cat": {
-  "file": "fish_lantern_cat.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.7095,
-   0.377
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_mochi": {
-  "file": "fish_mochi.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.8493,
-   0.6289
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_paneray": {
-  "file": "fish_paneray.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.9999,
-   0.2179
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_rainbarb": {
-  "file": "fish_rainbarb.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.7254,
-   0.3425
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_reedling": {
-  "file": "fish_reedling.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.4685,
-   0.2691
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_sailfin": {
-  "file": "fish_sailfin.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.9478,
-   0.3337
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_spokerun": {
-  "file": "fish_spokerun.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.5171,
-   0.1873
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "fish_stormgar": {
-  "file": "fish_stormgar.glb",
-  "tris": 6000,
-  "size": [
-   1.0,
-   0.213,
-   0.1781
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "seed_loaf": {
-  "file": "seed_loaf.glb",
-  "tris": 5000,
-  "size": [
-   0.9941,
-   0.8236,
-   1.0
-  ],
-  "note": "item model, made from its icon (2026-11-22)"
- },
- "aquarium": {
-  "file": "aquarium.glb",
-  "tris": 9000,
-  "size": [
-   0.9114,
-   1.0,
-   0.6273
-  ],
-  "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "double_bed": {
-  "file": "double_bed.glb",
-  "tris": 9000,
-  "size": [
-   1.0,
-   0.536,
-   0.8537
-  ],
-  "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "fireplace": {
-  "file": "fireplace.glb",
-  "tris": 9000,
-  "size": [
-   1.0,
-   0.9879,
-   0.6349
-  ],
-  "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "flower_vase": {
-  "file": "flower_vase.glb",
-  "tris": 7000,
-  "size": [
-   0.8987,
-   1.0,
-   0.8258
-  ],
-  "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "piano": {
-  "file": "piano.glb",
-  "tris": 9000,
-  "size": [
-   0.7207,
-   1.0,
-   0.8914
-  ],
-  "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "telescope": {
-  "file": "telescope.glb",
-  "tris": 7000,
-  "size": [
-   0.854,
-   0.9007,
-   1.0
-  ],
-  "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "dresser": {
-  "file": "dresser.glb",
-  "tris": 9000,
-  "size": [
-   0.841,
-   1.0,
-   0.3769
-  ],
-  "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "rocking_chair": {
-  "file": "rocking_chair.glb",
-  "tris": 7000,
-  "size": [
-   0.5673,
-   1.0,
-   0.8417
-  ],
-  "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "wall_shelf_jars": {
-  "file": "wall_shelf_jars.glb",
-  "tris": 7000,
-  "size": [
-   0.7664,
-   1.0,
-   0.2624
-  ],
-  "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "coat_rack": {
-  "file": "coat_rack.glb",
-  "tris": 7000,
-  "size": [
-   0.5953,
-   1.0,
-   0.4873
-  ],
-  "note": "home dressing (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "hanging_plant": {
-  "file": "hanging_plant.glb",
-  "tris": 6999,
-  "size": [
-   0.7796,
-   1.0,
-   0.7084
-  ],
-  "note": "home dressing (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "side_table": {
-  "file": "side_table.glb",
-  "tris": 7000,
-  "size": [
-   0.6055,
-   1.0,
-   0.5971
-  ],
-  "note": "home dressing (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "kitchen_dresser": {
-  "file": "kitchen_dresser.glb",
-  "tris": 7000,
-  "size": [
-   1.0,
-   0.8498,
-   0.4574
-  ],
-  "note": "home dressing (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "big_plant": {
-  "file": "big_plant.glb",
-  "tris": 7000,
-  "size": [
-   0.9559,
-   1.0,
-   0.8485
-  ],
-  "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "fish_trophy": {
-  "file": "fish_trophy.glb",
-  "tris": 7000,
-  "size": [
-   1.0,
-   0.9897,
-   0.2202
-  ],
-  "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "armchair_big": {
-  "file": "armchair_big.glb",
-  "tris": 9000,
-  "size": [
-   1.0,
-   0.9706,
-   0.7905
-  ],
-  "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "cask": {
-  "file": "cask.glb",
-  "tris": 7000,
-  "size": [
-   0.7842,
-   0.6958,
-   1.0
-  ],
-  "note": "cellar cask (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "wine_rack": {
-  "file": "wine_rack.glb",
-  "tris": 7000,
-  "size": [
-   1.0,
-   0.9004,
-   0.5974
-  ],
-  "note": "cellar wine rack (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "cat": {
-  "file": "cat.glb",
-  "tris": 9000,
-  "size": [
-   0.7004,
-   0.8172,
-   1.0
-  ],
-  "note": "the farm cat (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "cat_bed": {
-  "file": "cat_bed.glb",
-  "tris": 7000,
-  "size": [
-   0.9981,
-   0.3527,
-   1.0
-  ],
-  "note": "the cat's bed (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "cheese_shelf": {
-  "file": "cheese_shelf.glb",
-  "tris": 7000,
-  "size": [
-   0.894,
-   1.0,
-   0.8209
-  ],
-  "note": "cellar cheese rack (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
- },
- "ash_stalker": {
-  "file": "ash_stalker.glb",
-  "tris": 9000,
-  "size": [
-   0.6933,
-   0.6531,
-   1.0
-  ],
-  "note": "Old World creature (HunyuanDiT concept, Hunyuan3D-2, 2026-11-23)"
- },
- "dragon_battery": {
-  "file": "dragon_battery.glb",
-  "tris": 7000,
-  "size": [
-   0.6998,
-   0.8171,
-   1.0
-  ],
-  "note": "the Dragon battery (HunyuanDiT concept, Hunyuan3D-2, 2026-11-23)"
- },
- "scrap_drone": {
-  "file": "scrap_drone.glb",
-  "tris": 7000,
-  "size": [
-   0.9542,
-   0.3835,
-   1.0
-  ],
-  "note": "Old World creature (HunyuanDiT concept, Hunyuan3D-2, 2026-11-23)"
- },
- "scrap_titan": {
-  "file": "scrap_titan.glb",
-  "tris": 8433,
-  "size": [
-   0.882,
-   1.0,
-   0.6585
-  ],
-  "note": "Old World boss (HunyuanDiT concept, Hunyuan3D-2, floor sheet removed, 2026-11-23)"
- },
- "crop_beet": {
-  "file": "crop_beet.glb",
-  "tris": 4999,
-  "size": [
-   0.7192,
-   1.0,
-   0.7375
-  ],
-  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
- },
- "crop_bell_pepper": {
-  "file": "crop_bell_pepper.glb",
-  "tris": 5000,
-  "size": [
-   0.7391,
-   1.0,
-   0.665
-  ],
-  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
- },
- "crop_cabbage": {
-  "file": "crop_cabbage.glb",
-  "tris": 5000,
-  "size": [
-   1.0,
-   0.9451,
-   0.7205
-  ],
-  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
- },
- "crop_cosmos": {
-  "file": "crop_cosmos.glb",
-  "tris": 7273,
-  "size": [
-   0.5776,
-   1.0,
-   0.5079
-  ],
-  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
- },
- "crop_cranberry": {
-  "file": "crop_cranberry.glb",
-  "tris": 5286,
-  "size": [
-   1.0,
-   0.9529,
-   0.9973
-  ],
-  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
- },
- "crop_frost_leek": {
-  "file": "crop_frost_leek.glb",
-  "tris": 4201,
-  "size": [
-   0.8862,
-   1.0,
-   0.5279
-  ],
-  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
- },
- "crop_kale": {
-  "file": "crop_kale.glb",
-  "tris": 7460,
-  "size": [
-   0.9578,
-   1.0,
-   0.8971
-  ],
-  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
- },
- "crop_melon": {
-  "file": "crop_melon.glb",
-  "tris": 5000,
-  "size": [
-   0.9539,
-   1.0,
-   0.9754
-  ],
-  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
- },
- "crop_snap_pea": {
-  "file": "crop_snap_pea.glb",
-  "tris": 5000,
-  "size": [
-   1.0,
-   0.9848,
-   0.6669
-  ],
-  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
- },
- "crop_snowbell": {
-  "file": "crop_snowbell.glb",
-  "tris": 5000,
-  "size": [
-   0.864,
-   1.0,
-   0.5954
-  ],
-  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
- },
- "crop_sunflower": {
-  "file": "crop_sunflower.glb",
-  "tris": 5000,
-  "size": [
-   0.7136,
-   1.0,
-   0.6902
-  ],
-  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
- },
- "crop_tulip": {
-  "file": "crop_tulip.glb",
-  "tris": 5000,
-  "size": [
-   0.4399,
-   1.0,
-   0.2999
-  ],
-  "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
- },
- "calloway": {
-  "file": "calloway.glb",
-  "tris": 24000,
-  "size": [
-   0.4258,
-   1.0,
-   0.3675
-  ],
-  "note": "Calloway, chibi figurine, A-pose (Hunyuan3D)",
-  "unit": "height"
- },
- "fenn": {
-  "file": "fenn.glb",
-  "tris": 24000,
-  "size": [
-   0.5891,
-   1.0,
-   0.6376
-  ],
-  "note": "Fenn, chibi figurine, A-pose (Hunyuan3D)",
-  "unit": "height"
- },
- "hana": {
-  "file": "hana.glb",
-  "tris": 24000,
-  "size": [
-   0.6036,
-   1.0,
-   0.4438
-  ],
-  "note": "Hana, chibi figurine, A-pose (Hunyuan3D)",
-  "unit": "height"
- },
- "lark": {
-  "file": "lark.glb",
-  "tris": 24000,
-  "size": [
-   0.5213,
-   1.0,
-   0.3764
-  ],
-  "note": "Lark, chibi figurine, A-pose (Hunyuan3D)",
-  "unit": "height"
- },
- "moth": {
-  "file": "moth.glb",
-  "tris": 24000,
-  "size": [
-   0.5241,
-   1.0,
-   0.5153
-  ],
-  "note": "Moth, chibi figurine, A-pose (Hunyuan3D)",
-  "unit": "height"
- },
- "noor": {
-  "file": "noor.glb",
-  "tris": 24000,
-  "size": [
-   0.541,
-   1.0,
-   0.4495
-  ],
-  "note": "Noor, chibi figurine, A-pose (Hunyuan3D)",
-  "unit": "height"
- },
- "pia": {
-  "file": "pia.glb",
-  "tris": 24000,
-  "size": [
-   0.5393,
-   1.0,
-   0.4154
-  ],
-  "note": "Pia, chibi figurine, A-pose (Hunyuan3D)",
-  "unit": "height"
- },
- "thorne": {
-  "file": "thorne.glb",
-  "tris": 24000,
-  "size": [
-   0.4671,
-   1.0,
-   0.3635
-  ],
-  "note": "Thorne, chibi figurine, A-pose (Hunyuan3D)",
-  "unit": "height"
- },
- "tika": {
-  "file": "tika.glb",
-  "tris": 24000,
-  "size": [
-   0.5287,
-   1.0,
-   0.4806
-  ],
-  "note": "Tika, chibi figurine, A-pose (Hunyuan3D)",
-  "unit": "height"
- },
- "venn": {
-  "file": "venn.glb",
-  "tris": 24000,
-  "size": [
-   0.5114,
-   1.0,
-   0.4682
-  ],
-  "note": "Venn, chibi figurine, A-pose (Hunyuan3D)",
-  "unit": "height"
- },
- "vesna": {
-  "file": "vesna.glb",
-  "tris": 24000,
-  "size": [
-   0.7296,
-   1.0,
-   0.5353
-  ],
-  "note": "Vesna, chibi figurine, A-pose (Hunyuan3D)",
-  "unit": "height"
- },
- "wick": {
-  "file": "wick.glb",
-  "tris": 24000,
-  "size": [
-   0.5132,
-   1.0,
-   0.5637
-  ],
-  "note": "Wick, chibi figurine, A-pose (Hunyuan3D)",
-  "unit": "height"
- }
+  "farmhouse": {
+    "file": "farmhouse.glb",
+    "tris": 20000,
+    "size": [
+      0.8064,
+      1.0,
+      0.9048
+    ],
+    "note": "Sato's house; porch and door on +Z"
+  },
+  "barn": {
+    "file": "barn.glb",
+    "tris": 20000,
+    "size": [
+      0.955,
+      1.0,
+      0.8975
+    ],
+    "note": "double doors on +Z"
+  },
+  "coop": {
+    "file": "coop.glb",
+    "tris": 12000,
+    "size": [
+      0.7935,
+      1.0,
+      0.9786
+    ],
+    "note": "ramp and door on +Z; a hen sits on the roof"
+  },
+  "cow": {
+    "file": "cow.glb",
+    "tris": 12000,
+    "size": [
+      0.5657,
+      0.7848,
+      1.0
+    ],
+    "note": "head towards +Z"
+  },
+  "chicken": {
+    "file": "chicken.glb",
+    "tris": 8000,
+    "size": [
+      0.7968,
+      1.0,
+      0.9778
+    ],
+    "note": "head towards +Z"
+  },
+  "sato": {
+    "file": "sato.glb",
+    "tris": 30000,
+    "size": [
+      0.6634,
+      1.0,
+      0.652
+    ],
+    "note": "Mira Sato, chibi figurine in a relaxed A-pose, straw hat on her head; faces +Z; 2048 px texture",
+    "unit": "height"
+  },
+  "stump": {
+    "file": "stump.glb",
+    "tris": 5000,
+    "size": [
+      0.9925,
+      0.7398,
+      1.0
+    ],
+    "note": "tree stump (field debris)"
+  },
+  "tree": {
+    "file": "tree.glb",
+    "tris": 12000,
+    "size": [
+      0.8775,
+      1.0,
+      0.8617
+    ],
+    "note": "broadleaf tree, summer green"
+  },
+  "well": {
+    "file": "well.glb",
+    "tris": 8000,
+    "size": [
+      0.9591,
+      0.9347,
+      1.0
+    ],
+    "note": "stone well with red roof, on a small grass patch"
+  },
+  "fence": {
+    "file": "fence.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.5285,
+      0.1682
+    ],
+    "note": "one straight section, length along X"
+  },
+  "silo": {
+    "file": "silo.glb",
+    "tris": 12000,
+    "size": [
+      0.8256,
+      1.0,
+      0.9391
+    ],
+    "note": "feed silo, hatch on +Z, small grass patch"
+  },
+  "memorial": {
+    "file": "memorial.glb",
+    "tris": 6000,
+    "size": [
+      0.9162,
+      1.0,
+      0.9594
+    ],
+    "note": "stone memorial with wreath and plaque (provisional: a tiny face sits inside the wreath)"
+  },
+  "lift": {
+    "file": "lift.glb",
+    "tris": 12000,
+    "size": [
+      0.5083,
+      1.0,
+      0.6035
+    ],
+    "note": "cargo lift head-frame on a small stone base"
+  },
+  "drone": {
+    "file": "drone.glb",
+    "tris": 8000,
+    "size": [
+      0.9849,
+      1.0,
+      0.6707
+    ],
+    "note": "old spherical maintenance drone with small rotors; eye faces +Z"
+  },
+  "cottage_b": {
+    "file": "cottage_b.glb",
+    "tris": 16000,
+    "size": [
+      0.8885,
+      1.0,
+      0.8497
+    ],
+    "note": "blue clapboard cottage, red tile roof, door on +Z"
+  },
+  "general": {
+    "file": "general.glb",
+    "tris": 24000,
+    "size": [
+      0.6402,
+      1.0,
+      0.4345
+    ],
+    "note": "the General, chibi figurine, A-pose",
+    "unit": "height"
+  },
+  "ruess": {
+    "file": "ruess.glb",
+    "tris": 24000,
+    "size": [
+      0.6671,
+      1.0,
+      0.5001
+    ],
+    "note": "Prof. Ruess, chibi figurine, A-pose",
+    "unit": "height"
+  },
+  "weed": {
+    "file": "weed.glb",
+    "tris": 4000,
+    "size": [
+      0.9843,
+      0.9338,
+      1.0
+    ],
+    "note": "weed clump with a yellow flower"
+  },
+  "greenhouse": {
+    "file": "greenhouse.glb",
+    "tris": 16000,
+    "size": [
+      1.0,
+      0.9686,
+      0.8684
+    ],
+    "note": "repaired greenhouse, opaque mint panes, door on +Z"
+  },
+  "barge": {
+    "file": "barge.glb",
+    "tris": 12000,
+    "size": [
+      1.0,
+      0.7115,
+      0.9196
+    ],
+    "note": "Moraine's trader barge with purple canopy; bow on +Z"
+  },
+  "bridge": {
+    "file": "bridge.glb",
+    "tris": 10000,
+    "size": [
+      0.5976,
+      0.4508,
+      1.0
+    ],
+    "note": "arched wooden footbridge; you walk across along Z"
+  },
+  "hydra": {
+    "file": "hydra.glb",
+    "tris": 8000,
+    "size": [
+      0.6405,
+      1.0,
+      0.9375
+    ],
+    "note": "Hydra autoturret on a tripod, twin barrels towards +Z"
+  },
+  "boulder": {
+    "file": "boulder.glb",
+    "tris": 5000,
+    "size": [
+      0.9998,
+      0.9288,
+      1.0
+    ],
+    "note": "mossy boulder (field debris)"
+  },
+  "rubble": {
+    "file": "rubble.glb",
+    "tris": 6000,
+    "size": [
+      0.9989,
+      0.6134,
+      1.0
+    ],
+    "note": "searchable rubble heap with metal beams"
+  },
+  "crawler": {
+    "file": "crawler.glb",
+    "tris": 10000,
+    "size": [
+      0.8146,
+      0.7266,
+      1.0
+    ],
+    "note": "crawler, a round rust-orange beetle; head towards +Z"
+  },
+  "store": {
+    "file": "store.glb",
+    "tris": 20000,
+    "size": [
+      0.9321,
+      1.0,
+      0.8443
+    ],
+    "note": "Seln's Seed & Sundry, striped awning and door on +Z"
+  },
+  "cafe": {
+    "file": "cafe.glb",
+    "tris": 20000,
+    "size": [
+      0.9394,
+      1.0,
+      0.7299
+    ],
+    "note": "The Hangar cafe in a half-cylinder shuttle hangar, door on +Z"
+  },
+  "workshop": {
+    "file": "workshop.glb",
+    "tris": 20000,
+    "size": [
+      0.969,
+      0.8844,
+      1.0
+    ],
+    "note": "Ruess's workshop, roller door on +Z, crane on the roof"
+  },
+  "hall": {
+    "file": "hall.glb",
+    "tris": 20000,
+    "size": [
+      0.8821,
+      1.0,
+      0.9422
+    ],
+    "note": "village hall with bell tower, door on +Z"
+  },
+  "rock": {
+    "file": "rock.glb",
+    "tris": 3000,
+    "size": [
+      0.9504,
+      0.3413,
+      1.0
+    ],
+    "note": "small field stone (debris)"
+  },
+  "branch": {
+    "file": "branch.glb",
+    "tris": 3000,
+    "size": [
+      1.0,
+      0.5314,
+      0.6066
+    ],
+    "note": "fallen branch (debris), lies along X"
+  },
+  "sprout": {
+    "file": "sprout.glb",
+    "tris": 3000,
+    "size": [
+      1.0,
+      1.0,
+      0.9921
+    ],
+    "note": "seedling in a soil mound (crop stage 1)"
+  },
+  "young_plant": {
+    "file": "young_plant.glb",
+    "tris": 5000,
+    "size": [
+      0.9102,
+      1.0,
+      0.8975
+    ],
+    "note": "generic half-grown leafy crop in a soil mound (crop stage 2)"
+  },
+  "crop_turnip": {
+    "file": "crop_turnip.glb",
+    "tris": 5000,
+    "size": [
+      0.8116,
+      1.0,
+      0.8492
+    ],
+    "note": ""
+  },
+  "crop_potato": {
+    "file": "crop_potato.glb",
+    "tris": 5000,
+    "size": [
+      1.0,
+      0.935,
+      0.9965
+    ],
+    "note": ""
+  },
+  "crop_cucumber": {
+    "file": "crop_cucumber.glb",
+    "tris": 5000,
+    "size": [
+      0.7715,
+      1.0,
+      0.7811
+    ],
+    "note": ""
+  },
+  "crop_strawberry": {
+    "file": "crop_strawberry.glb",
+    "tris": 5000,
+    "size": [
+      1.0,
+      0.9782,
+      0.8872
+    ],
+    "note": ""
+  },
+  "crop_tomato": {
+    "file": "crop_tomato.glb",
+    "tris": 5000,
+    "size": [
+      0.7407,
+      1.0,
+      0.7885
+    ],
+    "note": ""
+  },
+  "crop_corn": {
+    "file": "crop_corn.glb",
+    "tris": 5000,
+    "size": [
+      0.6047,
+      1.0,
+      0.5208
+    ],
+    "note": ""
+  },
+  "crop_onion": {
+    "file": "crop_onion.glb",
+    "tris": 5000,
+    "size": [
+      0.7711,
+      1.0,
+      0.808
+    ],
+    "note": ""
+  },
+  "crop_pumpkin": {
+    "file": "crop_pumpkin.glb",
+    "tris": 5000,
+    "size": [
+      0.9281,
+      1.0,
+      0.8993
+    ],
+    "note": ""
+  },
+  "crop_carrot": {
+    "file": "crop_carrot.glb",
+    "tris": 5000,
+    "size": [
+      0.8475,
+      1.0,
+      0.8413
+    ],
+    "note": ""
+  },
+  "crop_eggplant": {
+    "file": "crop_eggplant.glb",
+    "tris": 5000,
+    "size": [
+      0.7647,
+      1.0,
+      0.7592
+    ],
+    "note": ""
+  },
+  "crop_sweetpotato": {
+    "file": "crop_sweetpotato.glb",
+    "tris": 5000,
+    "size": [
+      0.8132,
+      1.0,
+      0.8503
+    ],
+    "note": ""
+  },
+  "crop_spinach": {
+    "file": "crop_spinach.glb",
+    "tris": 5000,
+    "size": [
+      0.8734,
+      1.0,
+      0.9061
+    ],
+    "note": ""
+  },
+  "crop_moonflower": {
+    "file": "crop_moonflower.glb",
+    "tris": 5000,
+    "size": [
+      0.7383,
+      1.0,
+      0.7791
+    ],
+    "note": ""
+  },
+  "dead_plant": {
+    "file": "dead_plant.glb",
+    "tris": 5000,
+    "size": [
+      0.7998,
+      1.0,
+      0.8251
+    ],
+    "note": ""
+  },
+  "grass_tuft": {
+    "file": "grass_tuft.glb",
+    "tris": 4000,
+    "size": [
+      0.9966,
+      0.9671,
+      1.0
+    ],
+    "note": ""
+  },
+  "tree_autumn": {
+    "file": "tree_autumn.glb",
+    "tris": 12000,
+    "size": [
+      0.8714,
+      1.0,
+      0.8701
+    ],
+    "note": ""
+  },
+  "tree_blossom": {
+    "file": "tree_blossom.glb",
+    "tris": 12000,
+    "size": [
+      0.8768,
+      1.0,
+      0.8719
+    ],
+    "note": ""
+  },
+  "tree_winter": {
+    "file": "tree_winter.glb",
+    "tris": 12000,
+    "size": [
+      0.7566,
+      1.0,
+      0.3614
+    ],
+    "note": ""
+  },
+  "pine": {
+    "file": "pine.glb",
+    "tris": 7999,
+    "size": [
+      0.686,
+      1.0,
+      0.67
+    ],
+    "note": ""
+  },
+  "bush": {
+    "file": "bush.glb",
+    "tris": 5000,
+    "size": [
+      0.988,
+      0.9625,
+      1.0
+    ],
+    "note": ""
+  },
+  "flowers": {
+    "file": "flowers.glb",
+    "tris": 5000,
+    "size": [
+      1.0,
+      0.968,
+      0.9808
+    ],
+    "note": ""
+  },
+  "cottage_a": {
+    "file": "cottage_a.glb",
+    "tris": 16000,
+    "size": [
+      0.9884,
+      1.0,
+      0.97
+    ],
+    "note": ""
+  },
+  "ranch": {
+    "file": "ranch.glb",
+    "tris": 20000,
+    "size": [
+      0.9606,
+      0.735,
+      1.0
+    ],
+    "note": ""
+  },
+  "signpost": {
+    "file": "signpost.glb",
+    "tris": 4000,
+    "size": [
+      0.6939,
+      1.0,
+      0.1969
+    ],
+    "note": ""
+  },
+  "lantern": {
+    "file": "lantern.glb",
+    "tris": 5000,
+    "size": [
+      0.2102,
+      1.0,
+      0.3706
+    ],
+    "note": ""
+  },
+  "stairs": {
+    "file": "stairs.glb",
+    "tris": 7999,
+    "size": [
+      0.966,
+      0.6939,
+      1.0
+    ],
+    "note": ""
+  },
+  "ruin_wall": {
+    "file": "ruin_wall.glb",
+    "tris": 8000,
+    "size": [
+      0.9132,
+      1.0,
+      0.303
+    ],
+    "note": ""
+  },
+  "bed": {
+    "file": "bed.glb",
+    "tris": 6000,
+    "size": [
+      0.6673,
+      0.5909,
+      1.0
+    ],
+    "note": ""
+  },
+  "counter": {
+    "file": "counter.glb",
+    "tris": 5000,
+    "size": [
+      1.0,
+      0.2571,
+      0.2236
+    ],
+    "note": "plain long shop counter, empty top, length along X"
+  },
+  "shelf": {
+    "file": "shelf.glb",
+    "tris": 8000,
+    "size": [
+      0.8312,
+      1.0,
+      0.3711
+    ],
+    "note": ""
+  },
+  "radio": {
+    "file": "radio.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.989,
+      0.6323
+    ],
+    "note": ""
+  },
+  "nestbox": {
+    "file": "nestbox.glb",
+    "tris": 5000,
+    "size": [
+      0.8961,
+      1.0,
+      0.6973
+    ],
+    "note": ""
+  },
+  "moraine": {
+    "file": "moraine.glb",
+    "tris": 24000,
+    "size": [
+      0.6031,
+      1.0,
+      0.4519
+    ],
+    "note": "",
+    "unit": "height"
+  },
+  "vashti": {
+    "file": "vashti.glb",
+    "tris": 24000,
+    "size": [
+      0.6957,
+      1.0,
+      0.4639
+    ],
+    "note": "",
+    "unit": "height"
+  },
+  "corran": {
+    "file": "corran.glb",
+    "tris": 24000,
+    "size": [
+      0.8334,
+      1.0,
+      0.4576
+    ],
+    "note": "",
+    "unit": "height"
+  },
+  "maris": {
+    "file": "maris.glb",
+    "tris": 24000,
+    "size": [
+      0.595,
+      1.0,
+      0.4607
+    ],
+    "note": "",
+    "unit": "height"
+  },
+  "marrow": {
+    "file": "marrow.glb",
+    "tris": 24000,
+    "size": [
+      0.6174,
+      1.0,
+      0.425
+    ],
+    "note": "",
+    "unit": "height"
+  },
+  "oduya": {
+    "file": "oduya.glb",
+    "tris": 24000,
+    "size": [
+      0.6207,
+      1.0,
+      0.5562
+    ],
+    "note": "",
+    "unit": "height"
+  },
+  "seln": {
+    "file": "seln.glb",
+    "tris": 24000,
+    "size": [
+      0.5711,
+      1.0,
+      0.4528
+    ],
+    "note": "",
+    "unit": "height"
+  },
+  "bin": {
+    "file": "bin.glb",
+    "tris": 6000,
+    "size": [
+      0.737,
+      1.0,
+      0.6993
+    ],
+    "note": ""
+  },
+  "bench": {
+    "file": "bench.glb",
+    "tris": 5000,
+    "size": [
+      1.0,
+      0.7394,
+      0.5281
+    ],
+    "note": ""
+  },
+  "table": {
+    "file": "table.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.5395,
+      0.9873
+    ],
+    "note": ""
+  },
+  "scarecrow": {
+    "file": "scarecrow.glb",
+    "tris": 8000,
+    "size": [
+      0.8996,
+      1.0,
+      0.5235
+    ],
+    "note": ""
+  },
+  "trough": {
+    "file": "trough.glb",
+    "tris": 5000,
+    "size": [
+      1.0,
+      0.5844,
+      0.529
+    ],
+    "note": ""
+  },
+  "rubble_done": {
+    "file": "rubble_done.glb",
+    "tris": 4000,
+    "size": [
+      0.9776,
+      0.3892,
+      1.0
+    ],
+    "note": "low flat rubble patch (searched heap), with one orange scrap sticking up"
+  },
+  "haybale": {
+    "file": "haybale.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.9808,
+      0.9632
+    ],
+    "note": "round hay bale, axis along Z"
+  },
+  "crate": {
+    "file": "crate.glb",
+    "tris": 3000,
+    "size": [
+      1.0,
+      0.7785,
+      0.994
+    ],
+    "note": "closed wooden storage crate"
+  },
+  "workbench": {
+    "file": "workbench.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.8815,
+      0.5793
+    ],
+    "note": "workbench with vice, hammer and toolbox; length along X"
+  },
+  "kestrel": {
+    "file": "kestrel.glb",
+    "tris": 24000,
+    "size": [
+      0.6884,
+      1.0,
+      0.4418
+    ],
+    "note": "Commander Kestrel, chibi figurine, arms out wide",
+    "unit": "height"
+  },
+  "reeds": {
+    "file": "reeds.glb",
+    "tris": 5000,
+    "size": [
+      0.6896,
+      1.0,
+      0.7672
+    ],
+    "note": "pond reeds with cattails"
+  },
+  "greenhouse_ruin": {
+    "file": "greenhouse_ruin.glb",
+    "tris": 16000,
+    "size": [
+      1.0,
+      0.8243,
+      0.8923
+    ],
+    "note": "broken greenhouse before repair, door on +Z"
+  },
+  "ruin_tower": {
+    "file": "ruin_tower.glb",
+    "tris": 14000,
+    "size": [
+      0.9991,
+      0.9444,
+      1.0
+    ],
+    "note": "earth prop; collapsed office-tower stub, window grid, vines, on a square slab"
+  },
+  "yui": {
+    "file": "yui.glb",
+    "tris": 24000,
+    "size": [
+      0.4915,
+      1.0,
+      0.3987
+    ],
+    "note": "Yui Hoshino, chibi figurine, A-pose; hair in a bun (the braid always came forward over her shoulder, which the rig cannot take)",
+    "unit": "height"
+  },
+  "plantpot": {
+    "file": "plantpot.glb",
+    "tris": 3999,
+    "size": [
+      0.8558,
+      1.0,
+      0.849
+    ],
+    "note": "terracotta pot with a fern"
+  },
+  "fish_float": {
+    "file": "fish_float.glb",
+    "tris": 2000,
+    "size": [
+      0.8224,
+      1.0,
+      0.8443
+    ],
+    "note": "red and white fishing float"
+  },
+  "mori": {
+    "file": "mori.glb",
+    "tris": 24000,
+    "size": [
+      0.6058,
+      1.0,
+      0.4812
+    ],
+    "note": "Dr. Haruto Mori, chibi figurine, A-pose, doctor's coat with stethoscope",
+    "unit": "height"
+  },
+  "bookshelf": {
+    "file": "bookshelf.glb",
+    "tris": 8000,
+    "size": [
+      0.5303,
+      1.0,
+      0.2552
+    ],
+    "note": "tall library bookshelf, books face +Z (back is plain, put it against a wall)"
+  },
+  "clinic_bed": {
+    "file": "clinic_bed.glb",
+    "tris": 6000,
+    "size": [
+      0.5843,
+      0.7508,
+      1.0
+    ],
+    "note": "clinic bed with IV pole, length along X"
+  },
+  "pendant": {
+    "file": "pendant.glb",
+    "tris": 3000,
+    "size": [
+      0.5424,
+      1.0,
+      0.3917
+    ],
+    "note": "blue glass teardrop on a cord (close-up prop; cord ends are cut)"
+  },
+  "airlock_door": {
+    "file": "airlock_door.glb",
+    "tris": 7999,
+    "size": [
+      0.7494,
+      1.0,
+      0.4243
+    ],
+    "note": "round-topped airlock hatch in a frame (village gate), faces +Z"
+  },
+  "clinic": {
+    "file": "clinic.glb",
+    "tris": 20000,
+    "size": [
+      1.0,
+      0.8311,
+      0.96
+    ],
+    "note": "colony clinic: hull-plate roof, portholes, green cross, door on +Z; a round pod annex on the +X side"
+  },
+  "display_case": {
+    "file": "display_case.glb",
+    "tris": 6000,
+    "size": [
+      0.6026,
+      1.0,
+      0.5933
+    ],
+    "note": "museum display stand: crystal on a cushion inside an open brass frame (no glass; add a transparent box in code if wanted)"
+  },
+  "egg": {
+    "file": "egg.glb",
+    "tris": 1500,
+    "size": [
+      0.9998,
+      0.8082,
+      1.0
+    ],
+    "note": "single brown egg, lies along X"
+  },
+  "rug_round": {
+    "file": "rug_round.glb",
+    "tris": 1500,
+    "size": [
+      1.0,
+      0.067,
+      0.9932
+    ],
+    "note": "flat round rug, navy and cream"
+  },
+  "library": {
+    "file": "library.glb",
+    "tris": 20000,
+    "size": [
+      0.9117,
+      1.0,
+      0.9188
+    ],
+    "note": "colony library: hull-plate roof, porthole, door on +Z, book window on the +X side"
+  },
+  "maint_bot": {
+    "file": "maint_bot.glb",
+    "tris": 6000,
+    "size": [
+      0.8099,
+      1.0,
+      0.7721
+    ],
+    "note": "small wheeled maintenance robot, lens faces +Z"
+  },
+  "fridge": {
+    "file": "fridge.glb",
+    "tris": 5000,
+    "size": [
+      0.7586,
+      1.0,
+      0.7485
+    ],
+    "note": "retro cold-locker fridge with porthole, door on +Z"
+  },
+  "scrap_heap": {
+    "file": "scrap_heap.glb",
+    "tris": 6000,
+    "size": [
+      0.9629,
+      0.6111,
+      1.0
+    ],
+    "note": "heap of scrap: gears, pipes, a wheel"
+  },
+  "kitchen": {
+    "file": "kitchen.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.7547,
+      0.6437
+    ],
+    "note": "kitchen counter with stove and sink, front +Z, length along X"
+  },
+  "storage_box": {
+    "file": "storage_box.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.9671,
+      0.9904
+    ],
+    "note": "wooden storage chest with metal corners and a cyan status light, front +Z"
+  },
+  "wardrobe": {
+    "file": "wardrobe.glb",
+    "tris": 6000,
+    "size": [
+      0.5933,
+      1.0,
+      0.4333
+    ],
+    "note": "two-door wooden wardrobe, doors on +Z"
+  },
+  "bookcase_small": {
+    "file": "bookcase_small.glb",
+    "tris": 5000,
+    "size": [
+      0.659,
+      1.0,
+      0.4205
+    ],
+    "note": "low bookcase with a pot plant on top, books on +Z"
+  },
+  "tv": {
+    "file": "tv.glb",
+    "tris": 4000,
+    "size": [
+      0.9815,
+      0.9872,
+      1.0
+    ],
+    "note": "chunky retro TV showing the weather, screen on +Z (deep grey tube box at the back)"
+  },
+  "lamp": {
+    "file": "lamp.glb",
+    "tris": 3000,
+    "size": [
+      0.6242,
+      1.0,
+      0.6239
+    ],
+    "note": "table lamp with cream shade"
+  },
+  "chair": {
+    "file": "chair.glb",
+    "tris": 3000,
+    "size": [
+      0.6378,
+      1.0,
+      0.584
+    ],
+    "note": "wooden chair with cushion, seat faces +Z"
+  },
+  "calendar_board": {
+    "file": "calendar_board.glb",
+    "tris": 4000,
+    "size": [
+      0.6685,
+      1.0,
+      0.4529
+    ],
+    "note": "calendar noticeboard on an easel, faces +Z"
+  },
+  "solar_panel": {
+    "file": "solar_panel.glb",
+    "tris": 2999,
+    "size": [
+      0.6727,
+      1.0,
+      0.583
+    ],
+    "note": "solar panel on a post, faces +Z"
+  },
+  "hydro_tower": {
+    "file": "hydro_tower.glb",
+    "tris": 8000,
+    "size": [
+      0.397,
+      1.0,
+      0.3961
+    ],
+    "note": "vertical hydroponic garden tower (grow lights faint in the texture; add an emissive glow in code if wanted)"
+  },
+  "colony_lamp": {
+    "file": "colony_lamp.glb",
+    "tris": 4000,
+    "size": [
+      0.4944,
+      1.0,
+      0.5988
+    ],
+    "note": "street lamp shaped like a spacecraft running light"
+  },
+  "pipe_run": {
+    "file": "pipe_run.glb",
+    "tris": 3999,
+    "size": [
+      1.0,
+      0.5815,
+      0.3801
+    ],
+    "note": "pipe section with a valve wheel, length along X (two tiny loose flecks)"
+  },
+  "vent": {
+    "file": "vent.glb",
+    "tris": 3000,
+    "size": [
+      1.0,
+      0.7206,
+      0.9986
+    ],
+    "note": "floor vent / cooling unit with a fan grille on top"
+  },
+  "cargo_crate": {
+    "file": "cargo_crate.glb",
+    "tris": 3000,
+    "size": [
+      1.0,
+      0.991,
+      0.9929
+    ],
+    "note": "stackable colony cargo container"
+  },
+  "lift_kiosk": {
+    "file": "lift_kiosk.glb",
+    "tris": 8000,
+    "size": [
+      0.8173,
+      1.0,
+      0.7282
+    ],
+    "note": "deck lift kiosk, sliding door on +Z"
+  },
+  "water_tank": {
+    "file": "water_tank.glb",
+    "tris": 6000,
+    "size": [
+      0.5791,
+      1.0,
+      0.6253
+    ],
+    "note": "tall water tank on legs with gauges and a ladder"
+  },
+  "wind_turbine_small": {
+    "file": "wind_turbine_small.glb",
+    "tris": 5000,
+    "size": [
+      0.4654,
+      1.0,
+      0.2885
+    ],
+    "note": "air-circulation fan tower, fan faces +Z"
+  },
+  "noticeboard": {
+    "file": "noticeboard.glb",
+    "tris": 4000,
+    "size": [
+      0.6906,
+      1.0,
+      0.5723
+    ],
+    "note": "village noticeboard with a little roof, faces +Z (a small loose fleck at its foot)"
+  },
+  "crawler_big": {
+    "file": "crawler_big.glb",
+    "tris": 9339,
+    "size": [
+      0.8653,
+      0.9393,
+      1.0
+    ],
+    "note": "big rust crawler with mossy shell; face on +Z (baked shadow sheet removed with drop_floor.py)"
+  },
+  "drone_swarm": {
+    "file": "drone_swarm.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.7267,
+      0.5316
+    ],
+    "note": "three linked drones as one model, faces +Z"
+  },
+  "sentry": {
+    "file": "sentry.glb",
+    "tris": 6000,
+    "size": [
+      0.9768,
+      1.0,
+      0.9753
+    ],
+    "note": "old rusty squat sentry turret, barrel points to +X"
+  },
+  "ruin_car": {
+    "file": "ruin_car.glb",
+    "tris": 10000,
+    "size": [
+      0.7289,
+      0.4437,
+      1.0
+    ],
+    "note": "overgrown rusty old car, bonnet on +Z"
+  },
+  "ruin_sign": {
+    "file": "ruin_sign.glb",
+    "tris": 3000,
+    "size": [
+      1.0,
+      0.1274,
+      0.9227
+    ],
+    "note": "fallen rusty street sign, blank plates"
+  },
+  "ruin_lamp": {
+    "file": "ruin_lamp.glb",
+    "tris": 4000,
+    "size": [
+      0.4411,
+      1.0,
+      0.2338
+    ],
+    "note": "bent rusty street lamp"
+  },
+  "cow_brown": {
+    "file": "cow_brown.glb",
+    "tris": 12000,
+    "size": [
+      0.5395,
+      0.7794,
+      1.0
+    ],
+    "note": "brown-and-white dairy cow, head towards +Z"
+  },
+  "pallas": {
+    "file": "pallas.glb",
+    "tris": 24000,
+    "size": [
+      0.5867,
+      1.0,
+      0.52
+    ],
+    "note": "redesigned Pallas (successor of the Athena Kai): white and crimson, visor band, swept crest horns, round shoulder binders; rifle by the left leg, cyan sabre in the right hand, both pointing down; chibi figurine, faces +Z",
+    "unit": "height"
+  },
+  "pallas_unarmed": {
+    "file": "pallas_unarmed.glb",
+    "tris": 24000,
+    "size": [
+      0.6293,
+      1.0,
+      0.4706
+    ],
+    "note": "the same redesigned Pallas with empty hands",
+    "unit": "height"
+  },
+  "fountain": {
+    "file": "fountain.glb",
+    "tris": 8000,
+    "size": [
+      0.9993,
+      0.6,
+      1.0
+    ],
+    "note": "colony fountain with hull-plate basin and cyan light ring"
+  },
+  "market_stall": {
+    "file": "market_stall.glb",
+    "tris": 12000,
+    "size": [
+      1.0,
+      0.9799,
+      0.7688
+    ],
+    "note": "striped-awning market stall with vegetable crates, length along X (2 tiles), front +Z"
+  },
+  "post_office": {
+    "file": "post_office.glb",
+    "tris": 16000,
+    "size": [
+      0.7689,
+      1.0,
+      0.6121
+    ],
+    "note": "courier post office with satellite dish, door on +Z"
+  },
+  "pumphouse": {
+    "file": "pumphouse.glb",
+    "tris": 14000,
+    "size": [
+      0.9629,
+      0.8355,
+      1.0
+    ],
+    "note": "colony pump house with valve wheels and pipes, door on +Z"
+  },
+  "guard_post": {
+    "file": "guard_post.glb",
+    "tris": 12000,
+    "size": [
+      0.5657,
+      1.0,
+      0.9678
+    ],
+    "note": "Guardians' post booth with navy-and-white banner; door on +Z, big window on the +X side"
+  },
+  "farm_bot": {
+    "file": "farm_bot.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.9618,
+      0.9428
+    ],
+    "note": "farm robot with watering spout and basket, lens faces +Z"
+  },
+  "field_chest": {
+    "file": "field_chest.glb",
+    "tris": 5000,
+    "size": [
+      1.0,
+      0.9075,
+      0.8601
+    ],
+    "note": "outdoor storage chest with hull-plate corners, latch on +Z"
+  },
+  "onsen_pool": {
+    "file": "onsen_pool.glb",
+    "tris": 8000,
+    "size": [
+      0.9986,
+      0.2012,
+      1.0
+    ],
+    "note": "hot-spring pool ringed with stones, bucket on +Z; the water is a flat sheet at floor level with a pale rim (one loose pebble)"
+  },
+  "sapling": {
+    "file": "sapling.glb",
+    "tris": 4000,
+    "size": [
+      0.5881,
+      1.0,
+      0.613
+    ],
+    "note": "young tree sapling tied to a stake, in a soil mound"
+  },
+  "fruit_tree_apple": {
+    "file": "fruit_tree_apple.glb",
+    "tris": 12000,
+    "size": [
+      0.909,
+      1.0,
+      0.7871
+    ],
+    "note": "apple tree with red apples"
+  },
+  "fruit_tree_peach": {
+    "file": "fruit_tree_peach.glb",
+    "tris": 12000,
+    "size": [
+      0.8637,
+      1.0,
+      0.8383
+    ],
+    "note": "peach tree with peaches (fruit mostly on the front and top)"
+  },
+  "fruit_tree_cherry": {
+    "file": "fruit_tree_cherry.glb",
+    "tris": 12000,
+    "size": [
+      0.8313,
+      1.0,
+      0.8027
+    ],
+    "note": "cherry tree with pink blossoms and cherries"
+  },
+  "fruit_tree_persimmon": {
+    "file": "fruit_tree_persimmon.glb",
+    "tris": 12000,
+    "size": [
+      0.8857,
+      1.0,
+      0.891
+    ],
+    "note": "persimmon tree with orange persimmons"
+  },
+  "bread": {
+    "file": "bread.glb",
+    "tris": 4000,
+    "size": [
+      0.9591,
+      0.7815,
+      1.0
+    ],
+    "note": "item"
+  },
+  "omelette": {
+    "file": "omelette.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.1956,
+      0.9596
+    ],
+    "note": "item"
+  },
+  "salad": {
+    "file": "salad.glb",
+    "tris": 4000,
+    "size": [
+      0.9967,
+      0.5335,
+      1.0
+    ],
+    "note": "item"
+  },
+  "veg_soup": {
+    "file": "veg_soup.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.5145,
+      0.9983
+    ],
+    "note": "item"
+  },
+  "fish_grill": {
+    "file": "fish_grill.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.1854,
+      0.5704
+    ],
+    "note": "item"
+  },
+  "cooked_meal": {
+    "file": "cooked_meal.glb",
+    "tris": 3705,
+    "size": [
+      0.8218,
+      0.575,
+      1.0
+    ],
+    "note": "item"
+  },
+  "forest_bento": {
+    "file": "forest_bento.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.4247,
+      0.7832
+    ],
+    "note": "item"
+  },
+  "fruit_tart": {
+    "file": "fruit_tart.glb",
+    "tris": 4000,
+    "size": [
+      0.997,
+      0.7243,
+      1.0
+    ],
+    "note": "item"
+  },
+  "pie": {
+    "file": "pie.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.3324,
+      0.9883
+    ],
+    "note": "item"
+  },
+  "soup": {
+    "file": "soup.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.7894,
+      0.9351
+    ],
+    "note": "item"
+  },
+  "tea": {
+    "file": "tea.glb",
+    "tris": 2912,
+    "size": [
+      1.0,
+      0.8426,
+      0.8065
+    ],
+    "note": "item"
+  },
+  "mint_tea": {
+    "file": "mint_tea.glb",
+    "tris": 4000,
+    "size": [
+      0.703,
+      1.0,
+      0.6929
+    ],
+    "note": "item"
+  },
+  "grape_juice": {
+    "file": "grape_juice.glb",
+    "tris": 4000,
+    "size": [
+      0.4326,
+      1.0,
+      0.4344
+    ],
+    "note": "item"
+  },
+  "honey_toast": {
+    "file": "honey_toast.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.2456,
+      0.998
+    ],
+    "note": "item"
+  },
+  "persimmon_jam": {
+    "file": "persimmon_jam.glb",
+    "tris": 4000,
+    "size": [
+      0.9851,
+      0.7765,
+      1.0
+    ],
+    "note": "item"
+  },
+  "mushroom_soup": {
+    "file": "mushroom_soup.glb",
+    "tris": 4000,
+    "size": [
+      0.9979,
+      0.6152,
+      1.0
+    ],
+    "note": "item"
+  },
+  "root_stew": {
+    "file": "root_stew.glb",
+    "tris": 3999,
+    "size": [
+      1.0,
+      0.3802,
+      0.9472
+    ],
+    "note": "item"
+  },
+  "bamboo_stirfry": {
+    "file": "bamboo_stirfry.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.1836,
+      0.9952
+    ],
+    "note": "item"
+  },
+  "matsutake_grill": {
+    "file": "matsutake_grill.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.2282,
+      0.6515
+    ],
+    "note": "item"
+  },
+  "tonic": {
+    "file": "tonic.glb",
+    "tris": 4000,
+    "size": [
+      0.5011,
+      1.0,
+      0.4848
+    ],
+    "note": "item"
+  },
+  "fish_s": {
+    "file": "fish_s.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.5894,
+      0.2988
+    ],
+    "note": "item"
+  },
+  "fish_m": {
+    "file": "fish_m.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.4554,
+      0.282
+    ],
+    "note": "item"
+  },
+  "fish_l": {
+    "file": "fish_l.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.6848,
+      0.4292
+    ],
+    "note": "item"
+  },
+  "fish_spring": {
+    "file": "fish_spring.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.6177,
+      0.3315
+    ],
+    "note": "item"
+  },
+  "fish_summer": {
+    "file": "fish_summer.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.7567,
+      0.4298
+    ],
+    "note": "item"
+  },
+  "fish_autumn": {
+    "file": "fish_autumn.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.7418,
+      0.4212
+    ],
+    "note": "item"
+  },
+  "fish_winter": {
+    "file": "fish_winter.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.551,
+      0.2459
+    ],
+    "note": "item"
+  },
+  "fish_king": {
+    "file": "fish_king.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.7502,
+      0.4423
+    ],
+    "note": "item"
+  },
+  "apple": {
+    "file": "apple.glb",
+    "tris": 4000,
+    "size": [
+      0.8605,
+      1.0,
+      0.8303
+    ],
+    "note": "item"
+  },
+  "peach": {
+    "file": "peach.glb",
+    "tris": 4000,
+    "size": [
+      0.9836,
+      0.9565,
+      1.0
+    ],
+    "note": "item"
+  },
+  "cherry": {
+    "file": "cherry.glb",
+    "tris": 4000,
+    "size": [
+      0.9406,
+      1.0,
+      0.5283
+    ],
+    "note": "item"
+  },
+  "persimmon": {
+    "file": "persimmon.glb",
+    "tris": 4000,
+    "size": [
+      0.9996,
+      0.8797,
+      1.0
+    ],
+    "note": "item"
+  },
+  "chestnut": {
+    "file": "chestnut.glb",
+    "tris": 4000,
+    "size": [
+      0.8953,
+      0.7515,
+      1.0
+    ],
+    "note": "item"
+  },
+  "wild_grape": {
+    "file": "wild_grape.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.9768,
+      0.6219
+    ],
+    "note": "item"
+  },
+  "honeycomb": {
+    "file": "honeycomb.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.5087,
+      0.9844
+    ],
+    "note": "item"
+  },
+  "matsutake": {
+    "file": "matsutake.glb",
+    "tris": 3999,
+    "size": [
+      0.8859,
+      1.0,
+      0.8738
+    ],
+    "note": "item"
+  },
+  "mushroom": {
+    "file": "mushroom.glb",
+    "tris": 4000,
+    "size": [
+      0.9181,
+      1.0,
+      0.9179
+    ],
+    "note": "item"
+  },
+  "frostcap": {
+    "file": "frostcap.glb",
+    "tris": 4000,
+    "size": [
+      0.7773,
+      1.0,
+      0.7846
+    ],
+    "note": "item"
+  },
+  "herb": {
+    "file": "herb.glb",
+    "tris": 4000,
+    "size": [
+      0.8056,
+      1.0,
+      0.3592
+    ],
+    "note": "item"
+  },
+  "wild_mint": {
+    "file": "wild_mint.glb",
+    "tris": 3999,
+    "size": [
+      0.9526,
+      1.0,
+      0.9069
+    ],
+    "note": "item"
+  },
+  "bamboo_shoot": {
+    "file": "bamboo_shoot.glb",
+    "tris": 4000,
+    "size": [
+      0.4793,
+      1.0,
+      0.4607
+    ],
+    "note": "item"
+  },
+  "fiddlehead": {
+    "file": "fiddlehead.glb",
+    "tris": 3999,
+    "size": [
+      0.8326,
+      1.0,
+      0.202
+    ],
+    "note": "item"
+  },
+  "pine_nut": {
+    "file": "pine_nut.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.5878,
+      0.6477
+    ],
+    "note": "item"
+  },
+  "winter_root": {
+    "file": "winter_root.glb",
+    "tris": 4000,
+    "size": [
+      0.7643,
+      1.0,
+      0.7547
+    ],
+    "note": "item"
+  },
+  "berry": {
+    "file": "berry.glb",
+    "tris": 4000,
+    "size": [
+      0.9974,
+      1.0,
+      0.683
+    ],
+    "note": "item"
+  },
+  "milk_s": {
+    "file": "milk_s.glb",
+    "tris": 4000,
+    "size": [
+      0.5321,
+      1.0,
+      0.5281
+    ],
+    "note": "item"
+  },
+  "milk_m": {
+    "file": "milk_m.glb",
+    "tris": 4000,
+    "size": [
+      0.4098,
+      1.0,
+      0.4164
+    ],
+    "note": "item"
+  },
+  "milk_l": {
+    "file": "milk_l.glb",
+    "tris": 4000,
+    "size": [
+      0.5575,
+      1.0,
+      0.6044
+    ],
+    "note": "item"
+  },
+  "photo": {
+    "file": "photo.glb",
+    "tris": 4000,
+    "size": [
+      0.8654,
+      1.0,
+      0.1373
+    ],
+    "note": "item"
+  },
+  "teacup": {
+    "file": "teacup.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.6406,
+      0.8497
+    ],
+    "note": "item"
+  },
+  "book": {
+    "file": "book.glb",
+    "tris": 4000,
+    "size": [
+      0.6668,
+      0.2838,
+      1.0
+    ],
+    "note": "item"
+  },
+  "watch": {
+    "file": "watch.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.9172,
+      0.9333
+    ],
+    "note": "item"
+  },
+  "toy": {
+    "file": "toy.glb",
+    "tris": 4000,
+    "size": [
+      0.7069,
+      0.9898,
+      1.0
+    ],
+    "note": "item"
+  },
+  "medal": {
+    "file": "medal.glb",
+    "tris": 3999,
+    "size": [
+      0.636,
+      1.0,
+      0.3938
+    ],
+    "note": "item"
+  },
+  "seedtin": {
+    "file": "seedtin.glb",
+    "tris": 4000,
+    "size": [
+      0.7788,
+      1.0,
+      0.8898
+    ],
+    "note": "item"
+  },
+  "musicbox": {
+    "file": "musicbox.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.9502,
+      0.9367
+    ],
+    "note": "item"
+  },
+  "datachip": {
+    "file": "datachip.glb",
+    "tris": 4000,
+    "size": [
+      0.7705,
+      0.3395,
+      1.0
+    ],
+    "note": "item"
+  },
+  "ring": {
+    "file": "ring.glb",
+    "tris": 4000,
+    "size": [
+      0.9977,
+      1.0,
+      0.2785
+    ],
+    "note": "item"
+  },
+  "scrap": {
+    "file": "scrap.glb",
+    "tris": 3999,
+    "size": [
+      0.9791,
+      0.5359,
+      1.0
+    ],
+    "note": "item"
+  },
+  "alloy": {
+    "file": "alloy.glb",
+    "tris": 4000,
+    "size": [
+      0.6209,
+      0.3884,
+      1.0
+    ],
+    "note": "item"
+  },
+  "crystal": {
+    "file": "crystal.glb",
+    "tris": 4000,
+    "size": [
+      0.835,
+      1.0,
+      0.7717
+    ],
+    "note": "item"
+  },
+  "battery": {
+    "file": "battery.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.6118,
+      0.6102
+    ],
+    "note": "item"
+  },
+  "battery_full": {
+    "file": "battery_full.glb",
+    "tris": 3445,
+    "size": [
+      1.0,
+      0.5339,
+      0.5744
+    ],
+    "note": "item"
+  },
+  "can": {
+    "file": "can.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.7403,
+      0.5055
+    ],
+    "note": "item"
+  },
+  "sickle": {
+    "file": "sickle.glb",
+    "tris": 4000,
+    "size": [
+      0.6484,
+      1.0,
+      0.1338
+    ],
+    "note": "item"
+  },
+  "hammer": {
+    "file": "hammer.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.3475,
+      0.6132
+    ],
+    "note": "item"
+  },
+  "axe": {
+    "file": "axe.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.1802,
+      0.6604
+    ],
+    "note": "item"
+  },
+  "rod": {
+    "file": "rod.glb",
+    "tris": 4000,
+    "size": [
+      0.2013,
+      0.4328,
+      1.0
+    ],
+    "note": "item"
+  },
+  "milker": {
+    "file": "milker.glb",
+    "tris": 4000,
+    "size": [
+      0.6683,
+      1.0,
+      0.6442
+    ],
+    "note": "item"
+  },
+  "brush": {
+    "file": "brush.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.5287,
+      0.523
+    ],
+    "note": "item"
+  },
+  "basket": {
+    "file": "basket.glb",
+    "tris": 4000,
+    "size": [
+      0.9884,
+      0.9863,
+      1.0
+    ],
+    "note": "item"
+  },
+  "plum": {
+    "file": "plum.glb",
+    "tris": 4000,
+    "size": [
+      0.9448,
+      1.0,
+      0.9152
+    ],
+    "note": "item"
+  },
+  "loquat": {
+    "file": "loquat.glb",
+    "tris": 4000,
+    "size": [
+      0.9294,
+      0.913,
+      1.0
+    ],
+    "note": "item"
+  },
+  "yuzu": {
+    "file": "yuzu.glb",
+    "tris": 4000,
+    "size": [
+      0.8474,
+      1.0,
+      0.7771
+    ],
+    "note": "item"
+  },
+  "wild_apple": {
+    "file": "wild_apple.glb",
+    "tris": 4000,
+    "size": [
+      0.8133,
+      1.0,
+      0.7931
+    ],
+    "note": "item"
+  },
+  "mulberry": {
+    "file": "mulberry.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.7409,
+      0.9497
+    ],
+    "note": "item model (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "berry_jam": {
+    "file": "berry_jam.glb",
+    "tris": 4000,
+    "size": [
+      0.9744,
+      0.9306,
+      1.0
+    ],
+    "note": "item"
+  },
+  "chestnut_roast": {
+    "file": "chestnut_roast.glb",
+    "tris": 4000,
+    "size": [
+      0.5204,
+      1.0,
+      0.5231
+    ],
+    "note": "item"
+  },
+  "honeyed_nuts": {
+    "file": "honeyed_nuts.glb",
+    "tris": 4000,
+    "size": [
+      0.8241,
+      1.0,
+      0.6668
+    ],
+    "note": "item"
+  },
+  "star_plum": {
+    "file": "star_plum.glb",
+    "tris": 3000,
+    "size": [
+      0.964,
+      1.0,
+      0.8738
+    ],
+    "note": "item model from the icon; leaf and star on top"
+  },
+  "colony_feast": {
+    "file": "colony_feast.glb",
+    "tris": 3000,
+    "size": [
+      0.9996,
+      0.3152,
+      1.0
+    ],
+    "note": "item model; round platter, lies flat (height 0.32)"
+  },
+  "founders_cake": {
+    "file": "founders_cake.glb",
+    "tris": 3000,
+    "size": [
+      0.9963,
+      0.7842,
+      1.0
+    ],
+    "note": "item model"
+  },
+  "comet_ice": {
+    "file": "comet_ice.glb",
+    "tris": 3000,
+    "size": [
+      0.9988,
+      0.6308,
+      1.0
+    ],
+    "note": "item model"
+  },
+  "star_metal": {
+    "file": "star_metal.glb",
+    "tris": 3500,
+    "size": [
+      0.9712,
+      0.9983,
+      1.0
+    ],
+    "note": "item; faceted mirror-bright meteorite fragment, faint blue sheen, dark crust on one side"
+  },
+  "fiddlehead_tempura": {
+    "file": "fiddlehead_tempura.glb",
+    "tris": 3000,
+    "size": [
+      1.0,
+      0.287,
+      0.992
+    ],
+    "note": "item model; plate, lies flat (height 0.29)"
+  },
+  "hoe": {
+    "file": "hoe.glb",
+    "tris": 3000,
+    "size": [
+      0.476,
+      0.9883,
+      1.0
+    ],
+    "note": "item model; field hoe standing on the end of its handle, flat blade hanging down at a right angle at the top"
+  },
+  "observatory": {
+    "file": "observatory.glb",
+    "tris": 8000,
+    "size": [
+      0.8758,
+      1.0,
+      0.8414
+    ],
+    "note": "door on +Z; telescope slit in the dome"
+  },
+  "gov_office": {
+    "file": "gov_office.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.7766,
+      0.6357
+    ],
+    "note": "entrance porch and steps on +Z"
+  },
+  "exchange": {
+    "file": "exchange.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.7416,
+      0.8871
+    ],
+    "note": "awning and shop counter on +Z"
+  },
+  "arrivals": {
+    "file": "arrivals.glb",
+    "tris": 6655,
+    "size": [
+      1.0,
+      0.4318,
+      0.4021
+    ],
+    "note": "sliding doors and canopy on +Z; control tower at +X end; base sheet dropped"
+  },
+  "apartment": {
+    "file": "apartment.glb",
+    "tris": 8000,
+    "size": [
+      0.6756,
+      1.0,
+      0.6038
+    ],
+    "note": "front door on +Z"
+  },
+  "townhouse": {
+    "file": "townhouse.glb",
+    "tris": 8000,
+    "size": [
+      0.8649,
+      1.0,
+      0.7386
+    ],
+    "note": "front door on +Z"
+  },
+  "shuttle": {
+    "file": "shuttle.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.5815,
+      0.9892
+    ],
+    "note": "nose and cockpit on +Z; wings along X"
+  },
+  "cartel_ship": {
+    "file": "cartel_ship.glb",
+    "tris": 8000,
+    "size": [
+      0.9231,
+      0.7133,
+      1.0
+    ],
+    "note": "cargo ramp on +Z"
+  },
+  "asteroid": {
+    "file": "asteroid.glb",
+    "tris": 4000,
+    "size": [
+      0.9989,
+      0.7263,
+      1.0
+    ],
+    "note": "lumpy rock, no front"
+  },
+  "asteroid_big": {
+    "file": "asteroid_big.glb",
+    "tris": 5000,
+    "size": [
+      1.0,
+      0.9457,
+      0.9981
+    ],
+    "note": "lumpy cratered rock, no front"
+  },
+  "vending": {
+    "file": "vending.glb",
+    "tris": 5000,
+    "size": [
+      0.5706,
+      1.0,
+      0.5316
+    ],
+    "note": "window and buttons on +Z"
+  },
+  "feed_sacks": {
+    "file": "feed_sacks.glb",
+    "tris": 4000,
+    "size": [
+      1.0,
+      0.5838,
+      0.4316
+    ],
+    "note": "three sacks in a row along X"
+  },
+  "feed_mill": {
+    "file": "feed_mill.glb",
+    "tris": 6000,
+    "size": [
+      0.8518,
+      1.0,
+      0.8243
+    ],
+    "note": "grinder wheel on +Z"
+  },
+  "charge_terminal": {
+    "file": "charge_terminal.glb",
+    "tris": 4000,
+    "size": [
+      0.5541,
+      1.0,
+      0.5161
+    ],
+    "note": "green screen on +Z"
+  },
+  "dock_crane": {
+    "file": "dock_crane.glb",
+    "tris": 6000,
+    "size": [
+      0.6493,
+      1.0,
+      0.4559
+    ],
+    "note": "cab on top; short jib toward +X"
+  },
+  "launch_cradle": {
+    "file": "launch_cradle.glb",
+    "tris": 6000,
+    "size": [
+      0.7707,
+      0.5798,
+      1.0
+    ],
+    "note": "rails along Z; four clamp posts"
+  },
+  "jump_buoy": {
+    "file": "jump_buoy.glb",
+    "tris": 5000,
+    "size": [
+      0.7919,
+      1.0,
+      0.7747
+    ],
+    "note": "cyan ring; antennas on top"
+  },
+  "school": {
+    "file": "school.glb",
+    "tris": 8000,
+    "size": [
+      0.6396,
+      0.9403,
+      1.0
+    ],
+    "note": "clock and arched door on the +Z gable end; bell turret on top; long axis along Z (0.64 x 0.94 x 1)"
+  },
+  "church": {
+    "file": "church.glb",
+    "tris": 8000,
+    "size": [
+      0.7458,
+      1.0,
+      0.9392
+    ],
+    "note": "arched door, rose window and spire on the +Z gable end; long axis along Z"
+  },
+  "safety_depot": {
+    "file": "safety_depot.glb",
+    "tris": 8000,
+    "size": [
+      0.9088,
+      0.8711,
+      1.0
+    ],
+    "note": "entrance door with canopy on +Z, garage door on +X; beacon dish and antenna on the roof"
+  },
+  "orbital_elevator": {
+    "file": "orbital_elevator.glb",
+    "tris": 8000,
+    "size": [
+      0.5443,
+      1.0,
+      0.5325
+    ],
+    "note": "slim tower up Y on a round platform; elevator car at the base facing +Z"
+  },
+  "lower_lift": {
+    "file": "lower_lift.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.7621,
+      0.9981
+    ],
+    "note": "Lower deck lift landing (3x3); open cage, control post at the back"
+  },
+  "pump_station": {
+    "file": "pump_station.glb",
+    "tris": 8000,
+    "size": [
+      0.9983,
+      0.9642,
+      1.0
+    ],
+    "note": "Lower deck water pump (4x3); gauge and red valves on +Z"
+  },
+  "shelter": {
+    "file": "shelter.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.9995,
+      0.9661
+    ],
+    "note": "Undercroft survivors' home (4x4); curtained door and porch on +Z"
+  },
+  "vault_door": {
+    "file": "vault_door.glb",
+    "tris": 8000,
+    "size": [
+      0.9024,
+      1.0,
+      0.2686
+    ],
+    "note": "round sealed vault door in a frame (3x1); door face on +Z, plain back"
+  },
+  "catacomb_arch": {
+    "file": "catacomb_arch.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.8619,
+      0.7303
+    ],
+    "note": "stone-and-steel tunnel arch (3x1), walk-through along Z; arch is fairly deep (z 0.73)"
+  },
+  "mushroom_bed": {
+    "file": "mushroom_bed.glb",
+    "tris": 5000,
+    "size": [
+      1.0,
+      0.5418,
+      0.6532
+    ],
+    "note": "raised log-and-soil mushroom bed (2x1), mushrooms on top; tag on +Z"
+  },
+  "terminal": {
+    "file": "terminal.glb",
+    "tris": 5000,
+    "size": [
+      0.659,
+      1.0,
+      0.8881
+    ],
+    "note": "old green-screen story terminal (1x1); screen and keyboard on +Z"
+  },
+  "glow_lamp": {
+    "file": "glow_lamp.glb",
+    "tris": 4000,
+    "size": [
+      0.5511,
+      1.0,
+      0.9474
+    ],
+    "note": "standing caged work lamp (1x1), warm bulb; lamp head toward +Z"
+  },
+  "works_hall": {
+    "file": "works_hall.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.4712,
+      0.5159
+    ],
+    "note": "Tobias Venn's recycling and fabrication hall (8x6); roll-up door on the long +Z side, length along X (depth only 0.52, stretch Z for 8x6)"
+  },
+  "cave_fish": {
+    "file": "cave_fish.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.6389,
+      0.341
+    ],
+    "note": "item: blind white cave fish, side-on along X"
+  },
+  "glowfish": {
+    "file": "glowfish.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.9027,
+      0.7367
+    ],
+    "note": "item: round cyan glowfish, side-on along X"
+  },
+  "pipe_eel": {
+    "file": "pipe_eel.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.4824,
+      0.3484
+    ],
+    "note": "item model (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "abyss_koi": {
+    "file": "abyss_koi.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.9776,
+      0.439
+    ],
+    "note": "item: legendary deep-blue koi, side-on along X"
+  },
+  "shiitake": {
+    "file": "shiitake.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.776,
+      0.6852
+    ],
+    "note": "item: two shiitake mushrooms"
+  },
+  "glowcap": {
+    "file": "glowcap.glb",
+    "tris": 3500,
+    "size": [
+      0.8178,
+      1.0,
+      0.5738
+    ],
+    "note": "item: three glowing teal mushrooms"
+  },
+  "pale_oyster": {
+    "file": "pale_oyster.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.9478,
+      0.8427
+    ],
+    "note": "item: pale oyster mushroom cluster"
+  },
+  "deep_truffle": {
+    "file": "deep_truffle.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.9887,
+      0.9182
+    ],
+    "note": "item: dark truffle with a cut face on +Z"
+  },
+  "spore_bag": {
+    "file": "spore_bag.glb",
+    "tris": 3500,
+    "size": [
+      0.9714,
+      1.0,
+      0.805
+    ],
+    "note": "item: cloth bag of mushroom spawn"
+  },
+  "log_tape": {
+    "file": "log_tape.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.7708,
+      0.4045
+    ],
+    "note": "item: old colony tape recorder, cassette window on +Z"
+  },
+  "pump_part": {
+    "file": "pump_part.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.8455,
+      0.5219
+    ],
+    "note": "item: brass pump valve with red handwheel, pipe along X"
+  },
+  "lamp_kit": {
+    "file": "lamp_kit.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.8516,
+      0.9943
+    ],
+    "note": "item: open box with a caged work lamp"
+  },
+  "diary_page": {
+    "file": "diary_page.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.9963,
+      0.943
+    ],
+    "note": "item: folded diary page standing like a tent card, crayon drawing on +Z (back side less clean)"
+  },
+  "goat": {
+    "file": "goat.glb",
+    "tris": 8000,
+    "size": [
+      0.6387,
+      0.9884,
+      1.0
+    ],
+    "note": "head towards +Z"
+  },
+  "sheep": {
+    "file": "sheep.glb",
+    "tris": 8000,
+    "size": [
+      0.776,
+      0.8812,
+      1.0
+    ],
+    "note": "head towards +Z"
+  },
+  "cheese_press": {
+    "file": "cheese_press.glb",
+    "tris": 8000,
+    "size": [
+      0.7382,
+      1.0,
+      0.7156
+    ],
+    "note": "screw handle on top, front +Z"
+  },
+  "spinning_wheel": {
+    "file": "spinning_wheel.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.76,
+      0.575
+    ],
+    "note": "wheel on the left (-X), long side along X"
+  },
+  "beehive": {
+    "file": "beehive.glb",
+    "tris": 6000,
+    "size": [
+      0.6468,
+      1.0,
+      0.6083
+    ],
+    "note": "entrance slit on +Z"
+  },
+  "fold": {
+    "file": "fold.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.9877,
+      0.8256
+    ],
+    "note": "double door on +Z"
+  },
+  "duckhouse": {
+    "file": "duckhouse.glb",
+    "tris": 8000,
+    "size": [
+      0.9998,
+      0.7415,
+      1.0
+    ],
+    "note": "round door and ramp on +Z, grass disc base"
+  },
+  "bakery": {
+    "file": "bakery.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.888,
+      0.7697
+    ],
+    "note": "shop front and awning on +Z"
+  },
+  "tailor": {
+    "file": "tailor.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.9276,
+      0.8443
+    ],
+    "note": "shop windows and door on +Z"
+  },
+  "seedhouse": {
+    "file": "seedhouse.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.7699,
+      0.8892
+    ],
+    "note": "door on +Z; glass is painted, not transparent"
+  },
+  "duck": {
+    "file": "duck.glb",
+    "tris": 8000,
+    "size": [
+      0.6813,
+      0.8841,
+      1.0
+    ],
+    "note": "head towards +Z"
+  },
+  "garage": {
+    "file": "garage.glb",
+    "tris": 8000,
+    "size": [
+      1.0,
+      0.7322,
+      0.8615
+    ],
+    "note": "roll door, wrench sign and side door all on +Z"
+  },
+  "radio_station": {
+    "file": "radio_station.glb",
+    "tris": 8000,
+    "size": [
+      0.8012,
+      1.0,
+      0.8594
+    ],
+    "note": "studio window and red lamp on +Z; the door came out on the back (-Z)"
+  },
+  "bakery_oven": {
+    "file": "bakery_oven.glb",
+    "tris": 6000,
+    "size": [
+      0.9989,
+      0.9341,
+      1.0
+    ],
+    "note": "oven mouth on +Z"
+  },
+  "bread_shelf": {
+    "file": "bread_shelf.glb",
+    "tris": 6000,
+    "size": [
+      0.5555,
+      1.0,
+      0.2673
+    ],
+    "note": "open shelves on +Z"
+  },
+  "flour_sacks": {
+    "file": "flour_sacks.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.9949,
+      0.8333
+    ],
+    "note": ""
+  },
+  "dress_form": {
+    "file": "dress_form.glb",
+    "tris": 6000,
+    "size": [
+      0.346,
+      1.0,
+      0.3401
+    ],
+    "note": "dress front on +Z"
+  },
+  "bolt_shelf": {
+    "file": "bolt_shelf.glb",
+    "tris": 6000,
+    "size": [
+      0.5814,
+      1.0,
+      0.2904
+    ],
+    "note": "open shelves on +Z"
+  },
+  "sewing_table": {
+    "file": "sewing_table.glb",
+    "tris": 6000,
+    "size": [
+      0.7237,
+      1.0,
+      0.4959
+    ],
+    "note": "machine faces +Z"
+  },
+  "flower_bed": {
+    "file": "flower_bed.glb",
+    "tris": 5999,
+    "size": [
+      1.0,
+      0.6769,
+      0.5874
+    ],
+    "note": "long side along X"
+  },
+  "seed_drawers": {
+    "file": "seed_drawers.glb",
+    "tris": 6000,
+    "size": [
+      0.4822,
+      1.0,
+      0.311
+    ],
+    "note": "drawers on +Z"
+  },
+  "tool_wall": {
+    "file": "tool_wall.glb",
+    "tris": 6000,
+    "size": [
+      0.6715,
+      1.0,
+      0.5792
+    ],
+    "note": "tools on +Z"
+  },
+  "engine_block": {
+    "file": "engine_block.glb",
+    "tris": 6000,
+    "size": [
+      0.7031,
+      1.0,
+      0.8395
+    ],
+    "note": ""
+  },
+  "radio_desk": {
+    "file": "radio_desk.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.7245,
+      0.5787
+    ],
+    "note": "presenter side on +Z"
+  },
+  "record_shelf": {
+    "file": "record_shelf.glb",
+    "tris": 6000,
+    "size": [
+      0.484,
+      1.0,
+      0.2839
+    ],
+    "note": "records on +Z"
+  },
+  "speaker": {
+    "file": "speaker.glb",
+    "tris": 6000,
+    "size": [
+      0.5707,
+      1.0,
+      0.5082
+    ],
+    "note": "cones on +Z"
+  },
+  "sofa": {
+    "file": "sofa.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.7168,
+      0.5652
+    ],
+    "note": "seat faces +Z"
+  },
+  "radio_mast": {
+    "file": "radio_mast.glb",
+    "tris": 5999,
+    "size": [
+      0.3562,
+      1.0,
+      0.3477
+    ],
+    "note": "slim red-and-white tower on a square base; ladder on +Z"
+  },
+  "mic_stand": {
+    "file": "mic_stand.glb",
+    "tris": 6000,
+    "size": [
+      0.4864,
+      1.0,
+      0.4857
+    ],
+    "note": "chunky vintage mic, short stand: head is ~45% of the height"
+  },
+  "mining_bot": {
+    "file": "mining_bot.glb",
+    "tris": 8000,
+    "size": [
+      0.952,
+      0.9377,
+      1.0
+    ],
+    "note": "orange mining unit on treads, drill arm on its right, lamp faces +Z"
+  },
+  "onsen_house": {
+    "file": "onsen_house.glb",
+    "tris": 16000,
+    "size": [
+      0.9474,
+      1.0,
+      0.9934
+    ],
+    "note": "Japanese bathhouse, noren doorway faces +Z"
+  },
+  "cottage_c": {
+    "file": "cottage_c.glb",
+    "tris": 16000,
+    "size": [
+      0.8649,
+      1.0,
+      0.7355
+    ],
+    "note": "cream plaster cottage, slate-blue roof, door faces +Z"
+  },
+  "cottage_d": {
+    "file": "cottage_d.glb",
+    "tris": 16000,
+    "size": [
+      0.7878,
+      1.0,
+      0.8842
+    ],
+    "note": "wooden plank cottage, red roof, porch faces +Z"
+  },
+  "fan_tower": {
+    "file": "fan_tower.glb",
+    "tris": 8000,
+    "size": [
+      0.4846,
+      1.0,
+      0.3205
+    ],
+    "note": "air-circulation fan tower, fan faces +Z"
+  },
+  "cheese": {
+    "file": "cheese.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.3915,
+      0.986
+    ],
+    "note": "item"
+  },
+  "duck_egg": {
+    "file": "duck_egg.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.8713,
+      1.0
+    ],
+    "note": "item"
+  },
+  "duck_feather": {
+    "file": "duck_feather.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.9929,
+      0.4317
+    ],
+    "note": "item"
+  },
+  "fine_wool": {
+    "file": "fine_wool.glb",
+    "tris": 3500,
+    "size": [
+      0.6732,
+      1.0,
+      0.6789
+    ],
+    "note": "item"
+  },
+  "goat_cheese": {
+    "file": "goat_cheese.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.5171,
+      0.819
+    ],
+    "note": "item"
+  },
+  "goat_milk": {
+    "file": "goat_milk.glb",
+    "tris": 3500,
+    "size": [
+      0.3992,
+      1.0,
+      0.4355
+    ],
+    "note": "item"
+  },
+  "goat_milk_l": {
+    "file": "goat_milk_l.glb",
+    "tris": 3500,
+    "size": [
+      0.5911,
+      1.0,
+      0.5873
+    ],
+    "note": "item"
+  },
+  "honey": {
+    "file": "honey.glb",
+    "tris": 3500,
+    "size": [
+      0.9936,
+      0.927,
+      1.0
+    ],
+    "note": "item"
+  },
+  "turnip": {
+    "file": "turnip.glb",
+    "tris": 3500,
+    "size": [
+      0.8312,
+      1.0,
+      0.684
+    ],
+    "note": "item"
+  },
+  "wool": {
+    "file": "wool.glb",
+    "tris": 3500,
+    "size": [
+      0.9811,
+      0.9494,
+      1.0
+    ],
+    "note": "item"
+  },
+  "yarn": {
+    "file": "yarn.glb",
+    "tris": 3500,
+    "size": [
+      0.6016,
+      1.0,
+      0.5804
+    ],
+    "note": "item"
+  },
+  "beet": {
+    "file": "beet.glb",
+    "tris": 3500,
+    "size": [
+      0.8319,
+      1.0,
+      0.6786
+    ],
+    "note": "item"
+  },
+  "bell_pepper": {
+    "file": "bell_pepper.glb",
+    "tris": 3500,
+    "size": [
+      0.8646,
+      1.0,
+      0.8892
+    ],
+    "note": "item"
+  },
+  "cabbage": {
+    "file": "cabbage.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.9314,
+      0.9407
+    ],
+    "note": "item"
+  },
+  "carrot": {
+    "file": "carrot.glb",
+    "tris": 3500,
+    "size": [
+      0.8313,
+      1.0,
+      0.4291
+    ],
+    "note": "item"
+  },
+  "corn": {
+    "file": "corn.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.9837,
+      0.6256
+    ],
+    "note": "item"
+  },
+  "cranberry": {
+    "file": "cranberry.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.5444,
+      0.9981
+    ],
+    "note": "item"
+  },
+  "eggplant": {
+    "file": "eggplant.glb",
+    "tris": 3500,
+    "size": [
+      0.7349,
+      1.0,
+      0.5924
+    ],
+    "note": "item"
+  },
+  "melon": {
+    "file": "melon.glb",
+    "tris": 3500,
+    "size": [
+      0.9828,
+      0.9986,
+      1.0
+    ],
+    "note": "item"
+  },
+  "pumpkin": {
+    "file": "pumpkin.glb",
+    "tris": 3500,
+    "size": [
+      0.9865,
+      0.85,
+      1.0
+    ],
+    "note": "item"
+  },
+  "snap_pea": {
+    "file": "snap_pea.glb",
+    "tris": 3500,
+    "size": [
+      0.9751,
+      0.4333,
+      1.0
+    ],
+    "note": "item"
+  },
+  "spinach": {
+    "file": "spinach.glb",
+    "tris": 3500,
+    "size": [
+      0.9904,
+      1.0,
+      0.4143
+    ],
+    "note": "item"
+  },
+  "strawberry": {
+    "file": "strawberry.glb",
+    "tris": 3500,
+    "size": [
+      0.8205,
+      1.0,
+      0.8047
+    ],
+    "note": "item"
+  },
+  "tomato": {
+    "file": "tomato.glb",
+    "tris": 3500,
+    "size": [
+      0.9927,
+      1.0,
+      0.9966
+    ],
+    "note": "item"
+  },
+  "cabbage_rolls": {
+    "file": "cabbage_rolls.glb",
+    "tris": 3500,
+    "size": [
+      0.9871,
+      0.2502,
+      1.0
+    ],
+    "note": "item"
+  },
+  "cheese_toast": {
+    "file": "cheese_toast.glb",
+    "tris": 3500,
+    "size": [
+      0.9394,
+      0.3486,
+      1.0
+    ],
+    "note": "item"
+  },
+  "cosmos": {
+    "file": "cosmos.glb",
+    "tris": 3500,
+    "size": [
+      0.9592,
+      1.0,
+      0.5341
+    ],
+    "note": "item"
+  },
+  "duck_custard": {
+    "file": "duck_custard.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.2873,
+      0.9972
+    ],
+    "note": "item"
+  },
+  "frost_leek": {
+    "file": "frost_leek.glb",
+    "tris": 3500,
+    "size": [
+      0.9686,
+      1.0,
+      0.366
+    ],
+    "note": "item"
+  },
+  "goat_cheese_salad": {
+    "file": "goat_cheese_salad.glb",
+    "tris": 3500,
+    "size": [
+      0.9981,
+      0.5182,
+      1.0
+    ],
+    "note": "item"
+  },
+  "honey_cake": {
+    "file": "honey_cake.glb",
+    "tris": 3500,
+    "size": [
+      0.9323,
+      0.4978,
+      1.0
+    ],
+    "note": "item; honey loaf cake on a plate, one slice cut, honey dipper"
+  },
+  "kale": {
+    "file": "kale.glb",
+    "tris": 3500,
+    "size": [
+      0.9831,
+      1.0,
+      0.5599
+    ],
+    "note": "item"
+  },
+  "moonflower": {
+    "file": "moonflower.glb",
+    "tris": 3500,
+    "size": [
+      0.7706,
+      1.0,
+      0.1642
+    ],
+    "note": "item"
+  },
+  "snowbell": {
+    "file": "snowbell.glb",
+    "tris": 3500,
+    "size": [
+      0.7394,
+      1.0,
+      0.4011
+    ],
+    "note": "item"
+  },
+  "sunflower": {
+    "file": "sunflower.glb",
+    "tris": 3500,
+    "size": [
+      0.7195,
+      1.0,
+      0.2383
+    ],
+    "note": "item"
+  },
+  "tulip": {
+    "file": "tulip.glb",
+    "tris": 3500,
+    "size": [
+      0.6992,
+      1.0,
+      0.3904
+    ],
+    "note": "item"
+  },
+  "bouquet": {
+    "file": "bouquet.glb",
+    "tris": 3499,
+    "size": [
+      0.7248,
+      1.0,
+      0.5643
+    ],
+    "note": "item"
+  },
+  "fruit_salad": {
+    "file": "fruit_salad.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.7895,
+      0.9987
+    ],
+    "note": "item"
+  },
+  "glowcap_broth": {
+    "file": "glowcap_broth.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.5991,
+      0.999
+    ],
+    "note": "item"
+  },
+  "kale_frittata": {
+    "file": "kale_frittata.glb",
+    "tris": 3500,
+    "size": [
+      0.9286,
+      0.2922,
+      1.0
+    ],
+    "note": "item"
+  },
+  "mushroom_skewer": {
+    "file": "mushroom_skewer.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.2412,
+      0.8113
+    ],
+    "note": "item"
+  },
+  "oyster_fry": {
+    "file": "oyster_fry.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.2426,
+      0.9989
+    ],
+    "note": "item"
+  },
+  "ruby_soup": {
+    "file": "ruby_soup.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.7466,
+      0.9558
+    ],
+    "note": "item"
+  },
+  "sun_bun": {
+    "file": "sun_bun.glb",
+    "tris": 3500,
+    "size": [
+      0.998,
+      0.526,
+      1.0
+    ],
+    "note": "item"
+  },
+  "tin_lantern": {
+    "file": "tin_lantern.glb",
+    "tris": 3500,
+    "size": [
+      0.5019,
+      1.0,
+      0.5314
+    ],
+    "note": "item"
+  },
+  "truffle_omelette": {
+    "file": "truffle_omelette.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.2516,
+      0.9496
+    ],
+    "note": "item"
+  },
+  "undercroft_stew": {
+    "file": "undercroft_stew.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.5208,
+      0.9241
+    ],
+    "note": "item"
+  },
+  "yarn_scarf": {
+    "file": "yarn_scarf.glb",
+    "tris": 3499,
+    "size": [
+      0.8844,
+      1.0,
+      0.8415
+    ],
+    "note": "item"
+  },
+  "copper": {
+    "file": "copper.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.9763,
+      0.9999
+    ],
+    "note": "item; dark charcoal rock with polished red-orange copper bands (texture hue-corrected after paint)"
+  },
+  "feed": {
+    "file": "feed.glb",
+    "tris": 3500,
+    "size": [
+      0.9392,
+      1.0,
+      0.9179
+    ],
+    "note": "item"
+  },
+  "hub_cup": {
+    "file": "hub_cup.glb",
+    "tris": 3500,
+    "size": [
+      0.9875,
+      1.0,
+      0.8796
+    ],
+    "note": "item"
+  },
+  "lumber": {
+    "file": "lumber.glb",
+    "tris": 3500,
+    "size": [
+      0.6817,
+      0.5809,
+      1.0
+    ],
+    "note": "item"
+  },
+  "nickel_iron": {
+    "file": "nickel_iron.glb",
+    "tris": 3500,
+    "size": [
+      0.992,
+      0.9965,
+      1.0
+    ],
+    "note": "item"
+  },
+  "pipe_whistle": {
+    "file": "pipe_whistle.glb",
+    "tris": 3500,
+    "size": [
+      0.3628,
+      0.5674,
+      1.0
+    ],
+    "note": "item"
+  },
+  "platinum": {
+    "file": "platinum.glb",
+    "tris": 5000,
+    "size": [
+      1.0,
+      0.4327,
+      0.8683
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "potato": {
+    "file": "potato.glb",
+    "tris": 3500,
+    "size": [
+      0.8928,
+      1.0,
+      0.9413
+    ],
+    "note": "item"
+  },
+  "ring_shard": {
+    "file": "ring_shard.glb",
+    "tris": 3500,
+    "size": [
+      0.4839,
+      1.0,
+      0.1403
+    ],
+    "note": "item"
+  },
+  "sapling_apple": {
+    "file": "sapling_apple.glb",
+    "tris": 3500,
+    "size": [
+      0.4532,
+      1.0,
+      0.3802
+    ],
+    "note": "item"
+  },
+  "sapling_cherry": {
+    "file": "sapling_cherry.glb",
+    "tris": 3500,
+    "size": [
+      0.467,
+      1.0,
+      0.4285
+    ],
+    "note": "item"
+  },
+  "sapling_peach": {
+    "file": "sapling_peach.glb",
+    "tris": 3500,
+    "size": [
+      0.4923,
+      1.0,
+      0.4122
+    ],
+    "note": "item"
+  },
+  "sapling_persimmon": {
+    "file": "sapling_persimmon.glb",
+    "tris": 3500,
+    "size": [
+      0.6805,
+      1.0,
+      0.4776
+    ],
+    "note": "item"
+  },
+  "titanium": {
+    "file": "titanium.glb",
+    "tris": 3500,
+    "size": [
+      0.9889,
+      1.0,
+      0.9915
+    ],
+    "note": "item"
+  },
+  "clippers": {
+    "file": "clippers.glb",
+    "tris": 3500,
+    "size": [
+      0.3097,
+      0.1443,
+      1.0
+    ],
+    "note": "item"
+  },
+  "elderflower": {
+    "file": "elderflower.glb",
+    "tris": 3500,
+    "size": [
+      0.902,
+      1.0,
+      0.6211
+    ],
+    "note": "item"
+  },
+  "fodder": {
+    "file": "fodder.glb",
+    "tris": 3500,
+    "size": [
+      0.7507,
+      0.9661,
+      1.0
+    ],
+    "note": "item"
+  },
+  "rosehip": {
+    "file": "rosehip.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.9048,
+      0.3599
+    ],
+    "note": "item"
+  },
+  "snowdrop": {
+    "file": "snowdrop.glb",
+    "tris": 3500,
+    "size": [
+      0.4685,
+      1.0,
+      0.2511
+    ],
+    "note": "item"
+  },
+  "wild_violet": {
+    "file": "wild_violet.glb",
+    "tris": 3500,
+    "size": [
+      0.968,
+      1.0,
+      0.7936
+    ],
+    "note": "item"
+  },
+  "onion": {
+    "file": "onion.glb",
+    "tris": 3499,
+    "size": [
+      0.9397,
+      1.0,
+      0.9634
+    ],
+    "note": "item"
+  },
+  "record": {
+    "file": "record.glb",
+    "tris": 3500,
+    "size": [
+      0.9037,
+      1.0,
+      0.2648
+    ],
+    "note": "item"
+  },
+  "blossom_tea": {
+    "file": "blossom_tea.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.4824,
+      0.9924
+    ],
+    "note": "item"
+  },
+  "honey_melon": {
+    "file": "honey_melon.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.5495,
+      0.9992
+    ],
+    "note": "item"
+  },
+  "gear_brooch": {
+    "file": "gear_brooch.glb",
+    "tris": 3500,
+    "size": [
+      0.9886,
+      0.4932,
+      1.0
+    ],
+    "note": "item"
+  },
+  "silica": {
+    "file": "silica.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.3076,
+      0.9029
+    ],
+    "note": "item"
+  },
+  "cucumber": {
+    "file": "cucumber.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.9842,
+      0.5535
+    ],
+    "note": "item"
+  },
+  "stuffed_peppers": {
+    "file": "stuffed_peppers.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.7291,
+      0.3618
+    ],
+    "note": "item"
+  },
+  "sweetpotato": {
+    "file": "sweetpotato.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.4426,
+      0.4251
+    ],
+    "note": "item"
+  },
+  "cheese_omelette": {
+    "file": "cheese_omelette.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.2843,
+      0.6831
+    ],
+    "note": "item"
+  },
+  "rad_hound": {
+    "file": "rad_hound.glb",
+    "tris": 10000,
+    "size": [
+      0.4855,
+      0.7378,
+      1.0
+    ],
+    "note": "earth monster; small scrappy mutant pup, glowing green spots and eyes; face on +Z"
+  },
+  "glow_slime": {
+    "file": "glow_slime.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.5081,
+      0.9779
+    ],
+    "note": "earth monster; lime/cyan jelly blob with glowing core and dot eyes; face on +Z"
+  },
+  "rust_crawler": {
+    "file": "rust_crawler.glb",
+    "tris": 10000,
+    "size": [
+      0.9365,
+      0.547,
+      1.0
+    ],
+    "note": "earth monster; rusty orange-brown plated beetle, amber eyes; head on +Z"
+  },
+  "smog_wraith": {
+    "file": "smog_wraith.glb",
+    "tris": 8000,
+    "size": [
+      0.7069,
+      1.0,
+      0.6783
+    ],
+    "note": "earth monster; purple-grey smog cloud with violet eyes and curling tail (tail tip at y=0, hover it in code); face on +Z"
+  },
+  "spore_brute": {
+    "file": "spore_brute.glb",
+    "tris": 12000,
+    "size": [
+      1.0,
+      0.9897,
+      0.8452
+    ],
+    "note": "earth mini-boss; mossy mushroom golem with glowing spotted cap; face on +Z"
+  },
+  "ruin_rubble": {
+    "file": "ruin_rubble.glb",
+    "tris": 6000,
+    "size": [
+      0.9857,
+      0.6261,
+      1.0
+    ],
+    "note": "earth prop; concrete chunks, bricks and a twisted girder"
+  },
+  "ruin_vault": {
+    "file": "ruin_vault.glb",
+    "tris": 6000,
+    "size": [
+      0.9569,
+      1.0,
+      0.4464
+    ],
+    "note": "earth prop; round steel vault door in a concrete frame, gold seam; door faces +Z"
+  },
+  "ruin_bus": {
+    "file": "ruin_bus.glb",
+    "tris": 10000,
+    "size": [
+      0.4497,
+      0.4984,
+      1.0
+    ],
+    "note": "earth prop; rusty yellow/teal city bus, length along Z, front on +Z"
+  },
+  "ruin_locker": {
+    "file": "ruin_locker.glb",
+    "tris": 5000,
+    "size": [
+      0.6334,
+      1.0,
+      0.6179
+    ],
+    "note": "earth prop; three-door steel locker bank, one door ajar; doors face +Z"
+  },
+  "ruin_billboard": {
+    "file": "ruin_billboard.glb",
+    "tris": 3999,
+    "size": [
+      1.0,
+      0.9053,
+      0.3327
+    ],
+    "note": "earth prop; leaning blank billboard on two posts; board faces +Z"
+  },
+  "toxic_pool": {
+    "file": "toxic_pool.glb",
+    "tris": 3000,
+    "size": [
+      1.0,
+      0.1056,
+      0.9947
+    ],
+    "note": "earth prop; flat glowing lime-green puddle in a cracked tarmac rim"
+  },
+  "teddy_bear": {
+    "file": "teddy_bear.glb",
+    "tris": 3500,
+    "size": [
+      0.7373,
+      1.0,
+      0.6395
+    ],
+    "note": "item"
+  },
+  "film_camera": {
+    "file": "film_camera.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.6959,
+      0.7064
+    ],
+    "note": "item"
+  },
+  "credit_chip": {
+    "file": "credit_chip.glb",
+    "tris": 3500,
+    "size": [
+      1.0,
+      0.2366,
+      0.9988
+    ],
+    "note": "item"
+  },
+  "old_coin": {
+    "file": "old_coin.glb",
+    "tris": 3000,
+    "size": [
+      0.9989,
+      1.0,
+      0.0809
+    ],
+    "note": "item; thin bronze leaf coin standing on its edge, face toward +Z"
+  },
+  "data_core": {
+    "file": "data_core.glb",
+    "tris": 3500,
+    "size": [
+      0.9993,
+      0.9992,
+      1.0
+    ],
+    "note": "item; solid blue crystal core with cyan circuit lines on a silver stand"
+  },
+  "camp": {
+    "file": "camp.glb",
+    "tris": 12000,
+    "size": [
+      0.9923,
+      0.4388,
+      1.0
+    ],
+    "note": "earth prop; Sato's ruins camp: tent (door on +Z), stone fire ring, crate and striped windbreak on a round grass patch"
+  },
+  "pallas_jet": {
+    "file": "pallas_jet.glb",
+    "tris": 16000,
+    "size": [
+      1.0,
+      0.2847,
+      0.8767
+    ],
+    "note": "Pallas jet form; crimson-magenta/white with orange accents and cyan canopy, nose on +Z, wings along X"
+  },
+  "bush_bare": {
+    "file": "bush_bare.glb",
+    "tris": 5000,
+    "size": [
+      0.988,
+      0.9625,
+      1.0
+    ],
+    "note": "bush with its fruit picked (bare.py: fruit repainted leaf green)"
+  },
+  "fruit_tree_apple_bare": {
+    "file": "fruit_tree_apple_bare.glb",
+    "tris": 12000,
+    "size": [
+      0.909,
+      1.0,
+      0.7871
+    ],
+    "note": "fruit_tree_apple with its fruit picked (bare.py: fruit repainted leaf green)"
+  },
+  "fruit_tree_peach_bare": {
+    "file": "fruit_tree_peach_bare.glb",
+    "tris": 12000,
+    "size": [
+      0.8637,
+      1.0,
+      0.8383
+    ],
+    "note": "fruit_tree_peach with its fruit picked (bare.py: fruit repainted leaf green)"
+  },
+  "fruit_tree_cherry_bare": {
+    "file": "fruit_tree_cherry_bare.glb",
+    "tris": 12000,
+    "size": [
+      0.8313,
+      1.0,
+      0.8027
+    ],
+    "note": "fruit_tree_cherry with its fruit picked (bare.py: fruit repainted leaf green)"
+  },
+  "fruit_tree_persimmon_bare": {
+    "file": "fruit_tree_persimmon_bare.glb",
+    "tris": 12000,
+    "size": [
+      0.8857,
+      1.0,
+      0.891
+    ],
+    "note": "fruit_tree_persimmon with its fruit picked (bare.py: fruit repainted leaf green)"
+  },
+  "fish_admiral": {
+    "file": "fish_admiral.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.3366,
+      0.1394
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_cistern_sturgeon": {
+    "file": "fish_cistern_sturgeon.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.4449,
+      0.3582
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_cloudfin": {
+    "file": "fish_cloudfin.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.708,
+      0.3336
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_dawnscale": {
+    "file": "fish_dawnscale.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.709,
+      0.3399
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_deep_angler": {
+    "file": "fish_deep_angler.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.7377,
+      0.2944
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_earthlight_trout": {
+    "file": "fish_earthlight_trout.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.6714,
+      0.3345
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_ferryman": {
+    "file": "fish_ferryman.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.7168,
+      0.3513
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_halo_eel": {
+    "file": "fish_halo_eel.glb",
+    "tris": 6000,
+    "size": [
+      0.983,
+      0.1725,
+      1.0
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_lantern_cat": {
+    "file": "fish_lantern_cat.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.7095,
+      0.377
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_mochi": {
+    "file": "fish_mochi.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.8493,
+      0.6289
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_paneray": {
+    "file": "fish_paneray.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.9999,
+      0.2179
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_rainbarb": {
+    "file": "fish_rainbarb.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.7254,
+      0.3425
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_reedling": {
+    "file": "fish_reedling.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.4685,
+      0.2691
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_sailfin": {
+    "file": "fish_sailfin.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.9478,
+      0.3337
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_spokerun": {
+    "file": "fish_spokerun.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.5171,
+      0.1873
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "fish_stormgar": {
+    "file": "fish_stormgar.glb",
+    "tris": 6000,
+    "size": [
+      1.0,
+      0.213,
+      0.1781
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "seed_loaf": {
+    "file": "seed_loaf.glb",
+    "tris": 5000,
+    "size": [
+      0.9941,
+      0.8236,
+      1.0
+    ],
+    "note": "item model, made from its icon (2026-11-22)"
+  },
+  "aquarium": {
+    "file": "aquarium.glb",
+    "tris": 9000,
+    "size": [
+      0.9114,
+      1.0,
+      0.6273
+    ],
+    "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "double_bed": {
+    "file": "double_bed.glb",
+    "tris": 9000,
+    "size": [
+      1.0,
+      0.536,
+      0.8537
+    ],
+    "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "fireplace": {
+    "file": "fireplace.glb",
+    "tris": 9000,
+    "size": [
+      1.0,
+      0.9879,
+      0.6349
+    ],
+    "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "flower_vase": {
+    "file": "flower_vase.glb",
+    "tris": 7000,
+    "size": [
+      0.8987,
+      1.0,
+      0.8258
+    ],
+    "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "piano": {
+    "file": "piano.glb",
+    "tris": 9000,
+    "size": [
+      0.7207,
+      1.0,
+      0.8914
+    ],
+    "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "telescope": {
+    "file": "telescope.glb",
+    "tris": 7000,
+    "size": [
+      0.854,
+      0.9007,
+      1.0
+    ],
+    "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "dresser": {
+    "file": "dresser.glb",
+    "tris": 9000,
+    "size": [
+      0.841,
+      1.0,
+      0.3769
+    ],
+    "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "rocking_chair": {
+    "file": "rocking_chair.glb",
+    "tris": 7000,
+    "size": [
+      0.5673,
+      1.0,
+      0.8417
+    ],
+    "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "wall_shelf_jars": {
+    "file": "wall_shelf_jars.glb",
+    "tris": 7000,
+    "size": [
+      0.7664,
+      1.0,
+      0.2624
+    ],
+    "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "coat_rack": {
+    "file": "coat_rack.glb",
+    "tris": 7000,
+    "size": [
+      0.5953,
+      1.0,
+      0.4873
+    ],
+    "note": "home dressing (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "hanging_plant": {
+    "file": "hanging_plant.glb",
+    "tris": 6999,
+    "size": [
+      0.7796,
+      1.0,
+      0.7084
+    ],
+    "note": "home dressing (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "side_table": {
+    "file": "side_table.glb",
+    "tris": 7000,
+    "size": [
+      0.6055,
+      1.0,
+      0.5971
+    ],
+    "note": "home dressing (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "kitchen_dresser": {
+    "file": "kitchen_dresser.glb",
+    "tris": 7000,
+    "size": [
+      1.0,
+      0.8498,
+      0.4574
+    ],
+    "note": "home dressing (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "big_plant": {
+    "file": "big_plant.glb",
+    "tris": 7000,
+    "size": [
+      0.9559,
+      1.0,
+      0.8485
+    ],
+    "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "fish_trophy": {
+    "file": "fish_trophy.glb",
+    "tris": 7000,
+    "size": [
+      1.0,
+      0.9897,
+      0.2202
+    ],
+    "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "armchair_big": {
+    "file": "armchair_big.glb",
+    "tris": 9000,
+    "size": [
+      1.0,
+      0.9706,
+      0.7905
+    ],
+    "note": "farmhouse decor (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "cask": {
+    "file": "cask.glb",
+    "tris": 7000,
+    "size": [
+      0.7842,
+      0.6958,
+      1.0
+    ],
+    "note": "cellar cask (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "wine_rack": {
+    "file": "wine_rack.glb",
+    "tris": 7000,
+    "size": [
+      1.0,
+      0.9004,
+      0.5974
+    ],
+    "note": "cellar wine rack (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "cat": {
+    "file": "cat.glb",
+    "tris": 9000,
+    "size": [
+      0.7004,
+      0.8172,
+      1.0
+    ],
+    "note": "the farm cat (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "cat_bed": {
+    "file": "cat_bed.glb",
+    "tris": 7000,
+    "size": [
+      0.9981,
+      0.3527,
+      1.0
+    ],
+    "note": "the cat's bed (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "cheese_shelf": {
+    "file": "cheese_shelf.glb",
+    "tris": 7000,
+    "size": [
+      0.894,
+      1.0,
+      0.8209
+    ],
+    "note": "cellar cheese rack (HunyuanDiT concept, Hunyuan3D-2, 2026-11-22)"
+  },
+  "ash_stalker": {
+    "file": "ash_stalker.glb",
+    "tris": 9000,
+    "size": [
+      0.6933,
+      0.6531,
+      1.0
+    ],
+    "note": "Old World creature (HunyuanDiT concept, Hunyuan3D-2, 2026-11-23)"
+  },
+  "dragon_battery": {
+    "file": "dragon_battery.glb",
+    "tris": 7000,
+    "size": [
+      0.6998,
+      0.8171,
+      1.0
+    ],
+    "note": "the Dragon battery (HunyuanDiT concept, Hunyuan3D-2, 2026-11-23)"
+  },
+  "scrap_drone": {
+    "file": "scrap_drone.glb",
+    "tris": 7000,
+    "size": [
+      0.9542,
+      0.3835,
+      1.0
+    ],
+    "note": "Old World creature (HunyuanDiT concept, Hunyuan3D-2, 2026-11-23)"
+  },
+  "scrap_titan": {
+    "file": "scrap_titan.glb",
+    "tris": 8433,
+    "size": [
+      0.882,
+      1.0,
+      0.6585
+    ],
+    "note": "Old World boss (HunyuanDiT concept, Hunyuan3D-2, floor sheet removed, 2026-11-23)"
+  },
+  "crop_beet": {
+    "file": "crop_beet.glb",
+    "tris": 4999,
+    "size": [
+      0.7192,
+      1.0,
+      0.7375
+    ],
+    "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+  },
+  "crop_bell_pepper": {
+    "file": "crop_bell_pepper.glb",
+    "tris": 5000,
+    "size": [
+      0.7391,
+      1.0,
+      0.665
+    ],
+    "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+  },
+  "crop_cabbage": {
+    "file": "crop_cabbage.glb",
+    "tris": 5000,
+    "size": [
+      1.0,
+      0.9451,
+      0.7205
+    ],
+    "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+  },
+  "crop_cosmos": {
+    "file": "crop_cosmos.glb",
+    "tris": 7273,
+    "size": [
+      0.5776,
+      1.0,
+      0.5079
+    ],
+    "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+  },
+  "crop_cranberry": {
+    "file": "crop_cranberry.glb",
+    "tris": 5286,
+    "size": [
+      1.0,
+      0.9529,
+      0.9973
+    ],
+    "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+  },
+  "crop_frost_leek": {
+    "file": "crop_frost_leek.glb",
+    "tris": 4201,
+    "size": [
+      0.8862,
+      1.0,
+      0.5279
+    ],
+    "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+  },
+  "crop_kale": {
+    "file": "crop_kale.glb",
+    "tris": 7460,
+    "size": [
+      0.9578,
+      1.0,
+      0.8971
+    ],
+    "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+  },
+  "crop_melon": {
+    "file": "crop_melon.glb",
+    "tris": 5000,
+    "size": [
+      0.9539,
+      1.0,
+      0.9754
+    ],
+    "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+  },
+  "crop_snap_pea": {
+    "file": "crop_snap_pea.glb",
+    "tris": 5000,
+    "size": [
+      1.0,
+      0.9848,
+      0.6669
+    ],
+    "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+  },
+  "crop_snowbell": {
+    "file": "crop_snowbell.glb",
+    "tris": 5000,
+    "size": [
+      0.864,
+      1.0,
+      0.5954
+    ],
+    "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+  },
+  "crop_sunflower": {
+    "file": "crop_sunflower.glb",
+    "tris": 5000,
+    "size": [
+      0.7136,
+      1.0,
+      0.6902
+    ],
+    "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+  },
+  "crop_tulip": {
+    "file": "crop_tulip.glb",
+    "tris": 5000,
+    "size": [
+      0.4399,
+      1.0,
+      0.2999
+    ],
+    "note": "ripe crop (HunyuanDiT concept, Hunyuan3D-2, 2026-12-03)"
+  },
+  "calloway": {
+    "file": "calloway.glb",
+    "tris": 24000,
+    "size": [
+      0.4258,
+      1.0,
+      0.3675
+    ],
+    "note": "Calloway, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  },
+  "fenn": {
+    "file": "fenn.glb",
+    "tris": 24000,
+    "size": [
+      0.5891,
+      1.0,
+      0.6376
+    ],
+    "note": "Fenn, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  },
+  "hana": {
+    "file": "hana.glb",
+    "tris": 24000,
+    "size": [
+      0.6036,
+      1.0,
+      0.4438
+    ],
+    "note": "Hana, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  },
+  "lark": {
+    "file": "lark.glb",
+    "tris": 24000,
+    "size": [
+      0.5213,
+      1.0,
+      0.3764
+    ],
+    "note": "Lark, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  },
+  "moth": {
+    "file": "moth.glb",
+    "tris": 24000,
+    "size": [
+      0.5241,
+      1.0,
+      0.5153
+    ],
+    "note": "Moth, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  },
+  "noor": {
+    "file": "noor.glb",
+    "tris": 24000,
+    "size": [
+      0.541,
+      1.0,
+      0.4495
+    ],
+    "note": "Noor, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  },
+  "pia": {
+    "file": "pia.glb",
+    "tris": 24000,
+    "size": [
+      0.5393,
+      1.0,
+      0.4154
+    ],
+    "note": "Pia, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  },
+  "thorne": {
+    "file": "thorne.glb",
+    "tris": 24000,
+    "size": [
+      0.4671,
+      1.0,
+      0.3635
+    ],
+    "note": "Thorne, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  },
+  "tika": {
+    "file": "tika.glb",
+    "tris": 24000,
+    "size": [
+      0.5287,
+      1.0,
+      0.4806
+    ],
+    "note": "Tika, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  },
+  "venn": {
+    "file": "venn.glb",
+    "tris": 24000,
+    "size": [
+      0.5114,
+      1.0,
+      0.4682
+    ],
+    "note": "Venn, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  },
+  "vesna": {
+    "file": "vesna.glb",
+    "tris": 24000,
+    "size": [
+      0.7296,
+      1.0,
+      0.5353
+    ],
+    "note": "Vesna, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  },
+  "wick": {
+    "file": "wick.glb",
+    "tris": 24000,
+    "size": [
+      0.5132,
+      1.0,
+      0.5637
+    ],
+    "note": "Wick, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  },
+  "captain": {
+    "file": "captain.glb",
+    "tris": 207194,
+    "size": [
+      0.3252,
+      1.0,
+      0.4763
+    ],
+    "note": "Captain Mira Sato in Guardians' navy uniform, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  },
+  "farmer_rell": {
+    "file": "farmer_rell.glb",
+    "tris": 180210,
+    "size": [
+      0.3701,
+      1.0,
+      0.4911
+    ],
+    "note": "Commander Rell Kestrel in farm overalls, chibi figurine, A-pose (Hunyuan3D)",
+    "unit": "height"
+  }
 }

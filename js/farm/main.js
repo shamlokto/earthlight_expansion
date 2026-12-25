@@ -188,7 +188,7 @@ function moveNpcs(dt) {
     const party = partyAt(id) || (S.sleepover && sim.sleepoverHere(S) === id ? { map: 'house', x: VILLA_GUEST_AT[0], y: VILLA_GUEST_AT[1], vis: true, moving: false, spot: 'sleepover' } : null); if (party) L = party;
     let n = npcs.get(id);
     if (!L || L.map !== map.id || !L.vis) { if (n) { n.actor.dispose(); W.actors.delete(id); npcs.delete(id); } continue; }
-    if (!n) { const a = new Actor(W, id, lookOf(id), { tall: id === 'corran' || id === 'general' ? 1.62 : id === 'moth' ? 1.12 : 1.5, noModel: hero.isCaptain(id) }); a.x = L.x; a.y = L.y; a.dir = L.moving ? L.dir : 0; W.actors.set(id, a); n = { actor: a, spot: null }; npcs.set(id, n); }
+    if (!n) { const a = new Actor(W, id, lookOf(id), { tall: id === 'corran' || id === 'general' ? 1.62 : id === 'moth' ? 1.12 : 1.5 }); a.x = L.x; a.y = L.y; a.dir = L.moving ? L.dir : 0; W.actors.set(id, a); n = { actor: a, spot: null }; npcs.set(id, n); }
     const a = n.actor;
     if (L.moving && dt > 0 && me && !me.moving && mode === 'play' && Math.hypot(L.x - me.x, L.y - me.y) < 1.25 && (lag[id] || 0) < 5) { lag[id] = (lag[id] || 0) + dt / MIN_SECONDS; a.moving = false; a.face(me.x, me.y); n.spot = null; n.walking = false; continue; }
     if (!L.moving && n.spot !== L.spot) a.dir = 0;            // arrived: turn round to face the room

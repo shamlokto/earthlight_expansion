@@ -17,8 +17,13 @@ export const CAPTAIN = { look: { skin: '#f8dcc4', hair: '#1d2440', eye: '#7a4a22
 export const isCaptain = (id) => hero === 'rell' && id === 'kestrel';
 const FACE = { sato: 'farmer_rell', kestrel: 'captain' };
 export const faceId = (id) => (hero === 'rell' && FACE[id]) || id;
+export const modelId = (id) => (hero === 'rell' && FACE[id]) || id;
 export const artId = (id) => (hero === 'rell' && OTHER[id]) || id;
-export const artSlot = (slot) => (hero === 'rell' && typeof slot === 'string' ? slot.replace(/^people\/(sato|kestrel)(?=_|$)/, (m, a) => 'people/' + FACE[a]) : slot);
+export const artSlot = (slot) => {
+  if (hero !== 'rell' || typeof slot !== 'string') return slot;
+  if (slot === 'scenes/wedding') return 'scenes/wedding_rell';
+  return slot.replace(/^people\/(sato|kestrel)(?=_|$)/, (m, a) => 'people/' + FACE[a]);
+};
 
 const PAIRS = [['Mira Sato', 'Rell Kestrel'], ['M. Sato', 'R. Kestrel'], ['Sato', 'Kestrel'], ['Mira', 'Rell'], ['Captain', 'Commander'], ['SATO', 'KESTREL']];
 const SWAP = {}; for (const [a, b] of PAIRS) { SWAP[a] = b; SWAP[b] = a; }

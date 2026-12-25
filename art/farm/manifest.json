@@ -2333,6 +2333,11 @@
       "file": "wiki/south_willowfall.webp",
       "w": 1024,
       "h": 576
+    },
+    "scenes/wedding_rell": {
+      "file": "scenes/wedding_rell.webp",
+      "w": 1280,
+      "h": 720
     }
   }
 }

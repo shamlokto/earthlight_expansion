@@ -3,7 +3,7 @@
 // with no art at all. 3D models come from art/farm/models/manifest.json the same way.
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/GLTFLoader.js';
-import { artId, artSlot } from './hero.js';
+import { modelId, artSlot } from './hero.js';
 
 const BASE = 'art/farm/';
 let files = {}, models = {};
@@ -20,8 +20,8 @@ export async function loadArt() {
 export const has = (slot) => !!files[artSlot(slot)];
 export const info = (slot) => files[artSlot(slot)] || null;
 export const url = (slot) => (files[artSlot(slot)] ? BASE + files[artSlot(slot)].file : null);
-export const hasModel = (name) => !!models[artId(name)];
-export const modelInfo = (name) => models[artId(name)] || null;
+export const hasModel = (name) => !!models[modelId(name)];
+export const modelInfo = (name) => models[modelId(name)] || null;
 
 // ---------------------------------------------------------------- procedural stand-ins
 const FLAT = {
@@ -84,7 +84,7 @@ export function sheet(slot) {
 }
 // A 3D model, or null. The clone is normalised: standing on y = 0, longest side 1 unit.
 export function model(name) {
-  name = artId(name); if (!models[name]) return Promise.resolve(null);
+  name = modelId(name); if (!models[name]) return Promise.resolve(null);
   if (!modelCache.has(name)) {
     modelCache.set(name, new Promise((res) => gltf.load(BASE + 'models/' + models[name].file, (g) => {
       g.scene.traverse((o) => { if (o.isMesh) { o.geometry.userData.keep = true; o.castShadow = true; o.receiveShadow = true; if (o.material && o.material.map) o.material.map.anisotropy = 4; if (o.material) { o.material.metalness = Math.min(o.material.metalness ?? 0, 0.1); o.material.roughness = Math.max(o.material.roughness ?? 1, 0.75); } } });
