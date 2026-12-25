@@ -1343,7 +1343,8 @@ export const PALLAS_MODS = {
   bombs: { label: 'Earthlight bombs', stat: [1, 2, 3], unit: 'bombs', what: (v) => `${v} Earthlight bomb${v > 1 ? 's' : ''} a run from the jet`, more: 'heavy ship-attack missiles; T folds the Pallas into its jet',
     marks: [{ price: 2000, req: [['nickel_iron', 5], ['silica', 2]] }, { price: 4200, req: [['titanium', 3], ['crystal', 1]] }],
     line: ['A belly rack for the jet form: two Earthlight bombs, the old ship-killers, cut down for the ruins.', 'A wider rack and a hotter warhead: three bombs, bigger bursts.'] },
-  // 2026-12-24: Hyperion Kai (HU-SN7K) — special Titan Kai sniper frame & refits
+};
+export const HYPERION_MODS = {
   sniper: { label: 'Hyperion rail barrel', stat: [7, 10, 14], unit: 'sniper damage', what: (v) => `${v} rail sniper damage (pierces walls)`, more: 'reaches further across the ruins',
     marks: [{ price: 3200, req: [['titanium', 3], ['crystal', 2]] }, { price: 6200, req: [['titanium', 4], ['platinum', 2], ['star_metal', 1]] }],
     line: ['Vashti seats a longer emerald-coil rail barrel onto the Hyperion Kai. "Shoot through the whole block now."', 'Star-metal accelerator rails. The muzzle hums like a tuning fork.'] },
@@ -1351,8 +1352,9 @@ export const PALLAS_MODS = {
     marks: [{ price: 3000, req: [['crystal', 2], ['copper', 4]] }, { price: 5800, req: [['crystal', 3], ['platinum', 2], ['star_metal', 1]] }],
     line: ['Wider dorsal ring emitters on the Hyperion Kai. The halo sweeps clear across the street.', 'A star-metal capacitor bank. The Corona ring blooms wide and recharges in a breath.'] },
 };
-export const pallasLevel = (state, k) => { const l = state.flags.pal && state.flags.pal[k]; return int(l) && l > 0 && PALLAS_MODS[k] ? Math.min(l, PALLAS_MODS[k].marks.length) : 0; };
-export const pallasStat = (state, k) => PALLAS_MODS[k].stat[pallasLevel(state, k)];
+const mechModOf = (k) => PALLAS_MODS[k] || HYPERION_MODS[k];
+export const pallasLevel = (state, k) => { const m = mechModOf(k), l = state.flags.pal && state.flags.pal[k]; return int(l) && l > 0 && m ? Math.min(l, m.marks.length) : 0; };
+export const pallasStat = (state, k) => mechModOf(k).stat[pallasLevel(state, k)];
 export const hasHyperion = (state) => !!(state.flags.pal && state.flags.pal.hyperion);
 export const activeMech = (state) => (hasHyperion(state) && state.flags.mech === 'hyperion' ? 'hyperion' : 'pallas');
 export function setActiveMech(state, m) {
@@ -1362,48 +1364,53 @@ export function setActiveMech(state, m) {
 }
 export const hullMax = (state) => (state.flags.filters ? HULL_FILTERS : HULL_MAX) + pallasStat(state, 'plating');
 function pallasShelves(state, out) {
-  if (!hasHyperion(state)) {
-    out.push({
-      key: 'pal_hyperion',
-      label: 'Hyperion Kai (HU-SN7K)',
-      desc: 'Special Titan Kai sniper mech. Piercing long-range rail rifle (ignores walls) + 360° Corona beam ring. Jet mode fires autolock machine guns & homing electricity bolts. No missiles.',
-      price: 12000,
-      req: [['titanium', 4], ['crystal', 3], ['platinum', 2], ['star_metal', 1]],
-      needs: '4 titanium ore, 3 crystal, 2 platinum nugget, 1 star-metal',
-      once: true,
-      apply: () => {
-        if (!state.flags.pal || typeof state.flags.pal !== 'object') state.flags.pal = {};
-        state.flags.pal.hyperion = 1;
-        state.flags.mech = 'hyperion';
-        return 'Vashti pulls the tarpaulin off an emerald-and-gunmetal Titan Kai with a long rail rifle and dorsal halo emitters. "Hyperion Kai, HU-SN7K. No missiles—just reach, lightning, and a ring of light."';
-      },
-    });
-  } else {
-    const cur = activeMech(state);
-    const next = cur === 'hyperion' ? 'pallas' : 'hyperion';
-    out.push({
-      key: 'pal_switch_' + next,
-      label: next === 'hyperion' ? 'Deploy Hyperion Kai (HU-SN7K)' : 'Deploy Pallas (standard)',
-      desc: `Currently active: ${cur === 'hyperion' ? 'Hyperion Kai' : 'Pallas'}. Switch which mech rolls onto the launch pad for the Old World.`,
-      price: 0,
-      once: true,
-      apply: () => {
-        state.flags.mech = next;
-        return next === 'hyperion'
-          ? 'The gantry cranes swing the emerald Hyperion Kai onto the launch pad. Sniper rails hum awake.'
-          : 'The gantry cranes bring the Pallas back onto the launch pad.';
-      },
-    });
+  const showHyperion = hasHyperion(state) || !!(state.flags.sawRefit || state.flags.descended || state.flags.beta);
+  if (showHyperion) {
+    if (!hasHyperion(state)) {
+      out.push({
+        key: 'pal_hyperion',
+        label: 'Hyperion Kai (HU-SN7K)',
+        desc: 'Special Titan Kai sniper mech. Piercing long-range rail rifle (ignores walls) + 360° Corona beam ring. Jet mode fires autolock machine guns & homing electricity bolts. No missiles.',
+        price: 12000,
+        req: [['titanium', 4], ['crystal', 3], ['platinum', 2], ['star_metal', 1]],
+        needs: '4 titanium ore, 3 crystal, 2 platinum nugget, 1 star-metal',
+        once: true,
+        apply: () => {
+          if (!state.flags.pal || typeof state.flags.pal !== 'object') state.flags.pal = {};
+          state.flags.pal.hyperion = 1;
+          state.flags.mech = 'hyperion';
+          return 'Vashti pulls the tarpaulin off an emerald-and-gunmetal Titan Kai with a long rail rifle and dorsal halo emitters. "Hyperion Kai, HU-SN7K. No missiles—just reach, lightning, and a ring of light."';
+        },
+      });
+    } else {
+      const cur = activeMech(state);
+      const next = cur === 'hyperion' ? 'pallas' : 'hyperion';
+      out.push({
+        key: 'pal_switch_' + next,
+        label: next === 'hyperion' ? 'Deploy Hyperion Kai (HU-SN7K)' : 'Deploy Pallas (standard)',
+        desc: `Currently active: ${cur === 'hyperion' ? 'Hyperion Kai' : 'Pallas'}. Switch which mech rolls onto the launch pad for the Old World.`,
+        price: 0,
+        once: true,
+        apply: () => {
+          state.flags.mech = next;
+          return next === 'hyperion'
+            ? 'The gantry cranes swing the emerald Hyperion Kai onto the launch pad. Sniper rails hum awake.'
+            : 'The gantry cranes bring the Pallas back onto the launch pad.';
+        },
+      });
+    }
   }
-  for (const [k, mod] of Object.entries(PALLAS_MODS)) {
-    if ((k === 'sniper' || k === 'corona') && !hasHyperion(state)) continue;
+  const mods = hasHyperion(state) ? [...Object.entries(PALLAS_MODS), ...Object.entries(HYPERION_MODS)] : Object.entries(PALLAS_MODS);
+  let modAdded = 0;
+  for (const [k, mod] of mods) {
     const l = pallasLevel(state, k), mk = mod.marks[l]; if (!mk) continue;
     const name = mod.marks.length > 1 ? `${mod.label} Mk ${['I', 'II'][l]}` : mod.label;
     out.push({ key: 'pal_' + k, label: name, desc: `${mod.what(mod.stat[l + 1])}${mod.more ? ', ' + mod.more : ''}. Now: ${l ? mod.what(mod.stat[l]) : 'stock'}.`, price: mk.price, req: mk.req, once: true,
       needs: mk.req.map(([id, n]) => `${n} ${lower(id)}`).join(', '),
       apply: () => { if (!state.flags.pal || typeof state.flags.pal !== 'object') state.flags.pal = {}; state.flags.pal[k] = l + 1; return mod.line[l]; } });
+    modAdded++;
   }
-  if (!out.length) out.push({ key: 'pal_polish', label: 'Polish and service', desc: 'Every line on the gantry is fitted. Vashti\'s crew will still wax the Pallas till it shines.', price: 60, once: true, apply: () => 'The crew waxes the Pallas. You can see yourself in its shoulder plates.' });
+  if (!modAdded) out.push({ key: 'pal_polish', label: 'Polish and service', desc: 'Every line on the gantry is fitted. Vashti\'s crew will still wax the Pallas till it shines.', price: 60, once: true, apply: () => 'The crew waxes the Pallas. You can see yourself in its shoulder plates.' });
 }
 export function enterCity(state) {
   const c = cityOf(state); c.trips++;
@@ -2582,6 +2589,7 @@ export function sleep(state, { collapsed = false } = {}) {
   const robots = robotsWork(state, notes), mining = minersOvernight(state, notes);   // the mining crew's night in the belt, after the keepers' battery round
   lowerOvernight(state, notes); commonsOvernight(state, notes); researchOvernight(state, notes);
   laneOvernight(state, notes, seasonChanged);
+  pumpHouseOvernight(state, notes);
   // 8. A fresh day.
   rollForage(state);
   for (const n of Object.values(state.npc)) { n.talked = false; n.gifted = false; }
@@ -4410,5 +4418,380 @@ export function attendConcert(state) {
     companion,
     loved,
     msg: `Vesna lifts the baton and the colony orchestra fills the cedar hall${withWho}. (+${gained} stamina${loved.length ? `, +love with ${loved.length} friend${loved.length === 1 ? '' : 's'}` : ''})`,
+  };
+}
+
+// ---------------------------------------------------------------- Pump House, Courier Post, Bathhouse, Observatory & Unified Milestones
+export const PUMP_HOUSE_COST = 150;
+export const PUMP_HOUSE_DAYS = 3;
+export const PUMP_HOUSE_MAX_DAYS = 6;
+export const PUMP_HOUSE_CAP = 32;
+
+export function pumpHouseStatus(state) {
+  const s = ensure(state), days = Math.max(0, int(s.flags.irrigationDays) ? s.flags.irrigationDays : 0);
+  const haveBattery = countItem(s, 'battery_full');
+  const full = days >= PUMP_HOUSE_MAX_DAYS;
+  return {
+    days,
+    active: days > 0,
+    full,
+    cost: PUMP_HOUSE_COST,
+    addDays: PUMP_HOUSE_DAYS,
+    maxDays: PUMP_HOUSE_MAX_DAYS,
+    cap: PUMP_HOUSE_CAP,
+    runs: s.flags.pumpRuns || 0,
+    haveBattery,
+    canCredits: !full && s.player.money >= PUMP_HOUSE_COST,
+    canBattery: !full && haveBattery >= 1,
+  };
+}
+
+export function activatePumpHouse(state, mode = 'credits') {
+  const s = ensure(state), st = pumpHouseStatus(s);
+  if (st.full) return fail(`The Colony Irrigation Main is already pressurized for the maximum ${PUMP_HOUSE_MAX_DAYS} mornings.`);
+  if (mode === 'battery') {
+    if (!st.canBattery) return fail('You need a charged battery in your rucksack to cycle the irrigation pump.');
+    removeItem(s, 'battery_full', 1);
+    addItem(s, 'battery', 1);
+  } else {
+    if (!st.canCredits) return fail(`Pressurizing the irrigation main costs ${PUMP_HOUSE_COST} cr.`);
+    s.player.money -= PUMP_HOUSE_COST;
+  }
+  const next = Math.min(PUMP_HOUSE_MAX_DAYS, st.days + PUMP_HOUSE_DAYS);
+  s.flags.irrigationDays = next;
+  s.flags.pumpRuns = (s.flags.pumpRuns || 0) + 1;
+  return {
+    ok: true,
+    days: next,
+    mode,
+    msg: `Pump House pressurized (${next} morning${next === 1 ? '' : 's'} queued). Up to ${PUMP_HOUSE_CAP} outdoor crops will be watered automatically at dawn.`,
+  };
+}
+
+function pumpHouseOvernight(state, notes) {
+  const days = int(state.flags && state.flags.irrigationDays) ? state.flags.irrigationDays : 0;
+  if (days <= 0) return 0;
+  const rain = state.weather === 'rain' || state.weather === 'storm';
+  const left = Math.max(0, days - 1);
+  state.flags.irrigationDays = left;
+  if (rain) {
+    notes.push(`Pump House: Rain watered the terraces at dawn (${left} pressurized morning${left === 1 ? '' : 's'} remaining).`);
+    return 0;
+  }
+  let watered = 0;
+  const outdoor = [state.fields.farm, ...(state.flags.eastfield && state.fields.east ? [state.fields.east] : [])];
+  for (const f of outdoor) {
+    if (!f || !Array.isArray(f.tiles)) continue;
+    for (const t of f.tiles) {
+      if (watered >= PUMP_HOUSE_CAP) break;
+      if (t.till && t.crop && !t.crop.dead && !t.wet) {
+        t.wet = true;
+        watered++;
+      }
+    }
+  }
+  state.stats.watered = (state.stats.watered || 0) + watered;
+  if (watered > 0) {
+    notes.push(`Pump House irrigation main watered ${watered} crop${watered === 1 ? '' : 's'} at dawn (${left} morning${left === 1 ? '' : 's'} left).`);
+  } else if (left === 0) {
+    notes.push('Pump House irrigation cycle finished at dawn.');
+  }
+  return watered;
+}
+
+// Courier Post (Willowfall south lane): 3-day rotating inter-colony express parcel contracts + 100%-value express NPC gift delivery
+export const COURIER_POSTAGE = 30;
+export const COURIER_PARCELS = [
+  { id: 'coffee', item: 'colony_coffee', n: 2, label: 'Axis Hangar Watch Thermoses' },
+  { id: 'tomato', item: 'tomato', n: 5, label: 'Arrivals Galley Fresh Crate' },
+  { id: 'potato', item: 'potato', n: 5, label: 'Undercroft Crew Provision Sack' },
+  { id: 'corn', item: 'corn', n: 5, label: 'Lantern Ring Kitchen Basket' },
+  { id: 'honey', item: 'honey', n: 2, label: 'Clinic Soothing Honey Jars' },
+  { id: 'cheese', item: 'cheese', n: 2, label: 'Orbital Shuttle Flight Rations' },
+  { id: 'goat_cheese', item: 'goat_cheese', n: 2, label: 'Main Deck Table Chevre' },
+  { id: 'noble_juice', item: 'noble_grape_juice', n: 2, label: 'Second Dawn Pressing Must' },
+];
+
+export function courierParcel(state) {
+  const s = ensure(state);
+  const cycle = Math.floor(absDay(s) / 3);
+  const p = COURIER_PARCELS[cycle % COURIER_PARCELS.length];
+  const def = ITEMS[p.item] || { name: p.item, sell: 120 };
+  const pay = Math.max(240, Math.round((def.sell || 120) * p.n * 1.65));
+  const done = !!s.flags['courier_' + cycle];
+  const have = countItem(s, p.item);
+  const giftSentToday = s.flags.courierGiftDay === absDay(s);
+  return {
+    cycle,
+    id: p.id,
+    item: p.item,
+    itemName: def.name,
+    n: p.n,
+    have,
+    pay,
+    label: p.label,
+    done,
+    completedTotal: s.flags.courierCount || 0,
+    postage: COURIER_POSTAGE,
+    giftSentToday,
+  };
+}
+
+export function shipCourierParcel(state) {
+  const s = ensure(state), c = courierParcel(s);
+  if (c.done) return fail('This 3-day express parcel contract has already been dispatched. A new manifest posts soon.');
+  if (c.have < c.n) return fail(`Courier Post parcel needs ${c.n} × ${c.itemName} (${c.label}). You have ${c.have}.`);
+  removeItem(s, c.item, c.n);
+  s.player.money += c.pay;
+  s.ledger.shipped[c.item] = (s.ledger.shipped[c.item] || 0) + c.n;
+  s.ledger.earned += c.pay;
+  s.stats.shippedItems = (s.stats.shippedItems || 0) + c.n;
+  s.flags['courier_' + c.cycle] = true;
+  s.flags.courierCount = (s.flags.courierCount || 0) + 1;
+  return {
+    ok: true,
+    pay: c.pay,
+    count: s.flags.courierCount,
+    msg: `Dispatched ${c.n} × ${c.itemName} (${c.label}) via Courier Post! Earned ${c.pay} cr (1.65× express rate).`,
+  };
+}
+
+export function sendCourierGift(state, npcId, slot, tier = 'neutral', isBirthday = false) {
+  const s = ensure(state), day = absDay(s);
+  if (s.flags.courierGiftDay === day) return fail('The express runner has already made your personal delivery for today.');
+  const rec = npcOf(s, npcId);
+  if (!rec || !rec.met) return fail('You can only send express parcels to villagers you have met.');
+  if (s.player.money < COURIER_POSTAGE) return fail(`Express courier postage costs ${COURIER_POSTAGE} cr.`);
+  const it = slotItem(s, slot);
+  if (!it || !ITEMS[it.id] || ['tool', 'seed'].includes(ITEMS[it.id].kind) || it.id === 'pendant') {
+    return fail('That item cannot be sent as a courier gift.');
+  }
+  const itemName = ITEMS[it.id].name;
+  const r = gift(s, npcId, slot, tier, isBirthday, 1);
+  if (!r.ok) return r;
+  s.player.money -= COURIER_POSTAGE;
+  s.flags.courierGiftDay = day;
+  s.flags.courierGifts = (s.flags.courierGifts || 0) + 1;
+  rec.mail = own(GIFT, tier) ? tier : 'neutral';
+  s.stats.mailed = (s.stats.mailed || 0) + 1;
+  return {
+    ...r,
+    postage: COURIER_POSTAGE,
+    msg: `Courier Post dispatched ${itemName} directly to ${npcName(npcId)} (-${COURIER_POSTAGE} cr postage, full friendship value).`,
+  };
+}
+
+// Bathhouse (Terrace Hill cedar steam house beside the outdoor onsen): 30-min herbal steam + rested stamina buffer + lighter tools
+export const BATHHOUSE_PRICE = 45;
+export const BATHHOUSE_MINS = 30;
+export const BATHHOUSE_RESTED = 15;
+export const BATHHOUSE_HERB_RESTED = 25;
+export const BATHHOUSE_HERBS = ['herb', 'wild_mint', 'wild_violet', 'elderflower', 'rosehip', 'snowdrop', 'yuzu'];
+
+export function bathhouseStatus(state) {
+  const s = ensure(state), day = absDay(s);
+  const open = onsenOpen(s);
+  const usedToday = s.flags.bathhouseDay === day;
+  const birthday = satoBirthday(s);
+  const herbId = BATHHOUSE_HERBS.find((id) => countItem(s, id) > 0) || null;
+  return {
+    open,
+    usedToday,
+    birthday,
+    price: birthday ? 0 : BATHHOUSE_PRICE,
+    minutes: BATHHOUSE_MINS,
+    restedGain: BATHHOUSE_RESTED,
+    herbRestedGain: BATHHOUSE_HERB_RESTED,
+    herbId,
+    herbName: herbId && ITEMS[herbId] ? ITEMS[herbId].name : null,
+    canStandard: open && !usedToday && (birthday || s.player.money >= BATHHOUSE_PRICE),
+    canHerb: open && !usedToday && !!herbId,
+    visits: s.flags.bathhouseCount || 0,
+  };
+}
+
+export function useBathhouse(state, useHerb = false) {
+  const s = ensure(state), st = bathhouseStatus(s);
+  if (!st.open) return fail('The Bathhouse lets down its cedar steam at eleven. Come back in the morning.');
+  if (st.usedToday) return fail('You have already had a cedar steam today. Your muscles are still warm and loose.');
+  let gain = BATHHOUSE_RESTED;
+  let usedName = null;
+  if (useHerb) {
+    if (!st.herbId) return fail('You have no hill herbs, wild mint, blossoms or yuzu in your rucksack to steep.');
+    removeItem(s, st.herbId, 1);
+    usedName = st.herbName;
+    gain = BATHHOUSE_HERB_RESTED;
+  } else if (!st.birthday) {
+    if (s.player.money < BATHHOUSE_PRICE) return fail(`A cedar steam bath costs ${BATHHOUSE_PRICE} cr (or steep a foraged herb for free).`);
+    s.player.money -= BATHHOUSE_PRICE;
+  }
+  tick(s, BATHHOUSE_MINS);
+  s.player.stamina = s.player.maxStamina;
+  s.player.rested = (s.player.rested || 0) + gain;
+  s.flags.onsenDay = absDay(s);
+  s.flags.bathhouseDay = absDay(s);
+  s.flags.bathhouseCount = (s.flags.bathhouseCount || 0) + 1;
+  s.stats.soaks = (s.stats.soaks || 0) + 1;
+  return {
+    ok: true,
+    herb: usedName,
+    restedGain: gain,
+    msg: usedName
+      ? `Thirty minutes in cedar steam infused with ${usedName.toLowerCase()}: full stamina, +${gain} rested buffer, and lighter tools all day.`
+      : `Thirty minutes in the Bathhouse cedar steam: full stamina, +${gain} rested buffer, and lighter tools all day.`,
+  };
+}
+
+// Sato's Watch Observatory (Eden Central): 3-day Colony Barometer & 12-Constellation Sky Atlas
+export const SKY_CONSTELLATIONS = [
+  { id: 'lantern_ring', season: 0, name: 'The Lantern Ring', desc: 'Twelve bright guide-stars tracing Eden\'s orbital inclination.' },
+  { id: 'sowers_furrow', season: 0, name: 'The Sower\'s Furrow', desc: 'A spring arc low over the hull window, used by early terrace crews.' },
+  { id: 'venns_compass', season: 0, name: 'Venn\'s Compass', desc: 'Four tight white dwarfs pointing true along the station axis.' },
+  { id: 'iron_swan', season: 1, name: 'The Iron Swan', desc: 'Wings spread across the summer Milky Way beyond the dock bay.' },
+  { id: 'pallas_ascending', season: 1, name: 'Pallas Ascending', desc: 'Named by shuttle pilots for the high bright shoulder star.' },
+  { id: 'river_reed', season: 1, name: 'The River Reed', desc: 'A slender summer chain mirroring the bend of Lantern River.' },
+  { id: 'harvesters_scythe', season: 2, name: 'The Harvester\'s Scythe', desc: 'Rises clear at dusk when the noble grapes turn deep violet.' },
+  { id: 'ninefold_crown', season: 2, name: 'Ninefold Crown', desc: 'Nine quiet stars kept in memory of those lost in the siege.' },
+  { id: 'amber_cask', season: 2, name: 'The Amber Cask', desc: 'A warm orange giant flanked by four cellar-stave stars.' },
+  { id: 'quiet_hearth', season: 3, name: 'The Quiet Hearth', desc: 'A steady red-gold cluster burning through long winter nights.' },
+  { id: 'comets_wake', season: 3, name: 'Comet\'s Wake', desc: 'Faint ice-dust drift visible toward Sector 15 of the belt.' },
+  { id: 'satos_watchstar', season: 3, name: 'Sato\'s Watchstar', desc: 'The pole marker right above the dome bearing Mira Sato\'s name.' },
+];
+export const CHART_REWARD = 180;
+export const CHART_MILESTONE_BONUS = 500;
+
+function skyChartsOf(state) {
+  const s = ensure(state);
+  if (!s.flags.skyCharts || typeof s.flags.skyCharts !== 'object' || Array.isArray(s.flags.skyCharts)) s.flags.skyCharts = {};
+  return s.flags.skyCharts;
+}
+
+function previewWeatherOutlook(state) {
+  const after1 = dayAfter(state.cal);
+  const after2 = dayAfter(after1);
+  if (after2.day === 1 || festivalOn(state, after2.season, after2.day)) return 'sun';
+  const r = seeded((state.seed || 1) * 131 + after2.year * 977 + after2.season * 97 + after2.day * 17)();
+  if (after2.season === 0) return r < 0.25 ? 'rain' : 'sun';
+  if (after2.season === 1) return r < 0.05 ? 'storm' : r < 0.20 ? 'rain' : 'sun';
+  if (after2.season === 2) return r < 0.20 ? 'rain' : 'sun';
+  return r < 0.30 ? 'snow' : 'sun';
+}
+
+export function observatoryStatus(state) {
+  const s = ensure(state), charts = skyChartsOf(s), day = absDay(s);
+  const evening = s.cal.minute >= 18 * 60;
+  const clearSky = s.weather !== 'storm';
+  const chartedToday = s.flags.chartDay === day;
+  const list = SKY_CONSTELLATIONS.map((c) => ({
+    ...c,
+    seasonName: SEASONS[c.season],
+    charted: charts[c.id] != null,
+    chartedDay: charts[c.id] ?? null,
+    inSeason: c.season === s.cal.season,
+  }));
+  const chartedCount = list.filter((c) => c.charted).length;
+  const nextTarget = list.find((c) => c.inSeason && !c.charted) || list.find((c) => !c.charted) || null;
+  const outlookDay3 = previewWeatherOutlook(s);
+  const advisory = s.weatherTomorrow === 'rain'
+    ? 'Rain front inbound tomorrow: outdoor crops will water themselves at dawn; solar yard charges at half rate.'
+    : s.weatherTomorrow === 'storm'
+    ? 'Storm pressure drop tomorrow: secure outdoor batteries (solar yard pauses unless domed) and keep livestock fed indoors.'
+    : s.weatherTomorrow === 'snow'
+    ? 'Cold snow drift tomorrow: greenhouse and catacomb beds stay productive; solar panels charge at half rate.'
+    : 'Clear orbital sun-line tomorrow: full solar charging and ideal conditions for belt launches or field harvests.';
+  return {
+    today: s.weather,
+    tomorrow: s.weatherTomorrow,
+    day3: outlookDay3,
+    advisory,
+    constellations: list,
+    chartedCount,
+    total: SKY_CONSTELLATIONS.length,
+    nextTarget,
+    evening,
+    clearSky,
+    chartedToday,
+    canChart: evening && clearSky && !chartedToday && !!nextTarget,
+    canStargaze: s.cal.minute >= 19 * 60,
+    stargazedToday: s.flags.watchDay === day,
+  };
+}
+
+export function chartConstellation(state) {
+  const s = ensure(state), st = observatoryStatus(s);
+  if (!st.nextTarget) return fail('All 12 constellations of Eden\'s Sky Atlas are charted!');
+  if (!st.evening) return fail('Come back after 6:00 PM once the hull glare dims to chart a constellation.');
+  if (!st.clearSky) return fail('Orbital storm static obscures the optics tonight. Try on a clearer evening.');
+  if (st.chartedToday) return fail('Tonight\'s astrometry plate is already logged. Return tomorrow evening.');
+  const charts = skyChartsOf(s);
+  charts[st.nextTarget.id] = absDay(s);
+  s.flags.chartDay = absDay(s);
+  const count = Object.keys(charts).length;
+  const milestone = count === 4 || count === 8 || count === 12;
+  const pay = CHART_REWARD + (milestone ? CHART_MILESTONE_BONUS : 0);
+  s.player.money += pay;
+  const before = s.player.stamina;
+  s.player.stamina = Math.min(s.player.maxStamina, s.player.stamina + 10);
+  const gainedStam = s.player.stamina - before;
+  return {
+    ok: true,
+    constellation: st.nextTarget,
+    count,
+    milestone,
+    pay,
+    stamina: gainedStam,
+    msg: `Charted "${st.nextTarget.name}" (${count}/${SKY_CONSTELLATIONS.length})! +${pay} cr${milestone ? ' (Sky Atlas tier bonus!)' : ''}${gainedStam ? `, +${gainedStam} stamina` : ''}.`,
+  };
+}
+
+// Unified Milestones Summary (Chapters, Seed Vault, Belt Sectors, Old World & Mech, Undercroft, Civic & Sky)
+export function milestonesSummary(state) {
+  const s = ensure(state);
+  const gs = goalState(s);
+  const goalsDone = gs.filter((g) => g.done).length;
+  const chNow = chapterNow(s);
+  const chaptersDone = CHAPTERS.filter((_, ci) => GOALS.filter((q) => (q.ch || 0) === ci).every((q) => GOAL_DONE[q.id](s))).length;
+  const sv = seedVaultStatus(s);
+  const reached = beltReached(s);
+  const starts = beltStarts(s);
+  const beltTiers = [5, 10, 15, 20].map((sec) => ({
+    sector: sec,
+    unlocked: reached >= sec,
+    name: `Belt Sector ${sec}`,
+    desc: sec === 5 ? 'Inner comet-ice lane & launch pod 5' : sec === 10 ? 'Mid-belt titanium shelf & launch pod 10' : sec === 15 ? 'Deep platinum drift & launch pod 15' : 'Far-north star-metal rim & launch pod 20',
+  }));
+  const cityTrips = (s.city && s.city.trips) || 0;
+  const cityBest = cityTrips ? (s.city.best || 0) : -1;
+  const cityZones = ['The Suburbs', 'Downtown', 'The Core'].map((name, z) => ({ name, zone: z, unlocked: cityBest >= z }));
+  const lowerDoneCount = LOWER_PROJECTS.filter((p) => lowerDone(s, p.id)).length;
+  const obs = observatoryStatus(s);
+  const ci = comfortInfo(s);
+  return {
+    chapters: { done: chaptersDone, total: CHAPTERS.length, current: chNow, goalsDone, goalsTotal: GOALS.length },
+    seedVault: { count: sv.count, target: 15, milestones: sv.milestones },
+    belt: { reached, total: 20, starts, milestones: beltTiers },
+    oldWorld: {
+      trips: cityTrips,
+      zones: cityZones,
+      hyperion: hasHyperion(s),
+      activeMech: activeMech(s),
+      bounties: s.flags.bountyCount || 0,
+    },
+    undercroft: {
+      projectsDone: lowerDoneCount,
+      projectsTotal: LOWER_PROJECTS.length,
+      reactorDone: reactorDone(s),
+      reactorTotal: REACTOR_STEPS.length,
+      vaultOpen: !!s.flags.ld_vault,
+    },
+    civic: {
+      govCommissions: s.flags.govCommCount || 0,
+      courierParcels: s.flags.courierCount || 0,
+      skyCharts: obs.chartedCount,
+      skyTotal: obs.total,
+      starPlums: starPlumsFound(s),
+      comfortName: ci.name,
+      comfortPoints: ci.points,
+    },
   };
 }

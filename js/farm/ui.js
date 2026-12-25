@@ -251,6 +251,7 @@ function goalsTab(state) {
       { const ci = sim.comfortInfo(state), own = sim.HOME_DECOR.filter(([f]) => state.flags[f]);   // home comfort and what each piece does
         h += `<h3>Home comfort: ${esc(ci.name)} (${ci.points})</h3><p>You wake ${ci.rested ? `+${ci.rested} rested (spent before stamina)` : 'with no rest to spare'}.${ci.tier >= 2 ? ' Friends drop by on Sundays.' : ' From Homely on, friends drop by on Sundays.'}${ci.next ? ` ${ci.next.need} more for ${esc(ci.next.name)}: furniture from the village makers, the kitchen, the hot tub, a pet.` : ''}</p>`;
         if (own.length) h += own.map(([f, , label]) => `<div class="fm-row"><div><b>${esc(label)}</b><span>${esc(sim.DECOR_USE[f] || '')}</span></div></div>`).join(''); }
+      h += milestonesSectionHtml(state);
       h += `<h3>The farm so far</h3><p>Earned from shipping: ${(L.earned || 0).toLocaleString()} cr · Animals: ${state.animals.length} · Old World trips: ${(state.city && state.city.trips) || 0}${state.city && state.city.trips ? ` (farthest: ${['the suburbs', 'downtown', 'the core'][state.city.best || 0]})` : ''}</p>`;
   return h;
 }
@@ -538,7 +539,7 @@ let lastTab = 'today';   // Esc and ☰ open the journal where it was left
 export function journal(state, opts = {}) {
   let tab = opts.helpOnly ? 'game' : opts.tab || lastTab, sel = null, pick = -1; if (!opts.helpOnly) lastTab = tab;
   if (tab === 'logs') tab = 'collections';   // the Lower deck's logs are a section of Collections now
-  const allTabs = [['today', 'Today'], ['goals', 'Goals'], ['bag', 'Rucksack'], ['people', 'People'], ['collections', 'Collections'], ['items', 'Items'], ['memories', 'Memories'], ['robots', 'Robots'], ['game', 'Game & help']];
+  const allTabs = [['today', 'Today'], ['goals', 'Goals & Milestones'], ['bag', 'Rucksack'], ['people', 'People'], ['collections', 'Collections'], ['items', 'Items'], ['memories', 'Memories'], ['robots', 'Robots'], ['game', 'Game & help']];
   let msg = '';
   journalIsOpen = true;
   const draw = () => {
@@ -799,16 +800,201 @@ export function seedVaultWindow(state, onChange) {
         <div class="fm-sv-phead"><span><b>${st.count}</b> unique species banked</span><span class="fm-dim">${st.count >= maxAt ? 'All ecosystem milestones restored!' : `${maxAt - st.count} more to restore the full Commons`}</span></div>
         <div class="fm-sv-track"><i style="width:${pct}%"></i>${st.milestones.map((m) => `<span class="fm-sv-tick${m.unlocked ? ' on' : ''}" style="left:${Math.round((m.at / maxAt) * 100)}%" title="${esc(m.name)} (${m.at})">${m.at}</span>`).join('')}</div>
       </div>
+      <div class="fm-boxacts" style="margin-bottom:8px"><button class="fm-actbtn" data-allmiles="1">★ View All Colony Milestones</button></div>
       ${msg ? `<p class="fm-kready"><b>${esc(msg)}</b></p>` : ''}
       <h3>Ecosystem milestones</h3>${msHtml}
       <div class="fm-boxhead"><h3>Donate from your rucksack <span class="fm-count">${readyCount} ready</span></h3><div class="fm-sv-leg"><span class="sv-leg-add">+ ready</span><span class="sv-leg-ok">✓ banked</span></div></div>
       <div class="fm-grid">${bagHtml}</div>
       <h3>Banked species (${st.count})</h3><div class="fm-chips">${chipsHtml}</div>`, null, 'menu');
     body.onclick = (e) => {
+      if (e.target.closest('[data-allmiles]')) { milestonesWindow(state); return; }
       const b = e.target.closest('[data-donate]'); if (!b || b.disabled) return;
       const r = sim.seedVaultDonate(state, +b.dataset.donate);
       onChange && onChange(r);
       draw(r.msg || '');
+    };
+  };
+  draw();
+}
+
+export function milestonesSectionHtml(state) {
+  const m = sim.milestonesSummary(state);
+  const svPct = Math.min(100, Math.round((m.seedVault.count / m.seedVault.target) * 100));
+  const beltPct = Math.min(100, Math.round((m.belt.reached / m.belt.total) * 100));
+  const skyPct = Math.min(100, Math.round((m.civic.skyCharts / m.civic.skyTotal) * 100));
+  return `<h3>Colony & Frontier Milestones</h3>
+    <div class="fm-ms-grid">
+      <div class="fm-sv-card${m.chapters.goalsDone >= m.chapters.goalsTotal ? ' on' : ''}">
+        <div class="fm-sv-top"><span class="fm-sv-ico">📜</span><b>Chapters & Farm Goals</b><span class="fm-sv-pill${m.chapters.goalsDone >= m.chapters.goalsTotal ? ' on' : ''}">${m.chapters.goalsDone}/${m.chapters.goalsTotal}</span></div>
+        <p>${m.chapters.done}/${m.chapters.total} chapters complete · Current: ${esc(m.chapters.current.title || 'All complete')}</p>
+      </div>
+      <div class="fm-sv-card${m.seedVault.count >= m.seedVault.target ? ' on' : ''}">
+        <div class="fm-sv-top"><span class="fm-sv-ico">🌱</span><b>Living Seed Vault</b><span class="fm-sv-pill${m.seedVault.count >= m.seedVault.target ? ' on' : ''}">${m.seedVault.count}/${m.seedVault.target}</span></div>
+        <div class="fm-ms-bar"><i style="width:${svPct}%"></i></div>
+        <p>${m.seedVault.milestones.map((x) => `${x.unlocked ? '✓' : '○'} ${esc(x.name)} (${x.at})`).join(' · ')}</p>
+      </div>
+      <div class="fm-sv-card${m.belt.reached >= m.belt.total ? ' on' : ''}">
+        <div class="fm-sv-top"><span class="fm-sv-ico">☄️</span><b>Asteroid Belt Sectors</b><span class="fm-sv-pill${m.belt.reached >= m.belt.total ? ' on' : ''}">Sec ${m.belt.reached}/${m.belt.total}</span></div>
+        <div class="fm-ms-bar"><i style="width:${beltPct}%"></i></div>
+        <p>Launch pods: ${m.belt.milestones.map((x) => `${x.unlocked ? '✓' : '○'} S${x.sector}`).join(' · ')}</p>
+      </div>
+      <div class="fm-sv-card${m.oldWorld.zones.every((z) => z.unlocked) ? ' on' : ''}">
+        <div class="fm-sv-top"><span class="fm-sv-ico">🤖</span><b>Old World & Mech</b><span class="fm-sv-pill${m.oldWorld.hyperion ? ' on' : ''}">${m.oldWorld.hyperion ? 'Hyperion Kai' : 'Pallas'}</span></div>
+        <p>${m.oldWorld.zones.map((z) => `${z.unlocked ? '✓' : '○'} ${esc(z.name)}`).join(' · ')} · Bounties: ${m.oldWorld.bounties}</p>
+      </div>
+      <div class="fm-sv-card${m.undercroft.vaultOpen ? ' on' : ''}">
+        <div class="fm-sv-top"><span class="fm-sv-ico">⚙️</span><b>Undercroft & Reactor</b><span class="fm-sv-pill${m.undercroft.vaultOpen ? ' on' : ''}">${m.undercroft.projectsDone}/${m.undercroft.projectsTotal}</span></div>
+        <p>Reactor: ${m.undercroft.reactorDone}/${m.undercroft.reactorTotal} · Vault: ${m.undercroft.vaultOpen ? '✓ Open' : 'Sealed'}</p>
+      </div>
+      <div class="fm-sv-card${m.civic.skyCharts >= m.civic.skyTotal ? ' on' : ''}">
+        <div class="fm-sv-top"><span class="fm-sv-ico">🔭</span><b>Civic & Sky Atlas</b><span class="fm-sv-pill${m.civic.skyCharts >= m.civic.skyTotal ? ' on' : ''}">${m.civic.skyCharts}/${m.civic.skyTotal} stars</span></div>
+        <div class="fm-ms-bar"><i style="width:${skyPct}%"></i></div>
+        <p>Commissions: ${m.civic.govCommissions} · Parcels: ${m.civic.courierParcels} · ★ Plums: ${m.civic.starPlums}/10</p>
+      </div>
+    </div>`;
+}
+
+export function milestonesWindow(state) {
+  const m = sim.milestonesSummary(state);
+  const g = sim.goalState(state), cn = m.chapters.current;
+  const chHtml = sim.CHAPTERS.map((c, ci) => {
+    const gs = sim.GOALS.map((q, i) => ({ q, d: g[i].done })).filter((x) => (x.q.ch || 0) === ci), n = gs.filter((x) => x.d).length;
+    const cls = n === gs.length ? ' on' : ci === cn.ch ? ' cur' : '';
+    return `<div class="fm-row${cls}"><div><b>${n === gs.length ? '✓' : ci === cn.ch ? '▶' : '○'} ${ci ? `Chapter ${ci}: ` : ''}${esc(c.title)} (${n}/${gs.length})</b><span>${esc(c.blurb || 'Learn the farm.')}</span></div></div>`;
+  }).join('');
+  openWin('Eden Milestones · Colony, Belt & Commons', `<p class="fm-lead">Every milestone across your farm chapters, the South Willowfall Living Seed Vault, the Asteroid Belt launch pods, the Old World, and Sato's Watch.</p>
+    ${milestonesSectionHtml(state)}
+    <h3>Chapter Progression</h3>${chHtml}`, null, 'menu');
+}
+
+export function pumpHouseWindow(state, onChange) {
+  const draw = (msg = '') => {
+    const st = sim.pumpHouseStatus(state);
+    const pct = Math.min(100, Math.round((st.days / st.maxDays) * 100));
+    const body = openWin('Willowfall Pump House · Irrigation Main', `<p class="fm-lead">Pressurizes the terrace water main from the Lantern River tanks. Each cycle automatically waters up to <b>${st.cap}</b> outdoor crops at dawn for <b>${st.addDays} mornings</b> (pausing fuel burn on rainy mornings).</p>
+      <div class="fm-sv-prog">
+        <div class="fm-sv-phead"><span><b>${st.days}</b> / ${st.maxDays} pressurized mornings queued</span><span class="fm-dim">Cycles run: ${st.runs}</span></div>
+        <div class="fm-sv-track"><i style="width:${pct}%"></i></div>
+      </div>
+      ${msg ? `<p class="fm-kready"><b>${esc(msg)}</b></p>` : ''}
+      <div class="fm-boxacts" style="margin-top:10px">
+        <button class="fm-actbtn upgrade" data-pump="credits" ${st.canCredits ? '' : 'disabled'}>Pressurize +${st.addDays} mornings (${st.cost} cr)</button>
+        <button class="fm-actbtn" data-pump="battery" ${st.canBattery ? '' : 'disabled'}>Cycle with 1 Charged Battery (${st.haveBattery} in bag)</button>
+      </div>`, null, 'menu');
+    body.onclick = (e) => {
+      const b = e.target.closest('[data-pump]'); if (!b || b.disabled) return;
+      const r = sim.activatePumpHouse(state, b.dataset.pump);
+      onChange && onChange(r);
+      draw(r.msg || '');
+    };
+  };
+  draw();
+}
+
+export function courierPostWindow(state, onChange, giftInfoFn) {
+  const draw = (msg = '') => {
+    const c = sim.courierParcel(state), inv = state.player.inv;
+    const met = Object.keys(NPCS).filter((id) => id !== 'sato' && state.npc[id] && state.npc[id].met && !(state.npc[id].gifted));
+    const giftSlots = inv.map((s, i) => ({ s, i })).filter(({ s }) => s && ITEMS[s.id] && !['tool', 'seed'].includes(ITEMS[s.id].kind) && s.id !== 'pendant');
+    const body = openWin('Willowfall Courier Post · Express & Parcels', `<p class="fm-lead">Inter-deck cargo pneumatic & shuttle dispatch. Fill 3-day express parcel manifests at <b>1.65×</b> market value, or send a direct hand-delivered gift anywhere on Eden.</p>
+      ${msg ? `<p class="fm-kready"><b>${esc(msg)}</b></p>` : ''}
+      <h3>Active 3-Day Parcel Manifest <span class="fm-count">${c.completedTotal} shipped</span></h3>
+      <div class="fm-sv-card${c.done ? ' on' : ''}" style="margin-bottom:12px">
+        <div class="fm-sv-top"><span class="fm-sv-ico">📦</span><b>${esc(c.label)}</b><span class="fm-sv-pill${c.done ? ' on' : ''}">${c.done ? 'Dispatched' : `${c.pay} cr`}</span></div>
+        <p>Manifest: ${icon(c.item)} <b>${c.n} × ${esc(c.itemName)}</b> (you have <b>${c.have}</b> in rucksack)</p>
+        ${c.done ? '' : `<div class="fm-boxacts" style="margin-top:8px"><button class="fm-actbtn upgrade" data-parcel="1" ${c.have >= c.n ? '' : 'disabled'}>Dispatch Parcel (+${c.pay} cr)</button></div>`}
+      </div>
+      <h3>Express Villager Gift Runner <span class="fm-count">${c.giftSentToday ? 'Used today' : `${c.postage} cr postage`}</span></h3>
+      <p class="fm-dim">Delivers one rucksack item straight to any met villager for full 100% hand-delivery friendship (even on birthdays).</p>
+      ${c.giftSentToday ? '<p class="fm-dim">Today\'s personal runner has already departed. Available again tomorrow morning.</p>' : !met.length ? '<p class="fm-dim">Meet villagers around Willowfall first (or everyone you know has already received a gift today).</p>' : !giftSlots.length ? '<p class="fm-dim">Carry a crop, flower, meal, or craft in your rucksack to dispatch a gift.</p>' : `<div class="fm-row" style="gap:8px;flex-wrap:wrap">
+        <select id="cpNpc" style="padding:5px 8px;border-radius:7px;border:1px solid #cbb990;background:#fff8e4">${met.map((id) => `<option value="${id}">${esc(NPCS[id].name)}</option>`).join('')}</select>
+        <select id="cpSlot" style="padding:5px 8px;border-radius:7px;border:1px solid #cbb990;background:#fff8e4">${giftSlots.map(({ s, i }) => `<option value="${i}">${esc(ITEMS[s.id].name)} (×${s.n})</option>`).join('')}</select>
+        <button class="fm-actbtn" data-sendgift="1" ${state.player.money >= c.postage ? '' : 'disabled'}>Send Express Gift (${c.postage} cr)</button>
+      </div>`}`, null, 'menu');
+    body.onclick = (e) => {
+      if (e.target.closest('[data-parcel]')) {
+        const r = sim.shipCourierParcel(state);
+        onChange && onChange(r);
+        draw(r.msg || '');
+        return;
+      }
+      if (e.target.closest('[data-sendgift]')) {
+        const npcId = (body.querySelector('#cpNpc') || {}).value;
+        const slot = +((body.querySelector('#cpSlot') || {}).value);
+        const it = state.player.inv[slot];
+        const info = giftInfoFn && it ? giftInfoFn(npcId, it.id) : { tier: 'neutral', birthday: false };
+        const r = sim.sendCourierGift(state, npcId, slot, info.tier, info.birthday);
+        onChange && onChange(r);
+        draw(r.msg || '');
+      }
+    };
+  };
+  draw();
+}
+
+export function bathhouseWindow(state, onChange) {
+  const draw = (msg = '') => {
+    const st = sim.bathhouseStatus(state);
+    const body = openWin('Terrace Bathhouse · Cedar Steam Room', `<p class="fm-lead">A quiet cedar-lined steam house beside the outdoor hot spring. A quick <b>${st.minutes}-minute</b> steam restores <b>full stamina</b>, lightens every tool for the rest of the day, and adds an immediate <b>+${st.restedGain} rested</b> buffer.</p>
+      ${msg ? `<p class="fm-kready"><b>${esc(msg)}</b></p>` : ''}
+      <div class="fm-sv-card${st.usedToday ? ' on' : ''}">
+        <div class="fm-sv-top"><span class="fm-sv-ico">♨️</span><b>${st.usedToday ? 'Cedar Steam Complete Today' : st.birthday ? 'Birthday Steam (Free Today!)' : `Cedar Steam Bath (${st.price} cr)`}</b><span class="fm-sv-pill${st.usedToday ? ' on' : ''}">Visits: ${st.visits}</span></div>
+        <p>${!st.open ? 'Closed for the night (open 6:00 AM – 11:00 PM).' : st.usedToday ? 'Your tools feel light and your shoulders are warm.' : 'Restores 100% stamina + lighter tools + rested stamina shield.'}</p>
+        <div class="fm-boxacts" style="margin-top:8px">
+          <button class="fm-actbtn upgrade" data-steam="std" ${st.canStandard ? '' : 'disabled'}>${st.birthday ? 'Take Birthday Steam (Free)' : `Cedar Steam (${st.price} cr · ${st.minutes}m)`}</button>
+          <button class="fm-actbtn" data-steam="herb" ${st.canHerb ? '' : 'disabled'}>${st.herbName ? `Steep 1 × ${esc(st.herbName)} (Free · +${st.herbRestedGain} rested)` : 'Botanical Steam (bring hill herb / mint / yuzu)'}</button>
+        </div>
+      </div>`, null, 'menu');
+    body.onclick = (e) => {
+      const b = e.target.closest('[data-steam]'); if (!b || b.disabled) return;
+      const r = sim.useBathhouse(state, b.dataset.steam === 'herb');
+      onChange && onChange(r);
+      draw(r.msg || '');
+    };
+  };
+  draw();
+}
+
+export function observatoryWindow(state, onChange, onStargaze) {
+  const draw = (msg = '') => {
+    const st = sim.observatoryStatus(state);
+    const pct = Math.min(100, Math.round((st.chartedCount / st.total) * 100));
+    const wName = (w) => ({ sun: 'Clear Sun-Line', rain: 'Terrace Rain', storm: 'Orbital Storm', snow: 'Winter Snow' }[w] || w);
+    const body = openWin("Sato's Watch · Observatory & Sky Atlas", `<p class="fm-lead">Eden Central's high dome above the avenue, named in Captain Mira Sato's honour. Check the 3-day orbital barometer by day, and chart all 12 constellations after 6:00 PM (+${sim.CHART_REWARD} cr each).</p>
+      ${msg ? `<p class="fm-kready"><b>${esc(msg)}</b></p>` : ''}
+      <h3>3-Day Colony Barometer</h3>
+      <div class="fm-ms-grid" style="margin-bottom:8px">
+        <div class="fm-sv-card"><div class="fm-sv-top"><span class="fm-sv-ico">${WEATHER_ICON[st.today] || '☀'}</span><b>Today</b></div><p>${esc(wName(st.today))}</p></div>
+        <div class="fm-sv-card"><div class="fm-sv-top"><span class="fm-sv-ico">${WEATHER_ICON[st.tomorrow] || '☀'}</span><b>Tomorrow (Locked)</b></div><p>${esc(wName(st.tomorrow))}</p></div>
+        <div class="fm-sv-card"><div class="fm-sv-top"><span class="fm-sv-ico">${WEATHER_ICON[st.day3] || '☀'}</span><b>Day +2 Outlook</b></div><p>${esc(wName(st.day3))}</p></div>
+      </div>
+      <p class="fm-dim">${esc(st.advisory)}</p>
+      <div class="fm-sv-prog">
+        <div class="fm-sv-phead"><span><b>${st.chartedCount}</b> / ${st.total} Eden constellations charted</span><span class="fm-dim">${st.nextTarget ? `Next target: ${esc(st.nextTarget.name)}` : 'Sky Atlas 100% complete!'}</span></div>
+        <div class="fm-sv-track"><i style="width:${pct}%"></i></div>
+      </div>
+      <div class="fm-boxacts" style="margin-bottom:10px">
+        <button class="fm-actbtn upgrade" data-chart="1" ${st.canChart ? '' : 'disabled'}>${!st.nextTarget ? 'All 12 Charted' : st.chartedToday ? 'Charted Tonight' : !st.evening ? 'Chart Sky (opens 6:00 PM)' : !st.clearSky ? 'Storm Static Tonight' : `Chart ${esc(st.nextTarget.name)} (+${sim.CHART_REWARD} cr)`}</button>
+        <button class="fm-actbtn" data-gaze="1" ${st.canStargaze ? '' : 'disabled'}>${st.canStargaze ? `Stargaze in Dome${st.stargazedToday ? '' : ' (+20 stamina)'}` : 'Dome Stargaze (7:00 PM)'}</button>
+        <button class="fm-actbtn" data-allmiles="1">★ Milestones</button>
+      </div>
+      <h3>Eden Sky Atlas</h3>
+      <div class="fm-ms-grid">${st.constellations.map((c) => `<div class="fm-sv-card${c.charted ? ' on' : ''}">
+        <div class="fm-sv-top"><span class="fm-sv-ico">${c.charted ? '✦' : '☆'}</span><b>${esc(c.name)}</b><span class="fm-sv-pill${c.charted ? ' on' : ''}">${esc(c.seasonName)}</span></div>
+        <p>${esc(c.desc)}</p>
+      </div>`).join('')}</div>`, null, 'menu');
+    body.onclick = (e) => {
+      if (e.target.closest('[data-allmiles]')) { milestonesWindow(state); return; }
+      if (e.target.closest('[data-chart]')) {
+        const r = sim.chartConstellation(state);
+        onChange && onChange(r);
+        draw(r.msg || '');
+        return;
+      }
+      if (e.target.closest('[data-gaze]')) {
+        closeWin();
+        onStargaze && onStargaze();
+      }
     };
   };
   draw();

@@ -206,4 +206,7 @@ button { font: inherit; color: inherit; cursor: pointer; } :focus-visible { outl
 .sv-badge { position: absolute; left: 3px; top: 2px; width: 16px; height: 16px; border-radius: 50%; font: 700 11px/16px var(--f-display); font-style: normal; text-align: center; }
 .sv-badge.add { background: var(--gold); color: #fff; }
 .sv-badge.ok { background: var(--green); color: #fff; }
-@media (max-width: 640px) { .fm-sv-miles { grid-template-columns: 1fr; } }
+.fm-ms-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.fm-ms-bar { height: 6px; border-radius: 5px; background: #dfd3b5; overflow: hidden; margin: 4px 0 6px; }
+.fm-ms-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #5da446, #e0aa2b); }
+@media (max-width: 640px) { .fm-sv-miles, .fm-ms-grid { grid-template-columns: 1fr; } }

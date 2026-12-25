@@ -4582,6 +4582,7 @@ Object.assign(SIGNS, {
   'south.concert': 'THE COLONY CONCERT HALL. Two thousand seats beneath the south end-cap glass. Evening performances by Vesna and the colony orchestra nightly from 6:00 PM.',
   'south.memorial': 'THE HALL OF NAMES. Both sides\' names are carved into these walls, beside the Ninefold registry. We remember so nobody has to do it again.',
 });
+SPOTS.push('south.commons', 'south.arboretum', 'south.concert', 'south.memorial');
 
 export const SOUTH_SCENES = {
   founding_tree: {

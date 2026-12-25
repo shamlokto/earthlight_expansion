@@ -780,6 +780,10 @@ function spawnPupils() {
   sim.PUPILS.filter((n) => n !== 'moth').forEach((name, i) => { const [x, y] = map.pupilDesks[i], a = new Actor(W, 'pupil' + i, PUPIL_LOOK[i % PUPIL_LOOK.length], { tall: 1.08 }); a.x = x; a.y = y; a.dir = 1; W.actors.set('pupil' + i, a); pupils.push({ a, name }); });
 }
 async function stargaze() {
+  if (S.cal.minute < 19 * 60) {
+    ui.observatoryWindow(S, (r) => { if (r && r.ok) { sfx('good'); save(); } refreshHud(); }, () => stargaze());
+    return;
+  }
   const r = sim.stargaze(S); if (!r.ok) return ui.toast(r.msg);
   const W2 = story.WATCH; busy = true; await ui.fade(true, 500); busy = false; mode = 'talk';
   const lines = [...(r.first ? W2.plaque : []), ...W2.season[S.cal.season].map((t) => ({ who: 'narrator', text: t })), ...(r.general ? W2.general : []), ...(r.again ? [{ who: 'narrator', text: W2.again }] : [])];
@@ -1599,7 +1603,7 @@ function probe() {                                   // → { label, run } for E
     if (p.act === 'cask') return caskProbe(p);
     if (p.act === 'bed' && p.bed != null) return bedProbe(p);   // a catacomb growing bed (the farmhouse bed has no bed number: it is for sleeping)
     if (p.act === 'terminal') return { label: S.lower && S.lower.logs && S.lower.logs[p.log] != null ? `${p.label} (log recovered)` : p.kind === 'crypt_wall' ? 'Read the scratches on the wall' : `Recover the log from the ${p.label.toLowerCase()}`, run: () => act(p) };
-    const L = { coffee_harvest: 'Pick colony coffee beans', vineyard_harvest: 'Pick noble wine-grapes', seed_vault: 'Open the Seed Vault', founding_tree: 'Stand beneath the Founding Tree', deer_spot: S.flags.south_deer ? 'Watch the deer at the forest edge' : 'Look toward the quiet forest edge', concert_hall: sim.concertCan(S) ? 'Attend the evening concert' : 'Look at the Concert Hall', hall_of_names: 'Read the Hall of Names', hover_trial: hoverTrial ? 'Cancel the hover-board time trial' : S.flags.hoverBest ? `Start the hover-board loop trial (best ${Number(S.flags.hoverBest).toFixed(2)}s)` : 'Start the hover-board loop trial', suitebed: 'Go to bed in the suite', outfit: 'Change clothes', alarm: `Set the alarm clock (${sim.wakeAt(S) / 60}:00)`, letter: 'Write a letter at the desk', rocker: 'Sit in the rocking chair', armchair: 'Nap in the armchair', dresser: 'Dress up at the mirror', vase: 'Take a flower from the vase', porch: 'Sit on the porch bench', telescope: 'Look through the telescope', letters: sim.mailWaiting(S) ? `Check the mailbox (${sim.mailWaiting(S)} letter${sim.mailWaiting(S) > 1 ? 's' : ''})` : 'Look in the mailbox', hottub: S.cal.minute >= sim.TUB_FROM ? 'Soak in the hot tub' : 'Lift the hot tub lid', aquarium: 'Look at the fish tank', piano: 'Play the piano', lift: 'Ride the spoke lift', restore: 'Use the restoration terminal', vault: sim.vaultReady(S).ok ? 'Open the round door' : 'Look at the sealed round door', works: S.flags.ld_works ? 'Use the Works press' : 'Look at the sleeping press', recycle: 'Use the recycling bin', arena: sim.hubCupDay(S) && !S.flags['hubcup_y' + S.cal.year] ? 'Take your five throws in the Hub Cup' : 'Look at the zero-g drum', vents: S.flags.ld_vents ? `Soak in the vent bath (${S.flags.ld_reactor ? 'free' : sim.VENT_PRICE + ' cr'})` : 'Look at the cold bath', reactor: `Work at the reactor console (${sim.reactorDone(S)}/${sim.REACTOR_STEPS.length})`, launch: 'Suit up at the launch cradle: fly out to the belt', batterywall: (() => { const w = sim.wallInfo(S); return w.full ? `Take ${w.full} charged batter${w.full > 1 ? 'ies' : 'y'} off the wall` : `Use the battery wall (${w.empty}/${sim.WALL_SLOTS} charging)`; })(), deck: 'Ride up to the observation deck', transit: 'Use the transit pad', garage: 'Fly the Pallas from your garage', refit: 'Use the Pallas refit gantry', shuttle: `Board Maris's shuttle to the Old World (${sim.shuttleFare(S) ? sim.shuttleFare(S) + ' cr' : 'free'})`, liftdown: 'Ride the spoke lift (Eden Central, the Lower deck)', liftup: 'Ride the spoke lift (Willowfall, the Lower deck)', gallery: 'Sit and look out of the great window', house: 'Try the door', silo: 'Open the silo', solaryard: 'Use the solar yard terminal', stargaze: 'Stargaze in the dome', onsen: 'Soak in the onsen', bin: sim.basketHeld(S) ? `Tip the basket into the bin (${sim.basketTotal(S)})` : 'Put the held item in the shipping bin', well: 'Fill the watering can', sign: 'Read', bed: 'Go to bed', radio: 'Watch the colony forecast', feedcow: 'Fill the troughs', feedhen: 'Fill the feeder', eggs: 'Collect the eggs', feedfold: 'Fill the fold troughs', feedduck: 'Fill the duck feeder', duckeggs: 'Look in the nest box', candles: 'Light a memorial candle', museum: 'Look at the Memory Room', books: 'Read a book', storage: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the storage box', fridge: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the fridge', cellar_cabinet: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the vintage cellar cabinet', kitchen: 'Cook something', calendar: 'Read the noticeboard' }[p.act];
+    const L = { pump_house: (() => { const ps = sim.pumpHouseStatus(S); return ps.active ? `Open Pump House (${ps.days} dawn watering${ps.days === 1 ? '' : 's'} queued)` : 'Open Pump House (pressurize colony irrigation)'; })(), courier_post: 'Open Courier Post (express parcels & villager gift delivery)', bathhouse: 'Enter the Bathhouse cedar steam room', observatory: "Open Sato's Watch Observatory (barometer & Sky Atlas)", guardian_bounty: "Check Guardians' Post Bounty Board", ranger_post: "Check in at the Ranger's Hut Outpost", gov_commission: "Check Governor's Garden Civic Commission", sky_survey: 'Survey the Starlight Lookout', coffee_harvest: 'Pick colony coffee beans', vineyard_harvest: 'Pick noble wine-grapes', seed_vault: 'Open the Seed Vault', founding_tree: 'Stand beneath the Founding Tree', deer_spot: S.flags.south_deer ? 'Watch the deer at the forest edge' : 'Look toward the quiet forest edge', concert_hall: sim.concertCan(S) ? 'Attend the evening concert' : 'Look at the Concert Hall', hall_of_names: 'Read the Hall of Names', hover_trial: hoverTrial ? 'Cancel the hover-board time trial' : S.flags.hoverBest ? `Start the hover-board loop trial (best ${Number(S.flags.hoverBest).toFixed(2)}s)` : 'Start the hover-board loop trial', suitebed: 'Go to bed in the suite', outfit: 'Change clothes', alarm: `Set the alarm clock (${sim.wakeAt(S) / 60}:00)`, letter: 'Write a letter at the desk', rocker: 'Sit in the rocking chair', armchair: 'Nap in the armchair', dresser: 'Dress up at the mirror', vase: 'Take a flower from the vase', porch: 'Sit on the porch bench', telescope: 'Look through the telescope', letters: sim.mailWaiting(S) ? `Check the mailbox (${sim.mailWaiting(S)} letter${sim.mailWaiting(S) > 1 ? 's' : ''})` : 'Look in the mailbox', hottub: S.cal.minute >= sim.TUB_FROM ? 'Soak in the hot tub' : 'Lift the hot tub lid', aquarium: 'Look at the fish tank', piano: 'Play the piano', lift: 'Ride the spoke lift', restore: 'Use the restoration terminal', vault: sim.vaultReady(S).ok ? 'Open the round door' : 'Look at the sealed round door', works: S.flags.ld_works ? 'Use the Works press' : 'Look at the sleeping press', recycle: 'Use the recycling bin', arena: sim.hubCupDay(S) && !S.flags['hubcup_y' + S.cal.year] ? 'Take your five throws in the Hub Cup' : 'Look at the zero-g drum', vents: S.flags.ld_vents ? `Soak in the vent bath (${S.flags.ld_reactor ? 'free' : sim.VENT_PRICE + ' cr'})` : 'Look at the cold bath', reactor: `Work at the reactor console (${sim.reactorDone(S)}/${sim.REACTOR_STEPS.length})`, launch: 'Suit up at the launch cradle: fly out to the belt', batterywall: (() => { const w = sim.wallInfo(S); return w.full ? `Take ${w.full} charged batter${w.full > 1 ? 'ies' : 'y'} off the wall` : `Use the battery wall (${w.empty}/${sim.WALL_SLOTS} charging)`; })(), deck: 'Ride up to the observation deck', transit: 'Use the transit pad', garage: 'Fly the Pallas from your garage', refit: 'Use the Pallas refit gantry', shuttle: `Board Maris's shuttle to the Old World (${sim.shuttleFare(S) ? sim.shuttleFare(S) + ' cr' : 'free'})`, liftdown: 'Ride the spoke lift (Eden Central, the Lower deck)', liftup: 'Ride the spoke lift (Willowfall, the Lower deck)', gallery: 'Sit and look out of the great window', house: 'Try the door', silo: 'Open the silo', solaryard: 'Use the solar yard terminal', stargaze: S.cal.minute >= 19 * 60 ? "Stargaze at Sato's Watch" : "Open Sato's Watch Observatory", onsen: 'Soak in the onsen', bin: sim.basketHeld(S) ? `Tip the basket into the bin (${sim.basketTotal(S)})` : 'Put the held item in the shipping bin', well: 'Fill the watering can', sign: 'Read', bed: 'Go to bed', radio: 'Watch the colony forecast', feedcow: 'Fill the troughs', feedhen: 'Fill the feeder', eggs: 'Collect the eggs', feedfold: 'Fill the fold troughs', feedduck: 'Fill the duck feeder', duckeggs: 'Look in the nest box', candles: 'Light a memorial candle', museum: 'Look at the Memory Room', books: 'Read a book', storage: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the storage box', fridge: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the fridge', cellar_cabinet: p.label ? `Open the ${p.label.toLowerCase()}` : 'Open the vintage cellar cabinet', kitchen: 'Cook something', calendar: 'Read the noticeboard' }[p.act];
     return { label: L, run: () => act(p) };
   }
   const fa = fieldAt(tx, ty) || fieldAt(Math.floor(me.x), Math.floor(me.y));
@@ -1821,6 +1825,36 @@ async function act(p) {
       if (r.ok) { sfx('good'); save(); refreshHud(); }
       break;
     }
+    case 'pump_house':
+      ui.pumpHouseWindow(S, (r) => {
+        if (r && r.ok) { sfx('good'); save(); }
+        refreshHud();
+      });
+      break;
+    case 'courier_post':
+      ui.courierPostWindow(S, (r) => {
+        if (r && r.ok) { sfx('good'); goals(); save(); }
+        refreshHud();
+      }, (npcId, itemId) => ({ tier: story.giftTier(npcId, itemId), birthday: isBirthday(npcId) }));
+      break;
+    case 'bathhouse':
+      ui.bathhouseWindow(S, (r) => {
+        if (r && r.ok) {
+          sfx('good');
+          W.setTime(S.cal.minute, S.weather, map);
+          placeNpcs(true);
+          floatText(me.x, me.y, '♨');
+          save();
+        }
+        refreshHud();
+      });
+      break;
+    case 'observatory':
+      ui.observatoryWindow(S, (r) => {
+        if (r && r.ok) { sfx('good'); save(); }
+        refreshHud();
+      }, () => stargaze());
+      break;
     case 'deer_spot': {
       const sc = story.SOUTH_SCENES && story.SOUTH_SCENES.deer_spot;
       if (sc) { mode = 'talk'; await ui.say(S.flags.south_deer ? sc.lines : (sc.locked || sc.lines)); mode = 'play'; }
@@ -2268,6 +2302,7 @@ function bindInput() {
     if (e.repeat) return;
     if (e.code === 'KeyM') { if (mapOpen()) ui.closeWin(); else toggleMap(); return; }
     if (e.code === 'KeyP') return openJournal('today');   // the journal on today (M: the town map)
+    if (e.code === 'KeyJ') { if (ui.windowOpen()) ui.closeWin(); else if (mode === 'play' && !busy && !ui.talking()) ui.milestonesWindow(S); return; }
     if (e.code === 'KeyE' || e.code === 'Enter') return pressE();
     if (e.code === 'Space') { e.preventDefault(); keys.add('Space'); return pressUse(); }   // held Space keeps the beam laser on
     if (ui.windowOpen() || ui.talking()) return;

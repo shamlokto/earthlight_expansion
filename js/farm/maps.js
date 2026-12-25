@@ -184,7 +184,6 @@ function village() {
   m.building('pumphouse', 3, 2, 5, 4, { height: 3.2, label: 'Pump House' });
   m.building('post', 20, 35, 6, 4, { height: 3.3, label: 'Courier Post' });
   m.building('guard', 51, 2, 7, 4, { height: 3.6, label: "Guardians' Post" });
-  m.prop('noticeboard', 54, 6, { act: 'guardian_bounty', label: "Guardians' Post · Bounty Board" });
   // Lantern Square
   m.prop('memorial', 31, 15, { w: 2, act: 'sign', sign: 'village.memorial', label: 'Memorial' });
   m.prop('noticeboard', 27, 11, { w: 2, act: 'sign', sign: 'village.square' });
@@ -350,6 +349,7 @@ function south() {
   m.start = [31.5, 1.6];
   m.water = 'village';
   m.spot('south.entry', 31.5, 4.5)
+    .spot('south.commons', 33.5, 4.5)
     .spot('south.coffee', 12, 14.5)
     .spot('south.vineyard', 12, 22.5)
     .spot('south.vault', 14, 34.5)
@@ -1372,7 +1372,15 @@ export function liftLanding(M, flags = {}) {
 export function allMaps() {
   if (!cache) cache = { farm: farm(), village: village(), south: south(), hill: hill(), ...central(), ...interiors(), lower: lower() };
   if (!cache.bakery) Object.assign(cache, laneRooms(cache));          // Market Lane's rooms, the fold and the duck house
-  if (!cache.home_lark) { Object.assign(cache, homeRooms(cache)); signsAndMail(cache); }   // everybody's homes; hours signs and mailboxes
+  if (!cache.home_lark) {
+    Object.assign(cache, homeRooms(cache)); signsAndMail(cache);
+    cache.village.prop('house_door', 52, 5, { w: 5, act: 'guardian_bounty', solid: false, label: "Guardians' Post · Bounty Board" });
+    cache.village.prop('house_door', 4, 5, { w: 3, act: 'pump_house', solid: false, label: 'Pump House · Colony Irrigation' });
+    cache.village.prop('house_door', 21, 38, { w: 4, act: 'courier_post', solid: false, label: 'Courier Post · Express & Parcels' });
+    cache.hill.prop('house_door', 8, 3, { w: 3, act: 'bathhouse', solid: false, label: 'Bathhouse · Herbal Steam Room' });
+    cache.central.prop('house_door', 54, 12, { w: 3, act: 'observatory', solid: false, label: "Sato's Watch · Sky Atlas & Barometer" });
+    cache.central.prop('house_door', 58, 12, { w: 2, act: 'observatory', solid: false, label: "Sato's Watch · Sky Atlas & Barometer" });
+  }
   if (!cache.pallas_bay) {                                              // the Eden estate: the farm's second layout, and the Pallas hangar
     const f = cache.farm, all = (m) => Object.fromEntries(Object.keys(m).filter((k) => k !== 'id' && k !== 'layouts').map((k) => [k, m[k]]));
     f.arrive = { village: { ...cache.village.exits.find((e) => e.to.map === 'farm').to }, hill: { ...cache.hill.exits.find((e) => e.to.map === 'farm').to } };

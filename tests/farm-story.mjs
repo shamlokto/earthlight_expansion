@@ -72,7 +72,7 @@ const GIFTABLE = [...CROPS, 'egg', 'milk_s', 'milk_m', 'milk_l', ...FISH, 'herb'
 // 2026-11-19: Market Lane's spots, rooms and goods
 for (const x of ('village.lane village.bakeryfront village.tailorfront village.floristfront village.garagefront village.radiofront village.millbridge village.trialbeds ' +
   'bakery.counter bakery.table bakery.floor tailor.counter florist.counter garage.counter garage.bench radio.counter cafe.stage hill.terraces farm.east').split(' ')) SPOTS.add(x);
-for (const x of ['bakery', 'tailor', 'florist', 'garage', 'radio']) MAPS.add(x);
+for (const x of ['bakery', 'tailor', 'florist', 'garage', 'radio', 'south']) MAPS.add(x);
 // 2026-11-19: homes (docs/FARM.md §15): everybody's spot at home
 for (const x of story.SPOTS.filter((q) => q.startsWith('home_'))) SPOTS.add(x);
 const HOME = (id, flags = {}) => story.homeSpot(id, { flags });
@@ -426,6 +426,7 @@ for (const w of WEATHERS) {
 const SIGN_SPOTS = ['farm.gate', 'farm.bin', 'village.square', 'village.memorial', 'village.riverside', 'village.storefront', 'village.cafefront',
   'village.hallfront', 'village.workshopfront', 'village.ranchyard', 'hill.wreck', 'hill.lake', 'hill.overlook'];
 for (const s of SIGN_SPOTS) { check(isText(SIGNS[s]), `SIGNS['${s}'] (${SIGNS[s]?.length})`); count(SIGNS[s]); }
+for (const x of ['south.commons', 'south.arboretum', 'south.concert', 'south.memorial']) SPOTS.add(x);
 for (const s of Object.keys(SIGNS)) check(SPOTS.has(s), `sign spot ${s} is a known spot`);
 check(/orbital elevator/i.test(SIGNS['hill.wreck']) && !/wreck|mine\b|descent/i.test(SIGNS['hill.wreck']), 'the hill sign is the orbital elevator');
 
