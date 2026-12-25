@@ -1599,13 +1599,13 @@ export function enterCity(state, area = 1, opts = {}) {
       monsters.push(mon);
     }
   }
-  // Spawn the unique Sector Boss for this Area in the deep irradiated core
-  const bossSpot = openCore.length
-    ? openCore.reduce((best, pt) => {
-        const d = Math.hypot(pt[0] - CITY_PAD[0], pt[1] - CITY_PAD[1]);
-        return !best || d > best.d ? { pt, d } : best;
-      }, null).pt
-    : [CITY_PAD[0], 14];
+  // Spawn the unique Sector Boss at a randomized open location across Downtown or the Core (at least 26 tiles from the landing pad)
+  const bossPool = [...openCore, ...openMid].filter(([x, y]) => Math.hypot(x - CITY_PAD[0], y - CITY_PAD[1]) >= 26);
+  const bossSpot = bossPool.length
+    ? bossPool[Math.floor(r() * bossPool.length)]
+    : openCore.length
+      ? openCore[Math.floor(r() * openCore.length)]
+      : [CITY_PAD[0], 14];
   monsters.push({ id: nextId++, x: bossSpot[0], y: bossSpot[1], ...cityMonster(sec.boss, 2, false), guard: false, sectorBoss: chosen });
   state.mine = {
     mode: 'city', area: chosen, sectorName: sec.name, bossKind: sec.boss, rellEscort: opts.escort !== false,
