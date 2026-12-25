@@ -3310,9 +3310,25 @@ export function bargeExotics(state) {
   const n = 10 + Math.floor(r() * 6);                       // 10 to 15 items in all
   return ['glowcap', ...pool.slice(0, n - 1)];
 }
-// Favours that take any of a family: the size or grade an animal gives depends on its affection, so a favour for milk or wool is happy with any kind, cheapest first.
+// Favours and quests that take any of a family: the size or grade an animal gives depends on its affection, so a quest for milk, wool, cheese, honey, or wine accepts higher grades too, cheapest first.
 const ANY_MILK = { name: 'milk (any kind)', pool: MILK };
-const FAVOUR_ANY = { milk_s: ANY_MILK, milk_m: ANY_MILK, milk_l: ANY_MILK, goat_milk: { name: 'goat milk (any size)', pool: ['goat_milk', 'goat_milk_l'] }, goat_milk_l: { name: 'goat milk (any size)', pool: ['goat_milk', 'goat_milk_l'] }, wool: { name: 'wool (any kind)', pool: ['wool', 'fine_wool'] }, fine_wool: { name: 'wool (any kind)', pool: ['wool', 'fine_wool'] } };
+const ANY_GOAT = { name: 'goat milk (any size)', pool: ['goat_milk', 'goat_milk_l'] };
+const ANY_WOOL = { name: 'wool (any kind)', pool: ['wool', 'fine_wool'] };
+const FAVOUR_ANY = {
+  milk_s: ANY_MILK, milk_m: ANY_MILK, milk_l: ANY_MILK,
+  goat_milk: ANY_GOAT, goat_milk_l: ANY_GOAT,
+  wool: ANY_WOOL, fine_wool: ANY_WOOL,
+  cheese: { name: 'cheese (any age)', pool: ['cheese', 'aged_cheese', 'vintage_cheese'] },
+  aged_cheese: { name: 'aged or vintage cheese', pool: ['aged_cheese', 'vintage_cheese'] },
+  goat_cheese: { name: 'goat cheese (any age)', pool: ['goat_cheese', 'aged_goat_cheese', 'vintage_goat_cheese'] },
+  aged_goat_cheese: { name: 'aged or vintage goat cheese', pool: ['aged_goat_cheese', 'vintage_goat_cheese'] },
+  honey: { name: 'honey (any age)', pool: ['honey', 'aged_honey', 'vintage_honey'] },
+  aged_honey: { name: 'aged or vintage honey', pool: ['aged_honey', 'vintage_honey'] },
+  grape_juice: { name: 'grape juice or wine', pool: ['grape_juice', 'aged_grape_juice', 'vintage_grape_juice'] },
+  aged_grape_juice: { name: 'aged or vintage wine', pool: ['aged_grape_juice', 'vintage_grape_juice'] },
+  noble_grape_juice: { name: 'noble grape juice or estate wine', pool: ['noble_grape_juice', 'aged_noble_grape_juice', 'vintage_noble_grape_juice'] },
+  aged_noble_grape_juice: { name: 'aged or vintage estate wine', pool: ['aged_noble_grape_juice', 'vintage_noble_grape_juice'] },
+};
 export const favourName = (item) => (FAVOUR_ANY[item] ? FAVOUR_ANY[item].name : ITEMS[item].name);
 const favourPool = (item) => (FAVOUR_ANY[item] ? [...FAVOUR_ANY[item].pool].sort((x, y) => ITEMS[x].sell - ITEMS[y].sell) : [item]);
 export const favourCount = (state, item) => favourPool(item).reduce((t, id) => t + countItem(state, id), 0);
@@ -3994,7 +4010,7 @@ export function commonsAsk(state) {
 export function commonsGiveWhy(state) {
   const n = commonsNow(state); if (!n) return 'There is no work in hand.'; if (n.stage !== 'give') return 'Your share of this work is already given.';
   const w = n.def; if (state.player.money < w.price) return `You need ${w.price.toLocaleString('en-GB')} cr.`;
-  for (const [id, k] of w.req) if (countItem(state, id) < k) return `You need ${k} × ${ITEMS[id].name.toLowerCase()} in your rucksack.`;
+  for (const [id, k] of w.req) if (favourCount(state, id) < k) return `You need ${k} × ${favourName(id).toLowerCase()} in your rucksack.`;
   if (state.stock.lumber < w.lumber) return `You need ${w.lumber} lumber.`;
   if (w.dishes && cookoutDishes(state, w.dishes).length < w.dishes) return `You need ${w.dishes} cooked dishes in your rucksack for the feast.`;
   return null;
@@ -4002,7 +4018,7 @@ export function commonsGiveWhy(state) {
 export function commonsGive(state) {
   const why = commonsGiveWhy(state); if (why) return fail(why);
   const n = commonsNow(state), w = n.def, c = commonsOf(state);
-  state.player.money -= w.price; for (const [id, k] of w.req) removeItem(state, id, k); state.stock.lumber -= w.lumber; c.given[w.id] = true;
+  state.player.money -= w.price; for (const [id, k] of w.req) favourTake(state, id, k); state.stock.lumber -= w.lumber; c.given[w.id] = true;
   if (w.dishes) for (const id of cookoutDishes(state, w.dishes)) removeItem(state, id, 1);
   if (w.errand === 'inspect') state.flags.cm_survey = true;
   return { ok: true, msg: `${w.name}: your share is given. Now the colony's side. ${w.task}` };
@@ -4219,12 +4235,12 @@ export function researchWhy(state, id) {
   if (researched(state, id)) return 'That work is finished.';
   const r = researchOf(state), d = RESEARCH[id]; if (r.id) return r.id === id ? `Under way: ${r.left} more day${r.left > 1 ? 's' : ''}.` : `The lab is busy with ${RESEARCH[r.id].name.toLowerCase()} for ${r.left} more day${r.left > 1 ? 's' : ''}.`;
   if (state.player.money < d.price) return `You need ${d.price.toLocaleString('en-GB')} cr.`;
-  for (const [it, k] of d.req) if (countItem(state, it) < k) return `The lab needs ${k} × ${ITEMS[it].name.toLowerCase()} as samples.`;
+  for (const [it, k] of d.req) if (favourCount(state, it) < k) return `The lab needs ${k} × ${favourName(it).toLowerCase()} as samples.`;
   return null;
 }
 export function researchStart(state, id) {
   const why = researchWhy(state, id); if (why) return fail(why);
-  const d = RESEARCH[id], r = researchOf(state); state.player.money -= d.price; for (const [it, k] of d.req) removeItem(state, it, k); r.id = id; r.left = d.days;
+  const d = RESEARCH[id], r = researchOf(state); state.player.money -= d.price; for (const [it, k] of d.req) favourTake(state, it, k); r.id = id; r.left = d.days;
   return { ok: true, msg: `${d.name}: the samples are on the bench. Dr. Mori and the Professor think ${d.days} days.` };
 }
 export const researchList = (state) => Object.keys(RESEARCH).map((id) => ({ id, ...RESEARCH[id], done: researched(state, id), active: researchOf(state).id === id, left: researchOf(state).id === id ? researchOf(state).left : 0, why: researchWhy(state, id) }));
@@ -4468,13 +4484,13 @@ const GOV_COMMISSIONS = [
 export function govCommission(state) {
   const s = ensure(state), d = absDay(s), idx = Math.floor(d / 3) % GOV_COMMISSIONS.length;
   const c = GOV_COMMISSIONS[idx], done = s.flags.govCommDay === Math.floor(d / 3);
-  return { ...c, done, have: countItem(s, c.id), itemName: ITEMS[c.id] ? ITEMS[c.id].name : c.id };
+  return { ...c, done, have: favourCount(s, c.id), itemName: favourName(c.id) };
 }
 export function fillGovCommission(state) {
   const s = ensure(state), c = govCommission(s);
   if (c.done) return fail('The Governor\'s Garden commission for this three-day cycle is already filled.');
   if (c.have < c.n) return fail(`You need ${c.n} × ${c.itemName.toLowerCase()} (you have ${c.have}).`);
-  removeItem(s, c.id, c.n);
+  favourTake(s, c.id, c.n);
   s.player.money += c.pay;
   s.flags.govCommDay = Math.floor(absDay(s) / 3);
   s.flags.govCommCount = (s.flags.govCommCount || 0) + 1;
@@ -4784,13 +4800,13 @@ export function courierParcel(state) {
   const def = ITEMS[p.item] || { name: p.item, sell: 120 };
   const pay = Math.max(240, Math.round((def.sell || 120) * p.n * 1.65));
   const done = !!s.flags['courier_' + cycle];
-  const have = countItem(s, p.item);
+  const have = favourCount(s, p.item);
   const giftSentToday = s.flags.courierGiftDay === absDay(s);
   return {
     cycle,
     id: p.id,
     item: p.item,
-    itemName: def.name,
+    itemName: favourName(p.item),
     n: p.n,
     have,
     pay,
@@ -4806,7 +4822,7 @@ export function shipCourierParcel(state) {
   const s = ensure(state), c = courierParcel(s);
   if (c.done) return fail('This 3-day express parcel contract has already been dispatched. A new manifest posts soon.');
   if (c.have < c.n) return fail(`Courier Post parcel needs ${c.n} × ${c.itemName} (${c.label}). You have ${c.have}.`);
-  removeItem(s, c.item, c.n);
+  favourTake(s, c.item, c.n);
   s.player.money += c.pay;
   s.ledger.shipped[c.item] = (s.ledger.shipped[c.item] || 0) + c.n;
   s.ledger.earned += c.pay;
