@@ -274,6 +274,7 @@ export function ensure(s) {
   if (!s.wall || !Array.isArray(s.wall.slots) || s.wall.slots.length !== WALL_SLOTS) s.wall = { slots: new Array(WALL_SLOTS).fill(null) };   // the battery wall (home level 2)
   s.wall.slots = s.wall.slots.map((b) => (b === 'battery' || b === 'battery_full' ? b : null));
   for (let k = 2; k <= 5; k++) s.flags['home_' + k] = homeLevel(s) >= k;   // the farm map's pieces show by these (maps.js when: 'home_<n>')
+  if (s.flags.estate && !s.flags.transit_farm) s.flags.transit_farm = true;
   if (s.flags.estate && homeLevel(s) >= 5) estateMove(s);
   if (homeLevel(s) >= 5 && !s.flags.estate) { const b = s.flags.binAt; if (!Array.isArray(b) || inVilla(b[0], b[1])) s.flags.binAt = [...VILLA_BIN]; villaClear(s); }   // the bin stands by the coop once the villa is up (2026-12-11)
   if (!s.kitchenBot || !Array.isArray(s.kitchenBot.orders)) s.kitchenBot = { orders: [null, null, null] };   // the kitchen robot (home level 3)
@@ -2910,6 +2911,19 @@ function laneShelves(state, shopId, sell, once, out) {
     if (homeLevel(state) >= 5) for (const o of out) { const V = VILLA_ROOMS[o.key]; if (!V) continue; const build = o.apply; Object.assign(o, { label: V.label, desc: V.desc, apply: (n) => { build(n); return V.done || 'Ruess is done by evening.'; } }); }   // in the villa the extras are its floors
     if (!state.flags.eastfield) out.push({ key: 'eastfield', label: 'Clear the East Terrace', desc: 'Ruess clears the old terrace east of the farm and runs the irrigation main out to it: a second field, 12 by 10.', price: 3000, lumber: 40, needs: '40 lumber', once: true,
       apply: () => { state.flags.eastfield = true; ensure(state); return 'By evening the East Terrace has water and a gate. "The rocks are yours. I only moved the big ones."'; } });
+    // Multi-destination Transit Pad network upgrades
+    if (!state.flags.estate && !state.flags.transit_farm) {
+      const basePad = TRANSIT_PADS[0];
+      out.push({ key: 'transit_farm', label: 'Transit pad: Farm & Willowfall', desc: basePad.desc, price: basePad.price, req: basePad.req, needs: basePad.needs, once: true,
+        apply: () => { state.flags.transit_farm = true; return 'Ruess links your farm yard to the Willowfall lift plaza. "Step on the blue ring and think where you are going."'; } });
+    } else {
+      for (const pad of TRANSIT_PADS) {
+        if (pad.base || state.flags[pad.flag]) continue;
+        if (pad.needFlag && !state.flags[pad.needFlag]) continue;
+        out.push({ key: pad.flag, label: `Transit pad: ${pad.short}`, desc: pad.desc, price: pad.price, req: pad.req, needs: pad.needs, once: true,
+          apply: () => { state.flags[pad.flag] = true; return `Ruess calibrates the ${pad.short} transit relay. "Linked into the grid. Instant hop from any pad."`; } });
+      }
+    }
   } else if (shopId === 'bakery') {
     sell('bread', 55); sell('sun_bun', 90); sell('seed_loaf', 100); sell('honey_cake', 650);
   } else if (shopId === 'tailor') {
@@ -2935,6 +2949,24 @@ function laneShelves(state, shopId, sell, once, out) {
       stop: () => (state.flags.songNext ? 'Your request is already on tomorrow\'s list.' : Number.isInteger(last) && absDay(state) - last < 7 ? 'One request a week, says Vesna. "Scarcity is what makes it romantic."' : null),
       apply: () => { state.flags.songNext = true; state.flags.songAt = absDay(state); return 'Vesna writes your request on the back of her hand. "Tomorrow, seven sharp. Do not oversleep your own song."'; } });
   }
+}
+export const TRANSIT_PADS = [
+  { id: 'farm', short: 'Home Farm', name: 'Home · Farm / Estate', flag: 'transit_farm', base: true, price: 2500, req: [['copper', 4], ['alloy', 2]], needs: '4 copper ore, 2 alloy',
+    desc: 'Install a starter transit pad on your farm and link it to Willowfall lift plaza for instant travel.' },
+  { id: 'village', short: 'Willowfall', name: 'Willowfall · Lift Plaza', flag: 'transit_farm', base: true },
+  { id: 'south', short: 'South Willowfall', name: 'South Willowfall · Eden Commons', flag: 'transit_south', price: 2800, req: [['copper', 3], ['alloy', 2]], needs: '3 copper ore, 2 alloy',
+    desc: 'Install a transit pad on the South Willowfall promenade for instant travel to the Commons.' },
+  { id: 'hill', short: 'Terrace Hill', name: 'Terrace Hill · Onsen & Elevator', flag: 'transit_hill', price: 3000, req: [['copper', 3], ['silica', 2]], needs: '3 copper ore, 2 silica',
+    desc: 'Install a transit pad at the Terrace Hill crossroads beside the onsen and orbital elevator.' },
+  { id: 'central', short: 'Eden Central', name: 'Eden Central · Main Deck', flag: 'transit_central', price: 3600, req: [['copper', 4], ['alloy', 2]], needs: '4 copper ore, 2 alloy',
+    desc: 'Install a transit pad beside the Eden Central lift terminal on the Main Deck.' },
+  { id: 'lower', short: 'Undercroft', name: 'Undercroft · Lower Deck Landing', flag: 'transit_lower', price: 4200, req: [['copper', 4], ['alloy', 2], ['silica', 2]], needs: '4 copper ore, 2 alloy, 2 silica', needFlag: 'ld_visited',
+    desc: 'Install a transit pad on the Undercroft landing beside the lower lift.' },
+];
+export function transitUnlocked(state) {
+  const f = state?.flags || {};
+  const baseOn = !!(f.estate || f.transit_farm || f.beta);
+  return TRANSIT_PADS.filter((p) => (p.base ? baseOn : !!(f[p.flag] || f.beta)));
 }
 const LANE_SHOPS = new Set(['bakery', 'tailor', 'florist', 'garage', 'radio']);
 function laneEnsure(s) {

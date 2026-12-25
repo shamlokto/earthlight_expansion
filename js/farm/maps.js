@@ -512,9 +512,10 @@ function central() {
   // the viewing gallery
   for (const x of [5, 12, 19, 26, 41, 48, 55, 62]) m.prop('bench', x, 3, { w: 2, rot: Math.PI, act: 'gallery', label: 'Viewing gallery' });
   m.spot('central.gallery', 30, 2.5);
-  // the plaza: the Governor's office, the Ashfall Exchange, the fountain
-  m.building('gov_office', 22, 13, 10, 7, { height: 6, to: { map: 'office' }, label: "Governor's office" });
-  m.building('exchange', 38, 13, 10, 7, { height: 5.5, to: { map: 'exchange' }, label: 'The Ashfall Exchange' });
+  // the plaza and upper civic terrace: School & Second Dawn Church frame the sunlit plaza; Governor's office & Exchange sit on the upper terrace
+  m.fill(21, 11, 48, 12, 'c').fill(20, 20, 49, 20, 'c');
+  m.building('gov_office', 21, 5, 10, 6, { height: 6, to: { map: 'office' }, label: "Governor's office" });
+  m.building('exchange', 39, 5, 10, 6, { height: 5.5, to: { map: 'exchange' }, label: 'The Ashfall Exchange' });
   m.prop('fountain', 34, 24, { w: 2, d: 2, label: 'Fountain' });
   m.prop('noticeboard', 30, 21, { w: 2, act: 'sign', sign: 'central.board' });
   m.prop('signpost', 37, 31, { act: 'sign', sign: 'central.plaza' });
@@ -553,20 +554,18 @@ function central() {
   for (const [x, y] of [[17, 8], [17, 15], [51, 9], [61, 16]]) m.prop('tree', x, y, { rot: y });
   for (const [x, y] of [[49, 6], [50, 6], [49, 7], [63, 6], [64, 7]]) m.prop('cargo_crate', x, y, { scale: 0.85 + (x % 3) * 0.1 });
   m.prop('water_tank', 64, 10, { w: 2, d: 2 }); m.prop('fan_tower', 64, 15, { w: 2, d: 2 });
-  // the school (north-west, by the gardens): ready and quiet, waiting for its first pupils
-  m.fill(21, 12, 25, 12, 'c');
-  m.building('school', 20, 5, 6, 7, { height: 5.5, to: { map: 'school' }, label: 'Eden Central school' });
-  m.prop('signpost', 26, 12, { act: 'sign', sign: 'central.school' });
-  for (const [x, y] of [[27, 7], [29, 7], [27, 10]]) m.prop('flowers', x, y, { solid: false });
-  m.prop('bench', 28, 9, { w: 2 }); m.prop('plantpot', 30, 6);
-  m.spot('central.schoolyard', 28.5, 11.4);
-  // the church (north, off the avenue), with the pastor's little garden beside it
-  m.fill(41, 12, 45, 12, 'c');
-  m.building('church', 40, 5, 6, 7, { height: 5.5, to: { map: 'church' }, label: 'Second Dawn Church' });
-  m.prop('signpost', 46, 12, { act: 'sign', sign: 'central.church' });
-  for (const [x, y] of [[47, 7], [48, 9], [47, 10], [49, 11]]) m.prop('flowers', x, y, { solid: false });
-  m.prop('bush', 48, 6, { scale: 0.8 }); m.prop('bench', 47, 8, { w: 2, rot: Math.PI / 2 });
-  m.spot('central.churchgarden', 47.5, 11.4);
+  // the school (front-row west of the plaza) with an open, sunlit schoolyard facing the avenue
+  m.building('school', 21, 13, 6, 7, { height: 5.5, to: { map: 'school' }, label: 'Eden Central school' });
+  m.prop('signpost', 27, 20, { act: 'sign', sign: 'central.school' });
+  for (const [x, y] of [[28, 14], [30, 14], [28, 18], [30, 18]]) m.prop('flowers', x, y, { solid: false });
+  m.prop('bench', 28, 16, { w: 2 }); m.prop('plantpot', 31, 14);
+  m.spot('central.schoolyard', 29.5, 18.2);
+  // the church (front-row east of the plaza) with the pastor's open garden beside the avenue
+  m.building('church', 43, 13, 6, 7, { height: 5.5, to: { map: 'church' }, label: 'Second Dawn Church' });
+  m.prop('signpost', 42, 20, { act: 'sign', sign: 'central.church' });
+  for (const [x, y] of [[39, 14], [41, 14], [39, 18], [41, 18]]) m.prop('flowers', x, y, { solid: false });
+  m.prop('bush', 39, 15, { scale: 0.8 }); m.prop('bench', 40, 16, { w: 2 });
+  m.spot('central.churchgarden', 40.5, 18.2);
   // the safety depot (east, beside the arrivals apron): the colony's peacekeeping and rescue post
   m.fill(63, 26, 67, 27, 'c');
   m.building('safety_depot', 63, 19, 5, 7, { height: 4.5, to: { map: 'depot' }, label: 'Safety depot' });
@@ -594,14 +593,14 @@ function central() {
   for (const x of [6, 14, 22, 28, 42, 50, 58, 64]) { m.prop('colony_lamp', x, 35); m.prop('colony_lamp', x, 45); }
   for (const x of [8, 20, 26, 44, 54, 62]) m.prop('plantpot', x, 32);
   for (const x of [3, 9, 27, 40, 49, 65]) m.prop('bush', x, 52, { scale: 0.9, rot: x });
-  m.prop('vent', 30, 9); m.prop('vent', 38, 12); m.prop('vent', 20, 48); m.prop('vent', 48, 48);
+  m.prop('vent', 20, 9); m.prop('vent', 49, 12); m.prop('vent', 20, 48); m.prop('vent', 48, 48);
   // the lift terminal at the south end of the avenue
   m.prop('lift_kiosk', 33, 52, { w: 3, d: 2, act: 'liftup', label: 'Lift to the Lantern Ring' });
   m.spot('central.lift', 34.5, 50.5).spot('central.homes', 21.6, 44.4);
   m.prop('signpost', 31, 49, { act: 'sign', sign: 'central.plaza' });
   m.start = [34.5, 50.5]; m.water = 'canal';   // the canal has its own fish (sim.js FISH_ODDS)
   m.areas = [['The great window', 34.5, 2.5], ['The plaza', 34.5, 31.5], ['Grand Market', 11.5, 32], ['Arrivals', 56, 32.3], ['Canal', 22, 38.4], ['Lift terminal', 34.5, 54.3], ['Gardens', 9, 18.5], ['Space dock: shuttle to Earth', 8, 4.6],
-    ['School', 23, 13.6], ['Church', 43, 13.6], ['Safety depot', 65.5, 28.6]];
+    ['School', 24, 20.8], ['Church', 46, 20.8], ['Safety depot', 65.5, 28.6]];
   m.bots = [[[34.5, 6], [34.5, 49]], [[3, 33.5], [66, 33.5]], [[3, 43.5], [66, 43.5]], [[3, 2.5], [66, 2.5]], [[5, 50.5], [64, 50.5]]];
   // inside: the Governor's office and the Exchange
   const o = room('office', 12, 8, "Governor's office", 'd'); o.colonyRoom = true;   // the colony's own look: deck plate, a window onto the stars
@@ -1381,6 +1380,12 @@ export function allMaps() {
     cache.hill.prop('house_door', 8, 3, { w: 3, act: 'bathhouse', solid: false, label: 'Bathhouse · Herbal Steam Room' });
     cache.central.prop('house_door', 54, 12, { w: 3, act: 'observatory', solid: false, label: "Sato's Watch · Sky Atlas & Barometer" });
     cache.central.prop('house_door', 58, 12, { w: 2, act: 'observatory', solid: false, label: "Sato's Watch · Sky Atlas & Barometer" });
+    cache.farm.prop('transit_pad', 16, 8, { w: 2, d: 2, solid: false, when: 'transit_farm', unless: 'estate', act: 'transit', label: 'Transit pad' });
+    cache.village.prop('transit_pad', 56, 14, { w: 2, d: 2, solid: false, when: 'transit_farm', unless: 'estate', act: 'transit', label: 'Transit pad' });
+    cache.south.prop('transit_pad', 34, 4, { w: 2, d: 2, solid: false, when: 'transit_south', act: 'transit', label: 'Transit pad' });
+    cache.hill.prop('transit_pad', 18, 10, { w: 2, d: 2, solid: false, when: 'transit_hill', act: 'transit', label: 'Transit pad' });
+    cache.central.prop('transit_pad', 38, 49, { w: 2, d: 2, solid: false, when: 'transit_central', act: 'transit', label: 'Transit pad' });
+    cache.lower.prop('transit_pad', 29, 38, { w: 2, d: 2, solid: false, when: 'transit_lower', act: 'transit', label: 'Transit pad' });
   }
   if (!cache.pallas_bay) {                                              // the Eden estate: the farm's second layout, and the Pallas hangar
     const f = cache.farm, all = (m) => Object.fromEntries(Object.keys(m).filter((k) => k !== 'id' && k !== 'layouts').map((k) => [k, m[k]]));

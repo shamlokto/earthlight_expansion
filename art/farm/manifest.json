@@ -2334,6 +2334,26 @@
       "w": 1024,
       "h": 576
     },
+    "wiki/lobster_kai": {
+      "file": "wiki/lobster_kai.webp",
+      "w": 1152,
+      "h": 768
+    },
+    "wiki/earth_reclamation": {
+      "file": "wiki/earth_reclamation.webp",
+      "w": 1152,
+      "h": 768
+    },
+    "wiki/transit_network": {
+      "file": "wiki/transit_network.webp",
+      "w": 1152,
+      "h": 768
+    },
+    "wiki/willowfall_kids": {
+      "file": "wiki/willowfall_kids.webp",
+      "w": 1152,
+      "h": 768
+    },
     "scenes/wedding_rell": {
       "file": "scenes/wedding_rell.webp",
       "w": 1280,

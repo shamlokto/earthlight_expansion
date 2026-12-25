@@ -108,6 +108,7 @@ async function goInner(to, { quick = false } = {}) {
   if (map.id === 'hangar') { const pal = new Actor(W, 'pallas_parked', lookOf('sato'), mOpts); pal.x = 8; pal.y = 4; pal.dir = 0; W.actors.set('pallas_parked', pal); }
   if (map.id === 'coop') drawEggs();
   if (map.under) drawBeds(); if (map.id === 'school') spawnPupils();
+  if (map.id === 'village' || map.id === 'south' || map.id === 'central') spawnAmbientFolk();
   rescuePlaced(); if (map.id === 'farm' && S.flags.estateMoved != null) { ui.toast(S.flags.estateMoved ? `The estate is laid out. Ruess moved ${S.flags.estateMoved} of your things: machines to the machine yard, chargers to the solar yard, fruit trees to the orchard, the rest along the boulevard.` : 'The estate is laid out. Welcome home.', 7000); delete S.flags.estateMoved; save(); }  drawPlaced(); spawnBots(); spawnCat();
   placeNpcs(true); refreshHud();
   if (!quick) await ui.fade(false, 220);
@@ -772,12 +773,113 @@ function bedProbe(p) {
   if (!b) return { label: 'An empty catacomb bed', run: () => ui.toast(story.LOWER.bedEmpty + ' Spore bags: Venn\'s bench, or Seln\'s store.') };
   const c = sim.MUSHROOM_CROPS[b.id]; return { label: `Catacomb bed ${p.bed + 1}`, run: () => ui.toast(`${ITEMS[b.id].name}: ${Math.max(0, c.days - b.age)} more day(s). The dark does the watering.`) };
 }
-// The school's pupils on a school day (Moth is a villager; the others sit at the other desks).
+// The school's pupils on a school day, plus lively town kids and South Willowfall visitors.
 let pupils = [];
-const PUPIL_LOOK = [{ skin: '#7a4a32', hair: '#1a1410', top: '#e07a5f', bottom: '#3d5a80', style: 'short' }, { skin: '#f0c8a8', hair: '#c8a050', top: '#7ab8e0', bottom: '#4a4a5a', style: 'long' }, { skin: '#e8c0a0', hair: '#6a3a20', top: '#9fd08a', bottom: '#5a4a3a', style: 'bob' }, { skin: '#a06a4a', hair: '#2a1a14', top: '#f2c230', bottom: '#3a4a6a', style: 'bun' }, { skin: '#d8a888', hair: '#3a2a20', top: '#c89cff', bottom: '#3a3a4a', style: 'short' }];
+const PUPIL_LOOK = [
+  { skin: '#7a4a32', hair: '#1a1410', top: '#e07a5f', bottom: '#3d5a80', style: 'short' },
+  { skin: '#f0c8a8', hair: '#c8a050', top: '#7ab8e0', bottom: '#4a4a5a', style: 'long' },
+  { skin: '#e8c0a0', hair: '#6a3a20', top: '#9fd08a', bottom: '#5a4a3a', style: 'bob' },
+  { skin: '#a06a4a', hair: '#2a1a14', top: '#f2c230', bottom: '#3a4a6a', style: 'bun' },
+  { skin: '#d8a888', hair: '#3a2a20', top: '#c89cff', bottom: '#3a3a4a', style: 'short' },
+  { skin: '#f2d0b4', hair: '#241c18', top: '#ff8fab', bottom: '#415a77', style: 'bob' },
+  { skin: '#c68b59', hair: '#1e1612', top: '#52b788', bottom: '#3d405b', style: 'short' },
+  { skin: '#f4d5b8', hair: '#b5651d', top: '#ffb703', bottom: '#2b2d42', style: 'long' },
+  { skin: '#8d5524', hair: '#141010', top: '#4cc9f0', bottom: '#3a0ca3', style: 'bun' },
+  { skin: '#e0b090', hair: '#4a2c2a', top: '#f77f00', bottom: '#33415c', style: 'short' },
+];
+const VISITOR_LOOK = [
+  { skin: '#e8c2a0', hair: '#1c1816', top: '#2a9d8f', bottom: '#264653', style: 'bun' },
+  { skin: '#c89268', hair: '#281e18', top: '#e76f51', bottom: '#3d405b', style: 'short' },
+  { skin: '#f0ccb0', hair: '#4a3222', top: '#6d597a', bottom: '#355070', style: 'long' },
+  { skin: '#8c5838', hair: '#181414', top: '#457b9d', bottom: '#1d3557', style: 'short' },
+  { skin: '#d6a47e', hair: '#241a16', top: '#b56576', bottom: '#355070', style: 'bob' },
+  { skin: '#ecc4a4', hair: '#7c5330', top: '#588157', bottom: '#344e41', style: 'short' },
+  { skin: '#f2d2b8', hair: '#3a2a20', top: '#4a4e69', bottom: '#22223b', style: 'long' },
+];
+const TOWN_KIDS = [
+  { name: 'Juno', map: 'village', tall: 1.06, look: 0, speed: 1.45, pts: [[45, 42], [50, 46], [43, 46]],
+    lines: ['Juno: "Catch me if you can! The fountain mist makes tiny rainbows!"', 'Juno: "Are you taking the robot down to Earth today, Captain Sato?"'] },
+  { name: 'Mina', map: 'village', tall: 1.02, look: 5, speed: 1.35, pts: [[49, 45], [44, 46], [47, 42]],
+    lines: ['Mina: "Look! I counted seven frogs by the river this morning!"', 'Mina: "When I grow up I want a hover-board as fast as yours!"'] },
+  { name: 'Leo', map: 'village', tall: 1.1, look: 6, speed: 1.5, pts: [[28, 17], [35, 19], [31, 15]],
+    lines: ['Leo: "We are playing Space Ace! I get to be Rell in the red Lobster Kai!"', 'Leo: "Watch me jump over the chalk rocket!"'] },
+  { name: 'Kimi', map: 'village', tall: 1.04, look: 8, speed: 1.4, pts: [[34, 15], [29, 18], [33, 19]],
+    lines: ['Kimi: "Did you see the bakery buns? They smell like honey all the way to the square!"', 'Kimi: "Moth taught us how to whistle like a starling!"'] },
+  { name: 'Sora', map: 'village', tall: 1.08, look: 7, speed: 1.3, pts: [[46, 24], [53, 24], [49, 25]],
+    lines: ['Sora: "I am racing paper boats down the willow stream!"', 'Sora: "The big fish always jump when nobody has a rod!"'] },
+  { name: 'Ade', map: 'south', tall: 1.08, look: 1, speed: 1.4, pts: [[26, 28], [36, 28], [31, 30]],
+    lines: ['Ade: "Whoa, the Founding Tree is SO tall! You can see its leaves from the glass dome!"', 'Ade: "Every kid in Willowfall comes down to South Willowfall now!"'] },
+  { name: 'Bea', map: 'south', tall: 1.03, look: 3, speed: 1.35, pts: [[35, 29], [28, 30], [32, 27]],
+    lines: ['Bea: "We found a secret echo right under the Arboretum dome — try clapping!"', 'Bea: "My parents finally discovered South Willowfall today. They love the coffee terrace!"'] },
+  { name: 'Rafa', map: 'south', tall: 1.1, look: 2, speed: 1.35, pts: [[13, 35], [18, 35], [15, 37]],
+    lines: ['Rafa: "The Seed Vault has seeds from Old Earth! I want to plant a whole forest!"', 'Rafa: "Wait till you see the deer in the south woods — they let us wave at them!"'] },
+  { name: 'Theo', map: 'south', tall: 1.05, look: 9, speed: 1.25, pts: [[33, 39], [36, 40], [34, 41]],
+    lines: ['Theo: "Shhh! Look at the deer! One of them just twitched its ear at me!"', 'Theo: "South Willowfall is the best playground on the whole colony!"'] },
+  { name: 'Tove', map: 'central', tall: 1.08, look: 4, speed: 1.4, pts: [[28.5, 15.5], [31, 18], [29, 18.5]],
+    lines: ['Tove: "Our new front-row schoolyard is right on the Main Plaza now! So much brighter!"', 'Tove: "We can see Second Dawn Church across the avenue from the swings!"'] },
+  { name: 'Juno', map: 'central', tall: 1.06, look: 0, speed: 1.45, pts: [[29.5, 18.5], [27.5, 17], [30.5, 15.5]],
+    lines: ['Juno: "Recess on the Main Plaza is way better than that dark back alley!"', 'Juno: "Hey Captain Sato! Are you going to teach us star navigation next?"'] },
+  { name: 'Mina', map: 'central', tall: 1.02, look: 5, speed: 1.35, pts: [[28, 25], [33, 27], [30, 28]],
+    lines: ['Mina: "I drew a giant Hyperion Kai in chalk by the plaza fountain!"', 'Mina: "The bells at Second Dawn Church sound so pretty from the schoolyard!"'] },
+  { name: 'Leo', map: 'central', tall: 1.1, look: 6, speed: 1.45, pts: [[37, 25], [41, 27], [39, 28]],
+    lines: ['Leo: "Race you from the schoolyard to the church garden!"', 'Leo: "When I finish my math homework I am riding the transit pad to Willowfall!"'] },
+];
+const SOUTH_VISITORS = [
+  { name: 'Mei (Botanist)', tall: 1.56, look: 0, speed: 0.9, pts: [[11, 14], [16, 15], [13, 16]],
+    lines: ['Mei: "Nobody told us South Willowfall had shade-grown coffee terraces! Half the hydroponics crew is coming down after shift."', 'Mei: "The humidity under this south dome is perfect for arabica beans."'] },
+  { name: 'Kenji (Ring Mechanic)', tall: 1.66, look: 1, speed: 0.95, pts: [[12, 22], [17, 23], [14, 21]],
+    lines: ['Kenji: "We used to stop at Fountain Park and turn back. Now that word got out, everyone is strolling down to see the noble grapes!"', 'Kenji: "If Ruess puts a transit pad down here, this promenade will be packed every evening."'] },
+  { name: 'Hana (Archivist)', tall: 1.54, look: 2, speed: 0.85, pts: [[12, 34.5], [16, 35], [14, 36]],
+    lines: ['Hana: "Folks from Eden Central are finally riding the lift up to visit the Seed Vault."', 'Hana: "Every heirloom variety from the Ring\'s founding is catalogued right inside."'] },
+  { name: 'Darius (Off-Duty Pilot)', tall: 1.7, look: 3, speed: 0.95, pts: [[25, 13], [32, 13.5], [29, 14]],
+    lines: ['Darius: "Word got out at the Arrivals hall about the Governor\'s Garden — best quiet bench on the whole Ring."', 'Darius: "Heard Rell is flying Lobster Kai escort for you down on Earth. Give those radiation monsters hell."'] },
+  { name: 'Priya (Cellist)', tall: 1.58, look: 4, speed: 0.9, pts: [[46, 18.5], [52, 20], [49, 19]],
+    lines: ['Priya: "Wait till tonight\'s recital! Townsfolk from Willowfall and the Main Deck are finally discovering the Concert Hall."', 'Priya: "The acoustics in here are better than anything on Eden Central."'] },
+  { name: 'Tomas (Stagehand)', tall: 1.64, look: 5, speed: 0.95, pts: [[48, 21], [53, 19.5], [50, 21]],
+    lines: ['Tomas: "We had to set out twice as many chairs this week — South Willowfall isn\'t a sleepy secret anymore!"', 'Tomas: "Stick around after sunset when the lanterns along the promenade light up."'] },
+  { name: 'Elin (Stargazer)', tall: 1.58, look: 6, speed: 0.85, pts: [[24, 48.5], [38, 48.5], [31, 48.5]],
+    lines: ['Elin: "You can see the whole Earth orbital corridor from this south viewport. Best view on the Ring!"', 'Elin: "Half the village has been coming down here after dinner to watch the stars."'] },
+];
 function spawnPupils() {
   pupils = []; if (!sim.schoolDay(S) || !map.pupilDesks) return;
   sim.PUPILS.filter((n) => n !== 'moth').forEach((name, i) => { const [x, y] = map.pupilDesks[i], a = new Actor(W, 'pupil' + i, PUPIL_LOOK[i % PUPIL_LOOK.length], { tall: 1.08 }); a.x = x; a.y = y; a.dir = 1; W.actors.set('pupil' + i, a); pupils.push({ a, name }); });
+}
+function spawnAmbientFolk() {
+  const m = S.cal.minute;
+  const inSchool = map.id === 'central' && sim.schoolDay(S) && m >= 540 && m <= 870;
+  let idx = 0;
+  if (m >= 450 && m <= 1230 && !inSchool) {
+    for (const k of TOWN_KIDS) {
+      if (k.map !== map.id) continue;
+      const id = 'kid_' + idx++;
+      const a = new Actor(W, id, PUPIL_LOOK[k.look % PUPIL_LOOK.length], { tall: k.tall });
+      a.x = k.pts[0][0]; a.y = k.pts[0][1]; a.dir = 0; W.actors.set(id, a);
+      pupils.push({ a, name: k.name, lines: k.lines, pts: k.pts, wp: 1 % k.pts.length, speed: k.speed, wait: 1 + (idx % 3) });
+    }
+  }
+  if (map.id === 'south' && m >= 480 && m <= 1320) {
+    SOUTH_VISITORS.forEach((v, vi) => {
+      const id = 'svis_' + vi;
+      const a = new Actor(W, id, VISITOR_LOOK[v.look % VISITOR_LOOK.length], { tall: v.tall });
+      a.x = v.pts[0][0]; a.y = v.pts[0][1]; a.dir = 0; W.actors.set(id, a);
+      pupils.push({ a, name: v.name, lines: v.lines, pts: v.pts, wp: 1 % v.pts.length, speed: v.speed, wait: 1.5 + (vi % 4) });
+    });
+  }
+}
+function ambientTick(dt) {
+  if (!pupils.length || mode !== 'play') return;
+  for (const p of pupils) {
+    if (!p.pts || p.pts.length < 2) continue;
+    if (me && Math.hypot(p.a.x - me.x, p.a.y - me.y) < 1.35) { p.a.moving = false; p.a.face(me.x, me.y); continue; }
+    if ((p.wait -= dt) > 0) { p.a.moving = false; continue; }
+    const [tx, ty] = p.pts[p.wp];
+    const dx = tx - p.a.x, dy = ty - p.a.y, d = Math.hypot(dx, dy);
+    if (d < 0.18) { p.wp = (p.wp + 1) % p.pts.length; p.wait = 2.2 + Math.random() * 3.5; p.a.moving = false; continue; }
+    const step = Math.min(d, (p.speed || 1.1) * dt);
+    p.a.x += (dx / d) * step; p.a.y += (dy / d) * step;
+    p.a.moving = true;
+    p.a.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1);
+  }
 }
 async function stargaze() {
   if (S.cal.minute < 19 * 60) {
@@ -1679,7 +1781,7 @@ function probe() {                                   // → { label, run } for E
   const doorHere = !map.belt && (map.doors || []).some((q) => (q.x === tx && q.y === ty) || (q.x === Math.floor(me.x) && q.y === Math.floor(me.y)));
   if (near && (inFront || ((!facing || !facing.act || facing.act === 'counter') && !doorHere))) return { label: `Talk to ${S.npc[near] && S.npc[near].met ? NPCS[near].short || NPCS[near].name : 'the stranger'}`, run: () => talkTo(near) };
   const pu = pupils.find((q) => Math.hypot(q.a.x - me.x, q.a.y - me.y) < 1.3);
-  if (pu) return { label: `Say hello to ${pu.name}`, run: () => { pu.a.face(me.x, me.y); ui.say([{ who: 'narrator', text: pick(story.LOWER.pupils) }]); } };
+  if (pu) return { label: `Say hello to ${pu.name}`, run: () => { pu.a.face(me.x, me.y); ui.say([{ who: 'narrator', text: pu.lines ? pick(pu.lines) : pick(story.LOWER.pupils) }]); } };
   const nb = nearestBot(1.4);
   if (nb && S.robots[nb.i]) { const r = S.robots[nb.i], held = sim.selected(S); if (held && held.id === 'battery_full') return { label: `Give ${r.name} a charged battery`, run: () => { const q = sim.chargeRobot(S, nb.i); ui.toast(q.msg); if (q.ok) { sfx('good'); bubble(nb.o, 'Bzzt! ♥'); } refreshHud(); } }; return { label: `Talk to ${r.name} (battery ${r.charge}%)`, run: () => talkBot(nb) }; }
   const pl = placedProbe(tx, ty); if (pl) return pl;
@@ -2050,11 +2152,24 @@ async function launchBelt() {
 }
 // The villa's garage (home level 5): fly the Pallas straight from the farm to the belt or the Old World, free; the trip
 // ends back on the farm (backHome).
-async function transitPad() {   // the estate's transit pad: the farm forecourt and Willowfall's lift plaza, either way (2026-12-19)
-  const home = map.id === 'farm', opts = [home ? 'Willowfall: the lift plaza' : 'Home: the estate forecourt', 'Stay here'];
-  mode = 'talk'; const i = await ui.choose('Transit pad', opts); mode = 'play'; if (i !== 0) return;
-  sfx('door'); const all = allMaps(), pad = all[home ? 'village' : 'farm'].props.find((q) => q.act === 'transit');
-  await go({ map: home ? 'village' : 'farm', x: pad.x + 1, y: home ? pad.y + 2.5 : pad.y - 0.5, dir: home ? 0 : 1 });
+async function transitPad() {   // multi-destination transit network across Eden
+  const unlocked = sim.transitUnlocked(S).filter((p) => p.id !== map.id);
+  const more = sim.TRANSIT_PADS.length - sim.transitUnlocked(S).length;
+  const title = more > 0 ? `Transit pad · ${unlocked.length + 1}/${sim.TRANSIT_PADS.length} pads linked (more at Ruess's workshop)` : `Transit pad · full Eden grid (${sim.TRANSIT_PADS.length}/${sim.TRANSIT_PADS.length})`;
+  const opts = [...unlocked.map((p) => p.name), 'Stay here'];
+  mode = 'talk'; const i = await ui.choose(title, opts); mode = 'play';
+  if (i < 0 || i >= unlocked.length) return;
+  const dest = unlocked[i];
+  const all = allMaps();
+  const destMap = all[dest.id];
+  const pad = destMap.props.find((q) => q.act === 'transit' && (!q.unless || !S.flags[q.unless]));
+  sfx('door');
+  W.puff(S.player.x, S.player.y, 0x38bdf8, 12);
+  const tx = pad ? pad.x + 1 : destMap.start[0];
+  const ty = pad ? (dest.id === 'farm' ? (S.flags.estate ? pad.y - 0.5 : pad.y + 1.5) : dest.id === 'lower' ? pad.y - 0.4 : pad.y + 2.3) : destMap.start[1];
+  const dir = dest.id === 'farm' || dest.id === 'lower' ? 1 : 0;
+  await go({ map: dest.id, x: tx, y: ty, dir });
+  W.puff(S.player.x, S.player.y, 0x38bdf8, 14);
 }
 async function garageLaunch() {
   const starts = sim.beltStarts(S), opts = [...starts.map((n) => (n === 1 ? 'The belt: sector 1' : `The belt: sector ${n}`)), 'The Old World: the ruined city', 'Stay home'];
@@ -2368,7 +2483,7 @@ function frame(now) {
     if (map.ruins) ruinsTick(dt);
     if (fishing) fishTick(dt);
     if (hoverTrial) hoverTrialTick(dt);
-    botsTick(dt); catTick(dt); carryTick(); moveNpcs(dt);
+    botsTick(dt); catTick(dt); carryTick(); moveNpcs(dt); ambientTick(dt);
     for (const g of forageBob) { const b = g.userData.bob; if (!g.parent) continue; b.t += dt; b.bb.position.y = 0.12 + Math.abs(Math.sin(b.t * 2.2)) * 0.12; const h = g.children[0] && g.children[0].userData.halo; if (h) h.material.opacity = 0.45 + Math.sin(b.t * 3) * 0.25; }
     for (const b of beasts) { b.wait -= dt; if (b.wait <= 0) { const pen = b.pen || map.pen; b.tx = pen[0] + 0.6 + Math.random() * (pen[2] - pen[0]); b.ty = pen[1] + 0.6 + Math.random() * (pen[3] - pen[1]); b.wait = 3 + Math.random() * 6; } const dx = b.tx - b.o.position.x, dy = b.ty - b.o.position.z, d = Math.hypot(dx, dy); if (d > 0.1) { b.o.position.x += dx / d * dt * 0.6; b.o.position.z += dy / d * dt * 0.6; if (!W.facers.includes(b.o.children[0])) b.o.rotation.y = Math.atan2(dx, dy); } }
     // prompt and cursor
