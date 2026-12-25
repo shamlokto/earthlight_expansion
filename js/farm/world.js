@@ -218,6 +218,21 @@ function plate(text, w, h, { bg = '#0d2a33', fg = '#9ff4ff', edge = '#7dffe0', f
 }
 const quad = (w, h, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); return m; };
 
+// 10 distinct Earth Reclamation sector biomes (sky, fog, lighting, ground/street/moss/tower palettes & crystal accent)
+const EARTH_BIOMES = [
+  { sky: 0xb89858, fog: 0xb39a66, sun: 0xffe8bc, hemi: 0xd9b878, gndHemi: 0x5a4a30, tint: 0xf0dcb0, ash: 0xe6dec8, street: 0xc8c0b4, moss: 0x7ea35a, toxic: 0x9ad84a, tower: 0xdccbb4, crystal: 0 },
+  { sky: 0x6c8c96, fog: 0x5e7d88, sun: 0xd4eef5, hemi: 0x9cc0cc, gndHemi: 0x384e56, tint: 0xd2e8ee, ash: 0xaab8bc, street: 0x8d9ca4, moss: 0x5d8f78, toxic: 0x50d4b0, tower: 0xc29274, crystal: 0 },
+  { sky: 0xc87448, fog: 0xbd6e44, sun: 0xffb884, hemi: 0xe0986c, gndHemi: 0x6a3c24, tint: 0xf6cbb0, ash: 0xdca074, street: 0xb6907a, moss: 0x9aa252, toxic: 0xd4a438, tower: 0xc98a68, crystal: 0 },
+  { sky: 0x5c6d84, fog: 0x526278, sun: 0xc8daf0, hemi: 0x8ea4c0, gndHemi: 0x343e4e, tint: 0xd4e0f0, ash: 0x9aa4b2, street: 0x7e8794, moss: 0x628068, toxic: 0x68c4d8, tower: 0x8c98a8, crystal: 0 },
+  { sky: 0x6b8e58, fog: 0x5c7e4a, sun: 0xd8f4a8, hemi: 0x9ec47c, gndHemi: 0x364d28, tint: 0xdcf0be, ash: 0x9eb884, street: 0x7d8a78, moss: 0x8ad84c, toxic: 0xb4ff38, tower: 0x869e80, crystal: 0x7dff5a },
+  { sky: 0x7c5472, fog: 0x6e4a66, sun: 0xf0b8d8, hemi: 0xb484a6, gndHemi: 0x442a3e, tint: 0xe8cce0, ash: 0xa892a4, street: 0x847686, moss: 0x8a6c9e, toxic: 0xd064ff, tower: 0x947c8e, crystal: 0xc86aff },
+  { sky: 0x7f8eb4, fog: 0x7282a8, sun: 0xe4eeff, hemi: 0xb2c4e8, gndHemi: 0x424d66, tint: 0xe2ecff, ash: 0xc8d4e8, street: 0x9eaac0, moss: 0x74a8b8, toxic: 0x6ef2ff, tower: 0xb4c2dc, crystal: 0x7df4ff },
+  { sky: 0x9e402c, fog: 0x8e3826, sun: 0xff9a64, hemi: 0xd67452, gndHemi: 0x4e2218, tint: 0xf6c0a8, ash: 0x8e645a, street: 0x6e5450, moss: 0xd47832, toxic: 0xff6a24, tower: 0x7e5a54, crystal: 0xff6e2e },
+  { sky: 0x3e4c86, fog: 0x344278, sun: 0x9ec6ff, hemi: 0x7494dc, gndHemi: 0x222c4e, tint: 0xc8dcff, ash: 0x7a88b4, street: 0x626e94, moss: 0x52c8e8, toxic: 0x44f0ff, tower: 0x6e7ca8, crystal: 0x4ce8ff },
+  { sky: 0x3a244e, fog: 0x321e44, sun: 0xffb86c, hemi: 0xa674d6, gndHemi: 0x261636, tint: 0xe4ccf8, ash: 0x7a668c, street: 0x5c506c, moss: 0xc864ff, toxic: 0xff8c2a, tower: 0x6a587a, crystal: 0xd86aff },
+];
+const earthBiome = (map) => (map && map.city ? EARTH_BIOMES[Math.max(0, Math.min(EARTH_BIOMES.length - 1, (map.area || 1) - 1))] : null);
+
 export class World {
   constructor(canvas) {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -284,31 +299,32 @@ export class World {
     if (ruins) { const ang = ((h - 6) / 14) * Math.PI; this.sun.position.set(f.x + Math.cos(ang) * 30, 26 + Math.sin(ang) * 14, f.z + 16); }
     else this.sun.position.set(f.x + 7, f.y + 42, f.z + 19);                // overhead, from the sun-line along the axis
     this.sun.target.position.copy(f);
-    const sunCol = col(0xfff4e0).lerp(col(0xffa070), Math.min(1, dusk) * 0.8).lerp(col(0x6f8fd8), 1 - day);
+    const eb = earthBiome(map);
+    const sunCol = eb ? col(eb.sun) : col(0xfff4e0).lerp(col(0xffa070), Math.min(1, dusk) * 0.8).lerp(col(0x6f8fd8), 1 - day);
     const vd = sm(6, 7.5, h) * (1 - sm(18.5, 20, h)), vglass = this.villa === 'living' || this.villa === 'suite' || this.villa === 'sky';   // the villa: daylight through its glass
     if (indoor && this.villaViews) for (const v of this.villaViews) { const t = vd > 0.05 ? v.day : v.night; if (v.m.emissiveMap !== t) { v.m.emissiveMap = t; v.m.needsUpdate = true; } v.m.emissiveIntensity = vd > 0.05 ? (0.4 + 0.6 * vd) * (weather === 'rain' || weather === 'storm' ? 0.75 : 1) : 0.45; }
     if (indoor && this.villaLamp && this.villa !== 'cellar') this.villaLamp.intensity = 2 + 6 * vd;
-    this.sun.color.copy(sunCol); this.sun.intensity = indoor ? (vglass ? 0.3 + 0.6 * vd : 0.45) : (0.12 + 1.6 * day) * (wet ? 0.45 : snow ? 0.75 : 1) * (ruins ? 0.7 : 1);
+    this.sun.color.copy(sunCol); this.sun.intensity = indoor ? (vglass ? 0.3 + 0.6 * vd : 0.45) : (0.12 + 1.6 * day) * (wet ? 0.45 : snow ? 0.75 : 1) * (ruins ? 0.78 : 1);
     const VH = { living: [0xf3f6f8, 0.55 + 0.5 * vd], suite: [0xf3f6f8, 0.55 + 0.5 * vd], sky: [0xf3f6f8, 0.5 + 0.6 * vd], spa: [0xe8f6f7, 1.0], cellar: [0xffc48a, 0.6] }[this.villa];   // the villa's cool white (the cellar keeps its amber)
     this.hemi.intensity = indoor ? (VH ? VH[1] : map.cellar ? 0.9 : 1.55) : (0.45 + 0.8 * day) * (wet ? 0.85 : 1);
-    this.hemi.color.set(indoor ? (VH ? VH[0] : map.cellar ? 0xffc48a : 0xffe6c4) : ruins ? 0xd9b878 : 0xd6ecff).lerp(col(0x34507e), indoor ? 0 : (1 - day) * 0.8);
-    this.hemi.groundColor.set(ruins ? 0x5a4a30 : 0x6f6a4a);
+    this.hemi.color.set(indoor ? (VH ? VH[0] : map.cellar ? 0xffc48a : 0xffe6c4) : eb ? eb.hemi : ruins ? 0xd9b878 : 0xd6ecff).lerp(col(0x34507e), indoor || eb ? 0 : (1 - day) * 0.8);
+    this.hemi.groundColor.set(eb ? eb.gndHemi : ruins ? 0x5a4a30 : 0x6f6a4a);
     const sk = this.sky, set = (k, v) => { sk[k].material.opacity = v; sk[k].visible = v > 0.01; };
     // the bluish haze inside the cylinder: pale by day, lavender at dusk, deep blue at night
     const haze = col(0xb2cbe6).lerp(col(0xd2b2c8), Math.min(1, dusk) * 0.7).lerp(col(0x0e1934), 1 - day);
     if (wet) haze.lerp(col(0x7f8a99), 0.55 * (0.4 + 0.6 * day));
     this.colony.group.visible = colony;
     if (indoor) { for (const k in sk) set(k, 0); this.scene.background = col(0x0b0907); }
-    else if (ruins) { for (const k in sk) set(k, k === 'ruins' ? 1 : 0); this.scene.background = col(0xb89858); }
+    else if (ruins) { for (const k in sk) set(k, k === 'ruins' && (!eb || map.area === 1) ? 1 : 0); this.scene.background = col(eb ? eb.sky : 0xb89858); }
     else { for (const k in sk) set(k, 0); this.scene.background = haze.clone(); this.colony.setTime(day, Math.min(1, dusk), 1 - day, wet); }
-    const fogC = indoor ? col(0x0b0907) : ruins ? col(0xb39a66) : haze;
-    this.scene.fog.color.copy(fogC); this.scene.fog.near = indoor ? 60 : wet ? 16 : ruins ? 14 : 40; this.scene.fog.far = indoor ? 200 : wet ? 170 : ruins ? 60 : 420;
+    const fogC = indoor ? col(0x0b0907) : eb ? col(eb.fog) : ruins ? col(0xb39a66) : haze;
+    this.scene.fog.color.copy(fogC); this.scene.fog.near = indoor ? 60 : wet ? 16 : ruins ? 14 : 40; this.scene.fog.far = indoor ? 200 : wet ? 170 : ruins ? 64 : 420;
     HAZE.haze.value.copy(fogC); HAZE.hazeNear.value = this.scene.fog.near; HAZE.hazeFar.value = this.scene.fog.far; HAZE.hazeCap.value = wet ? 0.9 : 0.5 + 0.25 * (1 - day);
     setColonyTime(1 - day);
     if (this.pools) this.pools.material.opacity = (1 - day) * 0.75;
-    const b = indoor ? 1 : 0.42 + 0.58 * day;
+    const b = indoor ? 1 : eb ? 0.88 : 0.42 + 0.58 * day;
     this.spriteTint.setRGB(b, b, b).multiply(indoor ? col(0xffffff) : col(0xffffff).lerp(sunCol, 0.22));
-    if (ruins) this.spriteTint.multiply(col(0xf0dcb0));
+    if (ruins) this.spriteTint.multiply(col(eb ? eb.tint : 0xf0dcb0));
     for (const m of this.spriteMats) m.color.copy(this.spriteTint);
     this.weather.visible = !indoor && !ruins && !(map && map.covered) && (wet || snow);   // nothing falls under Eden Central's roof
     { const se = this.season, fine = !wet && !snow && weather !== 'storm', colonyOut = !indoor && !ruins && !(map && (map.covered || map.under || map.belt)), dayish = h > 6.5 && h < 19.5;
@@ -1039,18 +1055,38 @@ export class World {
       }
       const cp = c === 'c' && !map.indoor && art.has('textures/colony_path');   // colony art, when the pack has it
       const slot = c === 'g' ? 'grass_' + SEASON_KEY[this.season] : cp ? 'colony_path' : GROUND_TEX[c] || 'soil_dry';
-      const m = new THREE.Mesh(tiles(cells, c === 'k' ? 0.06 : c === 'd' ? 0.015 : 0, false, c === 'c' ? 0.34 : c === 'k' || c === 'b' || c === 'd' ? 0.5 : 0.25), std({ map: art.tex(slot, { repeat: 1 }), color: c === 'f' ? 0xb48a66 : c === 'c' ? 0xd8d2c8 : map.id === 'house' && c === 'b' && this.flags && this.flags.house_floor ? (HOUSE_FLOOR_TINT[this.flags.house_floor] || 0xffffff) : 0xffffff })); m.receiveShadow = true; R.add(m);
+      const eb = earthBiome(map);
+      const gc = eb ? ({ a: eb.ash, m: eb.street, n: eb.moss, t: eb.toxic, o: eb.tower }[c] || eb.ash) : c === 'f' ? 0xb48a66 : c === 'c' ? 0xd8d2c8 : map.id === 'house' && c === 'b' && this.flags && this.flags.house_floor ? (HOUSE_FLOOR_TINT[this.flags.house_floor] || 0xffffff) : 0xffffff;
+      const m = new THREE.Mesh(tiles(cells, c === 'k' ? 0.06 : c === 'd' ? 0.015 : 0, false, c === 'c' ? 0.34 : c === 'k' || c === 'b' || c === 'd' ? 0.5 : 0.25), std({ map: art.tex(slot, { repeat: 1 }), color: gc })); m.receiveShadow = true; R.add(m);
     }
     this.colony.setCentre(H / 2); this.spinners = []; this.beacons = []; this.cars = []; this.bots = null; this.pools = null; this.rocks = null; this.earthSky = null;
     if (!map.indoor && !map.ruins && !map.under) R.add(buildSurroundings(map, this.season));   // terraces rising into the cylinder's curve
     else if (map.belt) { const bd = spaceBackdrop(W, H, map); R.add(bd); this.earthSky = bd.userData.earth; }  // the belt: stars, the Earth, Eden's hull, sector bands
     else if (map.under) { /* the Undercroft: nothing beyond its walls but the dark */ }
-    else if (!map.indoor) {                              // the Old World: ash plains and broken towers
+    else if (!map.indoor) {                              // the Old World: biome-tinted ash plains, ruined skyline, and radiation spires
+      const eb = earthBiome(map);
       const slot = map.ruins ? 'ash_ground' : 'grass_' + SEASON_KEY[this.season];
       const t = art.tex(slot, { repeat: 1 }).clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60, 60); t.needsUpdate = true;
-      const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), std({ map: t })); far.rotation.x = -Math.PI / 2; far.position.set(W / 2, -0.04, H / 2); far.receiveShadow = true; R.add(far);
+      const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), std({ map: t, color: eb ? eb.ash : 0xffffff })); far.rotation.x = -Math.PI / 2; far.position.set(W / 2, -0.04, H / 2); far.receiveShadow = true; R.add(far);
       if (false) for (let i = 0; i < 70; i++) { const a = i * 2.399, d = Math.max(W, H) * 0.62 + (i % 7) * 4; const x = W / 2 + Math.cos(a) * d, z = H / 2 + Math.sin(a) * d * 0.9; if (x > -2 && x < W + 2 && z > -2 && z < H + 2) continue; if (z > H && Math.abs(x - W / 2) < 16) continue; const p = this.makeProp(i % 3 ? 'tree' : 'pine', { scale: 1 + (i % 5) * 0.12 }); p.position.set(x, 0, z); R.add(p); }
-      else for (let i = 0; i < 26; i++) { const a = i * 2.399, d = map.city ? Math.max(W, H) * 0.62 + (i % 6) * 5 : 14 + (i % 6) * 5; const h = 3 + (i % 5) * 2.2; const t2 = box(2 + (i % 3), h, 2 + (i % 2), std({ map: art.tex(i % 2 ? 'concrete_ruin' : 'brick_ruin', { repeat: 0.25 }) })); t2.position.set(W / 2 + Math.cos(a) * d, h / 2, H / 2 + Math.sin(a) * d - 6); if (t2.position.z > H - 1) continue; t2.rotation.z = (i % 4 - 1.5) * 0.03; R.add(t2); }
+      else {
+        const towerMatA = std({ map: art.tex('concrete_ruin', { repeat: 0.25 }), color: eb ? eb.tower : 0xffffff });
+        const towerMatB = std({ map: art.tex('brick_ruin', { repeat: 0.25 }), color: eb ? eb.tower : 0xffffff });
+        const spireMat = eb && eb.crystal ? new THREE.MeshStandardMaterial({ color: eb.crystal, emissive: eb.crystal, emissiveIntensity: 0.65, roughness: 0.25, metalness: 0.2 }) : null;
+        for (let i = 0; i < 26; i++) {
+          const a = i * 2.399, d = map.city ? Math.max(W, H) * 0.62 + (i % 6) * 5 : 14 + (i % 6) * 5;
+          const h = 3 + (i % 5) * 2.2 + (eb && (map.area || 1) >= 7 ? 2.5 : 0);
+          const bx = W / 2 + Math.cos(a) * d, bz = H / 2 + Math.sin(a) * d - 6;
+          if (bz > H - 1) continue;
+          if (spireMat && i % 3 === 0) {
+            const sp = new THREE.Mesh(new THREE.ConeGeometry(1.1 + (i % 3) * 0.4, h * 1.15, 6), spireMat);
+            sp.position.set(bx, h * 0.55, bz); sp.rotation.z = (i % 4 - 1.5) * 0.08; R.add(sp);
+          } else {
+            const t2 = box(2 + (i % 3), h, 2 + (i % 2), i % 2 ? towerMatA : towerMatB);
+            t2.position.set(bx, h / 2, bz); t2.rotation.z = (i % 4 - 1.5) * 0.03; R.add(t2);
+          }
+        }
+      }
     } else if (this.villa) {                             // a villa floor: glass, alloy, stone and light lines to match the outside
       const sh = villaShell(this.villa, W, H, this); R.add(sh); this.villaShellObj = sh; this.villaViews = sh.userData.views;
       const em = sh.children.find((c) => c.userData.exitMat); if (em) { em.position.set(map.exitTile[0] + 0.5, 0.012, map.exitTile[1] + 0.6); em.visible = !map.liftOnly; }
