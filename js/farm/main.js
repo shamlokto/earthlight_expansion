@@ -1173,7 +1173,7 @@ function wingmanTick(dt) {
   w.bank += (Math.max(-0.55, Math.min(0.55, -dyaw * 1.6)) - w.bank) * Math.min(1, dt * 5);
   const h = 2.55 + Math.sin(w.ang * 2.1) * 0.18;
   w.o.position.set(w.x, h, w.y);
-  w.o.rotation.set(0, w.yaw + Math.PI, w.bank, 'YXZ');
+  w.o.rotation.set(0, w.yaw + (art.hasModel('pallas_jet') ? 0 : Math.PI), w.bank, 'YXZ');   // GLB jet nose is +Z; procedural fallback nose is -Z
   if (Math.random() < 0.45) W.puff(w.x - Math.sin(w.yaw) * 0.85, w.y - Math.cos(w.yaw) * 0.85, w.kind === 'lobster_kai' ? 0xff7844 : 0x9fd8ee, 1, h - 0.15);
 
   // Pick priority target within escort range (Sector Boss first, then ranged/elites, then nearest)
@@ -1394,7 +1394,7 @@ function weaponsTick(dt) {
   if (jet) {                                                               // the jet hangs over Sato's spot, turning and banking as she flies
     jet.t += dt; const moving = me.moving, want = moving ? [0, Math.PI, -Math.PI / 2, Math.PI / 2][me.dir] : jet.yaw;
     let dyaw = ((want - jet.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; jet.yaw += dyaw * Math.min(1, dt * 6); jet.bank += (Math.max(-0.6, Math.min(0.6, -dyaw * 1.5)) - jet.bank) * Math.min(1, dt * 5);
-    const o = jet.o; o.position.set(me.x, jet.h + (jet.rising || shifting ? 0 : Math.sin(jet.t * 2.2) * 0.12), me.y); o.rotation.set(0, jet.yaw + (!jet.hyp && art.hasModel('pallas_jet') ? 0 : Math.PI), jet.bank, 'YXZ');   // procedural jets have nose -Z
+    const o = jet.o; o.position.set(me.x, jet.h + (jet.rising || shifting ? 0 : Math.sin(jet.t * 2.2) * 0.12), me.y); o.rotation.set(0, jet.yaw + (art.hasModel('pallas_jet') ? 0 : Math.PI), jet.bank, 'YXZ');   // GLB jet nose is +Z; procedural fallback nose is -Z
     if (moving && Math.random() < 0.5) W.puff(me.x - Math.sin(jet.yaw) * 0.9, me.y - Math.cos(jet.yaw) * 0.9, jet.hyp ? 0x6effb0 : 0x9fd8ee, 1, jet.h - 0.2);
   }
   if (dragon) {
