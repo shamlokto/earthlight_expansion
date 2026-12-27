@@ -235,7 +235,7 @@ function script(s, days = 12) {
   check(Math.abs(share(0, 'rain') - 0.25) < 0.08 && !seen[0].storm && !seen[0].snow, `spring rain ${share(0, 'rain').toFixed(2)}`);
   check(Math.abs(share(1, 'rain') - 0.15) < 0.07 && share(1, 'storm') > 0 && share(1, 'storm') < 0.12, `summer rain ${share(1, 'rain').toFixed(2)}, storm ${share(1, 'storm').toFixed(2)}`);
   check(Math.abs(share(2, 'rain') - 0.20) < 0.08 && !seen[2].storm, `autumn rain ${share(2, 'rain').toFixed(2)}`);
-  check(Math.abs(share(3, 'snow') - 0.30) < 0.08 && !seen[3].rain, `winter snow ${share(3, 'snow').toFixed(2)}`);
+  check(share(3, 'snow') > 0.14 && share(3, 'snow') < 0.28 && !seen[3].rain, `winter snow ${share(3, 'snow').toFixed(2)}`);
   check(s.fields.farm.tiles.filter((t) => t.obj === 'weed').length > 100, 'weeds creep back over the years');
 }
 

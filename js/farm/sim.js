@@ -2719,7 +2719,7 @@ function rollWeather(state, season, day) {
   if (season === 0) return r < 0.25 ? 'rain' : 'sun';
   if (season === 1) return r < 0.05 ? 'storm' : r < 0.20 ? 'rain' : 'sun';
   if (season === 2) return r < 0.20 ? 'rain' : 'sun';
-  return r < 0.30 ? 'snow' : 'sun';
+  return state.weather === 'snow' ? 'sun' : r < 0.28 ? 'snow' : 'sun';   // winter: ~22% snow days, never two days in a row
 }
 function dayAfter({ year, season, day }) {
   if (++day > DAYS_PER_SEASON) { day = 1; if (++season > 3) { season = 0; year++; } }
@@ -4959,7 +4959,7 @@ function previewWeatherOutlook(state) {
   if (after2.season === 0) return r < 0.25 ? 'rain' : 'sun';
   if (after2.season === 1) return r < 0.05 ? 'storm' : r < 0.20 ? 'rain' : 'sun';
   if (after2.season === 2) return r < 0.20 ? 'rain' : 'sun';
-  return r < 0.30 ? 'snow' : 'sun';
+  return state.weatherTomorrow === 'snow' ? 'sun' : r < 0.28 ? 'snow' : 'sun';
 }
 
 export function observatoryStatus(state) {

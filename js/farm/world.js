@@ -272,10 +272,16 @@ export class World {
     return layers;
   }
   makeWeather() {
-    const n = 1400, pos = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 40; pos[i * 3 + 1] = Math.random() * 18; pos[i * 3 + 2] = (Math.random() - 0.5) * 40; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfe6ff, size: 0.09, transparent: true, opacity: 0.7, depthWrite: false }));
+    const n = 1400, pos = new Float32Array(n * 3), ph = new Float32Array(n), spd = new Float32Array(n);
+    for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 40; pos[i * 3 + 1] = Math.random() * 18; pos[i * 3 + 2] = (Math.random() - 0.5) * 40; ph[i] = Math.random() * Math.PI * 2; spd[i] = 0.65 + Math.random() * 0.7; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.userData = { ph, spd };
+    const sc = document.createElement('canvas'); sc.width = sc.height = 32; const sx = sc.getContext('2d');
+    const grad = sx.createRadialGradient(16, 16, 1, 16, 16, 15); grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.55, 'rgba(240,248,255,0.85)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+    sx.fillStyle = grad; sx.fillRect(0, 0, 32, 32); this.snowTex = new THREE.CanvasTexture(sc);
+    const rc = document.createElement('canvas'); rc.width = 8; rc.height = 32; const rx = rc.getContext('2d');
+    const rgrad = rx.createLinearGradient(4, 0, 4, 32); rgrad.addColorStop(0, 'rgba(180,215,245,0)'); rgrad.addColorStop(0.5, 'rgba(180,215,245,0.9)'); rgrad.addColorStop(1, 'rgba(220,240,255,0)');
+    rx.fillStyle = rgrad; rx.fillRect(2, 0, 4, 32); this.rainTex = new THREE.CanvasTexture(rc);
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ map: this.rainTex, color: 0xcfe6ff, size: 0.24, transparent: true, opacity: 0.75, depthWrite: false, alphaTest: 0.02 }));
     p.visible = false; p.frustumCulled = false; this.scene.add(p); return p;
   }
   makeDrift() {
@@ -330,8 +336,11 @@ export class World {
     { const se = this.season, fine = !wet && !snow && weather !== 'storm', colonyOut = !indoor && !ruins && !(map && (map.covered || map.under || map.belt)), dayish = h > 6.5 && h < 19.5;
       this.drift.visible = false;   // off: no petals, leaves or flakes drifting down (owner 2026-11-23); snow falls only as the weather, on snow days
       this.drift.material.color.set([0xffc6d9, 0xffffff, 0xe0883a, 0xf4f8ff][se]); this.drift.material.size = se === 3 ? 0.22 : 0.42; this.driftSpeed = se === 3 ? 0.45 : 0.6; }
-    this.weather.material.size = snow ? 0.16 : 0.07; this.weather.material.color.set(snow ? 0xffffff : 0xa9c6e6);
-    this.weatherSpeed = snow ? 2.2 : 19;
+    const wm = this.weather.material, wantMap = snow ? this.snowTex : this.rainTex;
+    if (wantMap && wm.map !== wantMap) { wm.map = wantMap; wm.needsUpdate = true; }
+    wm.size = snow ? 0.28 : 0.34; wm.opacity = snow ? 0.88 : 0.65; wm.color.set(snow ? 0xffffff : 0xa9c6e6);
+    this.weatherSnow = snow;
+    this.weatherSpeed = snow ? 1.55 : 18;
     this.night = 1 - day;
     if (map && map.under) {                              // the Undercroft: no sky, no weather; the lamps do the work
       for (const k in sk) set(k, 0); this.scene.background = col(0x05070a); this.colony.group.visible = false;
@@ -1360,8 +1369,25 @@ export class World {
       p.needsUpdate = true;
     }
     if (this.weather.visible) {
-      const p = this.weather.geometry.attributes.position; this.weather.position.set(px, 0, py);
-      for (let i = 0; i < p.count; i++) { let y = p.getY(i) - this.weatherSpeed * dt; if (y < 0) y += 18; p.setY(i, y); }
+      const p = this.weather.geometry.attributes.position, { ph, spd } = this.weather.geometry.userData;
+      this.weather.position.set(0, 0, 0);   // world-space box wrapped around Sato so snow never slides with her
+      const snow = !!this.weatherSnow, t = this.t, half = 20, span = 40;
+      for (let i = 0; i < p.count; i++) {
+        let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        const f = spd ? spd[i] : 1, phi = ph ? ph[i] : 0;
+        if (snow) {
+          y -= this.weatherSpeed * f * dt;
+          x += (Math.sin(t * 0.85 + phi) * 0.52 + 0.28) * dt;
+          z += (Math.cos(t * 0.65 + phi * 1.3) * 0.38 + 0.14) * dt;
+        } else {
+          y -= this.weatherSpeed * f * dt;
+          x += 0.9 * dt;
+        }
+        if (y < 0) y += 18;
+        if (x < px - half) x += span; else if (x > px + half) x -= span;
+        if (z < py - half) z += span; else if (z > py + half) z -= span;
+        p.setXYZ(i, x, y, z);
+      }
       p.needsUpdate = true;
     }
     for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.life -= dt; if (f.v) { f.v.y -= 6 * dt; f.m.position.addScaledVector(f.v, dt); } f.m.material.opacity = Math.max(0, f.life * 2); if (f.life <= 0) { this.scene.remove(f.m); if (!f.sharedGeo && f.m.geometry) f.m.geometry.dispose(); if (f.m.material) f.m.material.dispose(); this.fx.splice(i, 1); } }
