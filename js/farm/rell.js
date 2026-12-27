@@ -143,8 +143,8 @@ export const RELL_LINES = {
     'Look at their little faces! Well. Beaks. Thank you, lad!',
   ['Ha! He will eat his words. And the pie. Ta, lass.']:
     'Ha! He will eat his words. And the pie. Ta, lad.',
-  ['Four in the morning. The Lane is dark but for one window. Sato has come to help with the dough, as she has most mornings lately, and Lark is not kneading.']:
-    'Four in the morning. The Lane is dark but for one window. Kestrel has come to help with the dough, as he has most mornings lately, and Lark is not kneading.',
+  ['Four in the morning. The Lane is dark but for one window. Sato has come to help with the dough, and Lark slams two aprons onto the bench.']:
+    'Four in the morning. The Lane is dark but for one window. Kestrel has come to help with the dough, and Lark slams two aprons onto the bench.',
   ['Seven sharp. The first customers are queuing outside. Sato is behind the counter, which she has never been, holding a bun with something baked into the middle.']:
     'Seven sharp. The first customers are queuing outside. Kestrel is behind the counter, which he has never been, holding a bun with something baked into the middle.',
   ['...Thank you, girl. Now stop looking at me like that, I\'ve work to do.']:
@@ -542,28 +542,28 @@ export const RELL_LINES = {
     'Let go at the top of the swing. Don\'t chase the ball. Right. I have landed on moving decks. Probably fine.',
   ['I only dug them up, Warden. I spent years bringing wreckage home. This is the first load I have been glad to unpack.']:
     'I only dug them up, Warden. I spent years leaving wreckage behind me. This is the first lot I have been glad to bring home.',
-  ['I have read it. I have read it twice. Come out. I should like to say nothing to you in person.']:
-    'I\'ve read it. Twice. Come out, Yui. For once I should like to say nothing at all, and say it to you.',
-  ['Nor have I. We lock up, I think, and walk as far as the bridge. I shall carry the book.']:
-    'Nor have I. I think we lock up and walk as far as the bridge. I\'ll carry the book, and keep quiet.',
+  ['I have a hard time saying no to you, Yui. You always find the good quiet corners.']:
+    'Hard to say no to you, Yui. You always know the good quiet corners.',
+  ['Count me in. Fridays, tea, and you are allowed to hand me as many books as you like.']:
+    'Count me in. Fridays, tea, and pile on whatever books you think I should read.',
   ['No. It is hull-glass, with Earth\'s light in it. On Eden you give it to the person you mean to keep for good. I mean to keep you, Yui. As my best friend, for life.']:
     'No. It\'s hull-glass, with Earth\'s light in it. On Eden you give it to the person you mean to keep for good. I mean to keep you, Yui. My best friend, for life.',
   ['Beside me. There is a chair at my kitchen window with your name on it, whenever you want it. And I shall be at your counter every week until we are both very old.']:
     'Beside me. There\'s a chair at my kitchen window with your name on it, whenever you want it. And I\'ll be at your counter every week until we\'re both very old.',
   ['I remember everything you say. There is not so much of it that I can afford to lose any.']:
     'I remember everything you say. I talk enough for two; your words are the ones worth keeping.',
-  ['Then say it. I have been eating my initials for a month. I am running out of room.']:
-    'Then say it. I\'ve been eating my own initials for a month. Even my vanity has limits.',
-  ['I do not come for the buns. I come because it is the best hour of my day, and you are in it.']:
-    'I don\'t come for the buns. Well, a little. I come because it\'s the best hour of my day, and you\'re in it.',
+  ['I have complained twice. Quietly.']:
+    'Complained twice, Lark. Quietly, like a soldier.',
+  ['Deal. Though I make no promises about stopping Corran.']:
+    'Deal. No promises about stopping Corran, though.',
   ['A pendant. Hull-glass, with Earth\'s light in it. On Eden you give it to the person you mean to keep for good. I thought you would look in a bun before you looked anywhere else.']:
     'A pendant. Hull-glass, with Earth\'s light in it. On Eden you give it to the person you mean to keep for good. I reckoned you\'d look in a bun before anywhere else.',
   ['I burned four. This was the fifth. I am asking whether you will be my best friend, Lark. For life. Four in the morning included.']:
     'I burned four. This is the fifth. I\'m asking you to be my best friend, Lark. For life. Four in the morning included.',
-  ['You found the best way. You said it with the ON AIR light still lit.']:
-    'You found the best way going. You said it with the ON AIR light still lit.',
-  ['Then we had better give them something to talk about. Turn it off. Walk me to the bridge.']:
-    'Then let\'s give them something worth talking about. Turn it off. Walk with me to the bridge.',
+  ['I am honored to be off-air company, Vesna.']:
+    'Honoured to be off-air company, Vesna.',
+  ['Deal — as long as I never have to go on air myself.']:
+    'Deal — provided you keep that microphone well away from me.',
   ['No. I have brought a pendant. Hull-glass, with Earth\'s light in it. On Eden you give it to the person you mean to keep for good.']:
     'No turnips today. I\'ve brought a pendant. Hull-glass, with Earth\'s light in it. On Eden you give it to the person you mean to keep for good.',
   ['You said once that you were better at everyone than at one person. I am one person. I am asking you to be my best friend, for the rest of our lives.']:
