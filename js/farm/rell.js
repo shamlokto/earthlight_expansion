@@ -613,8 +613,34 @@ for (const t of [MATCH_NIGHT, ...Object.values(MATCH_FUN_LINES), ...Object.value
 // Yui, Lark and Vesna marry Rell (the proposal, the wedding, and what she says about the farm afterwards); the General, Ruess,
 // Mori and Oduya take the pendant as his best friend for life (sim.pendantReady: ten hearts, no sweetheart stage).
 // story.lovePeople() lays these over ROMANCE.people in a Rell game.
+const L = (who, text) => ({ who, text });
 export const RELL_LOVE = {
   yui: {
+    confess: [
+      L('narrator', 'Closing time at the library. The lamps are low. Yui is at the counter with a single book in front of her, and both hands flat on its cover.'),
+      L('yui', 'I have a book for you. I have had it under the counter for eleven weeks. I kept deciding that today was not the day.'),
+      L('sato', 'What is it about?'),
+      L('yui', 'It is poems. Old-world ones. I have put a slip of paper in at one of them. I should like you to read that page. Not aloud. I shall be over there, reshelving something.'),
+      L('narrator', 'She goes and stands behind a bookcase. The poem is eight lines long. It is about two people who sit together and say nothing, and how that was the whole of it.'),
+      L('sato', 'Yui.'),
+      L('yui', '...Yes. I am still behind the bookcase.'),
+      L('sato', 'I have read it. I have read it twice. Come out. I should like to say nothing to you in person.'),
+      L('narrator', 'She comes out. Her glasses have steamed up. They stand at the counter for a long minute, in one of their silences, and it is the best one yet.'),
+      L('yui', 'I do not know what happens on the next page. I have never got this far in a story of my own.'),
+      L('sato', 'Nor have I. We lock up, I think, and walk as far as the bridge. I shall carry the book.'),
+      L('narrator', 'They do. Neither of them says a word the whole way. The village, watching from its windows, understands perfectly.'),
+    ],
+    sweetTalk: [
+      'I have moved your chair nearer the counter. For the light. ...Not only for the light.',
+      'I lost my place in a book today. Four times. I have never lost my place. I blame you entirely.',
+      'There is a new slip of paper in the poetry. Different page. You need not read it now. Soon, though.',
+      'I told the cat about you. At length. The cat has heard enough.',
+      'I have catalogued every book you have ever borrowed. It is a short list. I am working on making it longer.',
+      'I read the last line of a novel aloud today, by accident, to an empty room. It was about coming home. I thought of you.',
+      'You left a petal in the atlas. I have pressed it. It is now in the library\'s collection, under "precious".',
+      'If you ever want to be quiet together, the reading room is open late on Saturdays. For you, it is open late every day.',
+    ],
+    decline: 'Oh. Kestrel... not yet, please. I read slowly, and I should like to reach that page properly. Ask me again when I get there.',
     propose: [
       { who: 'narrator', text: 'Kestrel returns a library book at the counter, on time for once. Yui opens it to stamp it, and finds, where the date slip should be, a pendant on a cord.' },
       { who: 'yui', text: 'This is not a permitted bookmark.', ex: 'surprised' },
@@ -659,6 +685,29 @@ export const RELL_LOVE = {
     ],
   },
   lark: {
+    confess: [
+      L('narrator', 'Four in the morning. The Lane is dark but for one window. Kestrel has come to help with the dough, as she has most mornings lately, and Lark is not kneading.'),
+      L('lark', 'I scored a loaf with your initials. Again. Then I could not sell it to Corran. So I baked another, and another.'),
+      L('narrator', 'On the board are six loaves, each one scored with an M and an S, in steadily worse handwriting.'),
+      L('sato', 'Lark.'),
+      L('lark', 'I am loud all day so nobody hears the quiet bit. The quiet bit is you. Every morning it is you. I would like to stop baking it into bread and just say it.'),
+      L('sato', 'Then say it. I have been eating my initials for a month. I am running out of room.'),
+      L('lark', 'I love you, Rell Kestrel. You keep showing up at four in the morning. Nobody shows up at four in the morning for buns.'),
+      L('sato', 'I do not come for the buns. I come because it is the best hour of my day, and you are in it.'),
+      L('lark', 'Oh, I am going to cry into the dough. I am actually doing it. Hold me before I ruin the batch.'),
+      L('narrator', 'The oven warms, the loaves rise, and by the time the sun-line comes up over the Lane the two of them are sitting on the step with one bun between them, not hurrying at all.'),
+    ],
+    sweetTalk: [
+      'I keep looking at the door at four in the morning. You have ruined the best hour of my day by making it better.',
+      'I scored a little heart on your bun. Just yours. If anyone asks, it was an accident with the knife.',
+      'Pia says I smile at the dough now. I have always smiled at the dough. I smile at it differently.',
+      'Come by after close? I will save you the last loaf. I always save it now. I have stopped pretending it is for anyone else.',
+      'I burnt the morning batch thinking about you. Corran bought all of it. He says burnt is how he likes it. He is lying to be kind.',
+      'There is a bun in the window with a heart cut into the top. It is not for sale. It is for you. Come and get it before Fenn does.',
+      'I have started getting up even earlier, so I can be finished in time to walk past the farm. My mother would be appalled.',
+      'You smell of turnips and sunshine. I am going to make a bread that smells like that. It may take some years.',
+    ],
+    decline: 'Oh, Kestrel... not yet. Ask me again a little later, when I can look at you without dropping a tray. Soon. I promise. I keep promises.',
     propose: [
       { who: 'narrator', text: 'Seven sharp. The first customers are queuing outside. Kestrel is behind the counter, where he has never been allowed, holding a bun with something baked into the middle.' },
       { who: 'lark', text: 'You are behind my counter. Nobody is behind my counter. What is in that bun?', ex: 'surprised' },
@@ -701,6 +750,29 @@ export const RELL_LOVE = {
     ],
   },
   vesna: {
+    confess: [
+      L('narrator', 'Eleven at night. The night show is almost over. Kestrel is the only person left in Radio Willowfall, on the sofa by the record shelves, listening.'),
+      L('vesna', '...and that is the end of the night show. Except for one more. This is a request. It is from me. It is for someone who is in the room.'),
+      L('narrator', 'She takes off her headphones and picks up the guitar. It is the farm song, finished at last, and this time her voice does not catch.'),
+      L('vesna', 'I have said ten thousand words on air about everybody on this ring. I have never once said the true thing about myself. So.'),
+      L('vesna', 'I am in love with you, farmer. It is ridiculous. I talk for a living and I cannot find a better way to say it.'),
+      L('sato', 'You found the best way. You said it with the ON AIR light still lit.'),
+      L('vesna', '...Oh, no. Oh, I did. The whole Lantern Ring heard that. Lark heard that. Lark is going to be unbearable.'),
+      L('sato', 'Then we had better give them something to talk about. Turn it off. Walk me to the bridge.'),
+      L('vesna', 'Yes. Yes, all right. I am leaving the light on in the window. In case somebody wants to say goodnight. Somebody specific.'),
+      L('narrator', 'They walk to the Mill Bridge in the dark, and the radios in every window along the Lane hiss softly with nothing at all, and nobody turns them off.'),
+    ],
+    sweetTalk: [
+      'I keep looking at the door at four in the morning. You have ruined the best hour of my day by making it better.',
+      'I scored a little heart on your bun. Just yours. If anyone asks, it was an accident with the knife.',
+      'Pia says I smile at the dough now. I have always smiled at the dough. I smile at it differently.',
+      'Come by after close? I will save you the last loaf. I always save it now. I have stopped pretending it is for anyone else.',
+      'I played your favourite song this morning and did not say who it was for. Half the Lane has guessed. The other half is pretending not to know.',
+      'My night show is three minutes longer now. That is how long it takes to say goodnight to you without saying your name.',
+      'I recorded the sound of your watering can. It is the most relaxing thing on my hard drive. Do not tell anyone.',
+      'You are the only person I talk to who does not need a microphone to make me listen.',
+    ],
+    decline: 'Not yet, farmer. Ask me again when I can answer without the whole Lantern Ring listening in. They will be. They always are.',
     propose: [
       { who: 'narrator', text: 'Seven in the morning. The morning show. Vesna is reading the weather in her bright voice when Kestrel walks into the booth and sits down at the guest microphone.' },
       { who: 'vesna', text: '...and here is the farmer, without an appointment. Good morning, farmer. Have you come to tell Willowfall about turnips?', ex: 'teasing' },
