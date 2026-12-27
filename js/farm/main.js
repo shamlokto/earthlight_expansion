@@ -272,16 +272,27 @@ const INVITE = () => (sim.isRell(S) ? 'Invite over for the match tonight' : 'Inv
 const LOVE = () => (story.ROMANCE ? { candidates: story.ROMANCE.candidates, people: story.lovePeople() } : { candidates: [], people: {} });
 async function maybeConfess(id) {
   const R = LOVE(), who = R.people[id];
-  if (!sim.sweetOpen(S, id)) return;                // a Rell game: no sweethearts among the men
-  if (!who || !R.candidates.includes(id) || S.flags.partner || S.flags.bff || sim.hearts(S, id) < 8) return;
-  if (S.flags.sweet === id) return;
+  if (!sim.sweetOpen(S, id)) return;                // a Rell game: no buddy stage among the men
+  if (!who || !R.candidates.includes(id) || sim.hearts(S, id) < 8) return;
+  const marry = sim.canMarry(S, id);
+  if (marry && (S.flags.partner || S.flags.sweet === id)) return;
+  if (!marry && sim.isBuddy(S, id)) return;
   const declined = S.flags['declined_' + id];
   if (!S.flags['confess_' + id]) {                  // the story: once, after their last heart event and two favours
     if (story.EVENTS.some((e) => e.npc === id && e.hearts < 8 && !S.flags['ev_' + e.id]) || (S.flags['favours_' + id] || 0) < 2) return;
-    sim.setFlag(S, 'confess_' + id); await ui.say(story.moodLines(who.confess, 'confess', id)); floatText(me.x, me.y, '♥♥');
+    sim.setFlag(S, 'confess_' + id); await ui.say(story.moodLines(who.confess, 'confess', id)); floatText(me.x, me.y, marry ? '♥♥' : '★');
   } else if (declined == null || sim.absDay(S) - declined < 7) return;   // asked again a week after a 'not yet'
-  // The choice is Sato's: become sweethearts now, or not yet.
-  mode = 'talk'; const other = S.flags.sweet && S.flags.sweet !== id ? S.flags.sweet : null, nm = NPCS[id].short || NPCS[id].name;
+  mode = 'talk'; const nm = NPCS[id].short || NPCS[id].name;
+  if (!marry) {                                     // same-sex: "buddy" — can have more than one, alongside BFF and partner
+    const pick = await ui.choose(`Will you be ${nm}'s buddy?`, ['Yes, I would like that', 'Not yet']); mode = 'play';
+    if (pick !== 0) { sim.setFlag(S, 'declined_' + id, sim.absDay(S)); await ui.say([{ who: 'sato', text: 'Not yet. Ask me again, if you still want to.' }]); return; }
+    sim.setFlag(S, 'buddy_' + id, true); sim.setFlag(S, 'declined_' + id, null); sfx('good');
+    await ui.say([{ who: id, text: `Then it's settled, Sato. Come and have tea with me sometime.` }]);
+    ui.toast(`${nm} is your buddy now.`, 4200);
+    return;
+  }
+  // Opposite-sex: become sweethearts now, or not yet.
+  const other = S.flags.sweet && S.flags.sweet !== id ? S.flags.sweet : null;
   const opts = other ? [`Yes, and say goodbye to ${NPCS[other].short || NPCS[other].name}`, 'Not yet'] : ['Yes, I would like that', 'Not yet'];
   const pick = await ui.choose(`Will you be ${nm}'s sweetheart?`, opts); mode = 'play';
   if (pick !== 0) { sim.setFlag(S, 'declined_' + id, sim.absDay(S)); await ui.say([{ who: 'sato', text: 'Not yet. Ask me again, if you still want to.' }]); return; }
@@ -292,10 +303,12 @@ async function maybeConfess(id) {
 async function offerPendant(id) {
   const R = LOVE(), who = R.people[id], n = npcs.get(id); n.actor.face(me.x, me.y); mode = 'talk';
   if (!who || !sim.pendantReady(S, id)) { await ui.say([{ who: id, text: (who && who.decline) || 'That is a beautiful thing. Keep it for the right day.', ex: 'worried' }]); mode = 'play'; return; }
-  if (!sim.canMarry(S, id)) {                       // one of her own sex: best friends for life, no wedding (owner 2026-12-21)
-    sim.removeItem(S, 'pendant', 1); sim.setFlag(S, 'bff', id); sfx('good'); await ui.say(story.moodLines(who.bff, 'bff', id)); floatText(me.x, me.y, '★');
-    ui.toast(`${NPCS[id].short || NPCS[id].name} is your best friend for life.`, 5200); mode = 'play'; refreshHud(); save(); return;
+  if (!sim.canMarry(S, id)) {                       // one of her own sex: BFF (one only, keeps other buddies & partner)
+    if (S.flags.bff) { await ui.say([{ who: id, text: `You already gave a BFF pendant to ${NPCS[S.flags.bff].short || NPCS[S.flags.bff].name}. We are still buddies, Sato.`, ex: 'happy' }]); mode = 'play'; return; }
+    sim.removeItem(S, 'pendant', 1); sim.setFlag(S, 'buddy_' + id, true); sim.setFlag(S, 'bff', id); sfx('good'); await ui.say(story.moodLines(who.bff, 'bff', id)); floatText(me.x, me.y, '★');
+    ui.toast(`${NPCS[id].short || NPCS[id].name} is your BFF now.`, 5200); mode = 'play'; refreshHud(); save(); return;
   }
+  if (S.flags.partner) { await ui.say([{ who: id, text: 'You already share the farm with someone.', ex: 'worried' }]); mode = 'play'; return; }
   sim.removeItem(S, 'pendant', 1); sim.setFlag(S, 'partner', id); sfx('good');
   await ui.say(story.moodLines(who.propose, 'propose', id));
   await ui.fade(true, 500); ui.scene('wedding'); setMood({ festival: 'wedding' }); await ui.fade(false, 500);
@@ -345,7 +358,7 @@ async function checkEvents() {
     }
   }
   for (const e of [...story.EVENTS, ...(story.LOWER_SCENES || [])]) {
-    if (S.flags['ev_' + e.id] || e.map !== map.id || !npcs.has(e.npc) || sim.hearts(S, e.npc) < e.hearts || (e.flag && !S.flags[e.flag]) || (e.sweet && S.flags.sweet !== e.npc && S.flags.partner !== e.npc)) continue;   // sweet: a date, sweethearts only
+    if (S.flags['ev_' + e.id] || e.map !== map.id || !npcs.has(e.npc) || sim.hearts(S, e.npc) < e.hearts || (e.flag && !S.flags[e.flag]) || (e.sweet && S.flags.sweet !== e.npc && S.flags.partner !== e.npc && !sim.isBuddy(S, e.npc) && S.flags.bff !== e.npc)) continue;   // sweet: a date, sweethearts/buddies/BFF/partner only
     if ((e.from != null && c.minute < e.from) || (e.to != null && c.minute > e.to) || (e.season != null && e.season !== c.season) || (e.weekday != null && e.weekday !== c.weekday)) continue;
     sim.setFlag(S, 'ev_' + e.id); mode = 'talk'; const n = npcs.get(e.npc); n.actor.face(me.x, me.y);
     if (e.id === 'general10') ui.scene('heart10');

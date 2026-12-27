@@ -281,7 +281,9 @@ export function ensure(s) {
   s.kitchenBot.orders = [0, 1, 2].map((i) => { const o = s.kitchenBot.orders[i]; return o && RECIPES.some((r) => r.id === o.id) && Number.isInteger(o.n) && o.n >= 1 && o.n <= COOK_MAX ? { id: o.id, n: o.n } : null; });
   arr(s, 'mill'); arr(s, 'hydro'); obj(s, 'solarYard'); arr(s.solarYard, 'slots'); obj(s, 'stats'); obj(s, 'visits');   // homes visited, by day (§15)
   if (typeof s.flags.partner === 'string' && SEX[s.flags.partner] && !canMarry(s, s.flags.partner)) {   // an older save's same-sex wedding: best friends for life instead (owner 2026-12-21)
-    const id = s.flags.partner; delete s.flags.partner; s.flags.bff = id; s.flags.sweet = id; if (s.memories && typeof s.memories === 'object') { delete s.memories['wed_' + id]; delete s.memories['partner_' + id]; } }
+    const id = s.flags.partner; delete s.flags.partner; s.flags.bff = id; s.flags['buddy_' + id] = true; if (s.flags.sweet === id) delete s.flags.sweet; if (s.memories && typeof s.memories === 'object') { delete s.memories['wed_' + id]; delete s.memories['partner_' + id]; } }
+  if (typeof s.flags.sweet === 'string' && SEX[s.flags.sweet] && !canMarry(s, s.flags.sweet)) {   // migrate same-sex sweetheart to multi-buddy flag (2026-12-27)
+    const id = s.flags.sweet; s.flags['buddy_' + id] = true; delete s.flags.sweet; }
   obj(s, 'memories'); syncMemories(s, false);   // scenes seen (Memories); an old save's are found from its flags, date unknown
   for (const n of Object.values(s.npc || {})) if (n && typeof n === 'object') { delete n.giftsWeek; delete n.weekGifts; }   // an old weekly gift count, no longer used
   if (!s.miner || typeof s.miner !== 'object' || !Number.isFinite(s.miner.charge)) s.miner = null;
@@ -1079,7 +1081,7 @@ function shelvesOf(state, shopId) {
     if (!state.flags['plum_moraine_y' + state.cal.year]) sell('star_plum', 8000, { once: true, apply: () => { addItem(state, 'star_plum', 1); state.flags['plum_moraine_y' + state.cal.year] = true; state.flags.plum_moraine = true; return 'Moraine weighs the star-plum in her palm before she lets it go. "One a year. My grandmother\'s rule, not mine."'; } });
     sell('seed_moonflower', 1000); sell('tonic', 500);
     if (bargeOpen(state)) for (const id of bargeExotics(state)) sell(id, Math.round(ITEMS[id].sell * 1.5), { exotic: true });   // Moraine's rotating exotics, 50% over sell
-    if (!countItem(state, 'pendant') && !state.flags.partner && !state.flags.bff) sell('pendant', 3000, { once: true });
+    if (!countItem(state, 'pendant') && !(state.flags.partner && state.flags.bff)) sell('pendant', 3000, { once: true });
   } else if (shopId === 'clinic') {
     out.push({ key: 'checkup', label: 'Check-up and a rest', desc: 'Dr. Mori looks you over. Restores all stamina.', price: 150, once: true,
       stop: () => (state.flags.clinicDay === absDay(state) ? 'Dr. Mori sees each patient once a day. Come back tomorrow.' : p.stamina >= p.maxStamina ? 'You are in fine shape. Doctor\'s orders: go outside.' : null),
@@ -3471,6 +3473,7 @@ export function memoryOfFlag(key, value = true) {
   if (key === 'partner' && typeof value === 'string') return 'wed_' + value;
   if (key === 'bff' && typeof value === 'string') return 'bff_' + value;
   if (key === 'sweet' && typeof value === 'string') return 'sweet_' + value;
+  if (key.startsWith('buddy_') && value) return 'sweet_' + key.slice(6);
   return Object.hasOwn(MEMORY_BEATS, key) ? MEMORY_BEATS[key] : null;
 }
 // A wedding also opens the memory of married life on the farm (the partner's words at dawn and in the evening).
@@ -3487,7 +3490,8 @@ export const canMarry = (state, id) => !!SEX[id] && sexOf(state, id) !== playerS
 // Release 3: Rell courts the four women; with the four men there is no sweetheart stage at all: at ten hearts the pendant
 // makes one of them his best friend for life.
 export const sweetOpen = (state, id) => !isRell(state) || canMarry(state, id);
-export const pendantReady = (state, id) => hearts(state, id) >= 10 && (state.flags.sweet === id || !sweetOpen(state, id));
+export const isBuddy = (state, id) => !!state && !!state.flags && (!!state.flags['buddy_' + id] || (!canMarry(state, id) && state.flags.sweet === id));
+export const pendantReady = (state, id) => hearts(state, id) >= 10 && (canMarry(state, id) ? state.flags.sweet === id : (isBuddy(state, id) || !sweetOpen(state, id)));
 export const memoriesOfFlag = (key, value = true) => { const id = memoryOfFlag(key, value); return !id ? [] : id.startsWith('wed_') ? [id, 'partner_' + id.slice(4)] : [id]; };
 export function remember(state, id) {
   if (!state.memories || typeof state.memories !== 'object') state.memories = {};
