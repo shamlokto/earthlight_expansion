@@ -52,7 +52,18 @@ function paintFace(look, blink) {
 }
 function figure(look, tall = 1.62) {
   if (look.suit) look = { ...look, top: '#f2f0ea', bottom: '#e9e6de', bib: false, apron: null };
-  const g = new THREE.Group(), skinC = look.skin || '#f3d3b8', skin = toon(skinC), hair = toon(look.hair || '#222'), top = toon(look.top || '#e8e2d0'), bot = toon(look.bottom || '#2c3a66'), boot = toon(look.suit ? '#7b8794' : '#6a452c');
+  else if (look.outfit) {
+    const O = {
+      military: { top: '#1d2f52', bottom: '#15223c', boot: '#181b22', skirt: '#182744', bib: false, apron: null },
+      festival: { top: '#2e2462', bottom: '#251c52', boot: '#c83e4d', skirt: '#251c52', bib: false, apron: null },
+      explorer: { top: '#726444', bottom: '#3f3628', boot: '#4b301d', bib: false, apron: null },
+      starlight: { top: '#1f2658', bottom: '#161c42', boot: '#7e94f8', bib: false, apron: null },
+      rain: { top: '#e8c438', bottom: '#2c4a6e', boot: '#d6a828', bib: false, apron: null },
+      smart: { top: '#ece4d4', bottom: '#2b3248', boot: '#3c2a22', skirt: '#2b3248', bib: false, apron: null },
+    }[look.outfit];
+    if (O) look = { ...look, ...O };
+  }
+  const g = new THREE.Group(), skinC = look.skin || '#f3d3b8', skin = toon(skinC), hair = toon(look.hair || '#222'), top = toon(look.top || '#e8e2d0'), bot = toon(look.bottom || '#2c3a66'), boot = toon(look.boot || (look.suit ? '#7b8794' : '#6a452c'));
   const part = (geo, mat, x, y, z, ink = 0, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); if (ink) { const o = new THREE.Mesh(geo, INK); o.scale.setScalar(1 + ink); m.add(o); } return m; };
   const st = look.style || 'short', isSato = st === 'bob';
   // legs and boots
@@ -122,11 +133,70 @@ function figure(look, tall = 1.62) {
     const shine = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7 })); shine.position.set(-0.2, 0.22, 0.36); shine.scale.set(1, 1.6, 0.4); head.add(shine);
     const ant = part(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 4), grey, 0.2, 0.42, -0.1, 0, head); ant.rotation.z = -0.3;
     part(new THREE.SphereGeometry(0.03, 6, 4), new THREE.MeshBasicMaterial({ color: '#ff6a5a' }), 0.23, 0.52, -0.1, 0, head);
-  } else if (look.hat || isSato) {            // the straw hat, hanging on her back as in her picture
+  } else if ((look.hat || isSato) && !look.outfit) {            // the straw hat, hanging on her back as in her picture
     const straw = toon('#e3bf6a'), hat = new THREE.Group(); hat.position.set(0, 0.86, -0.25); hat.rotation.x = -1.32; g.add(hat);
     part(new THREE.CylinderGeometry(0.34, 0.36, 0.026, 26), straw, 0, 0, 0, 0.04, hat);
     part(new THREE.SphereGeometry(0.2, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), straw, 0, 0, 0, 0.05, hat);
     part(new THREE.CylinderGeometry(0.203, 0.205, 0.045, 20), toon(look.band || '#d94a4a'), 0, 0.03, 0, 0, hat);
+  }
+  // Pia's tailored 3D outfits & wardrobe costumes (2026-12-30)
+  if (!look.suit && look.outfit === 'military') {
+    const gold = toon('#f0c850', { emissive: 0x3b2c06 }), navy = toon('#142038'), red = toon('#c83840');
+    for (const x of [-0.21, 0.21]) { part(new THREE.BoxGeometry(0.14, 0.045, 0.12), gold, x, 0.84, 0, 0.06); part(new THREE.BoxGeometry(0.11, 0.02, 0.09), red, x, 0.87, 0); }   // gold epaulettes
+    for (const x of [-0.06, 0.06]) for (const y of [0.76, 0.67, 0.58]) part(new THREE.SphereGeometry(0.018, 6, 5), gold, x, y, 0.19);   // double-breasted buttons
+    part(new THREE.CylinderGeometry(0.212, 0.212, 0.055, 16), toon('#10141e'), 0, 0.49, 0); part(new THREE.BoxGeometry(0.075, 0.05, 0.025), gold, 0, 0.49, 0.21);   // officer belt
+    part(new THREE.CylinderGeometry(0.14, 0.14, 0.055, 14), red, 0, 0.86, 0);   // high crimson dress collar
+    // Guardians peaked officer cap
+    part(new THREE.CylinderGeometry(HR * 1.15, HR * 1.04, 0.15, 20), navy, 0, 0.25, 0, 0.04, head);
+    part(new THREE.CylinderGeometry(HR * 1.06, HR * 1.06, 0.05, 20), gold, 0, 0.16, 0, 0, head);
+    const vis = part(new THREE.CylinderGeometry(0.25, 0.25, 0.028, 18, 1, false, -Math.PI / 2, Math.PI), toon('#0c111d'), 0, 0.14, HR * 0.82, 0.06, head); vis.rotation.x = 0.24;
+    part(new THREE.OctahedronGeometry(0.048, 0), gold, 0, 0.24, HR * 1.08, 0, head);
+  } else if (!look.suit && look.outfit === 'festival') {
+    const obi = toon('#c82c48'), gold = toon('#f4cc58', { emissive: 0x3a2a08 }), silk = toon('#3a2f7a'), white = toon('#f8f4ec');
+    for (const f of [-1, 1]) { const l = part(new THREE.BoxGeometry(0.05, 0.24, 0.03), white, f * 0.05, 0.75, 0.178); l.rotation.z = f * 0.42; }   // kimono collar
+    part(new THREE.CylinderGeometry(0.222, 0.23, 0.15, 16), obi, 0, 0.55, 0, 0.04);   // wide crimson obi sash
+    part(new THREE.CylinderGeometry(0.228, 0.228, 0.028, 16), gold, 0, 0.55, 0);      // gold obijime cord
+    const bow = new THREE.Group(); bow.position.set(0, 0.56, -0.23); g.add(bow);
+    part(new THREE.BoxGeometry(0.28, 0.18, 0.08), obi, 0, 0, 0, 0.05, bow);
+    part(new THREE.BoxGeometry(0.1, 0.2, 0.095), gold, 0, 0, -0.01, 0, bow);           // taiko obi knot on back
+    for (const [armG, f] of [[A, -1], [B, 1]]) { const sl = part(new THREE.BoxGeometry(0.13, 0.24, 0.17), silk, f * 0.02, -0.15, -0.02, 0.06, armG); sl.rotation.z = f * 0.06; }   // bell kimono sleeves
+    const kz = new THREE.Group(); kz.position.set(-0.27, 0.16, 0.16); head.add(kz);   // glowing starlight kanzashi hairpin
+    for (let k = 0; k < 5; k++) part(new THREE.SphereGeometry(0.038, 6, 5), toon('#ff8fb0', { emissive: 0x481024 }), Math.cos(k * 1.26) * 0.05, Math.sin(k * 1.26) * 0.05, 0, 0, kz);
+    part(new THREE.SphereGeometry(0.028, 6, 5), gold, 0, 0, 0.02, 0, kz);
+  } else if (!look.suit && look.outfit === 'explorer') {
+    const coat = toon('#6b5d3f'), scarf = toon('#cc4826'), leather = toon('#4a2e1a'), brass = toon('#d8a846', { emissive: 0x2e2008 });
+    const hem = part(new THREE.CylinderGeometry(0.215, 0.3, 0.28, 16), coat, 0, 0.4, 0, 0.05); hem.scale.z = 0.94;   // trench coat tail
+    part(new THREE.TorusGeometry(0.17, 0.058, 8, 18), scarf, 0, 0.84, 0, 0.04).rotation.x = Math.PI / 2;            // neck scarf
+    const tail = part(new THREE.BoxGeometry(0.12, 0.34, 0.045), scarf, 0.06, 0.66, -0.22, 0.05); tail.rotation.x = 0.22; tail.rotation.z = -0.14;   // trailing scarf
+    part(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16), leather, 0, 0.5, 0);
+    part(new THREE.BoxGeometry(0.14, 0.16, 0.09), leather, -0.24, 0.44, 0.02, 0.05); part(new THREE.BoxGeometry(0.05, 0.03, 0.02), brass, -0.24, 0.48, 0.07);   // field satchel
+    part(new THREE.TorusGeometry(HR * 1.03, 0.026, 6, 24), leather, 0, 0.17, 0, 0, head).rotation.x = Math.PI / 2 - 0.25;
+    for (const x of [-0.11, 0.11]) part(new THREE.CylinderGeometry(0.078, 0.078, 0.055, 14), brass, x, 0.2, HR * 0.95, 0, head).rotation.x = Math.PI / 2 - 0.3;   // explorer goggles
+  } else if (!look.suit && look.outfit === 'starlight') {
+    const plate = toon('#bcc8ff', { emissive: 0x1a2252 }), pauldron = toon('#8598ff', { emissive: 0x1e2864 }), cyan = new THREE.MeshBasicMaterial({ color: '#6df4ff' });
+    part(new THREE.BoxGeometry(0.32, 0.24, 0.24), plate, 0, 0.69, 0.02, 0.05);   // star-metal chestplate
+    part(new THREE.OctahedronGeometry(0.058, 0), cyan, 0, 0.71, 0.165);          // glowing star-core gem
+    part(new THREE.CylinderGeometry(0.215, 0.215, 0.05, 16), plate, 0, 0.48, 0); part(new THREE.BoxGeometry(0.09, 0.045, 0.03), cyan, 0, 0.48, 0.21);
+    for (const f of [-1, 1]) {
+      const sh = part(new THREE.SphereGeometry(0.115, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), pauldron, f * 0.25, 0.82, 0, 0.05); sh.rotation.z = -f * 0.38;   // sculpted pauldrons
+      part(new THREE.BoxGeometry(0.03, 0.09, 0.12), cyan, f * 0.31, 0.84, 0);
+    }
+    // Flowing translucent starlight cape on her back
+    const capeMat = new THREE.MeshStandardMaterial({ color: '#6c7eff', emissive: 0x2a3690, emissiveIntensity: 0.75, transparent: true, opacity: 0.8, side: THREE.DoubleSide, roughness: 0.35 });
+    const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.68, 2, 2), capeMat);
+    cape.position.set(0, 0.5, -0.26); cape.rotation.x = 0.22; cape.castShadow = true; g.add(cape);
+    // Floating holographic starlight tiara / visor arc on her forehead
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(HR * 1.1, 0.022, 6, 24, Math.PI * 0.85), cyan);
+    halo.position.set(0, 0.21, 0.04); halo.rotation.x = Math.PI / 2 - 0.18; halo.rotation.z = Math.PI * 0.075; head.add(halo);
+    part(new THREE.OctahedronGeometry(0.045, 0), cyan, 0, 0.26, HR * 1.12, 0, head);
+  } else if (!look.suit && look.outfit === 'rain') {
+    const slick = toon('#e8c438');
+    part(new THREE.CylinderGeometry(0.21, 0.3, 0.26, 16), slick, 0, 0.42, 0, 0.05);
+    part(new THREE.TorusGeometry(0.18, 0.045, 8, 16), slick, 0, 0.84, -0.02, 0.04).rotation.x = Math.PI / 2;
+  } else if (!look.suit && look.outfit === 'smart') {
+    const tie = toon('#a82e40');
+    part(new THREE.BoxGeometry(0.055, 0.16, 0.025), tie, 0, 0.72, 0.19);
+    part(new THREE.SphereGeometry(0.032, 6, 5), tie, 0, 0.81, 0.19);
   }
   if (look.goggles) { part(new THREE.TorusGeometry(HR * 1.02, 0.025, 6, 24), toon('#3a3a3a'), 0, 0.17, 0, 0, head).rotation.x = Math.PI / 2 - 0.25; for (const x of [-0.11, 0.11]) part(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 14), toon('#c9a14a', { emissive: 0x2a2010 }), x, 0.2, HR * 0.95, 0, head).rotation.x = Math.PI / 2 - 0.3; }   // an engineer's goggles, pushed up
   if (look.lantern) { const l = new THREE.Group(); l.position.set(0.3, 0.42, 0.08); g.add(l); part(new THREE.CylinderGeometry(0.005, 0.005, 0.18, 4), toon('#3a3a3a'), 0, 0.1, 0, 0, l); const b = part(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd98a' }), 0, -0.02, 0, 0, l); b.castShadow = false; part(new THREE.CylinderGeometry(0.045, 0.06, 0.03, 8), toon('#c9a14a'), 0, 0.045, 0, 0, l); }   // a little lantern on a string (Moth)

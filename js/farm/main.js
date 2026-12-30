@@ -90,12 +90,8 @@ async function goInner(to, { quick = false } = {}) {
   if (map.under) lowerState(map, S.flags);           // the Undercroft as far as it is restored
   if (to.wake) to = { ...to, x: (map.wake || [2.6, 2.6])[0], y: (map.wake || [2.6, 2.6])[1] };   // beside the bed, wherever this home's plan puts it
   W.setMap(map, S);
-  const isHyp = sim.activeMech(S) === 'hyperion', mOpts = isHyp ? { hyperion: true, tall: 2.5 } : { pallas: true, tall: 2.5 };
-  const curOutfit = sim.outfitToday(S), outfitTint = (sim.OUTFITS[curOutfit] && sim.OUTFITS[curOutfit].tint) || null;
-  me = map.belt ? new Actor(W, 'sato', { ...lookOf('sato'), suit: true }, { suit: true, tall: 1.6 }) : new Actor(W, 'sato', lookOf('sato'), map.ruins ? mOpts : { outfitTint });   // the belt: a space suit
-  if (!map.belt && !map.ruins && outfitTint) me.setOutfit(outfitTint);
-  if (map.ruins) weapon = isHyp ? 'sniper' : 'blaster';
-  me.x = to.x ?? map.start[0]; me.y = to.y ?? map.start[1]; me.dir = to.dir ?? 0;
+  me = makeMe(to.x ?? map.start[0], to.y ?? map.start[1], to.dir ?? 0);
+  if (map.ruins) weapon = sim.activeMech(S) === 'hyperion' ? 'sniper' : 'blaster';
   if (riding && sim.boardWhy(S, map)) riding = false; if (riding) me.setBoard(true);   // the board comes along outdoors, and is tucked under an arm at any door
   if (map.layouts && blocked(me.x, me.y)) { const t = map.liftOnly ? liftLanding(map, S.flags).map((v) => v + 0.5) : [map.exitTile[0] + 0.5, map.exitTile[1] - 0.6]; me.x = t[0]; me.y = t[1]; }   // a save made in the old plan of this floor: start her at the way in, never inside furniture
   W.actors.set('sato', me); W.focus.set(me.x, 0.8, me.y);
@@ -105,6 +101,7 @@ async function goInner(to, { quick = false } = {}) {
   if (map.id === 'farm') spawnPondDucks(); if (map.id === 'duckhouse') drawDuckEggs();
   if (map.id === 'hill') drawForage();
   if (map.belt) drawBelt(); else if (map.ruins) drawRuins();
+  const mOpts = sim.activeMech(S) === 'hyperion' ? { hyperion: true, tall: 2.5 } : { pallas: true, tall: 2.5 };
   if (map.id === 'central') { const pal = new Actor(W, 'pallas_parked', lookOf('sato'), mOpts); [pal.x, pal.y] = map.spots['central.pallas']; pal.dir = 0; W.actors.set('pallas_parked', pal); }   // her active mech waits at the dock
   if (map.id === 'pallas_bay') { const pal = new Actor(W, 'pallas_parked', lookOf('sato'), mOpts); [pal.x, pal.y] = map.pallasAt; pal.dir = 0; W.actors.set('pallas_parked', pal); }   // the estate's hangar: she stands on her pad
   if (map.id === 'hangar') { const pal = new Actor(W, 'pallas_parked', lookOf('sato'), mOpts); pal.x = 8; pal.y = 4; pal.dir = 0; W.actors.set('pallas_parked', pal); }
@@ -159,8 +156,34 @@ let mailFlag = false;   // the mailbox's red flag is up while letters wait (2026
 function mailFlagCheck() { const up = !!(map && map.id === 'farm' && sim.mailWaiting(S)); if (up === mailFlag && (!up || W.tileObjs.get('mailflag'))) return; mailFlag = up; if (up) W.place('mailflag', 'mail_flag', 13.5, 7.5); else W.unplace('mailflag'); }
 // refreshHud also refills the beta game's credits (they never run out)
 let goalsQueued = false;   // refreshHud pays goals finished anywhere (a shop, a project), a moment later
+const CUSTOM_OUTFITS = new Set(['military', 'festival', 'explorer', 'starlight', 'rain', 'smart']);
+function makeMe(x, y, dir) {
+  const isHyp = sim.activeMech(S) === 'hyperion', mOpts = isHyp ? { hyperion: true, tall: 2.5 } : { pallas: true, tall: 2.5 };
+  const curOutfit = sim.outfitToday(S), useCustom = !map.belt && !map.ruins && CUSTOM_OUTFITS.has(curOutfit);
+  const outfitTint = (!useCustom && sim.OUTFITS[curOutfit] && sim.OUTFITS[curOutfit].tint) || null;
+  const baseLook = lookOf('sato');
+  const a = map.belt ? new Actor(W, 'sato', { ...baseLook, suit: true }, { suit: true, tall: 1.6 })
+    : useCustom ? new Actor(W, 'sato', { ...baseLook, outfit: curOutfit }, { noModel: true, outfit: curOutfit, tall: 1.54 })
+    : new Actor(W, 'sato', baseLook, map.ruins ? mOpts : { outfitTint });
+  if (!map.belt && !map.ruins && !useCustom && outfitTint) a.setOutfit(outfitTint);
+  a.outfitKey = map.belt ? 'suit' : map.ruins ? 'mech' : curOutfit;
+  a.x = x; a.y = y; a.dir = dir;
+  return a;
+}
+function syncPlayerOutfit(puff = false) {
+  if (!me || !map || map.belt || map.ruins) return;
+  const want = sim.outfitToday(S);
+  if (me.outfitKey === want) return;
+  const { x, y, dir, wantTool } = me;
+  me.dispose();
+  me = makeMe(x, y, dir);
+  if (riding) me.setBoard(true);
+  if (wantTool) me.setTool(wantTool);
+  W.actors.set('sato', me);
+  if (puff) W.puff(x, y, 0x9aa4f0, 14, 1.3);
+}
 // refreshHud also shows the Move button only where something has been set down (2026-12-06)
-function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); const hyp = S && sim.activeMech(S) === 'hyperion'; { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) { b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (hyp ? false : (!jet || !sim.pallasLevel(S, 'hammer')))); if (id === 'tHam') b.textContent = hyp ? (jet ? '⚡' : '◎') : 'B'; } } } { const b = $('tBoard'); if (b) b.hidden = !map || !!sim.boardWhy(S, map); } { const b = $('tMove'); if (b) b.hidden = !map || map.ruins || !(map.id === 'farm' || placedHere().length); } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; const heldCity = hyp ? (jet ? `Hyperion Jet · Space Autolock MG · B ⚡ Homing Bolt${elecCd > 0 ? ` (${Math.ceil(elecCd)} s)` : ''} · T land · Shift boost` : `Hyperion Kai · ${WEAPON_NAME[weapon] || 'Sniper rifle'} (V) · B Ring${ringCd > 0 ? ` (${Math.ceil(ringCd)} s)` : ''} · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan`) : (jet ? `Jet · Space Earthlight bombs ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon] || 'Blaster'} (V) · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan`); ui.hud(S, { place: !map ? '' : villaPlace(map.id, S.flags) || (bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name), ...(cm ? { trip: story.RUINS.goal(cm), held: heldCity } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${sim.favourName(q.item)}  (you have ${sim.favourCount(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
+function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); syncPlayerOutfit(true); const hyp = S && sim.activeMech(S) === 'hyperion'; { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) { b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (hyp ? false : (!jet || !sim.pallasLevel(S, 'hammer')))); if (id === 'tHam') b.textContent = hyp ? (jet ? '⚡' : '◎') : 'B'; } } } { const b = $('tBoard'); if (b) b.hidden = !map || !!sim.boardWhy(S, map); } { const b = $('tMove'); if (b) b.hidden = !map || map.ruins || !(map.id === 'farm' || placedHere().length); } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; const heldCity = hyp ? (jet ? `Hyperion Jet · Space Autolock MG · B ⚡ Homing Bolt${elecCd > 0 ? ` (${Math.ceil(elecCd)} s)` : ''} · T land · Shift boost` : `Hyperion Kai · ${WEAPON_NAME[weapon] || 'Sniper rifle'} (V) · B Ring${ringCd > 0 ? ` (${Math.ceil(ringCd)} s)` : ''} · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan`) : (jet ? `Jet · Space Earthlight bombs ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon] || 'Blaster'} (V) · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan`); ui.hud(S, { place: !map ? '' : villaPlace(map.id, S.flags) || (bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name), ...(cm ? { trip: story.RUINS.goal(cm), held: heldCity } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${sim.favourName(q.item)}  (you have ${sim.favourCount(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
 function refreshChanged(fieldId, changed) { const fd = S.fields[fieldId]; for (const c of changed || []) W.refreshTile(fieldId, c.y * fd.w + c.x); }
 
 // ---------------------------------------------------------------- people
@@ -2062,7 +2085,7 @@ async function act(p) {
     case 'piano': { sfx('piano'); const pt = S.flags.partner && NPCS[S.flags.partner]; ui.toast(pt ? `You pick out the old colony anthem, slowly. ${pt.short || pt.name} hums along from the kitchen, a little off-key, on purpose.` : 'You pick out the old colony anthem, one finger at a time. By the second verse it almost sounds like music.', 4200); break; }
     case 'radio': { const l = S.flags.ld_vault && sim.absDay(S) % 2 ? story.RADIO_VAULT : story.RADIO[S.weatherTomorrow] || story.RADIO.sun; ui.say([{ who: 'narrator', text: 'The radio crackles. ' + (Array.isArray(l) ? l[(S.cal.day + S.cal.season) % l.length] : l) }]); break; }
     case 'suitebed': { mode = 'talk'; const i = await ui.choose('The suite bed', ['Sleep here until morning', 'Save the game', 'Not yet']); mode = 'play'; if (i === 0) { const r = sim.suiteSleep(S); if (r.ok) { sleepIn = 'house_back'; await night(false); } else ui.toast(r.msg); } else if (i === 1) { save(); ui.toast('Saved.'); } break; }
-    case 'outfit': { const ks = sim.ownedOutfits(S), now = sim.outfitToday(S); mode = 'talk'; const i = await ui.choose(`The wardrobe (wearing: ${sim.OUTFITS[now].name.toLowerCase()}) — Pia tailors more!`, [...ks.map((k) => `${sim.OUTFITS[k].name}: ${sim.OUTFITS[k].desc}`), 'Leave it']); mode = 'play'; if (i >= 0 && i < ks.length) { const r = sim.wearOutfit(S, ks[i]); ui.toast(r.msg); if (r.ok && me && !map.belt && !map.ruins) me.setOutfit(sim.OUTFITS[ks[i]].tint || null); } break; }
+    case 'outfit': { const ks = sim.ownedOutfits(S), now = sim.outfitToday(S); mode = 'talk'; const i = await ui.choose(`The wardrobe (wearing: ${sim.OUTFITS[now].name.toLowerCase()}) — Pia tailors more!`, [...ks.map((k) => `${sim.OUTFITS[k].name}: ${sim.OUTFITS[k].desc}`), 'Leave it']); mode = 'play'; if (i >= 0 && i < ks.length) { const r = sim.wearOutfit(S, ks[i]); ui.toast(r.msg); if (r.ok) { syncPlayerOutfit(true); refreshHud(); } } break; }
     case 'alarm': { const T = sim.WAKE_TIMES; mode = 'talk'; const i = await ui.choose(`The alarm clock (set for ${sim.wakeAt(S) / 60}:00)`, ['5:00: more day, 10 less rest', '6:00: as usual', '7:00: a lie-in, 10 more rest', 'Leave it']); mode = 'play'; if (i >= 0 && i < T.length) ui.toast(sim.setAlarm(S, T[i]).msg); break; }
     case 'letter': { const who = sim.pen(S).slice(0, 8); if (!who.length) { ui.toast('You have nobody to write to yet. Go and meet the village.'); break; } mode = 'talk'; const i = await ui.choose('Write a letter to…', [...who.map((id) => (NPCS[id] && NPCS[id].name) || id), 'Not today']); mode = 'play'; if (i >= 0 && i < who.length) { const r = sim.writeLetter(S, who[i]); ui.toast(r.msg); if (r.ok) sfx('pick'); } break; }
     case 'bed': { mode = 'talk'; const i = await ui.choose('The bed', ['Sleep until morning', 'Save the game', 'Look through your memories', 'Not yet']); mode = 'play'; if (i === 0) await night(false); else if (i === 1) { save(); ui.toast('Saved.'); } else if (i === 2) toggleJournal('memories'); break; }
