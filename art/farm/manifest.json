@@ -1285,6 +1285,11 @@
         765
       ]
     },
+    "people/dr_vane_portrait": {
+      "file": "people/dr_vane_portrait.webp",
+      "w": 768,
+      "h": 768
+    },
     "people/farmer_rell_front": {
       "file": "people/farmer_rell_front.webp",
       "w": 264,
@@ -1420,6 +1425,16 @@
         766
       ]
     },
+    "people/sato_explorer": {
+      "file": "people/sato_explorer.webp",
+      "w": 768,
+      "h": 768
+    },
+    "people/sato_festival": {
+      "file": "people/sato_festival.webp",
+      "w": 768,
+      "h": 768
+    },
     "people/sato_front": {
       "file": "people/sato_front.webp",
       "w": 340,
@@ -1428,6 +1443,11 @@
         150,
         1021
       ]
+    },
+    "people/sato_military": {
+      "file": "people/sato_military.webp",
+      "w": 768,
+      "h": 768
     },
     "people/sato_portrait": {
       "file": "people/sato_portrait.webp",
@@ -1443,6 +1463,11 @@
       "file": "people/sato_portrait_tired.webp",
       "w": 512,
       "h": 640
+    },
+    "people/sato_starlight": {
+      "file": "people/sato_starlight.webp",
+      "w": 768,
+      "h": 768
     },
     "people/seln_front": {
       "file": "people/seln_front.webp",

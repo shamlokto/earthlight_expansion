@@ -79,8 +79,14 @@ export function icon(id) {
   return `<span class="fm-ico fm-fake" style="background:${KIND_COLOR[it.kind] || '#666'}">${it.kind === 'seed' ? '✿' : esc(ab)}</span>`;
 }
 export { lookPortrait };
+const OUTFIT_PORTRAITS = new Set(['military', 'festival', 'explorer', 'starlight']);
+let activeOutfit = null;
+function outfitPortrait(who) {
+  return who === 'sato' && !isRell() && OUTFIT_PORTRAITS.has(activeOutfit) ? art.url(`people/sato_${activeOutfit}`) : null;
+}
 export function face(who) {
   const n = NPCS[who]; if (!n) return '';
+  const op = outfitPortrait(who); if (op) return `<div class="fm-face"><img src="${op}" alt="" style="object-fit:cover;object-position:50% 8%"></div>`;
   const px = portraitUrl(who); if (px) return `<div class="fm-face"><img src="${px}" alt="" style="object-fit:cover;object-position:50% 8%"></div>`;   // the new neutral bust (expressions.js)
   const own = art.url(`people/${who}_portrait`) || art.url(`people/${who}_front`); if (own) return `<div class="fm-face"><img src="${own}" alt=""></div>`;
   if (n.portrait && n.portrait.startsWith('art/farm/people/') && !art.has(`people/${who}_front`)) return `<div class="fm-face" style="display:grid;place-items:center;background:${n.look.top};color:#fff;font:700 26px var(--f-display)">${esc((n.short || n.name)[0])}</div>`;   // no portrait yet: an initial in their colours
@@ -92,6 +98,7 @@ export function face(who) {
 // ---------------------------------------------------------------- HUD
 export function hud(state, extra = {}) {
   const p = state.player;
+  activeOutfit = sim.outfitToday(state);
   $('hDate').textContent = sim.dateLabel(state); $('hTime').textContent = sim.timeLabel(state);
   $('hWeather').textContent = WEATHER_ICON[state.weather] || ''; $('hMoney').textContent = p.money.toLocaleString() + ' cr';
   const pct = Math.max(0, Math.round(100 * p.stamina / p.maxStamina));
@@ -144,14 +151,17 @@ export const talking = () => !!dlgResolve || !$('choice').hidden;
 function showLine() {
   const l = dlgLines[dlgIndex], n = NPCS[l.who];
   if (l.art) scene(l.art);
-  // the speaker: an expression bust when there is one (expressions.js: the line's `ex`, its nearest, neutral), else the full-body front picture;
+  const isVane = !n && typeof l.text === 'string' && /^(?:\([^)]*\)\s*)?Dr\. Vane\b/.test(l.text);
+  const vaneUrl = isVane ? art.url('people/dr_vane_portrait') : null;
+  // the speaker: an outfit portrait (Sato), Dr. Vane portrait, an expression bust (expressions.js), else the full-body front picture;
   // the small face by the name shows the same expression (2026-11-21), so the two never disagree
-  const bu = n && portraitUrl(l.who, l.ex);
-  $('dFace').innerHTML = !n ? '' : bu ? `<div class="fm-face"><img src="${bu}" alt="" style="object-fit:cover;object-position:50% 8%"></div>` : face(l.who); $('dFace').hidden = !n;
+  const op = n && outfitPortrait(l.who);
+  const bu = op || vaneUrl || (n && portraitUrl(l.who, l.ex));
+  $('dFace').innerHTML = !(n || vaneUrl) ? '' : bu ? `<div class="fm-face"><img src="${bu}" alt="" style="object-fit:cover;object-position:50% 8%"></div>` : face(l.who); $('dFace').hidden = !(n || vaneUrl);
   const su = bu || (n && art.url(`people/${l.who}_front`)), sd = $('dStand'); sd.hidden = !su;
-  if (su && sd.dataset.src !== su) { if (sd.dataset.who !== l.who) warmPerson(l.who); sd.dataset.who = l.who; sd.dataset.src = su; sd.innerHTML = `<img src="${su}" alt="">`; sd.className = (l.who === 'sato' ? 'left' : 'right') + (l.who === 'moth' ? ' child' : '') + (bu ? ' bust' : ''); }
-  $('dName').textContent = n ? n.name : ''; $('dName').hidden = !n;
-  $('dialog').className = 'fm-dialog' + (n ? '' : ' narr');
+  if (su && sd.dataset.src !== su) { if (n && sd.dataset.who !== l.who) warmPerson(l.who); sd.dataset.who = vaneUrl ? 'dr_vane' : l.who; sd.dataset.src = su; sd.innerHTML = `<img src="${su}" alt="">`; sd.className = (l.who === 'sato' ? 'left' : 'right') + (l.who === 'moth' ? ' child' : '') + (bu ? ' bust' : ''); }
+  $('dName').textContent = n ? n.name : vaneUrl ? 'Dr. Aris Vane' : ''; $('dName').hidden = !(n || vaneUrl);
+  $('dialog').className = 'fm-dialog' + ((n || vaneUrl) ? '' : ' narr');
   const t = $('dText'); t.textContent = ''; const t0 = performance.now(); clearInterval(typing);
   typing = setInterval(() => { const i = Math.floor((performance.now() - t0) / 11); t.textContent = l.text.slice(0, i); if (i >= l.text.length) { clearInterval(typing); typing = null; } }, 16);
 }
