@@ -373,6 +373,61 @@ function hyperionAttachments() {
   return g;
 }
 
+// PBR 3D outfit accessories attached directly to sato_<outfit>.glb's rigged bones (soft figurine shading, no cartoon ink).
+function attachOutfitAccessories(r, outfit) {
+  if (!outfit || !r || !r.userData) return;
+  const H = r.userData.height || 1, hd = r.userData.limbs && r.userData.limbs.head;
+  const pbr = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.2, ...o });
+  const add = (geo, mat, x, y, z, parent = r) => {
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true;
+    m.position.set(x * H, (parent === hd ? y - 0.55 : y) * H, z * H);
+    parent.add(m); return m;
+  };
+  if (outfit === 'starlight') {
+    const plate = pbr('#9cb0ff', { metalness: 0.58, roughness: 0.28, emissive: 0x1a2666, emissiveIntensity: 0.45 });
+    const cyan = new THREE.MeshBasicMaterial({ color: '#7cf6ff' });
+    for (const f of [-1, 1]) {
+      const sh = add(new THREE.SphereGeometry(0.062 * H, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), plate, f * 0.148, 0.468, 0.0);
+      sh.rotation.z = -f * 0.42;
+      add(new THREE.BoxGeometry(0.016 * H, 0.048 * H, 0.068 * H), cyan, f * 0.178, 0.478, 0.0);
+    }
+    add(new THREE.OctahedronGeometry(0.026 * H, 0), cyan, 0, 0.428, 0.088);
+    // Flowing translucent starlight cape on her back
+    const capeMat = new THREE.MeshStandardMaterial({ color: '#6b7eff', emissive: 0x2a3898, emissiveIntensity: 0.68, transparent: true, opacity: 0.78, side: THREE.DoubleSide, roughness: 0.35 });
+    const cape = add(new THREE.PlaneGeometry(0.24 * H, 0.36 * H), capeMat, 0, 0.31, -0.105);
+    cape.rotation.x = 0.22;
+  } else if (outfit === 'military') {
+    const gold = pbr('#f2c84c', { metalness: 0.62, roughness: 0.26, emissive: 0x3b2a04, emissiveIntensity: 0.3 });
+    const red = pbr('#b82c3a', { roughness: 0.55 });
+    for (const f of [-1, 1]) {
+      const ep = add(new THREE.BoxGeometry(0.072 * H, 0.022 * H, 0.068 * H), gold, f * 0.142, 0.482, 0.0); ep.rotation.z = -f * 0.22;
+      add(new THREE.BoxGeometry(0.052 * H, 0.012 * H, 0.046 * H), red, f * 0.142, 0.494, 0.0).rotation.z = -f * 0.22;
+    }
+    if (hd) add(new THREE.OctahedronGeometry(0.03 * H, 0), gold, 0, 0.835, 0.168, hd);
+  } else if (outfit === 'festival') {
+    const obi = pbr('#cc2b48', { roughness: 0.5 }), gold = pbr('#f4cc54', { metalness: 0.5, roughness: 0.3 });
+    add(new THREE.BoxGeometry(0.145 * H, 0.095 * H, 0.048 * H), obi, 0, 0.33, -0.095);   // taiko obi bow on back
+    add(new THREE.BoxGeometry(0.052 * H, 0.105 * H, 0.056 * H), gold, 0, 0.33, -0.102);
+    if (hd) {
+      const kz = new THREE.Group(); kz.position.set(-0.155 * H, (0.815 - 0.55) * H, 0.135 * H); hd.add(kz);
+      const petal = pbr('#ff96bc', { emissive: 0x4a1026, emissiveIntensity: 0.4 });
+      for (let k = 0; k < 5; k++) { const pt = new THREE.Mesh(new THREE.SphereGeometry(0.02 * H, 8, 6), petal); pt.position.set(Math.cos(k * 1.26) * 0.026 * H, Math.sin(k * 1.26) * 0.026 * H, 0); kz.add(pt); }
+      const mid = new THREE.Mesh(new THREE.SphereGeometry(0.015 * H, 8, 6), gold); mid.position.z = 0.012 * H; kz.add(mid);
+    }
+  } else if (outfit === 'explorer') {
+    const scarf = pbr('#cc4624', { roughness: 0.72 }), leather = pbr('#4a2b16', { roughness: 0.6 }), brass = pbr('#e2b244', { metalness: 0.6, roughness: 0.28 });
+    const tail = add(new THREE.BoxGeometry(0.068 * H, 0.19 * H, 0.026 * H), scarf, 0.03, 0.365, -0.095); tail.rotation.x = 0.2; tail.rotation.z = -0.12;
+    add(new THREE.BoxGeometry(0.072 * H, 0.088 * H, 0.05 * H), leather, -0.128, 0.285, 0.01);
+    add(new THREE.BoxGeometry(0.026 * H, 0.016 * H, 0.012 * H), brass, -0.128, 0.305, 0.038);
+    if (hd) {
+      for (const f of [-1, 1]) {
+        const gog = add(new THREE.CylinderGeometry(0.036 * H, 0.036 * H, 0.03 * H, 14), brass, f * 0.058, 0.825, 0.165, hd);
+        gog.rotation.x = Math.PI / 2 - 0.15;
+      }
+    }
+  }
+}
+
 export class Actor {
   constructor(world, id, look = {}, o = {}) {
     this.id = id; this.x = 0; this.y = 0; this.dir = 0; this.moving = false; this.phase = Math.random() * 6; this.tall = o.tall || 1.5;
@@ -393,6 +448,7 @@ export class Actor {
         if (!isMech) {
           if (o.tint) { const tc = new THREE.Color(o.tint); m.traverse((q) => { if (!q.isMesh || !q.material) return; const fn = (mt) => { const c = mt.clone(); if (c.color) c.color.multiply(tc); return c; }; q.material = Array.isArray(q.material) ? q.material.map(fn) : fn(q.material); }); }
           const r = rigFigurine(m); r.scale.setScalar(this.tall / r.userData.height); this.body.userData.limbs = r.userData.limbs; this.inner.add(r); this.rigged = true; this.rigH = r.userData.height; this.applyTool();
+          if (o.outfit) attachOutfitAccessories(r, o.outfit);
           if (o.outfitTint) this.setOutfit(o.outfitTint);
         } else {
           m.scale.setScalar(this.tall / (s[1] || 1));

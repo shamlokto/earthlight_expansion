@@ -60,6 +60,72 @@
     "note": "Mira Sato, chibi figurine in a relaxed A-pose, straw hat on her head; faces +Z; 2048 px texture",
     "unit": "height"
   },
+  "sato_starlight": {
+    "file": "sato_starlight.glb",
+    "tris": 30000,
+    "size": [
+      0.6634,
+      1.0,
+      0.652
+    ],
+    "note": "Mira Sato in Star-metal vanguard suit (sato.glb mesh with UV-projected armor texture)",
+    "unit": "height"
+  },
+  "sato_military": {
+    "file": "sato_military.glb",
+    "tris": 30000,
+    "size": [
+      0.6634,
+      1.0,
+      0.652
+    ],
+    "note": "Mira Sato in Guardians dress uniform (sato.glb mesh with UV-projected uniform texture)",
+    "unit": "height"
+  },
+  "sato_festival": {
+    "file": "sato_festival.glb",
+    "tris": 30000,
+    "size": [
+      0.6634,
+      1.0,
+      0.652
+    ],
+    "note": "Mira Sato in Starlight silk kimono (sato.glb mesh with UV-projected kimono texture)",
+    "unit": "height"
+  },
+  "sato_explorer": {
+    "file": "sato_explorer.glb",
+    "tris": 30000,
+    "size": [
+      0.6634,
+      1.0,
+      0.652
+    ],
+    "note": "Mira Sato in Frontier field coat (sato.glb mesh with UV-projected coat texture)",
+    "unit": "height"
+  },
+  "sato_rain": {
+    "file": "sato_rain.glb",
+    "tris": 30000,
+    "size": [
+      0.6634,
+      1.0,
+      0.652
+    ],
+    "note": "Mira Sato in Rain gear (sato.glb mesh with UV-projected rain slicker texture)",
+    "unit": "height"
+  },
+  "sato_smart": {
+    "file": "sato_smart.glb",
+    "tris": 30000,
+    "size": [
+      0.6634,
+      1.0,
+      0.652
+    ],
+    "note": "Mira Sato in Smart clothes (sato.glb mesh with UV-projected blazer texture)",
+    "unit": "height"
+  },
   "stump": {
     "file": "stump.glb",
     "tris": 5000,

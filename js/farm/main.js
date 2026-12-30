@@ -159,13 +159,13 @@ let goalsQueued = false;   // refreshHud pays goals finished anywhere (a shop, a
 const CUSTOM_OUTFITS = new Set(['military', 'festival', 'explorer', 'starlight', 'rain', 'smart']);
 function makeMe(x, y, dir) {
   const isHyp = sim.activeMech(S) === 'hyperion', mOpts = isHyp ? { hyperion: true, tall: 2.5 } : { pallas: true, tall: 2.5 };
-  const curOutfit = sim.outfitToday(S), useCustom = !map.belt && !map.ruins && CUSTOM_OUTFITS.has(curOutfit);
-  const outfitTint = (!useCustom && sim.OUTFITS[curOutfit] && sim.OUTFITS[curOutfit].tint) || null;
+  const curOutfit = sim.outfitToday(S), useGlbOutfit = !map.belt && !map.ruins && !hero.isRell() && CUSTOM_OUTFITS.has(curOutfit) && art.hasModel('sato_' + curOutfit);
+  const outfitTint = (!useGlbOutfit && sim.OUTFITS[curOutfit] && sim.OUTFITS[curOutfit].tint) || null;
   const baseLook = lookOf('sato');
   const a = map.belt ? new Actor(W, 'sato', { ...baseLook, suit: true }, { suit: true, tall: 1.6 })
-    : useCustom ? new Actor(W, 'sato', { ...baseLook, outfit: curOutfit }, { noModel: true, outfit: curOutfit, tall: 1.54 })
+    : useGlbOutfit ? new Actor(W, 'sato', baseLook, { modelId: 'sato_' + curOutfit, outfit: curOutfit })
     : new Actor(W, 'sato', baseLook, map.ruins ? mOpts : { outfitTint });
-  if (!map.belt && !map.ruins && !useCustom && outfitTint) a.setOutfit(outfitTint);
+  if (!map.belt && !map.ruins && !useGlbOutfit && outfitTint) a.setOutfit(outfitTint);
   a.outfitKey = map.belt ? 'suit' : map.ruins ? 'mech' : curOutfit;
   a.x = x; a.y = y; a.dir = dir;
   return a;
