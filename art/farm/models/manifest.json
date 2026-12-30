@@ -896,6 +896,50 @@
     "note": "Commander Kestrel, chibi figurine, arms out wide",
     "unit": "height"
   },
+  "rell_military": {
+    "file": "rell_military.glb",
+    "tris": 24000,
+    "size": [
+      0.6884,
+      1.0,
+      0.4418
+    ],
+    "note": "Rell Kestrel in Guardians Commander dress uniform (kestrel.glb mesh)",
+    "unit": "height"
+  },
+  "rell_festival": {
+    "file": "rell_festival.glb",
+    "tris": 24000,
+    "size": [
+      0.6884,
+      1.0,
+      0.4418
+    ],
+    "note": "Rell Kestrel in Starlight festival yukata & haori (kestrel.glb mesh)",
+    "unit": "height"
+  },
+  "rell_explorer": {
+    "file": "rell_explorer.glb",
+    "tris": 24000,
+    "size": [
+      0.6884,
+      1.0,
+      0.4418
+    ],
+    "note": "Rell Kestrel in Frontier pilot bomber jacket (kestrel.glb mesh)",
+    "unit": "height"
+  },
+  "rell_starlight": {
+    "file": "rell_starlight.glb",
+    "tris": 24000,
+    "size": [
+      0.6884,
+      1.0,
+      0.4418
+    ],
+    "note": "Rell Kestrel in Star-metal ace pilot suit (kestrel.glb mesh)",
+    "unit": "height"
+  },
   "reeds": {
     "file": "reeds.glb",
     "tris": 5000,

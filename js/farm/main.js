@@ -159,11 +159,12 @@ let goalsQueued = false;   // refreshHud pays goals finished anywhere (a shop, a
 const CUSTOM_OUTFITS = new Set(['military', 'festival', 'explorer', 'starlight', 'rain', 'smart']);
 function makeMe(x, y, dir) {
   const isHyp = sim.activeMech(S) === 'hyperion', mOpts = isHyp ? { hyperion: true, tall: 2.5 } : { pallas: true, tall: 2.5 };
-  const curOutfit = sim.outfitToday(S), useGlbOutfit = !map.belt && !map.ruins && !hero.isRell() && CUSTOM_OUTFITS.has(curOutfit) && art.hasModel('sato_' + curOutfit);
+  const curOutfit = sim.outfitToday(S), prefix = hero.isRell() ? 'rell_' : 'sato_';
+  const useGlbOutfit = !map.belt && !map.ruins && CUSTOM_OUTFITS.has(curOutfit) && art.hasModel(prefix + curOutfit);
   const outfitTint = (!useGlbOutfit && sim.OUTFITS[curOutfit] && sim.OUTFITS[curOutfit].tint) || null;
   const baseLook = lookOf('sato');
   const a = map.belt ? new Actor(W, 'sato', { ...baseLook, suit: true }, { suit: true, tall: 1.6 })
-    : useGlbOutfit ? new Actor(W, 'sato', baseLook, { modelId: 'sato_' + curOutfit, outfit: curOutfit })
+    : useGlbOutfit ? new Actor(W, 'sato', baseLook, { modelId: prefix + curOutfit, outfit: hero.isRell() ? 'rell_' + curOutfit : curOutfit })
     : new Actor(W, 'sato', baseLook, map.ruins ? mOpts : { outfitTint });
   if (!map.belt && !map.ruins && !useGlbOutfit && outfitTint) a.setOutfit(outfitTint);
   a.outfitKey = map.belt ? 'suit' : map.ruins ? 'mech' : curOutfit;
@@ -183,7 +184,7 @@ function syncPlayerOutfit(puff = false) {
   if (puff) W.puff(x, y, 0x9aa4f0, 14, 1.3);
 }
 // refreshHud also shows the Move button only where something has been set down (2026-12-06)
-function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); syncPlayerOutfit(true); const hyp = S && sim.activeMech(S) === 'hyperion'; { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) { b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (hyp ? false : (!jet || !sim.pallasLevel(S, 'hammer')))); if (id === 'tHam') b.textContent = hyp ? (jet ? '⚡' : '◎') : 'B'; } } } { const b = $('tBoard'); if (b) b.hidden = !map || !!sim.boardWhy(S, map); } { const b = $('tMove'); if (b) b.hidden = !map || map.ruins || !(map.id === 'farm' || placedHere().length); } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; const heldCity = hyp ? (jet ? `Hyperion Jet · Space Autolock MG · B ⚡ Homing Bolt${elecCd > 0 ? ` (${Math.ceil(elecCd)} s)` : ''} · T land · Shift boost` : `Hyperion Kai · ${WEAPON_NAME[weapon] || 'Sniper rifle'} (V) · B Ring${ringCd > 0 ? ` (${Math.ceil(ringCd)} s)` : ''} · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan`) : (jet ? `Jet · Space Earthlight bombs ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon] || 'Blaster'} (V) · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan`); ui.hud(S, { place: !map ? '' : villaPlace(map.id, S.flags) || (bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name), ...(cm ? { trip: story.RUINS.goal(cm), held: heldCity } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${sim.favourName(q.item)}  (you have ${sim.favourCount(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
+function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); syncPlayerOutfit(true); const hyp = S && sim.activeMech(S) === 'hyperion'; { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) { b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (hyp ? false : (jet ? !sim.pallasLevel(S, 'hammer') : !sim.pallasLevel(S, 'mortar')))); if (id === 'tHam') b.textContent = hyp ? (jet ? '⚡' : '◎') : (jet ? 'B' : '💣'); } } } { const b = $('tBoard'); if (b) b.hidden = !map || !!sim.boardWhy(S, map); } { const b = $('tMove'); if (b) b.hidden = !map || map.ruins || !(map.id === 'farm' || placedHere().length); } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; const heldCity = hyp ? (jet ? `Hyperion Jet · Space Autolock MG${sim.pallasLevel(S, 'grav') ? '+Grav' : ''} · B ⚡ ${sim.pallasLevel(S, 'ion') ? 'Ion Lance' : 'Homing Bolt'}${elecCd > 0 ? ` (${Math.ceil(elecCd)} s)` : ''} · T land · Shift boost` : `Hyperion Kai · ${WEAPON_NAME[weapon] || 'Sniper rifle'} (V) · B Ring${ringCd > 0 ? ` (${Math.ceil(ringCd)} s)` : ''} · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan`) : (jet ? `Jet · Space ${sim.pallasLevel(S, 'bombs') >= 4 ? 'Cluster bombs' : 'Earthlight bombs'} ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon] || 'Blaster'} (V)${sim.pallasLevel(S, 'mortar') ? ` · B Mortar${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan`); ui.hud(S, { place: !map ? '' : villaPlace(map.id, S.flags) || (bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name), ...(cm ? { trip: story.RUINS.goal(cm), held: heldCity } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${sim.favourName(q.item)}  (you have ${sim.favourCount(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
 function refreshChanged(fieldId, changed) { const fd = S.fields[fieldId]; for (const c of changed || []) W.refreshTile(fieldId, c.y * fd.w + c.x); }
 
 // ---------------------------------------------------------------- people
@@ -1090,10 +1091,12 @@ function pallasFire() {
   if (map.city && jet) return hyp ? fireAutolockMG() : dropBombs();
   if (hyp) {
     if (weapon === 'ring') return fireBeamRing();
+    if (weapon === 'burst' && sim.pallasLevel(S, 'burst')) return fireBurstRail();
     return fireSniper();
   }
   if (map.city && weapon === 'laser' && sim.pallasLevel(S, 'laser')) { laserHold = 0.35; return; }
   if (map.city && weapon === 'missiles' && sim.pallasLevel(S, 'missiles')) return fireMissiles();
+  if (map.city && weapon === 'flak' && sim.pallasLevel(S, 'flak')) return fireFlak();
   if (slashCd <= 0) { const [dx, dy] = DIRV[me.dir]; if (monsters.some((m) => { const ex = m.x - me.x, ey = m.y - me.y, d = Math.hypot(ex, ey); return d < 1.7 && (ex * dx + ey * dy) / (d || 1) > 0.2; })) return pallasSlash(); }
   if (fireCd > 0) return; fireCd = 0.26;
   let [dx, dy] = DIRV[me.dir], best = null, bs = 0.5;                       // gentle aim: the nearest creature in a wide cone ahead
@@ -1119,11 +1122,45 @@ function pallasDash() { if (dashCd > 0) return; dashCd = sim.pallasStat(S, 'thru
 // V cycles the arm weapon (blaster, beam laser, seeker missiles); G sets down the Dragon battery (long range, slow,
 // heavy shells that cannot land closer than 2 tiles); T folds the Pallas into its jet: twice as fast, over towers,
 // gas and pools, out of reach of claws, and Space drops bombs. Explosions, beams and missiles live in `shots`.
-let hammerCd = 0, sniperCd = 0, ringCd = 0, mgCd = 0, elecCd = 0, combo = 0, comboAt = 0, hitStop = 0, weapon = 'blaster', laserHold = 0, laserBeam = null, laserNum = 0, missileCd = 0, bombCd = 0, dragon = null, dragonCd = 0, jet = null, jetCd = 0, wingman = null, packT = 40, shots = [], dying = [];
-const WEAPON_NAME = { blaster: 'Blaster', laser: 'Beam laser', missiles: 'Seeker missiles', sniper: 'Sniper rail rifle', ring: 'Corona beam ring' };
+let hammerCd = 0, sniperCd = 0, ringCd = 0, mgCd = 0, mgCount = 0, elecCd = 0, combo = 0, comboAt = 0, hitStop = 0, weapon = 'blaster', laserHold = 0, laserBeam = null, laserNum = 0, missileCd = 0, bombCd = 0, dragon = null, dragonCd = 0, jet = null, jetCd = 0, wingman = null, packT = 40, shots = [], dying = [];
+const WEAPON_NAME = { blaster: 'Blaster', laser: 'Beam laser', missiles: 'Seeker missiles', flak: 'Plasma flak cannon', sniper: 'Sniper rail rifle', burst: 'Twin burst rail', ring: 'Corona beam ring' };
 function weaponsOwned() {
-  if (sim.activeMech(S) === 'hyperion') return ['sniper', 'ring'];
-  return ['blaster', ...(sim.pallasLevel(S, 'laser') ? ['laser'] : []), ...(sim.pallasLevel(S, 'missiles') ? ['missiles'] : [])];
+  if (sim.activeMech(S) === 'hyperion') return ['sniper', ...(sim.pallasLevel(S, 'burst') ? ['burst'] : []), 'ring'];
+  return ['blaster', ...(sim.pallasLevel(S, 'laser') ? ['laser'] : []), ...(sim.pallasLevel(S, 'missiles') ? ['missiles'] : []), ...(sim.pallasLevel(S, 'flak') ? ['flak'] : [])];
+}
+function fireFlak() {
+  if (fireCd > 0) return;
+  fireCd = 0.42;
+  const pellets = sim.pallasStat(S, 'flak'), dmg = 4 + sim.pallasLevel(S, 'flak') * 2.5;
+  const [dx0, dy0] = DIRV[me.dir], a0 = Math.atan2(dx0, dy0);
+  for (let k = 0; k < pellets; k++) {
+    const ang = a0 + ((k / (pellets - 1)) - 0.5) * 0.85, vx = Math.sin(ang), vy = Math.cos(ang);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffb84a }));
+    m.position.set(me.x + vx * 0.5, 1.35, me.y + vy * 0.5); W.scene.add(m);
+    bolts.push({ m, x: me.x + vx * 0.5, y: me.y + vy * 0.5, vx: vx * 15, vy: vy * 15, from: 'sato', life: 0.48, dmg, knock: 0.9 });
+  }
+  W.puff(me.x + dx0 * 0.6, me.y + dy0 * 0.6, 0xffa83a, 10, 1.35); W.shake = Math.max(W.shake || 0, 0.12); me.kick = 1.4; sfx('smash');
+}
+function fireBurstRail() {
+  if (sniperCd > 0) return;
+  sniperCd = 0.44;
+  const dmg = sim.pallasStat(S, 'burst'), range = 20;
+  const one = () => {
+    if (!map || !map.city || jet) return;
+    let [dx, dy] = DIRV[me.dir], best = null, bs = 0.7;
+    for (const mon of monsters) { const ex = mon.x - me.x, ey = mon.y - me.y, d = Math.hypot(ex, ey); if (!d || d > range) continue; const c = (ex * dx + ey * dy) / d; if (c > bs) { bs = c; best = mon; } }
+    if (best) { dx = best.x - me.x; dy = best.y - me.y; }
+    const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, range, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, range, 6), new THREE.MeshBasicMaterial({ color: 0x4ef6ff, transparent: true, opacity: 0.55, depthWrite: false }));
+    g.add(core, glow); g.position.set(me.x + dx * range / 2, 1.5, me.y + dy * range / 2); g.rotation.order = 'YXZ'; g.rotation.set(Math.PI / 2, Math.atan2(dx, dy), 0); W.scene.add(g);
+    shots.push({ kind: 'sniper_beam', m: g, core, glow, t: 0, life: 0.15 });
+    for (const mon of [...monsters]) { const ex = mon.x - me.x, ey = mon.y - me.y, pr = ex * dx + ey * dy; if (pr > 0.2 && pr < range && Math.abs(ex * dy - ey * dx) < (mon.big ? 0.95 : 0.65)) { hurtMonster(mon, dmg, me.x, me.y); W.puff(mon.x, mon.y, 0x4ef6ff, 6, 1.1); } }
+    sfx('zap');
+  };
+  one(); setTimeout(one, 85); setTimeout(one, 170);
+  me.swing = 0.8; me.kick = 1.0;
 }
 function cycleWeapon() {
   const own = weaponsOwned(); if (own.length < 2) return ui.toast('Only the blaster is fitted. Vashti\'s refit gantry fits a beam laser and seeker missiles.', 3200);
@@ -1194,11 +1231,26 @@ function fireAutolockMG() {
     shots.push({ kind: 'mg_bolt', m, x: sx, y: sy, h: jet ? jet.h - 0.15 : 1.7, vx: vx * 24, vy: vy * 24, target: tg, dmg: 1.5 + 0.5 * sim.pallasLevel(S, 'sniper'), t: 0, life: 0.75 });
   }
   sfx('zap');
+  // Gravity well pulse (Hyperion Jet Mk I-II): every 4th MG burst pulls nearby monsters into a tight cluster
+  const gRad = sim.pallasStat(S, 'grav');
+  if (gRad && (++mgCount % 4 === 0) && targets.length) {
+    const cx = targets[0].x, cy = targets[0].y;
+    const rg = new THREE.Mesh(new THREE.RingGeometry(0.4, gRad, 32), new THREE.MeshBasicMaterial({ color: 0xb06eff, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }));
+    rg.rotation.x = -Math.PI / 2; rg.position.set(cx, 0.12, cy); W.scene.add(rg);
+    shots.push({ kind: 'fade', m: rg, t: 0, life: 0.45 });
+    for (const m2 of monsters) {
+      if (m2.sectorBoss || m2.pylon) continue;
+      const dx = cx - m2.x, dy = cy - m2.y, d = Math.hypot(dx, dy);
+      if (d > 0.7 && d < gRad) { const nx = m2.x + dx / d * Math.min(2.2, d * 0.55), ny = m2.y + dy / d * Math.min(2.2, d * 0.55); if (!blocked(nx, ny)) { m2.x = nx; m2.y = ny; } }
+    }
+    W.puff(cx, cy, 0xb06eff, 10, 0.9);
+  }
 }
 function fireHomingBolt() {
   if (!jet) return fireBeamRing();
   if (elecCd > 0) return ui.toast(`Homing electricity bolts recharging (${Math.ceil(elecCd)} s).`, 1000);
-  elecCd = 1.8;
+  const ionLv = sim.pallasLevel(S, 'ion');
+  elecCd = ionLv >= 3 ? 1.3 : 1.8;
   const yaw = jet.yaw, fdx = Math.sin(yaw), fdy = Math.cos(yaw);
   const targets = monsters.map((m2) => [m2, Math.hypot(m2.x - me.x, m2.y - me.y)]).filter(([, d]) => d < 18).sort((a, b) => a[1] - b[1]).map(([m2]) => m2);
   for (let k = 0; k < 3; k++) {
@@ -1210,7 +1262,18 @@ function fireHomingBolt() {
     g.position.set(sx, jet.h - 0.2, sy); W.scene.add(g);
     const tg = targets.length ? targets[k % targets.length] : null;
     if (tg) { const lk = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.65, 6), new THREE.MeshBasicMaterial({ color: 0x6ef2ff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); lk.rotation.x = -Math.PI / 2; W.scene.add(lk); shots.push({ kind: 'lock', m: lk, target: tg, t: 0, life: 2.6 }); }
-    shots.push({ kind: 'elec_bolt', m: g, x: sx, y: sy, h: jet.h - 0.2, vx: (fdx - fdy * spread * 0.5) * 8, vy: (fdy + fdx * spread * 0.5) * 8, target: tg, dmg: 8 + 2 * sim.pallasLevel(S, 'sniper'), t: 0, life: 2.8, trail: 0 });
+    shots.push({ kind: 'elec_bolt', m: g, x: sx, y: sy, h: jet.h - 0.2, vx: (fdx - fdy * spread * 0.5) * 8, vy: (fdy + fdx * spread * 0.5) * 8, target: tg, dmg: 8 + 2 * sim.pallasLevel(S, 'sniper') + ionLv * 4, jumps: 1 + (ionLv ? 1 + ionLv : 0), t: 0, life: 2.8, trail: 0 });
+  }
+  // Orbital Ion Lance (Mk II-III): fires a piercing cyan lance straight ahead from the jet!
+  if (ionLv >= 2) {
+    const range = 24, dmg = 16 + ionLv * 8;
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, range, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, range, 8), new THREE.MeshBasicMaterial({ color: 0x4ef6ff, transparent: true, opacity: 0.62, depthWrite: false }));
+    g.add(core, glow); g.position.set(me.x + fdx * range / 2, jet.h - 0.25, me.y + fdy * range / 2); g.rotation.order = 'YXZ'; g.rotation.set(Math.PI / 2, Math.atan2(fdx, fdy), 0); W.scene.add(g);
+    shots.push({ kind: 'sniper_beam', m: g, core, glow, t: 0, life: 0.28 });
+    for (const mon of [...monsters]) { const ex = mon.x - me.x, ey = mon.y - me.y, pr = ex * fdx + ey * fdy; if (pr > 0.3 && pr < range && Math.abs(ex * fdy - ey * fdx) < (mon.big ? 1.2 : 0.85)) { hurtMonster(mon, dmg, me.x, me.y); W.puff(mon.x, mon.y, 0x4ef6ff, 12, 1.1); } }
+    floatText(me.x, me.y, 'ION LANCE!');
   }
   W.puff(me.x, me.y, 0x6ef2ff, 12, jet.h); sfx('zap'); refreshHud();
 }
@@ -1398,11 +1461,27 @@ function fireMissiles() {
 // the jet's belly, lights, and streaks for the biggest creature ahead (a boss first) or straight on 10 tiles;
 // then a white flash, two shockwaves and a wide scorch: 30 damage at the heart, about a third at the 5.5-tile edge. From the
 // jet only, like the Earthlight bombs (the blast never touches Sato), one every 10 s.
+function fireMortar() {
+  if (hammerCd > 0) return ui.toast(`Siege mortar reloading (${Math.ceil(hammerCd)} s).`, 1000);
+  hammerCd = 4.5;
+  const dmg = sim.pallasStat(S, 'mortar'), [dx, dy] = DIRV[me.dir];
+  const tg = monsters.map((m2) => ({ m2, d: Math.hypot(m2.x - me.x, m2.y - me.y) })).filter((q) => q.d > 1.5 && q.d < 16)
+    .sort((a, b) => (b.m2.big ? 100 : 0) + b.m2.hp * 2 - b.d - ((a.m2.big ? 100 : 0) + a.m2.hp * 2 - a.d))[0];
+  const tx = tg ? tg.m2.x : me.x + dx * 9, ty = tg ? tg.m2.y : me.y + dy * 9;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffa63a }));
+  m.position.set(me.x, 1.5, me.y); W.scene.add(m);
+  shots.push({ kind: 'shell', m, x0: me.x, y0: me.y, x: tx, y: ty, t: 0, life: 0.72, customDmg: dmg, customRad: 3.2 });
+  W.puff(me.x, me.y, 0xffd36a, 10, 1.8); me.kick = 1.6; sfx('smash'); refreshHud();
+}
 function dropHammer() {
-  if (!sim.pallasLevel(S, 'hammer')) return ui.toast('No Sky Hammer fitted. Vashti\'s refit gantry has one.', 2600);
-  if (!jet) return ui.toast('The Sky Hammer fires from the jet: T to fold into it first.', 2200);   // plane form only, like the Earthlight bombs
+  if (!jet) {
+    if (sim.pallasLevel(S, 'mortar')) return fireMortar();
+    return ui.toast('The Sky Hammer fires from the jet: T to fold into it first (or fit a Siege Mortar for mech B).', 2600);
+  }
+  const hLv = sim.pallasLevel(S, 'hammer');
+  if (!hLv) return ui.toast('No Sky Hammer fitted. Vashti\'s refit gantry has one.', 2600);
   if (hammerCd > 0) return ui.toast(`The Sky Hammer is reloading (${Math.ceil(hammerCd)} s).`, 1200);
-  hammerCd = 10; const yaw = jet ? jet.yaw : [0, Math.PI, -Math.PI / 2, Math.PI / 2][me.dir], dx = Math.sin(yaw), dy = Math.cos(yaw); sfx('zap');
+  hammerCd = [10, 10, 7.5, 5.5][hLv] || 10; const yaw = jet ? jet.yaw : [0, Math.PI, -Math.PI / 2, Math.PI / 2][me.dir], dx = Math.sin(yaw), dy = Math.cos(yaw); sfx('zap');
   const tg = monsters.map((m2) => { const ex = m2.x - me.x, ey = m2.y - me.y, d = Math.hypot(ex, ey); return { m2, d, ahead: d ? (ex * dx + ey * dy) / d : 0 }; }).filter((q) => q.d < 16 && q.ahead > 0)
     .sort((a, b) => (b.m2.big ? 100 : 0) + b.m2.hp * 3 - b.d - ((a.m2.big ? 100 : 0) + a.m2.hp * 3 - a.d))[0];
   const g = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: 0xb8182a, roughness: 0.35, metalness: 0.3 }), yel = new THREE.MeshStandardMaterial({ color: 0xf2c418 }), blk = new THREE.MeshStandardMaterial({ color: 0x1e1c1a });
@@ -1416,13 +1495,14 @@ function dropHammer() {
   me.kick = 2; ui.toast('Sky Hammer away!', 1200); refreshHud();
 }
 function hammerBlast(x, y) {
-  const R = 5.5; hitStop = 0.12; W.shake = 0.8; sfx('smash'); setTimeout(() => sfx('smash'), 90);
+  const hLv = sim.pallasLevel(S, 'hammer'), R = [5.5, 5.5, 7.7, 9.8][hLv] || 5.5, baseDmg = [30, 30, 48, 72][hLv] || 30;
+  hitStop = 0.12; W.shake = 0.85; sfx('smash'); setTimeout(() => sfx('smash'), 90);
   let fl = $('heFlash'); if (!fl) { fl = document.createElement('div'); fl.id = 'heFlash'; document.body.appendChild(fl); } fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');   // a white flash
   for (let k = 0; k < 3; k++) setTimeout(() => { W.puff(x, y, 0xfff2b8, 24, 0.6 + k * 0.5); W.puff(x, y, 0xff8a3a, 20, 0.4 + k * 0.3); W.puff(x, y, 0x4a4038, 18, 1.4 + k * 0.6); }, k * 90);
   for (let k = 0; k < 2; k++) { const w2 = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.7, 48), new THREE.MeshBasicMaterial({ color: k ? 0xfff2b8 : 0xff8a3a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })); w2.rotation.x = -Math.PI / 2; w2.position.set(x, 0.1 + k * 0.05, y); W.scene.add(w2); shots.push({ kind: 'ring', m: w2, t: -k * 0.12, life: 0.7, rad: R * 0.95 }); }
   const sc = new THREE.Mesh(new THREE.CircleGeometry(R * 0.7, 32), new THREE.MeshBasicMaterial({ color: 0x15110e, transparent: true, opacity: 0.6, depthWrite: false })); sc.rotation.x = -Math.PI / 2; sc.position.set(x, 0.035, y); W.scene.add(sc); shots.push({ kind: 'scorch', m: sc, t: 0, life: 14 });
-  for (const mon of [...monsters]) { const d = Math.hypot(mon.x - x, mon.y - y); if (d < R + (mon.big ? 0.6 : 0.2)) hurtMonster(mon, 30 * Math.max(0.35, 1 - d / R), x, y); }
-  floatText(x, y, 'BOOM!');
+  for (const mon of [...monsters]) { const d = Math.hypot(mon.x - x, mon.y - y); if (d < R + (mon.big ? 0.6 : 0.2)) { hurtMonster(mon, baseDmg * Math.max(0.4, 1 - d / R), x, y); if (hLv >= 2 && !mon.pylon) { mon.state = 'stun'; mon.t = Math.max(mon.t || 0, hLv >= 3 ? 3.0 : 2.0); } } }
+  floatText(x, y, hLv >= 3 ? 'APEX BOOM!' : 'BOOM!');
 }
 function dropBombs() {
   if (bombCd > 0) return; bombCd = 1.3; const n = sim.pallasStat(S, 'bombs'), yaw = jet ? jet.yaw : [0, Math.PI, -Math.PI / 2, Math.PI / 2][me.dir], dx = Math.sin(yaw), dy = Math.cos(yaw); sfx('drop');
@@ -1589,9 +1669,15 @@ function weaponsTick(dt) {
       if (hm) {
         hurtMonster(hm, q.dmg, q.x, q.y);
         W.puff(hm.x, hm.y, 0x6ef2ff, 14, 1.0); W.puff(hm.x, hm.y, 0xfff2a8, 6, 1.1); sfx('zap');
-        // Chain lightning zap to 1 nearby creature within 3.2 tiles
-        const nxt = monsters.find((m2) => m2 !== hm && Math.hypot(m2.x - hm.x, m2.y - hm.y) < 3.2);
-        if (nxt) { hurtMonster(nxt, Math.round(q.dmg * 0.5), hm.x, hm.y); W.puff(nxt.x, nxt.y, 0x6ef2ff, 8, 1.0); floatText(nxt.x, nxt.y, '⚡'); }
+        // Chain lightning zap across up to (q.jumps || 1) nearby creatures within 4.5 tiles + stuns Relay Pylons
+        const hit = new Set([hm]); let prev = hm;
+        for (let j = 0; j < (q.jumps || 1); j++) {
+          const nxt = monsters.find((m2) => !hit.has(m2) && Math.hypot(m2.x - prev.x, m2.y - prev.y) < 4.5);
+          if (!nxt) break;
+          hit.add(nxt); hurtMonster(nxt, Math.round(q.dmg * 0.6), prev.x, prev.y);
+          if (nxt.pylon || (q.jumps > 1 && !nxt.sectorBoss)) { nxt.state = 'stun'; nxt.t = Math.max(nxt.t || 0, 2.0); }
+          W.puff(nxt.x, nxt.y, 0x6ef2ff, 8, 1.0); floatText(nxt.x, nxt.y, '⚡'); prev = nxt;
+        }
         done = true;
       }
     }
@@ -1611,11 +1697,19 @@ function weaponsTick(dt) {
       if (hitMon || (!q.heavy && map.solid(q.x, q.y))) done = true;
       if (done && q.hammer) hammerBlast(q.x, q.y);
       else if (done && q.customDmg) boom(q.x, q.y, 1.5, q.customDmg, 0xff503c);
-      else if (done && q.heavy) { boom(q.x, q.y, 2.2 + 0.3 * sim.pallasLevel(S, 'bombs'), 6 + 2 * sim.pallasLevel(S, 'bombs'), 0xffd36a); W.shake = 0.4; } else if (done) boom(q.x, q.y, 1.3, 3 + sim.pallasLevel(S, 'missiles'), 0xffa040);
+      else if (done && q.heavy) {
+        const bLv = sim.pallasLevel(S, 'bombs');
+        boom(q.x, q.y, 2.2 + 0.35 * bLv, 6 + 3 * bLv, 0xffd36a); W.shake = 0.4;
+        // Mk IV Thermobaric Cluster Bombs: split into 4 secondary sub-explosions around impact!
+        if (bLv >= 4) {
+          for (let c = 0; c < 4; c++) { const a = c * Math.PI / 2 + 0.4; setTimeout(() => boom(q.x + Math.cos(a) * 1.9, q.y + Math.sin(a) * 1.9, 1.7, 12, 0xff6a2a), 110 + c * 45); }
+          floatText(q.x, q.y, 'CLUSTER!');
+        }
+      } else if (done) boom(q.x, q.y, 1.3, 3 + sim.pallasLevel(S, 'missiles'), 0xffa040);
     } else if (q.kind === 'bomb' || q.kind === 'shell') {
       const k = Math.max(0, q.t) / q.life, x = q.x0 + (q.x - q.x0) * k, y = q.y0 + (q.y - q.y0) * k, h = q.kind === 'bomb' ? 2.0 * (1 - k * k) : 0.9 + Math.sin(k * Math.PI) * 3.2 - k * 0.8;
       q.m.position.set(x, Math.max(0.1, h), y); if (q.t < 0) q.m.visible = false; else q.m.visible = true;
-      if (done) q.kind === 'bomb' ? boom(q.x, q.y, 1.4 + 0.3 * sim.pallasLevel(S, 'bombs'), 4 + sim.pallasLevel(S, 'bombs'), 0xff8a3a) : boom(q.x, q.y, 1.8, sim.pallasStat(S, 'dragon'), 0xffd36a);
+      if (done) q.kind === 'bomb' ? boom(q.x, q.y, 1.4 + 0.3 * sim.pallasLevel(S, 'bombs'), 4 + sim.pallasLevel(S, 'bombs'), 0xff8a3a) : boom(q.x, q.y, q.customRad || 1.8, q.customDmg || sim.pallasStat(S, 'dragon'), 0xffd36a);
     }
     if (done) { W.scene.remove(q.m); shots.splice(i, 1); }
   }

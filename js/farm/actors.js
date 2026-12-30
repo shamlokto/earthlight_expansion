@@ -473,6 +473,31 @@ function attachOutfitAccessories(r, outfit) {
     }
   } else if (outfit === 'rain') {
     r.traverse((q) => { if (q.isMesh && q.material && 'roughness' in q.material) { q.material = q.material.clone(); q.material.roughness = 0.25; } });
+  } else if (outfit === 'rell_military') {
+    const gold = pbr('#eac24c', { metalness: 0.58, roughness: 0.28, emissive: 0x3b2a04, emissiveIntensity: 0.22 });
+    for (const f of [-1, 1]) add(new THREE.BoxGeometry(0.072 * H, 0.02 * H, 0.06 * H), gold, f * 0.132, 0.555, 0.0).rotation.z = -f * 0.18;
+  } else if (outfit === 'rell_explorer') {
+    const leather = pbr('#5c341c', { roughness: 0.55 }), silver = pbr('#98aeb8', { metalness: 0.62, roughness: 0.28 });
+    const lens = pbr('#e89a42', { metalness: 0.3, roughness: 0.15, emissive: 0x422408, emissiveIntensity: 0.3 });
+    if (hd) {
+      const strap = add(new THREE.TorusGeometry(0.195 * H, 0.016 * H, 8, 28), leather, 0, 0.855, 0.0, hd);
+      strap.rotation.x = Math.PI / 2 - 0.15;
+      for (const f of [-1, 1]) {
+        const rim = add(new THREE.CylinderGeometry(0.044 * H, 0.044 * H, 0.026 * H, 16), silver, f * 0.058, 0.865, 0.168, hd);
+        rim.rotation.x = Math.PI / 2 - 0.22;
+        const gl = add(new THREE.CylinderGeometry(0.032 * H, 0.032 * H, 0.029 * H, 16), lens, f * 0.058, 0.865, 0.170, hd);
+        gl.rotation.x = Math.PI / 2 - 0.22;
+      }
+    }
+  } else if (outfit === 'rell_starlight') {
+    r.traverse((q) => { if (q.isMesh && q.material && 'metalness' in q.material) { q.material = q.material.clone(); q.material.metalness = 0.26; q.material.roughness = 0.36; } });
+    const silver = pbr('#cfd8e8', { metalness: 0.65, roughness: 0.22 }), redGlow = new THREE.MeshBasicMaterial({ color: '#ff5a44' });
+    for (const f of [-1, 1]) {
+      const sh = add(new THREE.SphereGeometry(0.062 * H, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), silver, f * 0.138, 0.545, 0.0);
+      sh.rotation.z = -f * 0.42;
+      add(new THREE.SphereGeometry(0.012 * H, 8, 6), redGlow, f * 0.162, 0.545, 0.038);
+    }
+    add(new THREE.OctahedronGeometry(0.026 * H, 0), silver, 0, 0.49, 0.082);
   }
 }
 
