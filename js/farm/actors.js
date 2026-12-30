@@ -414,13 +414,13 @@ function attachOutfitAccessories(r, outfit) {
     const crimson = pbr('#cc2b48', { roughness: 0.48 });
     const skirt = add(new THREE.CylinderGeometry(0.132 * H, 0.168 * H, 0.255 * H, 24), silk, 0, 0.215, 0.01);
     skirt.scale.set(1.06, 1, 0.78);
-    const hem = add(new THREE.CylinderGeometry(0.164 * H, 0.171 * H, 0.028 * H, 24), goldSash, 0, 0.098, 0.01);
+    const hem = add(new THREE.CylinderGeometry(0.170 * H, 0.175 * H, 0.028 * H, 24), goldSash, 0, 0.098, 0.01);
     hem.scale.set(1.06, 1, 0.78);
-    const panel = add(new THREE.BoxGeometry(0.024 * H, 0.245 * H, 0.016 * H), silkTrim, 0.028, 0.215, 0.122); panel.rotation.z = -0.08;
+    const panel = add(new THREE.BoxGeometry(0.024 * H, 0.245 * H, 0.016 * H), silkTrim, 0.028, 0.215, 0.128); panel.rotation.z = -0.08;
     // Wide gold obi sash + crimson obijime cord + gold taiko obi bow on back ("Pia ties the gold sash with a flourish")
-    const obiWrap = add(new THREE.CylinderGeometry(0.134 * H, 0.136 * H, 0.082 * H, 22), goldSash, 0, 0.338, 0.01);
+    const obiWrap = add(new THREE.CylinderGeometry(0.140 * H, 0.142 * H, 0.082 * H, 22), goldSash, 0, 0.338, 0.01);
     obiWrap.scale.set(1.04, 1, 0.78);
-    const cord = add(new THREE.CylinderGeometry(0.138 * H, 0.138 * H, 0.018 * H, 22), crimson, 0, 0.338, 0.01);
+    const cord = add(new THREE.CylinderGeometry(0.146 * H, 0.146 * H, 0.018 * H, 22), crimson, 0, 0.338, 0.01);
     cord.scale.set(1.04, 1, 0.78);
     add(new THREE.BoxGeometry(0.155 * H, 0.102 * H, 0.054 * H), goldSash, 0, 0.338, -0.105);   // gold taiko obi bow
     add(new THREE.BoxGeometry(0.052 * H, 0.108 * H, 0.06 * H), crimson, 0, 0.338, -0.112);
