@@ -1231,6 +1231,13 @@ export const CITY_MONSTERS = {
   relay_pylon: { name: 'Resonance Relay Pylon', hp: 26, dmg: 6, speed: 0.01, sight: 18, nest: true, pylon: true, credits: [45, 70], drops: { crystal: 0.45, alloy: 0.6 } },
   chimera_runner: { name: 'Collared Chimera', hp: 16, dmg: 14, speed: 2.35, sight: 12, leaper: true, collared: true, credits: [35, 55], drops: { alloy: 0.35, crystal: 0.25 } },
   bio_artillery: { name: 'Spliced Artillery', hp: 22, dmg: 16, speed: 0.9, sight: 13, ranged: true, lob: true, armour: true, collared: true, credits: [45, 70], drops: { titanium: 0.35, platinum: 0.2 } },
+  // Enriched Earth Roster (Areas 4–30)
+  spore_mortar: { name: 'Spore Mortar', hp: 18, dmg: 12, speed: 0.72, sight: 14, ranged: true, lob: true, armour: true, credits: [28, 46], drops: { silica: 0.4, alloy: 0.35 } },
+  volt_stalker: { name: 'Volt Stalker', hp: 14, dmg: 13, speed: 2.75, sight: 13, leaper: true, drain: true, credits: [30, 48], drops: { crystal: 0.35, battery: 0.25 } },
+  iron_mantis: { name: 'Iron Mantis', hp: 24, dmg: 16, speed: 2.1, sight: 13, leaper: true, armour: true, credits: [40, 65], drops: { titanium: 0.4, alloy: 0.4 } },
+  cryo_leech: { name: 'Cryo Leech', hp: 20, dmg: 15, speed: 1.55, sight: 14, float: true, drain: true, ranged: true, credits: [42, 68], drops: { crystal: 0.45, platinum: 0.2 } },
+  bio_berserker: { name: 'Collared Berserker', hp: 38, dmg: 22, speed: 1.55, sight: 14, titan: true, collared: true, credits: [60, 95], drops: { titanium: 0.45, platinum: 0.3, star_metal: 0.1 } },
+  gantry_sniper: { name: 'Vane Rail-Drone', hp: 28, dmg: 24, speed: 1.4, sight: 18, float: true, ranged: true, collared: true, credits: [65, 100], drops: { crystal: 0.5, star_metal: 0.15 } },
   // Act I Bosses (Areas 11–15 · The Quarantine Ring)
   collar_leviathan: { name: 'Collar-Alpha Leviathan', hp: 520, dmg: 32, speed: 0.88, sight: 16, boss: true, titan: true, armour: true, ranged: true, collared: true, sectorBoss: 11, credits: [1500, 2000], drops: { star_metal: 1, platinum: 1, titanium: 1 } },
   mire_stalker_boss: { name: 'Vane\'s Mire Stalker', hp: 640, dmg: 35, speed: 1.25, sight: 17, boss: true, leaper: true, lob: true, collared: true, sectorBoss: 12, credits: [1750, 2300], drops: { star_metal: 1, crystal: 1, platinum: 1 } },
@@ -1641,6 +1648,16 @@ export const HYPERION_MODS = {
   lobster: { label: 'Rell\'s Lobster Kai refit', stat: [0, 1, 2, 3, 4], unit: 'escort tier', what: (v) => (v === 4 ? 'apex beam 34 dmg + twin 56-dmg missiles' : v === 3 ? 'heavy beam 24 dmg + twin 38-dmg missiles' : v === 2 ? 'ace beam 15 dmg + twin 24-dmg missiles' : v === 1 ? 'upgraded beam 9 dmg + twin 14-dmg missiles' : 'stock FS-41K escort'), more: 'boosts your aerial escort on Earth',
     marks: [{ price: 2800, req: [['titanium', 3], ['crystal', 2]] }, { price: 5800, req: [['titanium', 4], ['platinum', 2], ['star_metal', 1]] }, { price: 12500, req: [['platinum', 3], ['star_metal', 3]] }, { price: 24000, req: [['platinum', 5], ['star_metal', 5]] }],
     line: ['Ruess and Vashti tune the FS-41K Lobster Kai\'s twin thrusters and lengthen its crimson beam. Rell grins from the cockpit.', 'Star-metal beam focusing coils and twin high-yield missile pods on the Lobster Kai. "Nothing on Earth outruns us now."', 'Mk III overcharged wing-cannons on the Lobster Kai. "Vane\'s chimeras won\'t know what hit \'em."', 'Mk IV Apex Lobster Kai refit. Twin star-metal lances glow crimson beneath the wings. "All the way to orbit, Sato!"'] },
+  // Universal Earth combat survivability & power upgrades (Areas 11–30 ready)
+  aegis: { label: 'Reactive Aegis armor', stat: [0, 60, 140, 250], unit: 'bonus hull', what: (v) => `+${v} reactive hull (stacks with plating)`, more: 'heavy armor for Dr. Vane\'s deeper sectors',
+    marks: [{ price: 4200, req: [['titanium', 4], ['alloy', 5]] }, { price: 9500, req: [['platinum', 3], ['star_metal', 2]] }, { price: 19500, req: [['platinum', 5], ['star_metal', 4]] }],
+    line: ['Reactive composite slabs snap over your hull frame. "Take a hit from a chimera and keep swinging."', 'Star-metal reactive weave. Your chassis shrugs off plasma fire like hail.', 'Mk III Apex Aegis shell. Built to walk straight into Ground Zero and come back intact.'] },
+  capacitor: { label: 'Overclocked capacitor', stat: [1.0, 1.35, 1.75, 2.25], unit: 'weapon power', what: (v) => `${Math.round(v * 100)}% total Earth weapon damage`, more: 'boosts blaster, sniper, laser, missiles & ring',
+    marks: [{ price: 4600, req: [['crystal', 3], ['copper', 6]] }, { price: 10500, req: [['crystal', 4], ['platinum', 3], ['star_metal', 2]] }, { price: 21000, req: [['crystal', 6], ['star_metal', 4]] }],
+    line: ['Ruess rigs an overclocked capacitor bank to your weapon bus. Every shot packs a real punch.', 'Mk II high-discharge banks. Your muzzle flash lights up half the block.', 'Mk III star-metal core capacitor. Overdouble weapon output across every gun on board.'] },
+  nanite: { label: 'Field nanite repair', stat: [0, 3, 7, 12], unit: 'regen / 2s', what: (v) => `+${v} hull auto-repair every 2 s on Earth`, more: 'passive recovery during long pushes',
+    marks: [{ price: 3800, req: [['silica', 5], ['crystal', 2]] }, { price: 8800, req: [['platinum', 2], ['star_metal', 2]] }, { price: 17500, req: [['platinum', 4], ['star_metal', 3]] }],
+    line: ['A self-sealing nanite canister clicks behind the cockpit. Scratches knit themselves shut mid-fight.', 'Mk II fast-knit repair mist. Keep moving and your hull patches faster than spores bite.', 'Mk III colony-grade auto-regenerator. Even Vane\'s artillery struggles to keep a dent on you.'] },
 };
 const mechModOf = (k) => PALLAS_MODS[k] || HYPERION_MODS[k];
 export const pallasLevel = (state, k) => { const m = mechModOf(k), l = state.flags.pal && state.flags.pal[k]; return int(l) && l > 0 && m ? Math.min(l, m.marks.length) : 0; };
@@ -1665,7 +1682,7 @@ export function setActiveMech(state, m) {
   state.flags.mech = m === 'hyperion' ? 'hyperion' : 'pallas';
   return { ok: true, mech: state.flags.mech };
 }
-export const hullMax = (state) => (state.flags.filters ? HULL_FILTERS : HULL_MAX) + pallasStat(state, 'plating');
+export const hullMax = (state) => (state.flags.filters ? HULL_FILTERS : HULL_MAX) + pallasStat(state, 'plating') + pallasStat(state, 'aegis');
 function pallasShelves(state, out) {
   const showHyperion = hasHyperion(state) || !!(state.flags.sawRefit || state.flags.descended || state.flags.beta);
   if (showHyperion) {
@@ -1706,7 +1723,7 @@ function pallasShelves(state, out) {
   const mods = [
     ...Object.entries(PALLAS_MODS),
     ...(hasHyperion(state) ? [['sniper', HYPERION_MODS.sniper], ['corona', HYPERION_MODS.corona]] : []),
-    ...(showHyperion ? [['lobster', HYPERION_MODS.lobster]] : []),
+    ...(showHyperion ? [['lobster', HYPERION_MODS.lobster], ['aegis', HYPERION_MODS.aegis], ['capacitor', HYPERION_MODS.capacitor], ['nanite', HYPERION_MODS.nanite]] : []),
     ...(earthUnlocked(state) >= 11 || state.flags.vane_dossier || state.flags.beta ? [['breaker', HYPERION_MODS.breaker]] : []),
   ];
   let modAdded = 0;
@@ -1749,10 +1766,17 @@ export function enterCity(state, area = 1, opts = {}) {
     }
   }
   if (chosen >= 2 && sec.extraCount > 0 && sec.extraKinds.length) {
+    const bonusRoster = chosen >= 21 ? ['spore_mortar', 'volt_stalker', 'iron_mantis', 'cryo_leech', 'bio_berserker', 'gantry_sniper']
+      : chosen >= 16 ? ['spore_mortar', 'volt_stalker', 'iron_mantis', 'cryo_leech', 'bio_berserker']
+      : chosen >= 13 ? ['spore_mortar', 'volt_stalker', 'iron_mantis', 'cryo_leech']
+      : chosen >= 8 ? ['spore_mortar', 'volt_stalker', 'iron_mantis']
+      : chosen >= 5 ? ['spore_mortar', 'volt_stalker']
+      : chosen >= 4 ? ['spore_mortar'] : [];
+    const mergedKinds = [...sec.extraKinds, ...bonusRoster];
     const pool = [...openCore, ...openMid];
     for (let n = 0; n < sec.extraCount && pool.length; n++) {
       const [ex, ey] = pool[Math.floor(r() * pool.length)];
-      const kind = sec.extraKinds[Math.floor(r() * sec.extraKinds.length)];
+      const kind = mergedKinds[Math.floor(r() * mergedKinds.length)];
       const z = cityZone(ex, ey);
       const elite = r() < CITY_ELITE.chance[z] + sec.eliteBonus;
       const mon = { id: nextId++, x: ex, y: ey, ...cityMonster(kind, z, elite), guard: false };

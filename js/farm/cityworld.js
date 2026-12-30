@@ -35,6 +35,8 @@ export const CITY_PROPS = {
   ashfall_broodmother: { h: 2.8, turn: true }, iron_leviathan: { h: 2.8, turn: true }, rad_mantis: { h: 2.9, turn: true }, rail_colossus: { h: 3.2, turn: true }, mire_hydra: { h: 2.9, turn: true },
   wraith_matriarch: { h: 3.0, hover: 1.0, turn: true }, sky_reaper: { h: 2.6, hover: 1.8, turn: true }, slag_juggernaut: { h: 3.3, turn: true }, zero_warden: { h: 3.4, turn: true }, radiation_overlord: { h: 3.8, turn: true },
   relay_pylon: { h: 2.5 }, chimera_runner: { h: 1.05, turn: true }, bio_artillery: { h: 1.35, turn: true },
+  spore_mortar: { h: 1.25, turn: true }, volt_stalker: { h: 0.95, turn: true }, iron_mantis: { h: 1.55, turn: true },
+  cryo_leech: { h: 1.0, hover: 1.3, turn: true }, bio_berserker: { h: 2.05, turn: true }, gantry_sniper: { h: 1.15, hover: 1.5, turn: true },
   collar_leviathan: { h: 3.4, turn: true }, mire_stalker_boss: { h: 3.0, turn: true }, brood_baron: { h: 3.3, turn: true }, volt_reaper: { h: 3.1, hover: 1.6, turn: true }, beacon_behemoth: { h: 3.6, turn: true },
   chimera_hound: { h: 3.1, turn: true }, gel_hydra: { h: 3.4, turn: true }, razor_mantis: { h: 3.2, hover: 1.3, turn: true }, proving_goliath: { h: 3.6, turn: true }, chimera_warden: { h: 3.9, turn: true },
   armored_rail_beast: { h: 3.5, turn: true }, cryo_wraith: { h: 3.3, hover: 1.4, turn: true }, forge_colossus: { h: 3.8, turn: true }, spire_matriarch: { h: 3.7, hover: 1.2, turn: true }, cryo_scorpion_prime: { h: 4.0, turn: true },
@@ -49,6 +51,7 @@ export const CITY_MONSTER_KINDS = new Set([
   'rad_scorpion', 'plasma_wasp', 'irradiated_goliath', 'void_sentinel',
   'ashfall_broodmother', 'iron_leviathan', 'rad_mantis', 'rail_colossus', 'mire_hydra', 'wraith_matriarch', 'sky_reaper', 'slag_juggernaut', 'zero_warden', 'radiation_overlord',
   'relay_pylon', 'chimera_runner', 'bio_artillery',
+  'spore_mortar', 'volt_stalker', 'iron_mantis', 'cryo_leech', 'bio_berserker', 'gantry_sniper',
   'collar_leviathan', 'mire_stalker_boss', 'brood_baron', 'volt_reaper', 'beacon_behemoth',
   'chimera_hound', 'gel_hydra', 'razor_mantis', 'proving_goliath', 'chimera_warden',
   'armored_rail_beast', 'cryo_wraith', 'forge_colossus', 'spire_matriarch', 'cryo_scorpion_prime',
@@ -365,6 +368,47 @@ export function cityProp(kind, o = {}) {
       g.add(box(0.95, 0.65, 1.05, shell, 0, 0.62, 0), cyl(0.22, 0.3, 0.85, shell, 0, 1.12, -0.15, 10), ball(0.24, core, 0, 1.52, -0.15));
       const cRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.055, 8, 20), collar); cRing.rotation.x = Math.PI / 2; cRing.position.y = 0.72; g.add(cRing);
       for (const x of [-0.45, 0.45]) for (const z of [-0.4, 0.4]) g.add(box(0.16, 0.38, 0.16, shell, x, 0.19, z));
+      break;
+    }
+    case 'spore_mortar': {                               // pulsing fungal mortar beetle
+      const body = std({ color: 0x4c5e3a, roughness: 0.65 }), sac = glow(0xb4ff38);
+      g.add(ball(0.56, body, 0, 0.52, 0, 1.15, 0.8, 1.25), ball(0.36, sac, 0, 0.92, -0.15));
+      for (const x of [-0.42, 0.42]) g.add(box(0.14, 0.35, 0.4, body, x, 0.2, 0));
+      break;
+    }
+    case 'volt_stalker': {                               // fast electric panther
+      const hide = std({ color: 0x1e2c44, metalness: 0.4, roughness: 0.35 }), arc = glow(0x52f4ff);
+      g.add(box(0.45, 0.36, 0.95, hide, 0, 0.52, 0), box(0.32, 0.26, 0.36, hide, 0, 0.66, 0.52), ball(0.08, arc, -0.1, 0.69, 0.7), ball(0.08, arc, 0.1, 0.69, 0.7));
+      const spine = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 6, 14), arc); spine.rotation.y = Math.PI / 2; spine.position.set(0, 0.74, 0); g.add(spine);
+      for (const x of [-0.2, 0.2]) for (const z of [-0.34, 0.34]) g.add(box(0.08, 0.38, 0.08, hide, x, 0.19, z));
+      break;
+    }
+    case 'iron_mantis': {                                // twin-scythe armored striker
+      const plate = std({ color: 0x526274, metalness: 0.65, roughness: 0.3 }), edge = glow(0xc8ff44);
+      g.add(box(0.55, 0.85, 0.55, plate, 0, 0.75, 0), box(0.36, 0.32, 0.4, plate, 0, 1.32, 0.12), ball(0.09, edge, -0.12, 1.34, 0.32), ball(0.09, edge, 0.12, 1.34, 0.32));
+      for (const x of [-0.46, 0.46]) g.add(box(0.12, 0.18, 0.95, edge, x, 0.85, 0.42));
+      break;
+    }
+    case 'cryo_leech': {                                 // hovering ice-drain parasite
+      const shell = std({ color: 0x26486e, metalness: 0.45, roughness: 0.25 }), ice = glow(0x6ef2ff);
+      g.add(new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.95, 8), shell)); g.children[0].position.y = 0.6;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.045, 8, 18), ice); ring.rotation.x = Math.PI / 2; ring.position.y = 0.52; g.add(ring);
+      g.add(ball(0.14, ice, 0, 0.95, 0.25));
+      break;
+    }
+    case 'bio_berserker': {                              // collared mutant brute
+      const hide = std({ color: 0x522038, metalness: 0.25, roughness: 0.5 }), collar = glow(0xc864ff), crest = glow(0xff3a5a);
+      g.add(box(1.15, 1.05, 0.85, hide, 0, 1.0, 0), box(0.68, 0.48, 0.62, hide, 0, 1.68, 0.15), box(0.24, 0.38, 0.5, crest, 0, 2.0, 0.05));
+      const cRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.07, 8, 20), collar); cRing.rotation.x = Math.PI / 2; cRing.position.y = 1.48; g.add(cRing);
+      for (const x of [-0.74, 0.74]) g.add(box(0.32, 0.95, 0.38, hide, x, 0.85, 0.12));
+      for (const x of [-0.36, 0.36]) g.add(box(0.34, 0.65, 0.38, hide, x, 0.32, 0));
+      break;
+    }
+    case 'gantry_sniper': {                              // collared long-range rail drone
+      const dark = std({ color: 0x1e2238, metalness: 0.7, roughness: 0.28 }), lens = glow(0xff3a6a), collar = glow(0xc864ff);
+      g.add(box(0.68, 0.34, 0.76, dark, 0, 0.6, 0), cyl(0.08, 0.1, 1.15, dark, 0, 0.6, 0.72, 8), ball(0.14, lens, 0, 0.62, 1.28));
+      g.children[1].rotation.x = Math.PI / 2;
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.04, 6, 20), collar); halo.rotation.x = Math.PI / 2; halo.position.y = 0.6; g.add(halo);
       break;
     }
     // ---- 30 Unique Earth Sector Bosses (10 Reclamation + 20 Dr. Vane Collared Chimeras)

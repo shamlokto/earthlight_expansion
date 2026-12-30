@@ -991,6 +991,7 @@ function hurtMonster(mon, dmg, fromX, fromY, soft = false) {
   if (!monsters.includes(mon)) return;
   if (mon.hidden) return;   // a tunnel maw under the street: nothing reaches it until it surfaces
   const brkLv = sim.pallasLevel(S, 'breaker'), brkMul = sim.pallasStat(S, 'breaker');
+  dmg *= sim.pallasStat(S, 'capacitor') || 1;
   if (mon.pylon && brkLv > 0) dmg *= 3;
   if (mon.collared) {
     dmg *= brkMul;
@@ -1468,6 +1469,11 @@ function titanThink(mon, dt, d, ex, ey) {
 }
 function weaponsTick(dt) {
   missileCd -= dt; bombCd -= dt; hammerCd -= dt; sniperCd -= dt; ringCd -= dt; mgCd -= dt; elecCd -= dt; dragonCd -= dt; jetCd -= dt;
+  const nanLv = sim.pallasStat(S, 'nanite') || 0;
+  if (nanLv > 0 && map && map.city && S.mine && S.mine.hull > 0 && S.mine.hull < S.mine.hullMax) {
+    weaponsTick._nanT = (weaponsTick._nanT || 0) + dt;
+    if (weaponsTick._nanT >= 2) { weaponsTick._nanT = 0; S.mine.hull = Math.min(S.mine.hullMax, S.mine.hull + nanLv); hullBar(true); }
+  }
   laserTick(dt); shiftTick(dt); wingmanTick(dt);
   if (jet && jet.rising) { jet.h = Math.min(2.2, jet.h + dt * 4); if (jet.h >= 2.2) jet.rising = false; }
   W.wantZoom = jet ? 0.45 : 0;
