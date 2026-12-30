@@ -1682,7 +1682,7 @@ export function setActiveMech(state, m) {
   state.flags.mech = m === 'hyperion' ? 'hyperion' : 'pallas';
   return { ok: true, mech: state.flags.mech };
 }
-export const hullMax = (state) => (state.flags.filters ? HULL_FILTERS : HULL_MAX) + pallasStat(state, 'plating') + pallasStat(state, 'aegis');
+export const hullMax = (state) => (state.flags.filters ? HULL_FILTERS : HULL_MAX) + pallasStat(state, 'plating') + pallasStat(state, 'aegis') + (outfitToday(state) === 'starlight' ? 40 : 0);
 function pallasShelves(state, out) {
   const showHyperion = hasHyperion(state) || !!(state.flags.sawRefit || state.flags.descended || state.flags.beta);
   if (showHyperion) {
@@ -3231,6 +3231,16 @@ function laneShelves(state, shopId, sell, once, out) {
       stop: () => (room(state, 'yarn') < k ? FULL : null), apply: () => { addItem(state, 'yarn', k); return `Pia spins it without looking at the wheel. "${k > 1 ? 'Now that is a fleece. Two skeins.' : 'Clean. Good. Bring more.'}"`; } });
     sell('yarn_scarf', 150, { key: 'knit_scarf', label: 'Knit a scarf from your yarn', desc: 'Pia knits three skeins of your yarn into a striped scarf, by the time you are back from lunch.', req: [['yarn', 3]], needs: '3 yarn', once: true });
     sell('yarn', 560);
+    // Tailored outfits from Pia (unlocked by Earth milestones & festivals, crafted with farm + salvage ingredients)
+    for (const [k, def] of Object.entries(OUTFITS)) {
+      if (!def.shop || outfitOwned(state, k)) continue;
+      if (def.need && !def.need(state)) continue;
+      out.push({
+        key: 'outfit_' + k, label: `Tailor: ${def.name}`, desc: `${def.desc}${def.unlockNote ? ' (' + def.unlockNote + ')' : ''}`,
+        price: def.price, req: def.req, needs: def.req.map(([id, n]) => `${n} ${lower(id)}`).join(', '), once: true,
+        apply: () => { setFlag(state, 'outfit_' + k, true); setFlag(state, 'outfit', { k, day: absDay(state) }); return def.tailorLine || `Pia pins the final seam and spins the mirror. "${def.name}. Suits you, Sato."`; },
+      });
+    }
   } else if (shopId === 'florist') {
     for (const c of Object.values(CROPS)) if (c.shop === 'florist' && c.seasons.includes(season)) sell(`seed_${c.id}`, c.bag);
     sell('beehive', 1800);
@@ -3969,15 +3979,47 @@ function homeOvernight(state, collapsed, notes) {
 // The game already has plenty of ways to get stamina back, so these do other things: what Sato wears for the day, when she gets up,
 // where she sleeps, and a letter a day.
 export const OUTFITS = {
-  everyday: { name: 'Everyday clothes', desc: 'Nothing special about them, and that is the point.' },
-  work: { name: 'Work clothes', desc: 'Every tool costs 1 less stamina today.' },
-  smart: { name: 'Smart clothes', desc: '5% off in every shop today.' },
-  rain: { name: 'Rain gear', desc: 'In rain or a storm, every tool costs 2 less stamina today.' },
+  everyday: { name: 'Everyday clothes', desc: 'Nothing special about them, and that is the point.', tint: null },
+  work: { name: 'Work clothes', desc: 'Every tool costs 1 less stamina today.', tint: '#b8d0a8' },
+  smart: { name: 'Smart clothes', desc: '5% off in every shop today.', tint: '#d8e4f6' },
+  rain: { name: 'Rain gear', desc: 'In rain or a storm, every tool costs 2 less stamina today.', tint: '#9cd8de' },
+  military: {
+    name: 'Guardians dress uniform', desc: '+15% Earth weapon damage & military avatar.', tint: '#5d7ab8',
+    shop: true, price: 800, req: [['yarn', 2], ['alloy', 1]],
+    need: (s) => !!(s.flags && (s.flags.descended || s.flags.beta || Object.keys(earthCleared(s)).length > 0)),
+    unlockNote: 'Earth combat uniform',
+    tailorLine: 'Pia snaps the brass buttons shut and steps back. "Sharp as a razor, Captain. You\'ll look right at home on Earth."',
+  },
+  festival: {
+    name: 'Starlight silk kimono', desc: '+25% friendship love from chats & gifts today.', tint: '#f2adc0',
+    shop: true, price: 1400, req: [['yarn', 3], ['berry', 2]],
+    need: (s) => !!(s.flags && (s.flags.beta || Object.keys(s.flags).some((k) => k.startsWith('fest_')))),
+    unlockNote: 'Unlocked after attending a festival',
+    tailorLine: 'Pia ties the gold sash with a flourish. "Starlight silk for a festival night. Don\'t spill berry jam on it."',
+  },
+  explorer: {
+    name: 'Frontier field coat', desc: '+15% run speed across farm & colony.', tint: '#8fc9a8',
+    shop: true, price: 2200, req: [['fine_wool', 2], ['titanium', 2], ['crystal', 1]],
+    need: (s) => !!(s.flags && (s.flags.descended || s.flags.beta)),
+    unlockNote: 'Unlocked after first Earth drop',
+    tailorLine: 'Pia checks the reinforced cuffs. "Light, tough, and pockets everywhere. Built for moving fast."',
+  },
+  starlight: {
+    name: 'Star-metal vanguard suit', desc: '+25% Earth weapon damage & +40 max hull.', tint: '#9aa4f0',
+    shop: true, price: 5000, req: [['yarn', 2], ['star_metal', 2], ['platinum', 2]],
+    need: (s) => !!(s.flags && (s.flags.vane_dossier || earthCleared(s)[10] != null || s.flags.beta)),
+    unlockNote: 'Unlocked after Area 10',
+    tailorLine: 'Pia stares at the shimmering weave. "Never sewed with star-metal before. Go show Dr. Vane what a tailor can do."',
+  },
 };
-export const outfitToday = (state) => { const o = state.flags && state.flags.outfit; return o && typeof o === 'object' && o.day === absDay(state) && own(OUTFITS, o.k) ? o.k : 'everyday'; };
+export const outfitOwned = (state, k) => own(OUTFITS, k) && (!OUTFITS[k].shop || !!(state.flags && state.flags['outfit_' + k]));
+export const ownedOutfits = (state) => Object.keys(OUTFITS).filter((k) => outfitOwned(state, k));
+export const outfitDmgMul = (state) => { const o = outfitToday(state); return o === 'starlight' ? 1.25 : o === 'military' ? 1.15 : 1.0; };
+export const outfitToday = (state) => { const o = state.flags && state.flags.outfit; return o && typeof o === 'object' && o.day === absDay(state) && outfitOwned(state, o.k) ? o.k : 'everyday'; };
 export function wearOutfit(state, k) {
   if (!state.flags.house_back) return fail('The wardrobe is in the back bedroom, and that is not built yet.');
   if (!own(OUTFITS, k)) return fail('There is nothing like that in the wardrobe.');
+  if (!outfitOwned(state, k)) return fail(`You do not own the ${OUTFITS[k].name.toLowerCase()} yet. Visit Pia's tailor shop!`);
   if (outfitToday(state) === k) return fail(`You are already in your ${OUTFITS[k].name.toLowerCase()}.`);
   state.flags.outfit = { k, day: absDay(state) };
   return { ok: true, msg: `You change into your ${OUTFITS[k].name.toLowerCase()}. ${OUTFITS[k].desc}` };

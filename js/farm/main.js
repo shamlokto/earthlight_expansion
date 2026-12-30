@@ -91,7 +91,9 @@ async function goInner(to, { quick = false } = {}) {
   if (to.wake) to = { ...to, x: (map.wake || [2.6, 2.6])[0], y: (map.wake || [2.6, 2.6])[1] };   // beside the bed, wherever this home's plan puts it
   W.setMap(map, S);
   const isHyp = sim.activeMech(S) === 'hyperion', mOpts = isHyp ? { hyperion: true, tall: 2.5 } : { pallas: true, tall: 2.5 };
-  me = map.belt ? new Actor(W, 'sato', { ...lookOf('sato'), suit: true }, { suit: true, tall: 1.6 }) : new Actor(W, 'sato', lookOf('sato'), map.ruins ? mOpts : {});   // the belt: a space suit
+  const curOutfit = sim.outfitToday(S), outfitTint = (sim.OUTFITS[curOutfit] && sim.OUTFITS[curOutfit].tint) || null;
+  me = map.belt ? new Actor(W, 'sato', { ...lookOf('sato'), suit: true }, { suit: true, tall: 1.6 }) : new Actor(W, 'sato', lookOf('sato'), map.ruins ? mOpts : { outfitTint });   // the belt: a space suit
+  if (!map.belt && !map.ruins && outfitTint) me.setOutfit(outfitTint);
   if (map.ruins) weapon = isHyp ? 'sniper' : 'blaster';
   me.x = to.x ?? map.start[0]; me.y = to.y ?? map.start[1]; me.dir = to.dir ?? 0;
   if (riding && sim.boardWhy(S, map)) riding = false; if (riding) me.setBoard(true);   // the board comes along outdoors, and is tucked under an arm at any door
@@ -991,7 +993,7 @@ function hurtMonster(mon, dmg, fromX, fromY, soft = false) {
   if (!monsters.includes(mon)) return;
   if (mon.hidden) return;   // a tunnel maw under the street: nothing reaches it until it surfaces
   const brkLv = sim.pallasLevel(S, 'breaker'), brkMul = sim.pallasStat(S, 'breaker');
-  dmg *= sim.pallasStat(S, 'capacitor') || 1;
+  dmg *= (sim.pallasStat(S, 'capacitor') || 1) * (sim.outfitDmgMul(S) || 1);
   if (mon.pylon && brkLv > 0) dmg *= 3;
   if (mon.collared) {
     dmg *= brkMul;
@@ -2060,7 +2062,7 @@ async function act(p) {
     case 'piano': { sfx('piano'); const pt = S.flags.partner && NPCS[S.flags.partner]; ui.toast(pt ? `You pick out the old colony anthem, slowly. ${pt.short || pt.name} hums along from the kitchen, a little off-key, on purpose.` : 'You pick out the old colony anthem, one finger at a time. By the second verse it almost sounds like music.', 4200); break; }
     case 'radio': { const l = S.flags.ld_vault && sim.absDay(S) % 2 ? story.RADIO_VAULT : story.RADIO[S.weatherTomorrow] || story.RADIO.sun; ui.say([{ who: 'narrator', text: 'The radio crackles. ' + (Array.isArray(l) ? l[(S.cal.day + S.cal.season) % l.length] : l) }]); break; }
     case 'suitebed': { mode = 'talk'; const i = await ui.choose('The suite bed', ['Sleep here until morning', 'Save the game', 'Not yet']); mode = 'play'; if (i === 0) { const r = sim.suiteSleep(S); if (r.ok) { sleepIn = 'house_back'; await night(false); } else ui.toast(r.msg); } else if (i === 1) { save(); ui.toast('Saved.'); } break; }
-    case 'outfit': { const ks = Object.keys(sim.OUTFITS), now = sim.outfitToday(S); mode = 'talk'; const i = await ui.choose(`The wardrobe (wearing: ${sim.OUTFITS[now].name.toLowerCase()})`, [...ks.map((k) => `${sim.OUTFITS[k].name}: ${sim.OUTFITS[k].desc}`), 'Leave it']); mode = 'play'; if (i >= 0 && i < ks.length) ui.toast(sim.wearOutfit(S, ks[i]).msg); break; }
+    case 'outfit': { const ks = sim.ownedOutfits(S), now = sim.outfitToday(S); mode = 'talk'; const i = await ui.choose(`The wardrobe (wearing: ${sim.OUTFITS[now].name.toLowerCase()}) — Pia tailors more!`, [...ks.map((k) => `${sim.OUTFITS[k].name}: ${sim.OUTFITS[k].desc}`), 'Leave it']); mode = 'play'; if (i >= 0 && i < ks.length) { const r = sim.wearOutfit(S, ks[i]); ui.toast(r.msg); if (r.ok && me && !map.belt && !map.ruins) me.setOutfit(sim.OUTFITS[ks[i]].tint || null); } break; }
     case 'alarm': { const T = sim.WAKE_TIMES; mode = 'talk'; const i = await ui.choose(`The alarm clock (set for ${sim.wakeAt(S) / 60}:00)`, ['5:00: more day, 10 less rest', '6:00: as usual', '7:00: a lie-in, 10 more rest', 'Leave it']); mode = 'play'; if (i >= 0 && i < T.length) ui.toast(sim.setAlarm(S, T[i]).msg); break; }
     case 'letter': { const who = sim.pen(S).slice(0, 8); if (!who.length) { ui.toast('You have nobody to write to yet. Go and meet the village.'); break; } mode = 'talk'; const i = await ui.choose('Write a letter to…', [...who.map((id) => (NPCS[id] && NPCS[id].name) || id), 'Not today']); mode = 'play'; if (i >= 0 && i < who.length) { const r = sim.writeLetter(S, who[i]); ui.toast(r.msg); if (r.ok) sfx('pick'); } break; }
     case 'bed': { mode = 'talk'; const i = await ui.choose('The bed', ['Sleep until morning', 'Save the game', 'Look through your memories', 'Not yet']); mode = 'play'; if (i === 0) await night(false); else if (i === 1) { save(); ui.toast('Saved.'); } else if (i === 2) toggleJournal('memories'); break; }

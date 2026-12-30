@@ -323,6 +323,7 @@ export class Actor {
         if (!isMech) {
           if (o.tint) { const tc = new THREE.Color(o.tint); m.traverse((q) => { if (!q.isMesh || !q.material) return; const fn = (mt) => { const c = mt.clone(); if (c.color) c.color.multiply(tc); return c; }; q.material = Array.isArray(q.material) ? q.material.map(fn) : fn(q.material); }); }
           const r = rigFigurine(m); r.scale.setScalar(this.tall / r.userData.height); this.body.userData.limbs = r.userData.limbs; this.inner.add(r); this.rigged = true; this.rigH = r.userData.height; this.applyTool();
+          if (o.outfitTint) this.setOutfit(o.outfitTint);
         } else {
           m.scale.setScalar(this.tall / (s[1] || 1));
           if (o.hyperion) {
@@ -354,6 +355,22 @@ export class Actor {
     if (this.rigged) { const H = this.rigH || 1; t.scale.setScalar(H / this.tall * 1.1); t.position.set(0.2 * H, -0.17 * H, 0.03 * H); t.rotation.z = 0.5; }
     else { t.scale.setScalar(1.52 / this.tall); t.position.set(0, -0.31, 0.03); t.rotation.z = -0.22; }
     l.B.add(t); this.tool = t;
+  }
+  // Live outfit avatar swap: tints both rigged 3D figurines and procedural figures (reversible back to everyday)
+  setOutfit(tintHex) {
+    if (!this.body) return;
+    const tc = tintHex ? new THREE.Color(tintHex) : null;
+    this.body.traverse((q) => {
+      if (!q.isMesh || !q.material) return;
+      const apply = (mt) => {
+        if (!mt || !mt.color) return;
+        if (!mt.userData._origColor) mt.userData._origColor = mt.color.clone();
+        if (tc) mt.color.copy(mt.userData._origColor).lerp(tc, 0.52);
+        else mt.color.copy(mt.userData._origColor);
+      };
+      if (Array.isArray(q.material)) q.material.forEach(apply);
+      else apply(q.material);
+    });
   }
   // Step on or off the hover-board: a teal-lit deck under her feet (owner 2026-12-21).
   setBoard(on) {
