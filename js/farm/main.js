@@ -204,6 +204,33 @@ function placeNpcs(force) {
   if (map.ruins) { for (const [id, n] of npcs) { n.actor.dispose(); W.actors.delete(id); } npcs.clear(); return; }
   moveNpcs(0);
 }
+// Sleepover guest movement: strolls around L1 in the evening (19:00–22:00), wanders L2 (22:00–22:30), then sleeps in the L2 guest bed (22:30+).
+const GUEST_LOOP_L1 = [[16.5, 5.5], [16.5, 7.2], [14.5, 6.5], [11.8, 6.0], [8.5, 5.5], [11.8, 3.2], [15.8, 3.2]];
+const GUEST_LOOP_L2 = [[11.5, 2.5], [14.5, 4.5], [17.5, 7.5], [14.0, 9.2], [11.5, 7.5], [9.5, 4.5]];
+function loopWalk(pts, mapId, speed = 1.35, pause = 4.5) {
+  const segs = pts.map((p, i) => { const q = pts[(i + 1) % pts.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); return { p, q, walk: d / speed, total: pause + d / speed }; });
+  const cycle = segs.reduce((s, g) => s + g.total, 0);
+  let u = ((W && W.t) || 0) % cycle;
+  for (let i = 0; i < segs.length; i++) {
+    const g = segs[i];
+    if (u < pause) return { map: mapId, x: g.p[0], y: g.p[1], vis: true, moving: false, spot: 'sleepover_' + mapId + '_' + i };
+    u -= pause;
+    if (u < g.walk) {
+      const f = u / g.walk, dx = g.q[0] - g.p[0], dy = g.q[1] - g.p[1];
+      const dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 2 : 3) : (dy < 0 ? 1 : 0);
+      return { map: mapId, x: g.p[0] + dx * f, y: g.p[1] + dy * f, vis: true, moving: true, dir, spot: 'sleepover_walk' };
+    }
+    u -= g.walk;
+  }
+  return { map: mapId, x: pts[0][0], y: pts[0][1], vis: true, moving: false, spot: 'sleepover' };
+}
+function sleepoverAt(id) {
+  if (!S.sleepover || sim.sleepoverHere(S) !== id) return null;
+  const m = S.cal.minute, rell = sim.isRell(S);
+  if (!rell && m >= 1350) return { map: 'house_back', x: 14.0, y: 11.65, vis: true, moving: false, sleeping: true, spot: 'sleepover_bed' };
+  if (!rell && m >= 1320) return loopWalk(GUEST_LOOP_L2, 'house_back');
+  return loopWalk(GUEST_LOOP_L1, 'house');
+}
 // Each frame: where the plan puts everybody now. A walker passing a Sato who stands still stops a moment to let her talk.
 function moveNpcs(dt) {
   if (!plan || !map || map.ruins) return;
@@ -211,11 +238,12 @@ function moveNpcs(dt) {
   for (const id of PEOPLE) {
     let L = paths.locate(plan, id, t - (lag[id] || 0));
     if (lag[id] && !(L && L.moving)) { lag[id] = 0; L = paths.locate(plan, id, t); }
-    const party = partyAt(id) || (S.sleepover && sim.sleepoverHere(S) === id ? { map: 'house', x: VILLA_GUEST_AT[0], y: VILLA_GUEST_AT[1], vis: true, moving: false, spot: 'sleepover' } : null); if (party) L = party;
+    const party = partyAt(id) || sleepoverAt(id); if (party) L = party;
     let n = npcs.get(id);
     if (!L || L.map !== map.id || !L.vis) { if (n) { n.actor.dispose(); W.actors.delete(id); npcs.delete(id); } continue; }
     if (!n) { const a = new Actor(W, id, lookOf(id), { tall: id === 'corran' || id === 'general' ? 1.62 : id === 'moth' ? 1.12 : 1.5 }); a.x = L.x; a.y = L.y; a.dir = L.moving ? L.dir : 0; W.actors.set(id, a); n = { actor: a, spot: null }; npcs.set(id, n); }
     const a = n.actor;
+    a.sleeping = !!L.sleeping;
     if (L.moving && dt > 0 && me && !me.moving && mode === 'play' && Math.hypot(L.x - me.x, L.y - me.y) < 1.25 && (lag[id] || 0) < 5) { lag[id] = (lag[id] || 0) + dt / MIN_SECONDS; a.moving = false; a.face(me.x, me.y); n.spot = null; n.walking = false; continue; }
     if (!L.moving && n.spot !== L.spot) a.dir = 0;            // arrived: turn round to face the room
     a.x = L.x; a.y = L.y; a.moving = L.moving; if (L.moving) a.dir = L.dir;
@@ -244,10 +272,12 @@ const onDuty = (id, n) => { const w = story.whereIs(id, ctx()); return !!(w && n
 const shopOf = (id) => { const n = npcs.get(id), s = NPCS[id].shop; if (!n || !s || n.walking || !onDuty(id, n)) return null; return n.spot === s + '.counter' || (id === 'moraine' && (n.spot === 'central.dock' || n.spot === 'central.exchange')) ? s : null; };
 
 async function talkTo(id) {
-  const n = npcs.get(id); n.actor.face(me.x, me.y); me.face(n.actor.x, n.actor.y); mode = 'talk';
+  const n = npcs.get(id);
+  if (n.actor.sleeping) { me.face(n.actor.x, n.actor.y); mode = 'talk'; await ui.say([{ who: id, text: '"Mmm… goodnight, Sato. The guest bed is so warm… see you at breakfast…"', ex: 'soft' }]); mode = 'play'; return; }
+  n.actor.face(me.x, me.y); me.face(n.actor.x, n.actor.y); mode = 'talk';
   const sh = shopOf(id), desk = id === 'marrow' && n.spot === 'hall.desk' && onDuty(id, n);
   let what = 0;
-  const stay = sim.sleepoverCan(S, id), guest = sim.sleepoverHere(S) === id && map.id === 'house', fun = guest ? sim.sleepoverFunList(S) : [];
+  const stay = sim.sleepoverCan(S, id), guest = sim.sleepoverHere(S) === id && (map.id === 'house' || map.id === 'house_back'), fun = guest ? sim.sleepoverFunList(S) : [];
   if (sh || desk || stay || fun.length) { const opts = ['Talk']; if (sh) opts.push('Buy'); if (desk) opts.push('Give a find to the Memory Room'); if (stay) opts.push(INVITE()); if (fun.length) opts.push('Do something together'); opts.push('Leave'); const i = await ui.choose(NPCS[id].name, opts); what = opts[i] === 'Talk' ? 0 : opts[i] === 'Buy' ? 1 : opts[i] === 'Leave' ? 3 : opts[i] === INVITE() ? 4 : opts[i] === 'Do something together' ? 5 : 2; }
   if (what === 4) { const r = sim.sleepoverInvite(S, id); if (r.ok) { sfx('good'); await ui.say([{ who: id, text: EVENING()[id].yes, ex: 'joyful' }]); floatText(n.actor.x, n.actor.y, '♥'); } ui.toast(r.msg, 4600); save(); mode = 'play'; return; }
   if (what === 5) {

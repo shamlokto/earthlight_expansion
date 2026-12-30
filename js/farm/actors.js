@@ -462,6 +462,17 @@ export class Actor {
     this.phase += dt * (this.moving ? (this.running ? 15 : 9) : 1.6);   // running: a quicker, longer stride (2026-11-22)
     const [dx, dz] = DIRV[this.dir], fa = Math.atan2(dx, dz);
     if (this.mode === 'figure' || this.mode === 'model') {
+      if (this.group.children[0]) this.group.children[0].visible = !this.sleeping;
+      if (this.sleeping) {
+        this.body.rotation.y = 0; this.body.rotation.x = -Math.PI / 2;
+        this.body.position.set(0, 0.54 + Math.sin(this.world.t * 1.6) * 0.01, 0);
+        if (this.inner) { this.inner.rotation.set(0, 0, 0); this.inner.position.y = 0; this.inner.scale.set(1, 1, 1); }
+        const l = this.body.userData.limbs;
+        if (l) { l.L.rotation.x = 0; l.R.rotation.x = 0; l.A.rotation.x = 0; l.B.rotation.x = 0; if (l.head) { l.head.rotation.x = 0; l.head.rotation.z = 0; } }
+        if (this.body.userData.blink) this.body.userData.blink(true);
+        return;
+      }
+      if (this.inner) this.body.rotation.x = 0;
       let d = fa - this.body.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.body.rotation.y += d * Math.min(1, dt * 14);
       if (this.spin > 0) { this.spin -= dt; this.body.rotation.y = fa + (1 - Math.max(0, this.spin) / 0.32) * Math.PI * 2; }   // a spin attack (2026-11-23)
       const l = this.body.userData.limbs, s = this.moving ? Math.sin(this.phase) * (this.running ? 1.05 : 0.7) : 0;
