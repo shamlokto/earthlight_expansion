@@ -962,13 +962,24 @@ function popMonster(mon) {
   W.puff(mon.x, mon.y, 0xffb347, 18, 0.5); W.puff(mon.x, mon.y, 0x7dffb0, 8, 0.8); W.shake = Math.max(W.shake || 0, 0.12);
   const k = W.facers.indexOf(mon.barG); if (k >= 0) W.facers.splice(k, 1);
   if (map.city && (mon.big || mon.elite || Math.random() < 0.12)) dropOrb(mon.x, mon.y);
-  if (r.nest) { ui.toast('The nest caves in on itself. This street will be quieter now.', 4200); sfx('good'); } if (r.warden) { sfx('good'); if (r.first) ui.celebrate('The siege warden is down! The old defence grid has stood guard over nothing for two hundred years. It can rest now.'); } if (r.elite) floatText(mon.x, mon.y - 0.4, 'ELITE down!');
+  if (r.nest && !r.pylon) { ui.toast('The nest caves in on itself. This street will be quieter now.', 4200); sfx('good'); }
+  if (r.pylon) {
+    sfx('zap'); W.puff(mon.x, mon.y, 0xc864ff, 22, 1.2); W.shake = Math.max(W.shake || 0, 0.25);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.8, 32), new THREE.MeshBasicMaterial({ color: 0xc864ff, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(mon.x, 0.1, mon.y); W.scene.add(ring); shots.push({ kind: 'ring', m: ring, t: 0, life: 0.45, rad: 16 });
+    let broken = 0;
+    for (const q of monsters) if (q !== mon && q.collared && Math.hypot(q.x - mon.x, q.y - mon.y) <= 18) { q.state = 'stun'; q.t = 3.5; floatText(q.x, q.y, 'COLLAR BROKEN!'); broken++; }
+    ui.toast(`Relay Pylon shattered!${broken ? ` ${broken} collared beast${broken > 1 ? 's' : ''} stunned & shields stripped!` : ' Local resonance field collapsed.'}`, 4400);
+  }
+  if (r.warden) { sfx('good'); if (r.first) ui.celebrate('The siege warden is down! The old defence grid has stood guard over nothing for two hundred years. It can rest now.'); } if (r.elite) floatText(mon.x, mon.y - 0.4, 'ELITE down!');
   if (r.sectorCleared) {
     sfx('good');
     const wingName = sim.isRell(S) ? 'Mira' : 'Rell';
-    const nextNote = r.unlockedArea ? ` Earth Area ${r.unlockedArea} (${sim.earthSector(r.unlockedArea).name}) is now unlocked!` : r.sectorCleared === 10 ? ' All 10 irradiated sectors of Earth have been reclaimed!' : '';
-    if (r.firstSectorClear) ui.celebrate(`Area ${r.sectorCleared} Boss Defeated: ${r.bossName}! +${r.credits.toLocaleString()} cr.${nextNote} ${wingName}: "Sector clear — one more piece of Earth back!"`);
+    const nextNote = r.unlockedArea ? ` Earth Area ${r.unlockedArea} (${sim.earthSector(r.unlockedArea).name}) is now unlocked!` : r.sectorCleared === 30 ? ' Project Exodus is down — Dr. Vane has fled to orbit!' : '';
+    if (r.firstSectorClear) ui.celebrate(`Area ${r.sectorCleared} Boss Defeated: ${r.bossName}! +${r.credits.toLocaleString()} cr.${nextNote} ${wingName}: "Sector clear!"`);
     else ui.toast(`Area ${r.sectorCleared} Boss ${r.bossName} defeated! (+${r.credits} cr)`, 4800);
+    if (r.vaneDossier) setTimeout(() => showVaneDossier(), 900);
+    if (r.vaneEscape) setTimeout(() => showVaneEscape(), 900);
   }
   if (map.city) { const now = performance.now(); combo = now - comboAt < 2500 ? combo + 1 : 1; comboAt = now; if (combo >= 3) { floatText(me.x, me.y - 0.6, `${combo}× streak!`); if (combo % 5 === 0) sfx('good'); } }   // a kill streak   // a repair orb now and then (always from a boss)
   dying.push({ o: mon.o, t: 0, s0: mon.o.scale.x, tele: mon.tele }); mon.barG.visible = false; W.tileObjs.delete('mon' + (mon.ref.id ?? '')); monsters.splice(monsters.indexOf(mon), 1);   // it spins, shrinks and is gone (weaponsTick) sfx('pop'); floatText(mon.x, mon.y, pick(mon.kind === 'glow_slime' || mon.kind === 'smog_wraith' ? ['fizzle!', 'pff…', 'blorp'] : mon.kind === 'spore_brute' ? ['it flees!', 'stomp… stomp… gone'] : ['pop!', 'poof', 'shoo!', 'it flees!']));
@@ -979,6 +990,13 @@ function popMonster(mon) {
 function hurtMonster(mon, dmg, fromX, fromY, soft = false) {
   if (!monsters.includes(mon)) return;
   if (mon.hidden) return;   // a tunnel maw under the street: nothing reaches it until it surfaces
+  const brkLv = sim.pallasLevel(S, 'breaker'), brkMul = sim.pallasStat(S, 'breaker');
+  if (mon.pylon && brkLv > 0) dmg *= 3;
+  if (mon.collared) {
+    dmg *= brkMul;
+    const shielded = monsters.some((q) => q.pylon && Math.hypot(q.x - mon.x, q.y - mon.y) <= 18);
+    if (shielded) { dmg *= brkLv > 0 ? 0.65 : 0.35; if (!soft && Math.random() < 0.45) floatText(mon.x, mon.y - 0.35, 'SHIELDED'); }
+  }
   if (mon.armour && dmg < 2) { dmg *= 0.5; if (!soft) floatText(mon.x, mon.y, 'clank'); }   // a rust-crawler's shell: bolts glance off, the sabre bites
   mon.hp -= dmg; mon.squash = soft ? Math.max(mon.squash, 0.35) : 1; mon.hurtT = 0.12;
   if (soft) { mon.dmgAcc = (mon.dmgAcc || 0) + dmg; if (mon.hp > 0 && mon.dmgAcc < 1.5) { mon.barG.visible = true; mon.bar.scale.x = Math.max(0.001, mon.hp / mon.max); return; } }
@@ -1596,7 +1614,8 @@ function cityStream(force) {
 function cityMonsterObj(ref) {
   const o = W.place('mon' + ref.id, ref.kind, ref.x + 1.5, ref.y + 1.5, { small: !!ref.small, scale: ref.small ? 0.6 : ref.elite ? 1.25 : 1 });
   if (ref.elite) { const a = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.58, 20), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })); a.rotation.x = -Math.PI / 2; a.position.y = 0.05; o.add(a); }   // an elite: crisp gold ring without WebGL PointLight shader stalls
-  const mon = { ref, o, kind: ref.kind, big: ref.boss, sectorBoss: ref.sectorBoss || 0, x: ref.x + 1.5, y: ref.y + 1.5, hp: ref.hp, max: ref.hp, wob: Math.random() * 6, state: 'wander', t: Math.random() * 2, squash: 0, shotT: 1, spd: ref.speed * (ref.small ? 1.3 : 1), sight: ref.sight, drain: ref.drain, armour: ref.armour, ranged: ref.ranged, leaper: ref.leaper, titan: ref.titan, elite: ref.elite, burrow: ref.burrow, lob: ref.lob, carrier: ref.carrier, nest: ref.nest, warden: ref.warden, hidden: !!ref.burrow, home: [ref.x + 1.5, ref.y + 1.5] };
+  if (ref.collared) { const cr = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 20), new THREE.MeshBasicMaterial({ color: 0xc864ff, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })); cr.rotation.x = -Math.PI / 2; cr.position.y = 0.06; o.add(cr); }   // Dr. Vane's bio-resonance collar indicator
+  const mon = { ref, o, kind: ref.kind, big: ref.boss, sectorBoss: ref.sectorBoss || 0, x: ref.x + 1.5, y: ref.y + 1.5, hp: ref.hp, max: ref.hp, wob: Math.random() * 6, state: 'wander', t: Math.random() * 2, squash: 0, shotT: 1, spd: ref.speed * (ref.small ? 1.3 : 1), sight: ref.sight, drain: ref.drain, armour: ref.armour, ranged: ref.ranged, leaper: ref.leaper, titan: ref.titan, elite: ref.elite, burrow: ref.burrow, lob: ref.lob, carrier: ref.carrier, nest: ref.nest, pylon: !!ref.pylon, collared: !!ref.collared, warden: ref.warden, hidden: !!ref.burrow, home: [ref.x + 1.5, ref.y + 1.5] };
   if (mon.hidden) o.visible = false; if (ref.carrier || ref.nest) mon.shotT = 3;
   hpBar(mon); if (ref.sectorBoss) mon.barG.position.y = 3.7; else if (ref.warden) mon.barG.position.y = 3.3; else if (ref.carrier) mon.barG.position.y = 2.3; else if (ref.nest) mon.barG.position.y = 1.7; else if (ref.titan) mon.barG.position.y = 2.9; else if (ref.boss) mon.barG.position.y = 2.0; else if (ref.ranged) mon.barG.position.y = 2.0; else if (ref.float) mon.barG.position.y = 1.55; monsters.push(mon); return mon;
 }
@@ -2214,8 +2233,62 @@ async function transitPad() {   // multi-destination transit network across Eden
   await go({ map: dest.id, x: tx, y: ty, dir });
   W.puff(S.player.x, S.player.y, 0x38bdf8, 14);
 }
+// Dr. Aris Vane campaign cutscenes (Area 10 Dossier, Act Intros, Area 30 Escape to Space)
+async function showVaneDossier() {
+  sim.setFlag(S, 'vane_dossier');
+  const prev = mode; mode = 'talk';
+  await ui.say([
+    { who: 'narrator', text: 'Half-buried beside the fallen Apex Radiation Overlord lies a lead-lined field case stamped EDEN BIO-SURVEY — EYES ONLY.' },
+    { who: 'sato', text: 'Wait... someone was already down here? The radiation counters are off the scale — no colony team could survive an hour in these deeper zones.' },
+    { who: 'narrator', text: 'Inside is a scorched dossier signed DR. ARIS VANE: tissue logs, neural-collar schematics, and coordinates for 20 hidden sectors beyond the perimeter.' },
+    { who: 'general', text: '(Over radio) "Vane... I thought he died in the war. He harvested live mutation samples from Ground Zero, built a device to tame the monsters, and vanished to set up his own secret lab."' },
+    { who: 'kestrel', text: '"If he\'s collaring those things into an army, we can\'t let him finish. Vashti\'s gantry just got Ruess\'s Resonance Breaker blueprints — gear up, Sato. Areas 11 through 30 are live on the nav computer!"' },
+  ]);
+  mode = prev === 'talk' ? 'play' : prev; save();
+}
+async function showVaneActBrief(area) {
+  const key = 'vane_brief_' + area;
+  if (S.flags[key]) return;
+  const scripts = {
+    11: [
+      { who: 'kestrel', text: '"Welcome to the Quarantine Ring, Sato. Look at those violet rings — Vane\'s Bio-Resonance Collars. Smash the Relay Pylons first or their shields will shrug off half our fire!"' },
+      { who: 'narrator', text: '(Static crackles on an open channel) Dr. Vane: "Ah, the little farmer from Eden. Do enjoy my canyon hounds. They have learned to hunt as one."' },
+    ],
+    16: [
+      { who: 'narrator', text: 'Dr. Vane: "You broke through the gorge? Impressive. Step inside The Menagerie — circular pens, pure bio-gel, and my finest spliced chimeras."' },
+      { who: 'kestrel', text: '"Stay sharp on the gates — every ring has Relay Pylons backing up the pack."' },
+    ],
+    21: [
+      { who: 'general', text: '"Sato, orbital scans confirm this rail citadel is Vane\'s hidden laboratory. He\'s loading stasis crates onto heavy flatcars — heading north toward an old launch complex."' },
+      { who: 'narrator', text: 'Dr. Vane: "Too slow, General! My work on Earth is almost complete. Let the Citadel\'s cryo-beasts keep you warm."' },
+    ],
+    26: [
+      { who: 'kestrel', text: '"Look dead ahead — that\'s a full orbital ark rocket fueling on the central apron! He\'s taking his creations into space!"' },
+      { who: 'narrator', text: 'Dr. Vane: "Earth was merely the petri dish! Hold the apron, my beauties — ignition in five sectors!"' },
+    ],
+    30: [
+      { who: 'narrator', text: 'Dr. Vane: "Ignition sequence locked! Meet Project Exodus — my masterpiece. Try not to get scorched when I leave this rock behind!"' },
+      { who: 'kestrel', text: '"Everything we\'ve got, Sato! Smash the pylons and bring Exodus down!"' },
+    ],
+  };
+  if (!scripts[area]) return;
+  sim.setFlag(S, key);
+  const prev = mode; mode = 'talk';
+  await ui.say(scripts[area]);
+  mode = prev === 'talk' ? 'play' : prev; save();
+}
+async function showVaneEscape() {
+  const prev = mode; mode = 'talk';
+  await ui.say([
+    { who: 'narrator', text: 'Project Exodus crashes onto the scorched blast apron in a storm of violet sparks. Behind it, the gantry clamps snap open with a deafening roar!' },
+    { who: 'narrator', text: 'Dr. Vane (over screaming boosters): "Magnificent fight, farmer! Pity you were ten seconds late! My finest specimens are already aboard — see you among the stars!"' },
+    { who: 'kestrel', text: '"He broke atmosphere! The ark\'s heading out past the belt — into deep space!"' },
+    { who: 'general', text: '"All thirty sectors of Earth are ours, Sato. Rest, refit, and hold the line — Eden\'s scanners are already tracking Vane\'s trail into space."' },
+  ]);
+  mode = prev === 'talk' ? 'play' : prev; save();
+}
 async function garageLaunch() {
-  const starts = sim.beltStarts(S), opts = [...starts.map((n) => (n === 1 ? 'The belt: sector 1' : `The belt: sector ${n}`)), 'The Old World: the ruined city', 'Stay home'];
+  const starts = sim.beltStarts(S), opts = [...starts.map((n) => (n === 1 ? 'The belt: sector 1' : `The belt: sector ${n}`)), 'The Old World: Earth Operations', 'Stay home'];
   mode = 'talk'; const i = await ui.choose(`Your Pallas garage · hull ${sim.hullMax(S)} · air ${sim.beltAirMax(S)}`, opts); mode = 'play';
   if (i < 0 || i >= opts.length - 1) return;
   if (i < starts.length) {
@@ -2224,6 +2297,7 @@ async function garageLaunch() {
     const hs = S.player.inv.findIndex((x) => x && x.id === 'hammer'); if (hs >= 0) S.player.sel = hs;
     await go({ map: 'ruins', x: S.mine.pos[0] + 1, y: S.mine.pos[1] + 1, dir: 1 }); ui.toast(starts[i] > 1 ? story.BELT.start(starts[i]) : 'The garage roof slides open and the Pallas lifts you clear of the dome. The belt, sector 1.', 5200); return;
   }
+  if (sim.earthCleared(S)[10] != null && !S.flags.vane_dossier) await showVaneDossier();
   ui.earthDeployWindow(S, {
     garage: true,
     onLaunch: async (area, escort) => {
@@ -2233,12 +2307,14 @@ async function garageLaunch() {
       await go({ map: 'ruins' });
       const sec = sim.earthSector(area);
       const wing = escort ? (sim.isRell(S) ? ' Mira\'s Pallas Jet falls in on your wing.' : ' Rell\'s FS-41K Lobster Kai falls in on your wing.') : '';
-      ui.toast(`Dropped into Earth Area ${area}: ${sec.name}.${wing} Track down the Sector Boss to unlock Area ${Math.min(10, area + 1)}.`, 6400);
+      ui.toast(`Dropped into Earth Area ${area}: ${sec.name}.${wing}${area < 30 ? ` Defeat the Sector Boss to unlock Area ${area + 1}.` : ' Stop Project Exodus!'}`, 6400);
+      await showVaneActBrief(area);
     },
   });
 }
-// Maris's courier shuttle from the space dock down to Earth (10 Reclamation Sectors + Rell's Lobster Kai escort).
+// Maris's courier shuttle from the space dock down to Earth (30 Sectors + Dr. Vane campaign).
 async function boardShuttle() {
+  if (sim.earthCleared(S)[10] != null && !S.flags.vane_dossier) await showVaneDossier();
   ui.earthDeployWindow(S, {
     garage: false,
     onLaunch: async (area, escort) => {
@@ -2260,6 +2336,7 @@ async function boardShuttle() {
       const sec = sim.earthSector(area);
       const wing = escort ? (sim.isRell(S) ? ' Mira is flying wingman overhead.' : ' Rell\'s Lobster Kai is flying escort overhead.') : '';
       ui.toast(first ? `Earth Area ${area} (${sec.name}).${wing} Space fires, T transforms to Jet, F sets Hydra, G sets Dragon. Follow the Boss compass to reclaim the sector!` : `Earth Area ${area} · ${sec.name}.${wing}`, 6500);
+      await showVaneActBrief(area);
     },
   });
 }

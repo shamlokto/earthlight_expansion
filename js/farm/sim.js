@@ -1227,18 +1227,70 @@ export const CITY_MONSTERS = {
   slag_juggernaut: { name: 'Meltdown Juggernaut', hp: 250, dmg: 21, speed: 0.75, sight: 14, boss: true, titan: true, warden: true, armour: true, sectorBoss: 8, credits: [780, 1020], drops: { alloy: 1, platinum: 1, star_metal: 1 } },
   zero_warden: { name: 'Reactor Zero Warden', hp: 310, dmg: 24, speed: 0.72, sight: 15, boss: true, titan: true, warden: true, armour: true, ranged: true, sectorBoss: 9, credits: [940, 1240], drops: { crystal: 1, platinum: 1, star_metal: 1 } },
   radiation_overlord: { name: 'Apex Radiation Overlord', hp: 390, dmg: 27, speed: 0.85, sight: 16, boss: true, titan: true, warden: true, armour: true, ranged: true, sectorBoss: 10, credits: [1200, 1600], drops: { star_metal: 1, platinum: 1, crystal: 1, alloy: 1 } },
+  // Dr. Vane's collared creations & Resonance Relay Pylons (Areas 11–30)
+  relay_pylon: { name: 'Resonance Relay Pylon', hp: 26, dmg: 6, speed: 0.01, sight: 18, nest: true, pylon: true, credits: [45, 70], drops: { crystal: 0.45, alloy: 0.6 } },
+  chimera_runner: { name: 'Collared Chimera', hp: 16, dmg: 14, speed: 2.35, sight: 12, leaper: true, collared: true, credits: [35, 55], drops: { alloy: 0.35, crystal: 0.25 } },
+  bio_artillery: { name: 'Spliced Artillery', hp: 22, dmg: 16, speed: 0.9, sight: 13, ranged: true, lob: true, armour: true, collared: true, credits: [45, 70], drops: { titanium: 0.35, platinum: 0.2 } },
+  // Act I Bosses (Areas 11–15 · The Quarantine Ring)
+  collar_leviathan: { name: 'Collar-Alpha Leviathan', hp: 520, dmg: 32, speed: 0.88, sight: 16, boss: true, titan: true, armour: true, ranged: true, collared: true, sectorBoss: 11, credits: [1500, 2000], drops: { star_metal: 1, platinum: 1, titanium: 1 } },
+  mire_stalker_boss: { name: 'Vane\'s Mire Stalker', hp: 640, dmg: 35, speed: 1.25, sight: 17, boss: true, leaper: true, lob: true, collared: true, sectorBoss: 12, credits: [1750, 2300], drops: { star_metal: 1, crystal: 1, platinum: 1 } },
+  brood_baron: { name: 'Collared Brood Baron', hp: 780, dmg: 38, speed: 0.82, sight: 16, boss: true, titan: true, warden: true, collared: true, sectorBoss: 13, credits: [2000, 2600], drops: { star_metal: 1, platinum: 1, alloy: 1 } },
+  volt_reaper: { name: 'Arc-Collared Reaper', hp: 940, dmg: 41, speed: 1.15, sight: 17, boss: true, titan: true, float: true, ranged: true, drain: true, collared: true, sectorBoss: 14, credits: [2300, 3000], drops: { star_metal: 1, crystal: 1, platinum: 1 } },
+  beacon_behemoth: { name: 'Alpha Relay Behemoth', hp: 1120, dmg: 45, speed: 0.85, sight: 17, boss: true, titan: true, warden: true, armour: true, ranged: true, collared: true, sectorBoss: 15, credits: [2700, 3500], drops: { star_metal: 2, platinum: 1, crystal: 1 } },
+  // Act II Bosses (Areas 16–20 · The Menagerie)
+  chimera_hound: { name: 'Hound-Matriarch Chimera', hp: 1320, dmg: 48, speed: 1.3, sight: 17, boss: true, leaper: true, warden: true, collared: true, sectorBoss: 16, credits: [3000, 3900], drops: { star_metal: 2, platinum: 1 } },
+  gel_hydra: { name: 'Crucible Bio-Hydra', hp: 1550, dmg: 52, speed: 0.9, sight: 17, boss: true, titan: true, lob: true, ranged: true, collared: true, sectorBoss: 17, credits: [3400, 4400], drops: { star_metal: 2, crystal: 2 } },
+  razor_mantis: { name: 'Splice-Wing Mantis', hp: 1800, dmg: 56, speed: 1.35, sight: 18, boss: true, float: true, leaper: true, ranged: true, collared: true, sectorBoss: 18, credits: [3800, 4900], drops: { star_metal: 2, titanium: 2 } },
+  proving_goliath: { name: 'Vane\'s Proving Goliath', hp: 2080, dmg: 60, speed: 0.82, sight: 17, boss: true, titan: true, armour: true, warden: true, collared: true, sectorBoss: 19, credits: [4300, 5500], drops: { star_metal: 2, platinum: 2 } },
+  chimera_warden: { name: 'Grand Chimera Warden', hp: 2400, dmg: 65, speed: 0.92, sight: 18, boss: true, titan: true, warden: true, armour: true, ranged: true, collared: true, sectorBoss: 20, credits: [4900, 6200], drops: { star_metal: 3, platinum: 2, crystal: 1 } },
+  // Act III Bosses (Areas 21–25 · The Research Citadel)
+  armored_rail_beast: { name: 'Armored Rail-Chimera', hp: 2750, dmg: 70, speed: 0.88, sight: 18, boss: true, titan: true, armour: true, ranged: true, collared: true, sectorBoss: 21, credits: [5400, 6900], drops: { star_metal: 3, titanium: 2 } },
+  cryo_wraith: { name: 'Cryo-Resonance Wraith', hp: 3150, dmg: 75, speed: 1.2, sight: 18, boss: true, float: true, drain: true, ranged: true, lob: true, collared: true, sectorBoss: 22, credits: [6000, 7600], drops: { star_metal: 3, crystal: 2 } },
+  forge_colossus: { name: 'Bio-Forge Colossus', hp: 3600, dmg: 80, speed: 0.8, sight: 18, boss: true, titan: true, warden: true, armour: true, collared: true, sectorBoss: 23, credits: [6700, 8400], drops: { star_metal: 3, platinum: 2 } },
+  spire_matriarch: { name: 'Neural Spire Matriarch', hp: 4100, dmg: 86, speed: 1.05, sight: 18, boss: true, titan: true, float: true, warden: true, ranged: true, collared: true, sectorBoss: 24, credits: [7500, 9400], drops: { star_metal: 4, crystal: 2 } },
+  cryo_scorpion_prime: { name: 'Cryo-Scorpion Prime', hp: 4700, dmg: 92, speed: 1.0, sight: 19, boss: true, titan: true, warden: true, armour: true, ranged: true, lob: true, collared: true, sectorBoss: 25, credits: [8500, 10800], drops: { star_metal: 4, platinum: 3, crystal: 2 } },
+  // Act IV Bosses (Areas 26–30 · The Launch Corridor & Escape to Space)
+  gantry_titan: { name: 'Gantry Siege Chimera', hp: 5350, dmg: 98, speed: 0.9, sight: 19, boss: true, titan: true, warden: true, armour: true, ranged: true, collared: true, sectorBoss: 26, credits: [9500, 12000], drops: { star_metal: 4, platinum: 3 } },
+  trench_leviathan: { name: 'Trench-Born Leviathan', hp: 6050, dmg: 105, speed: 0.95, sight: 19, boss: true, titan: true, lob: true, armour: true, ranged: true, collared: true, sectorBoss: 27, credits: [10800, 13500], drops: { star_metal: 5, crystal: 3 } },
+  ignition_reaper: { name: 'Ignition Sky-Chimera', hp: 6850, dmg: 112, speed: 1.35, sight: 20, boss: true, titan: true, float: true, warden: true, ranged: true, drain: true, collared: true, sectorBoss: 28, credits: [12200, 15200], drops: { star_metal: 5, platinum: 3 } },
+  exodus_guard: { name: 'Exodus Vanguard Titan', hp: 7750, dmg: 120, speed: 0.95, sight: 20, boss: true, titan: true, warden: true, armour: true, ranged: true, collared: true, sectorBoss: 29, credits: [14000, 17500], drops: { star_metal: 5, platinum: 4 } },
+  project_exodus: { name: 'Project Exodus · Apex Chimera', hp: 9000, dmg: 130, speed: 1.05, sight: 22, boss: true, titan: true, warden: true, armour: true, ranged: true, lob: true, collared: true, sectorBoss: 30, credits: [18000, 24000], drops: { star_metal: 6, platinum: 5, crystal: 4 } },
 };
 export const EARTH_SECTORS = [
-  { area: 1, name: 'Ashfall Suburbs', rad: 'Low Rad', rec: 'Stock Pallas + Rell Escort', boss: 'ashfall_broodmother', hpMul: 1.0, dmgMul: 1.0, extraCount: 0, eliteBonus: 0, lootMul: 1.0, clearBounty: 500, clearOre: ['alloy', 2], extraKinds: [], desc: 'Overgrown perimeter suburbs where radiation spores first took hold.' },
-  { area: 2, name: 'Rust Canal Docks', rad: 'Moderate Rad', rec: 'Hull Plating & Coil Mk I', boss: 'iron_leviathan', hpMul: 1.35, dmgMul: 1.2, extraCount: 14, eliteBonus: 0.05, lootMul: 1.25, clearBounty: 800, clearOre: ['titanium', 2], extraKinds: ['rad_scorpion'], desc: 'Flooded shipping locks prowled by armored rad-scorpions and scrap crawlers.' },
-  { area: 3, name: 'Glass Highway', rad: 'Elevated Rad', rec: 'Beam Laser / Missiles Mk I', boss: 'rad_mantis', hpMul: 1.75, dmgMul: 1.4, extraCount: 22, eliteBonus: 0.09, lootMul: 1.5, clearBounty: 1100, clearOre: ['crystal', 2], extraKinds: ['rad_scorpion', 'plasma_wasp'], desc: 'Shattered elevated freeways haunted by plasma wasps and leaping predators.' },
-  { area: 4, name: 'Shattered Rail Yard', rad: 'High Rad', rec: 'Dragon Battery + Hydra Mk I', boss: 'rail_colossus', hpMul: 2.2, dmgMul: 1.6, extraCount: 30, eliteBonus: 0.13, lootMul: 1.75, clearBounty: 1500, clearOre: ['titanium', 3], extraKinds: ['rad_scorpion', 'plasma_wasp'], desc: 'Derelict heavy freight yards fortified by rogue siege artillery.' },
-  { area: 5, name: 'Mire Refinery', rad: 'Severe Rad', rec: 'Filters + Mk II Plating', boss: 'mire_hydra', hpMul: 2.7, dmgMul: 1.85, extraCount: 38, eliteBonus: 0.17, lootMul: 2.0, clearBounty: 2000, clearOre: ['platinum', 2], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath'], desc: 'Boiling chemical basins crawling with irradiated goliaths and acid spitters.' },
-  { area: 6, name: 'Sunken Arcology', rad: 'Critical Rad', rec: 'Mk II Weapons + Lobster Refit Mk I', boss: 'wraith_matriarch', hpMul: 3.3, dmgMul: 2.1, extraCount: 46, eliteBonus: 0.21, lootMul: 2.3, clearBounty: 2600, clearOre: ['crystal', 3], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath'], desc: 'Collapsed megastructure shrouded in charge-draining smog wraiths.' },
-  { area: 7, name: 'Cratered Airfield', rad: 'Extreme Rad', rec: 'Jet Bombs + Sky Hammer', boss: 'sky_reaper', hpMul: 4.0, dmgMul: 2.35, extraCount: 54, eliteBonus: 0.25, lootMul: 2.6, clearBounty: 3300, clearOre: ['platinum', 3], extraKinds: ['plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Old-world interceptor runways controlled by rogue gunships and void sentinels.' },
-  { area: 8, name: 'Meltdown Foundry', rad: 'Extreme Rad', rec: 'Hyperion Kai or Full Mk II Pallas', boss: 'slag_juggernaut', hpMul: 4.8, dmgMul: 2.65, extraCount: 62, eliteBonus: 0.30, lootMul: 2.9, clearBounty: 4200, clearOre: ['star_metal', 1], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Molten industrial furnace complex swarming with elite armored packs.' },
-  { area: 9, name: 'Dead Reactor Ring', rad: 'Lethal Rad', rec: 'Hyperion Kai + Lobster Refit Mk II', boss: 'zero_warden', hpMul: 5.7, dmgMul: 3.0, extraCount: 72, eliteBonus: 0.35, lootMul: 3.25, clearBounty: 5500, clearOre: ['star_metal', 2], extraKinds: ['plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Outer containment ring of the war-era fission array guarded by heavy wardens.' },
-  { area: 10, name: 'Ground Zero Citadel', rad: 'Apex Rad', rec: 'Full Endgame HU + Jet + Rell Mk II', boss: 'radiation_overlord', hpMul: 6.8, dmgMul: 3.4, extraCount: 84, eliteBonus: 0.40, lootMul: 3.75, clearBounty: 8000, clearOre: ['star_metal', 3], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'The irradiated heart of Earth. Defeat the Apex Radiation Overlord to reclaim the planet.' },
+  { area: 1, act: 0, template: 'grid', name: 'Ashfall Suburbs', rad: 'Low Rad', rec: 'Stock Pallas + Rell Escort', boss: 'ashfall_broodmother', hpMul: 1.0, dmgMul: 1.0, extraCount: 0, eliteBonus: 0, lootMul: 1.0, clearBounty: 500, clearOre: ['alloy', 2], extraKinds: [], desc: 'Overgrown perimeter suburbs where radiation spores first took hold.' },
+  { area: 2, act: 0, template: 'grid', name: 'Rust Canal Docks', rad: 'Moderate Rad', rec: 'Hull Plating & Coil Mk I', boss: 'iron_leviathan', hpMul: 1.35, dmgMul: 1.2, extraCount: 14, eliteBonus: 0.05, lootMul: 1.25, clearBounty: 800, clearOre: ['titanium', 2], extraKinds: ['rad_scorpion'], desc: 'Flooded shipping locks prowled by armored rad-scorpions and scrap crawlers.' },
+  { area: 3, act: 0, template: 'grid', name: 'Glass Highway', rad: 'Elevated Rad', rec: 'Beam Laser / Missiles Mk I', boss: 'rad_mantis', hpMul: 1.75, dmgMul: 1.4, extraCount: 22, eliteBonus: 0.09, lootMul: 1.5, clearBounty: 1100, clearOre: ['crystal', 2], extraKinds: ['rad_scorpion', 'plasma_wasp'], desc: 'Shattered elevated freeways haunted by plasma wasps and leaping predators.' },
+  { area: 4, act: 0, template: 'grid', name: 'Shattered Rail Yard', rad: 'High Rad', rec: 'Dragon Battery + Hydra Mk I', boss: 'rail_colossus', hpMul: 2.2, dmgMul: 1.6, extraCount: 30, eliteBonus: 0.13, lootMul: 1.75, clearBounty: 1500, clearOre: ['titanium', 3], extraKinds: ['rad_scorpion', 'plasma_wasp'], desc: 'Derelict heavy freight yards fortified by rogue siege artillery.' },
+  { area: 5, act: 0, template: 'grid', name: 'Mire Refinery', rad: 'Severe Rad', rec: 'Filters + Mk II Plating', boss: 'mire_hydra', hpMul: 2.7, dmgMul: 1.85, extraCount: 38, eliteBonus: 0.17, lootMul: 2.0, clearBounty: 2000, clearOre: ['platinum', 2], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath'], desc: 'Boiling chemical basins crawling with irradiated goliaths and acid spitters.' },
+  { area: 6, act: 0, template: 'grid', name: 'Sunken Arcology', rad: 'Critical Rad', rec: 'Mk II Weapons + Lobster Refit Mk I', boss: 'wraith_matriarch', hpMul: 3.3, dmgMul: 2.1, extraCount: 46, eliteBonus: 0.21, lootMul: 2.3, clearBounty: 2600, clearOre: ['crystal', 3], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath'], desc: 'Collapsed megastructure shrouded in charge-draining smog wraiths.' },
+  { area: 7, act: 0, template: 'grid', name: 'Cratered Airfield', rad: 'Extreme Rad', rec: 'Jet Bombs + Sky Hammer', boss: 'sky_reaper', hpMul: 4.0, dmgMul: 2.35, extraCount: 54, eliteBonus: 0.25, lootMul: 2.6, clearBounty: 3300, clearOre: ['platinum', 3], extraKinds: ['plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Old-world interceptor runways controlled by rogue gunships and void sentinels.' },
+  { area: 8, act: 0, template: 'grid', name: 'Meltdown Foundry', rad: 'Extreme Rad', rec: 'Hyperion Kai or Full Mk II Pallas', boss: 'slag_juggernaut', hpMul: 4.8, dmgMul: 2.65, extraCount: 62, eliteBonus: 0.30, lootMul: 2.9, clearBounty: 4200, clearOre: ['star_metal', 1], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Molten industrial furnace complex swarming with elite armored packs.' },
+  { area: 9, act: 0, template: 'grid', name: 'Dead Reactor Ring', rad: 'Lethal Rad', rec: 'Hyperion Kai + Lobster Refit Mk II', boss: 'zero_warden', hpMul: 5.7, dmgMul: 3.0, extraCount: 72, eliteBonus: 0.35, lootMul: 3.25, clearBounty: 5500, clearOre: ['star_metal', 2], extraKinds: ['plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Outer containment ring of the war-era fission array guarded by heavy wardens.' },
+  { area: 10, act: 0, template: 'grid', name: 'Ground Zero Citadel', rad: 'Apex Rad', rec: 'Full Endgame HU + Jet + Rell Mk II', boss: 'radiation_overlord', hpMul: 6.8, dmgMul: 3.4, extraCount: 84, eliteBonus: 0.40, lootMul: 3.75, clearBounty: 8000, clearOre: ['star_metal', 3], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'The irradiated heart of Earth. Defeat the Apex Radiation Overlord — and uncover who raided its nest.' },
+  // ---- Act I (Areas 11–15): The Quarantine Ring (canyon rivers & bridges, collared packs + Relay Pylons)
+  { area: 11, act: 1, template: 'canyon', name: 'Canyon Quarantine', rad: 'Hot Zone I', rec: 'Resonance Breaker Mk I + Hyperion', boss: 'collar_leviathan', hpMul: 8.5, dmgMul: 4.1, extraCount: 68, eliteBonus: 0.44, lootMul: 4.3, pylons: 3, clearBounty: 9500, clearOre: ['star_metal', 2], extraKinds: ['chimera_runner', 'rad_scorpion', 'void_sentinel'], desc: 'Flooded canyon channels cut by narrow causeways. Dr. Vane\'s first collared packs hunt in formation.' },
+  { area: 12, act: 1, template: 'canyon', name: 'Sunken Causeway', rad: 'Hot Zone II', rec: 'Resonance Breaker Mk I + Rell Mk II', boss: 'mire_stalker_boss', hpMul: 10.2, dmgMul: 4.6, extraCount: 74, eliteBonus: 0.48, lootMul: 4.8, pylons: 3, clearBounty: 11000, clearOre: ['star_metal', 2], extraKinds: ['chimera_runner', 'bio_artillery', 'plasma_wasp'], desc: 'Broken highway bridges over boiling green channels, patrolled by spliced artillery.' },
+  { area: 13, act: 1, template: 'canyon', name: 'Spore Archipelago', rad: 'Hot Zone III', rec: 'Resonance Breaker Mk I + Plating Mk III', boss: 'brood_baron', hpMul: 12.0, dmgMul: 5.1, extraCount: 80, eliteBonus: 0.52, lootMul: 5.3, pylons: 4, clearBounty: 12500, clearOre: ['star_metal', 3], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath'], desc: 'Overgrown river islands linked by choke-point bridges and shielded by relay pylons.' },
+  { area: 14, act: 1, template: 'canyon', name: 'Rift Spillway', rad: 'Hot Zone IV', rec: 'Resonance Breaker Mk II + Rell Mk III', boss: 'volt_reaper', hpMul: 14.0, dmgMul: 5.7, extraCount: 86, eliteBonus: 0.56, lootMul: 5.9, pylons: 4, clearBounty: 14500, clearOre: ['star_metal', 3], extraKinds: ['chimera_runner', 'bio_artillery', 'void_sentinel'], desc: 'High-radiation spillway trenches where Vane\'s resonance relays amplify lethal packs.' },
+  { area: 15, act: 1, template: 'canyon', name: 'Outer Beacon Gorge', rad: 'Hot Zone V', rec: 'Resonance Breaker Mk II + Hyperion Mk III', boss: 'beacon_behemoth', hpMul: 16.5, dmgMul: 6.3, extraCount: 92, eliteBonus: 0.60, lootMul: 6.6, pylons: 4, clearBounty: 17000, clearOre: ['star_metal', 4], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath', 'void_sentinel'], desc: 'The gorge guarding Vane\'s hidden territory. Break the Alpha Relay Behemoth to breach the Menagerie.' },
+  // ---- Act II (Areas 16–20): The Menagerie (concentric circular containment pens & bio-gel pits)
+  { area: 16, act: 2, template: 'arena', name: 'Pen Alpha — Nursery', rad: 'Bio-Hazard I', rec: 'Resonance Breaker Mk II + Rell Mk III', boss: 'chimera_hound', hpMul: 19.0, dmgMul: 7.0, extraCount: 94, eliteBonus: 0.64, lootMul: 7.2, pylons: 4, clearBounty: 19000, clearOre: ['star_metal', 4], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath'], desc: 'Concentric circular breeding pens where Vane tests his bio-resonance collars.' },
+  { area: 17, act: 2, template: 'arena', name: 'Bio-Gel Crucible', rad: 'Bio-Hazard II', rec: 'Resonance Breaker Mk II + Rell Mk III', boss: 'gel_hydra', hpMul: 22.0, dmgMul: 7.7, extraCount: 98, eliteBonus: 0.67, lootMul: 7.9, pylons: 5, clearBounty: 21500, clearOre: ['star_metal', 4], extraKinds: ['chimera_runner', 'bio_artillery', 'void_sentinel'], desc: 'Ringed mutagen vats overflowing with glowing bio-gel and shielded hydras.' },
+  { area: 18, act: 2, template: 'arena', name: 'Specimen Ring Three', rad: 'Bio-Hazard III', rec: 'Resonance Breaker Mk II + Full Mk III', boss: 'razor_mantis', hpMul: 25.5, dmgMul: 8.5, extraCount: 102, eliteBonus: 0.70, lootMul: 8.6, pylons: 5, clearBounty: 24000, clearOre: ['star_metal', 5], extraKinds: ['chimera_runner', 'bio_artillery', 'plasma_wasp', 'void_sentinel'], desc: 'High-speed predator rings packed with spliced flyers and relay towers.' },
+  { area: 19, act: 2, template: 'arena', name: 'Apex Proving Ground', rad: 'Bio-Hazard IV', rec: 'Resonance Breaker Mk III + Rell Mk III', boss: 'proving_goliath', hpMul: 29.0, dmgMul: 9.3, extraCount: 106, eliteBonus: 0.73, lootMul: 9.4, pylons: 5, clearBounty: 27000, clearOre: ['star_metal', 5], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath', 'void_sentinel'], desc: 'Vane\'s combat pit where his collared goliaths crush rogue wildlife.' },
+  { area: 20, act: 2, template: 'arena', name: 'The Grand Menagerie', rad: 'Bio-Hazard V', rec: 'Resonance Breaker Mk III + Rell Mk IV', boss: 'chimera_warden', hpMul: 33.0, dmgMul: 10.2, extraCount: 112, eliteBonus: 0.76, lootMul: 10.4, pylons: 6, clearBounty: 31000, clearOre: ['star_metal', 6], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath', 'void_sentinel'], desc: 'The heart of Vane\'s beast pens. Defeat the Grand Chimera Warden to reach his Research Citadel.' },
+  // ---- Act III (Areas 21–25): The Research Citadel (fortified rail corridors & bunker courtyards)
+  { area: 21, act: 3, template: 'bunker', name: 'Citadel Freight Spur', rad: 'Citadel I', rec: 'Resonance Breaker Mk III + Rell Mk IV', boss: 'armored_rail_beast', hpMul: 37.5, dmgMul: 11.2, extraCount: 114, eliteBonus: 0.78, lootMul: 11.4, pylons: 5, clearBounty: 34000, clearOre: ['star_metal', 6], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath', 'void_sentinel'], desc: 'Fortified rail corridors moving heavy stasis pods toward Vane\'s secret gantry.' },
+  { area: 22, act: 3, template: 'bunker', name: 'Cryo-Vat Corridor', rad: 'Citadel II', rec: 'Resonance Breaker Mk III + Rell Mk IV', boss: 'cryo_wraith', hpMul: 42.5, dmgMul: 12.2, extraCount: 118, eliteBonus: 0.80, lootMul: 12.5, pylons: 5, clearBounty: 38000, clearOre: ['star_metal', 6], extraKinds: ['chimera_runner', 'bio_artillery', 'void_sentinel'], desc: 'Sub-zero bunker lanes flanked by coolant trenches and charge-draining wraiths.' },
+  { area: 23, act: 3, template: 'bunker', name: 'Bio-Forge Foundry', rad: 'Citadel III', rec: 'Full Mk III Hyperion + Rell Mk IV', boss: 'forge_colossus', hpMul: 48.0, dmgMul: 13.4, extraCount: 122, eliteBonus: 0.82, lootMul: 13.8, pylons: 6, clearBounty: 42000, clearOre: ['star_metal', 7], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath', 'void_sentinel'], desc: 'Where Vane rivets star-metal armor straight onto living radiation titans.' },
+  { area: 24, act: 3, template: 'bunker', name: 'Neural Spire Vault', rad: 'Citadel IV', rec: 'Full Mk III Hyperion + Rell Mk IV', boss: 'spire_matriarch', hpMul: 54.0, dmgMul: 14.6, extraCount: 126, eliteBonus: 0.85, lootMul: 15.2, pylons: 6, clearBounty: 47000, clearOre: ['star_metal', 7], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath', 'void_sentinel'], desc: 'Central control vault broadcasting Vane\'s taming signal across the continent.' },
+  { area: 25, act: 3, template: 'bunker', name: 'Dr. Vane\'s Inner Lab', rad: 'Citadel V', rec: 'Full Mk III Hyperion + Rell Mk IV', boss: 'cryo_scorpion_prime', hpMul: 61.0, dmgMul: 16.0, extraCount: 132, eliteBonus: 0.88, lootMul: 16.8, pylons: 6, clearBounty: 54000, clearOre: ['star_metal', 8], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath', 'void_sentinel'], desc: 'Vane\'s inner sanctum — already being stripped for launch. Smash his guard and chase him to the pad!' },
+  // ---- Act IV (Areas 26–30): The Launch Corridor & Escape to Space (radial rocket apron)
+  { area: 26, act: 4, template: 'launchpad', name: 'Blast Apron West', rad: 'Launch I', rec: 'Full Endgame + Resonance Breaker Mk III', boss: 'gantry_titan', hpMul: 69.0, dmgMul: 17.5, extraCount: 134, eliteBonus: 0.90, lootMul: 18.5, pylons: 6, clearBounty: 60000, clearOre: ['star_metal', 8], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath', 'void_sentinel'], desc: 'Massive open concrete apron beneath Vane\'s orbital gantry. Nowhere to hide from artillery.' },
+  { area: 27, act: 4, template: 'launchpad', name: 'Cryo-Fuel Trench', rad: 'Launch II', rec: 'Full Endgame + Resonance Breaker Mk III', boss: 'trench_leviathan', hpMul: 78.0, dmgMul: 19.2, extraCount: 138, eliteBonus: 0.92, lootMul: 20.5, pylons: 6, clearBounty: 68000, clearOre: ['star_metal', 9], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath', 'void_sentinel'], desc: 'Radial exhaust trenches venting boiling propellant as Vane\'s ark begins fueling.' },
+  { area: 28, act: 4, template: 'launchpad', name: 'Ignition Perimeter', rad: 'Launch III', rec: 'Full Endgame + Rell Mk IV', boss: 'ignition_reaper', hpMul: 88.0, dmgMul: 21.0, extraCount: 142, eliteBonus: 0.94, lootMul: 22.8, pylons: 7, clearBounty: 76000, clearOre: ['star_metal', 9], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath', 'void_sentinel'], desc: 'Final outer ring around the launch tower — airborne chimeras swarm the ignition flare.' },
+  { area: 29, act: 4, template: 'launchpad', name: 'Orbital Gantry Base', rad: 'Launch IV', rec: 'Full Endgame + Rell Mk IV', boss: 'exodus_guard', hpMul: 100.0, dmgMul: 23.0, extraCount: 146, eliteBonus: 0.96, lootMul: 25.5, pylons: 7, clearBounty: 86000, clearOre: ['star_metal', 10], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath', 'void_sentinel'], desc: 'Directly under the gantry legs. Vane\'s vanguard titan blocks the elevator to the ark.' },
+  { area: 30, act: 4, template: 'launchpad', name: 'Project Exodus Launchpad', rad: 'EXODUS', rec: 'Maxed Hyperion Kai + Rell Mk IV + Breaker Mk III', boss: 'project_exodus', hpMul: 115.0, dmgMul: 25.5, extraCount: 152, eliteBonus: 0.98, lootMul: 30.0, pylons: 8, clearBounty: 120000, clearOre: ['star_metal', 12], extraKinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath', 'void_sentinel'], desc: 'Dr. Vane\'s orbital ark is lifting off with his new creations! Defeat Project Exodus before the launch window closes.' },
 ];
 export const earthSector = (area) => EARTH_SECTORS[clamp(int(area) ? area : 1, 1, EARTH_SECTORS.length) - 1];
 export function earthCleared(state) {
@@ -1276,16 +1328,30 @@ export const CITY_BROOD = {
   slag_juggernaut: { max: 3, kinds: ['rad_scorpion', 'ash_stalker'] },
   zero_warden: { max: 4, kinds: ['plasma_wasp', 'void_sentinel'] },
   radiation_overlord: { max: 4, kinds: ['rad_scorpion', 'plasma_wasp', 'void_sentinel'] },
+  brood_baron: { max: 4, kinds: ['chimera_runner', 'rad_scorpion'] },
+  beacon_behemoth: { max: 4, kinds: ['chimera_runner', 'bio_artillery'] },
+  chimera_hound: { max: 4, kinds: ['chimera_runner'] },
+  proving_goliath: { max: 4, kinds: ['chimera_runner', 'bio_artillery'] },
+  chimera_warden: { max: 5, kinds: ['chimera_runner', 'bio_artillery', 'void_sentinel'] },
+  forge_colossus: { max: 4, kinds: ['chimera_runner', 'bio_artillery'] },
+  spire_matriarch: { max: 5, kinds: ['chimera_runner', 'void_sentinel'] },
+  cryo_scorpion_prime: { max: 5, kinds: ['chimera_runner', 'bio_artillery', 'void_sentinel'] },
+  gantry_titan: { max: 5, kinds: ['chimera_runner', 'bio_artillery'] },
+  ignition_reaper: { max: 5, kinds: ['chimera_runner', 'plasma_wasp', 'void_sentinel'] },
+  exodus_guard: { max: 5, kinds: ['chimera_runner', 'bio_artillery', 'void_sentinel'] },
+  project_exodus: { max: 6, kinds: ['chimera_runner', 'bio_artillery', 'irradiated_goliath', 'void_sentinel'] },
 };
 export function cityMonster(kind, zone, elite = false) {
-  const b = own(CITY_MONSTERS, kind) ? CITY_MONSTERS[kind] : CITY_MONSTERS.rad_hound, z = clamp(int(zone) ? zone : 0, 0, 2), E = elite && !b.boss ? CITY_ELITE : null;
-  return { kind: own(CITY_MONSTERS, kind) ? kind : 'rad_hound', zone: z, hp: Math.round(b.hp * (1 + 0.5 * z) * (E ? E.hp : 1)), dmg: Math.round(b.dmg * (1 + 0.35 * z) * (E ? E.dmg : 1)), speed: b.speed * (E ? E.speed : 1), elite: !!E, burrow: !!b.burrow, lob: !!b.lob, carrier: !!b.carrier, nest: !!b.nest, warden: !!b.warden, sight: b.sight, boss: !!b.boss, sectorBoss: b.sectorBoss || 0, armour: !!b.armour, drain: !!b.drain, float: !!b.float, ranged: !!b.ranged, leaper: !!b.leaper, titan: !!b.titan };
+  const b = own(CITY_MONSTERS, kind) ? CITY_MONSTERS[kind] : CITY_MONSTERS.rad_hound, z = clamp(int(zone) ? zone : 0, 0, 2), E = elite && !b.boss && !b.pylon ? CITY_ELITE : null;
+  return { kind: own(CITY_MONSTERS, kind) ? kind : 'rad_hound', zone: z, hp: Math.round(b.hp * (1 + 0.5 * z) * (E ? E.hp : 1)), dmg: Math.round(b.dmg * (1 + 0.35 * z) * (E ? E.dmg : 1)), speed: b.speed * (E ? E.speed : 1), elite: !!E, burrow: !!b.burrow, lob: !!b.lob, carrier: !!b.carrier, nest: !!b.nest, pylon: !!b.pylon, collared: !!b.collared, warden: !!b.warden, sight: b.sight, boss: !!b.boss, sectorBoss: b.sectorBoss || 0, armour: !!b.armour, drain: !!b.drain, float: !!b.float, ranged: !!b.ranged, leaper: !!b.leaper, titan: !!b.titan };
 }
 const CITY_LAYOUTS = new Map();
-// The city for a seed: { w, h, cells, haz (1 = gas), towers: [{ x, y, w, d, h, zone }], spots: [{ i, kind }],
+// The city for a seed + template ('grid' | 'canyon' | 'arena' | 'bunker' | 'launchpad'):
+// { w, h, template, cells, haz (1 = gas), towers: [{ x, y, w, d, h, zone }], spots: [{ i, kind }],
 // monsters: [{ x, y, kind, zone }], vault (cell or -1), pad }. Every spot and creature can be reached from the pad.
-export function cityLayout(seed) {
-  seed >>>= 0; if (CITY_LAYOUTS.has(seed)) return CITY_LAYOUTS.get(seed);
+export function cityLayout(seed, template = 'grid') {
+  seed >>>= 0; const cacheKey = template === 'grid' ? seed : `${seed}:${template}`;
+  if (CITY_LAYOUTS.has(cacheKey)) return CITY_LAYOUTS.get(cacheKey);
   const w = CITY_W, h = CITY_H, r = seeded(seed ^ 0xc17e), ri = (n) => Math.floor(r() * n), at = (x, y) => y * w + x;
   const cells = new Array(w * h).fill(1), haz = new Array(w * h).fill(0), towers = [];
   const inb = (x, y) => x >= 1 && y >= 1 && x < w - 1 && y < h - 1, get = (x, y) => (inb(x, y) ? cells[at(x, y)] : 14);
@@ -1294,6 +1360,89 @@ export function cityLayout(seed) {
   const [PX, PY] = CITY_PAD, nearPad = (x, y, d) => Math.abs(x - PX) <= d && Math.abs(y - PY) <= d;
   for (let x = 0; x < w; x++) cells[at(x, 0)] = cells[at(x, h - 1)] = 14;
   for (let y = 0; y < h; y++) cells[at(0, y)] = cells[at(w - 1, y)] = 14;
+  const addTower = (tx, ty, tw, td, th, z) => {
+    if (tw < 2 || td < 2) return;
+    for (let j = ty; j < ty + td; j++) for (let i = tx; i < tx + tw; i++) if (!inb(i, j) || nearPad(i, j, 6)) return;
+    rect(tx, ty, tx + tw - 1, ty + td - 1, 2);
+    towers.push({ x: tx, y: ty, w: tw, d: td, h: th, zone: z });
+  };
+  if (template === 'canyon') {
+    // Act I: flooded river canyons, rocky mesa walls, islands joined by reinforced causeway bridges
+    rect(1, 1, w - 2, h - 2, 7);
+    const rivers = [24 + ri(6), 50 + ri(6), 72 + ri(5)];
+    for (const ry0 of rivers) {
+      for (let x = 1; x < w - 1; x++) {
+        const wy = Math.round(ry0 + Math.sin(x * 0.09 + ry0) * 4.5 + Math.cos(x * 0.04) * 2.5);
+        for (let dy = -2; dy <= 2; dy++) if (inb(x, wy + dy) && !nearPad(x, wy + dy, 7)) set(x, wy + dy, 6);
+      }
+      // 4 wide causeway bridges across each river channel
+      for (const bx of [18 + ri(8), 46 + ri(8), 76 + ri(8), 104 + ri(8)]) {
+        for (let dy = -7; dy <= 7; dy++) for (let dx = -2; dx <= 2; dx++) {
+          const wy = Math.round(ry0 + Math.sin(bx * 0.09 + ry0) * 4.5 + Math.cos(bx * 0.04) * 2.5);
+          if (inb(bx + dx, wy + dy)) set(bx + dx, wy + dy, 0);
+        }
+      }
+    }
+    // central spine road + rocky canyon mesas
+    rect(PX - 2, 4, PX + 2, PY - 3, 0);
+    for (let k = 0; k < 28; k++) {
+      const tx = 4 + ri(w - 14), ty = 4 + ri(h - 18), tw = 3 + ri(5), td = 3 + ri(4);
+      if (cells[at(tx, ty)] !== 6 && cells[at(tx + tw - 1, ty + td - 1)] !== 6 && Math.abs(tx + tw / 2 - PX) > 5) addTower(tx, ty, tw, td, 2 + ri(3), cityZone(tx, ty));
+    }
+  } else if (template === 'arena') {
+    // Act II: concentric circular containment pens with cardinal blast gates & bio-gel rings
+    const CX = 64, CY = 44;
+    rect(1, 1, w - 2, h - 2, 1);
+    for (const [rad, thick] of [[18, 2], [35, 2], [52, 2]]) {
+      for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+        const d = Math.hypot((x - CX) * 0.85, y - CY);
+        if (Math.abs(d - rad) <= thick * 0.65 && !nearPad(x, y, 7)) {
+          // 4 cardinal gates (north/south/east/west) remain wide open streets
+          if (Math.abs(x - CX) <= 3 || Math.abs(y - CY) <= 3) set(x, y, 0);
+          else set(x, y, 14);
+        } else if (Math.abs(d - (rad - 4)) < 1.2 && Math.abs(x - CX) > 5 && Math.abs(y - CY) > 5 && r() < 0.45) set(x, y, 6);
+      }
+    }
+    rect(CX - 3, 4, CX + 3, h - 5, 0); rect(6, CY - 3, w - 7, CY + 3, 0);
+    // radial containment pods / bio-vats around the rings
+    for (let ring = 0; ring < 2; ring++) {
+      const rr = ring === 0 ? 25 : 43;
+      for (let k = 0; k < 8; k++) {
+        const ang = (k + 0.5) * Math.PI / 4;
+        const tx = Math.round(CX + Math.cos(ang) * rr * 1.15) - 2, ty = Math.round(CY + Math.sin(ang) * rr) - 2;
+        addTower(tx, ty, 4, 4, 3 + ring, ring === 0 ? 2 : 1);
+      }
+    }
+  } else if (template === 'bunker') {
+    // Act III: fortified rail-yard corridors, walled security courtyards & cryo-trench lanes
+    rect(1, 1, w - 2, h - 2, 0);
+    for (const wy of [18, 36, 54, 72]) {
+      for (let x = 2; x < w - 2; x++) if (!nearPad(x, wy, 7) && (x % 22) > 4) { set(x, wy, 14); set(x, wy + 1, 14); }
+      // cryo/tesla trenches running parallel to bunker walls
+      for (let x = 4; x < w - 4; x++) if (!nearPad(x, wy + 4, 7) && (x % 16) > 5 && (x % 16) < 12) set(x, wy + 4, 6);
+    }
+    for (const wx of [22, 46, 82, 106]) {
+      for (let y = 4; y < h - 8; y++) if ((y % 18) > 4) { set(wx, y, 14); }
+    }
+    for (let gy = 6; gy < 70; gy += 18) for (let gx = 8; gx < w - 14; gx += 24) {
+      if (Math.abs(gx - PX) > 8) addTower(gx, gy, 6, 5, 3 + ri(2), cityZone(gx, gy));
+    }
+  } else if (template === 'launchpad') {
+    // Act IV: huge open radial rocket apron, 4 massive central gantry legs, exhaust deflector trenches
+    const CX = 64, CY = 36;
+    rect(1, 1, w - 2, h - 2, 0);
+    // 4 massive launch gantry support towers framing the ark pad
+    for (const [ox, oy] of [[-12, -10], [6, -10], [-12, 4], [6, 4]]) addTower(CX + ox, CY + oy, 6, 6, 5, 2);
+    // 4 diagonal exhaust deflector trenches
+    for (let d = 14; d < 46; d++) {
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const tx = Math.round(CX + sx * d * 1.1), ty = Math.round(CY + sy * d * 0.85);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inb(tx + dx, ty + dy) && !nearPad(tx + dx, ty + dy, 8)) set(tx + dx, ty + dy, 6);
+      }
+    }
+    // perimeter fuel silos along east/west flanks
+    for (let sy = 10; sy < h - 14; sy += 14) { addTower(5, sy, 5, 5, 4, 1); addTower(w - 11, sy, 5, 5, 4, 1); }
+  } else {
   // avenues run north-south (3 wide), streets east-west (2 wide); the boulevard runs north from the pad
   const xs = [PX - 1]; for (let x = PX - 1 - (11 + ri(4)); x > 4; x -= 11 + ri(5)) xs.push(x); for (let x = PX - 1 + 12 + ri(4); x < w - 6; x += 11 + ri(5)) xs.push(x);
   const ys = []; for (let y = 3 + ri(3); y < h - 8; y += 8 + ri(4)) ys.push(y); ys.push(h - 7);
@@ -1320,6 +1469,7 @@ export function cityLayout(seed) {
         tower(sx + 1 + ri(Math.max(1, ex - sx - tw)), y + 1 + ri(Math.max(1, bd - 1 - td)), tw, td, z === 2 ? 2 + ri(2) : 3 + ri(3));
       }
     }
+  }
   }
   // craters, each with a toxic pool and a rim of debris (more of them in the core); never on a tower or near the pad
   const craters = [6, 10, 14];
@@ -1424,7 +1574,7 @@ export function cityLayout(seed) {
   if (free[1].length && r() < 0.6) { const i = free[1][ri(free[1].length)]; monsters.push({ x: i % w, y: Math.floor(i / w), kind: 'spore_brute', zone: 1 }); }
   for (let z = 1; z < 3; z++) for (let n = CITY_NESTS[z]; n > 0 && free[z].length; n--) { const i = free[z].splice(ri(free[z].length), 1)[0]; monsters.push({ x: i % w, y: Math.floor(i / w), kind: 'spore_nest', zone: z }); }   // spore nests (2026-12-21)
   if (free[2].length) { const i = free[2].splice(ri(free[2].length), 1)[0]; monsters.push({ x: i % w, y: Math.floor(i / w), kind: 'siege_warden', zone: 2 }); }   // the core's second boss
-  const out = { w, h, cells, haz, towers, spots, monsters, vault, camps, pad: CITY_PAD.slice() }; CITY_LAYOUTS.set(seed, out); return out;
+  const out = { w, h, template, cells, haz, towers, spots, monsters, vault, camps, pad: CITY_PAD.slice() }; CITY_LAYOUTS.set(cacheKey, out); return out;
 }
 // The lasting part: how many trips (each trip's city comes from the save's seed and the trip number) and the best zone reached.
 function cityOf(state) {
@@ -1479,15 +1629,18 @@ export const PALLAS_MODS = {
     line: ['A belly rack for the jet form: two Earthlight bombs, the old ship-killers, cut down for the ruins.', 'A wider rack and a hotter warhead: three bombs, bigger bursts.'] },
 };
 export const HYPERION_MODS = {
-  sniper: { label: 'Hyperion rail barrel', stat: [7, 10, 14], unit: 'sniper damage', what: (v) => `${v} rail sniper damage (pierces walls)`, more: 'reaches further across the ruins',
-    marks: [{ price: 3200, req: [['titanium', 3], ['crystal', 2]] }, { price: 6200, req: [['titanium', 4], ['platinum', 2], ['star_metal', 1]] }],
-    line: ['Vashti seats a longer emerald-coil rail barrel onto the Hyperion Kai. "Shoot through the whole block now."', 'Star-metal accelerator rails. The muzzle hums like a tuning fork.'] },
-  corona: { label: 'Corona beam ring', stat: [5.5, 7.0, 8.5], unit: 'ring radius', what: (v) => `${v}-tile 360° beam ring`, more: 'recharges faster, ignores obstacles',
-    marks: [{ price: 3000, req: [['crystal', 2], ['copper', 4]] }, { price: 5800, req: [['crystal', 3], ['platinum', 2], ['star_metal', 1]] }],
-    line: ['Wider dorsal ring emitters on the Hyperion Kai. The halo sweeps clear across the street.', 'A star-metal capacitor bank. The Corona ring blooms wide and recharges in a breath.'] },
-  lobster: { label: 'Rell\'s Lobster Kai refit', stat: [0, 1, 2], unit: 'escort tier', what: (v) => (v === 2 ? 'ace beam 15 dmg + twin 24-dmg missiles' : v === 1 ? 'upgraded beam 9 dmg + twin 14-dmg missiles' : 'stock FS-41K escort'), more: 'boosts your aerial escort on Earth',
-    marks: [{ price: 2800, req: [['titanium', 3], ['crystal', 2]] }, { price: 5800, req: [['titanium', 4], ['platinum', 2], ['star_metal', 1]] }],
-    line: ['Ruess and Vashti tune the FS-41K Lobster Kai\'s twin thrusters and lengthen its crimson beam. Rell grins from the cockpit.', 'Star-metal beam focusing coils and twin high-yield missile pods on the Lobster Kai. "Nothing on Earth outruns us now."'] },
+  sniper: { label: 'Hyperion rail barrel', stat: [7, 10, 14, 22], unit: 'sniper damage', what: (v) => `${v} rail sniper damage (pierces walls)`, more: 'reaches further across the ruins',
+    marks: [{ price: 3200, req: [['titanium', 3], ['crystal', 2]] }, { price: 6200, req: [['titanium', 4], ['platinum', 2], ['star_metal', 1]] }, { price: 14000, req: [['platinum', 4], ['star_metal', 3]] }],
+    line: ['Vashti seats a longer emerald-coil rail barrel onto the Hyperion Kai. "Shoot through the whole block now."', 'Star-metal accelerator rails. The muzzle hums like a tuning fork.', 'Overdriven Mk III star-metal rails. "Built to punch straight through Dr. Vane\'s heaviest chimeras."'] },
+  corona: { label: 'Corona beam ring', stat: [5.5, 7.0, 8.5, 10.5], unit: 'ring radius', what: (v) => `${v}-tile 360° beam ring`, more: 'recharges faster, ignores obstacles',
+    marks: [{ price: 3000, req: [['crystal', 2], ['copper', 4]] }, { price: 5800, req: [['crystal', 3], ['platinum', 2], ['star_metal', 1]] }, { price: 13500, req: [['crystal', 5], ['star_metal', 3]] }],
+    line: ['Wider dorsal ring emitters on the Hyperion Kai. The halo sweeps clear across the street.', 'A star-metal capacitor bank. The Corona ring blooms wide and recharges in a breath.', 'Triple-phase Corona array. One pulse sweeps an entire containment pen clean.'] },
+  breaker: { label: 'Resonance Breaker', stat: [1.0, 1.4, 1.85, 2.4], unit: 'vs collared', what: (v) => `${Math.round(v * 100)}% damage vs Dr. Vane's collared beasts & 3× vs Relay Pylons`, more: 'pierces Vane\'s bio-resonance shields',
+    marks: [{ price: 4800, req: [['crystal', 3], ['star_metal', 1]] }, { price: 11000, req: [['platinum', 3], ['star_metal', 2]] }, { price: 22000, req: [['platinum', 5], ['star_metal', 4]] }],
+    line: ['Ruess wires a counter-resonance emitter into your weapon bus. "Next time Vane\'s collars light up, fry them."', 'Mk II Resonance Breaker tuned to Vane\'s Menagerie frequency. Relay pylons crack like glass.', 'Mk III full-spectrum Resonance Breaker. Even Project Exodus cannot hide behind a tether now.'] },
+  lobster: { label: 'Rell\'s Lobster Kai refit', stat: [0, 1, 2, 3, 4], unit: 'escort tier', what: (v) => (v === 4 ? 'apex beam 34 dmg + twin 56-dmg missiles' : v === 3 ? 'heavy beam 24 dmg + twin 38-dmg missiles' : v === 2 ? 'ace beam 15 dmg + twin 24-dmg missiles' : v === 1 ? 'upgraded beam 9 dmg + twin 14-dmg missiles' : 'stock FS-41K escort'), more: 'boosts your aerial escort on Earth',
+    marks: [{ price: 2800, req: [['titanium', 3], ['crystal', 2]] }, { price: 5800, req: [['titanium', 4], ['platinum', 2], ['star_metal', 1]] }, { price: 12500, req: [['platinum', 3], ['star_metal', 3]] }, { price: 24000, req: [['platinum', 5], ['star_metal', 5]] }],
+    line: ['Ruess and Vashti tune the FS-41K Lobster Kai\'s twin thrusters and lengthen its crimson beam. Rell grins from the cockpit.', 'Star-metal beam focusing coils and twin high-yield missile pods on the Lobster Kai. "Nothing on Earth outruns us now."', 'Mk III overcharged wing-cannons on the Lobster Kai. "Vane\'s chimeras won\'t know what hit \'em."', 'Mk IV Apex Lobster Kai refit. Twin star-metal lances glow crimson beneath the wings. "All the way to orbit, Sato!"'] },
 };
 const mechModOf = (k) => PALLAS_MODS[k] || HYPERION_MODS[k];
 export const pallasLevel = (state, k) => { const m = mechModOf(k), l = state.flags.pal && state.flags.pal[k]; return int(l) && l > 0 && m ? Math.min(l, m.marks.length) : 0; };
@@ -1495,7 +1648,11 @@ export const pallasStat = (state, k) => mechModOf(k).stat[pallasLevel(state, k)]
 export const lobsterLevel = (state) => pallasLevel(state, 'lobster');
 export function lobsterStats(state) {
   const lv = lobsterLevel(state);
-  return lv >= 2
+  return lv >= 4
+    ? { level: 4, label: 'FS-41K Mk IV', beamDmg: 34, beamCd: 0.58, missileDmg: 56, missileCd: 1.5, range: 24 }
+    : lv === 3
+    ? { level: 3, label: 'FS-41K Mk III', beamDmg: 24, beamCd: 0.66, missileDmg: 38, missileCd: 1.85, range: 22 }
+    : lv === 2
     ? { level: 2, label: 'FS-41K Mk II', beamDmg: 15, beamCd: 0.78, missileDmg: 24, missileCd: 2.2, range: 20 }
     : lv === 1
     ? { level: 1, label: 'FS-41K Mk I', beamDmg: 9, beamCd: 1.05, missileDmg: 14, missileCd: 3.0, range: 18 }
@@ -1550,11 +1707,12 @@ function pallasShelves(state, out) {
     ...Object.entries(PALLAS_MODS),
     ...(hasHyperion(state) ? [['sniper', HYPERION_MODS.sniper], ['corona', HYPERION_MODS.corona]] : []),
     ...(showHyperion ? [['lobster', HYPERION_MODS.lobster]] : []),
+    ...(earthUnlocked(state) >= 11 || state.flags.vane_dossier || state.flags.beta ? [['breaker', HYPERION_MODS.breaker]] : []),
   ];
   let modAdded = 0;
   for (const [k, mod] of mods) {
     const l = pallasLevel(state, k), mk = mod.marks[l]; if (!mk) continue;
-    const name = mod.marks.length > 1 ? `${mod.label} Mk ${['I', 'II'][l]}` : mod.label;
+    const name = mod.marks.length > 1 ? `${mod.label} Mk ${['I', 'II', 'III', 'IV'][l]}` : mod.label;
     out.push({ key: 'pal_' + k, label: name, desc: `${mod.what(mod.stat[l + 1])}${mod.more ? ', ' + mod.more : ''}. Now: ${l ? mod.what(mod.stat[l]) : 'stock'}.`, price: mk.price, req: mk.req, once: true,
       needs: mk.req.map(([id, n]) => `${n} ${lower(id)}`).join(', '),
       apply: () => { if (!state.flags.pal || typeof state.flags.pal !== 'object') state.flags.pal = {}; state.flags.pal[k] = l + 1; return mod.line[l]; } });
@@ -1567,7 +1725,8 @@ export function enterCity(state, area = 1, opts = {}) {
   const maxArea = earthUnlocked(state);
   const chosen = clamp(int(area) ? area : 1, 1, maxArea);
   const sec = earthSector(chosen);
-  const seed = hash32(state.seed || 1, 911 + (chosen - 1) * 37, c.trips) % 1000000007, L = cityLayout(seed), hm = hullMax(state);
+  const tmpl = sec.template || 'grid';
+  const seed = hash32(state.seed || 1, 911 + (chosen - 1) * 37, c.trips) % 1000000007, L = cityLayout(seed, tmpl), hm = hullMax(state);
   const r = seeded(seed ^ (chosen * 4099));
   const monsters = L.monsters.map((m, k) => {
     const mon = { id: k, x: m.x, y: m.y, ...cityMonster(m.kind, m.zone, m.elite || (chosen >= 2 && !CITY_MONSTERS[m.kind].boss && r() < sec.eliteBonus)), guard: !!m.guard };
@@ -1575,6 +1734,7 @@ export function enterCity(state, area = 1, opts = {}) {
       mon.hp = Math.round(mon.hp * sec.hpMul);
       mon.dmg = Math.round(mon.dmg * sec.dmgMul);
     }
+    if (chosen >= 11 && !mon.nest && !mon.pylon && r() < 0.65) mon.collared = true;
     return mon;
   });
   let nextId = monsters.length;
@@ -1598,6 +1758,7 @@ export function enterCity(state, area = 1, opts = {}) {
       const mon = { id: nextId++, x: ex, y: ey, ...cityMonster(kind, z, elite), guard: false };
       mon.hp = Math.round(mon.hp * sec.hpMul);
       mon.dmg = Math.round(mon.dmg * sec.dmgMul);
+      if (chosen >= 11) mon.collared = true;
       monsters.push(mon);
     }
   }
@@ -1609,8 +1770,32 @@ export function enterCity(state, area = 1, opts = {}) {
       ? openCore[Math.floor(r() * openCore.length)]
       : [CITY_PAD[0], 14];
   monsters.push({ id: nextId++, x: bossSpot[0], y: bossSpot[1], ...cityMonster(sec.boss, 2, false), guard: false, sectorBoss: chosen });
+  // Dr. Vane's Resonance Relay Pylons (Areas 11–30): shield nearby collared monsters & boss until destroyed
+  if (sec.pylons) {
+    const pyPool = [...openCore, ...openMid];
+    const placedPylons = [];
+    // Place 1–2 pylons near the Sector Boss so breaking them is key to the boss fight
+    const bossNear = pyPool.filter(([x, y]) => { const d = Math.hypot(x - bossSpot[0], y - bossSpot[1]); return d >= 5 && d <= 12; });
+    const nearCount = Math.min(chosen >= 20 ? 2 : 1, sec.pylons, bossNear.length);
+    for (let k = 0; k < nearCount; k++) {
+      const [px2, py2] = bossNear[Math.floor(r() * bossNear.length)];
+      if (placedPylons.some(([ox, oy]) => Math.hypot(ox - px2, oy - py2) < 4)) continue;
+      placedPylons.push([px2, py2]);
+      const pmon = { id: nextId++, x: px2, y: py2, ...cityMonster('relay_pylon', 2, false), guard: false };
+      pmon.hp = Math.round(pmon.hp * (1 + (chosen - 10) * 0.35));
+      monsters.push(pmon);
+    }
+    for (let k = placedPylons.length; k < sec.pylons && pyPool.length; k++) {
+      const [px2, py2] = pyPool[Math.floor(r() * pyPool.length)];
+      if (placedPylons.some(([ox, oy]) => Math.hypot(ox - px2, oy - py2) < 12)) continue;
+      placedPylons.push([px2, py2]);
+      const pmon = { id: nextId++, x: px2, y: py2, ...cityMonster('relay_pylon', cityZone(px2, py2), false), guard: false };
+      pmon.hp = Math.round(pmon.hp * (1 + (chosen - 10) * 0.35));
+      monsters.push(pmon);
+    }
+  }
   state.mine = {
-    mode: 'city', area: chosen, sectorName: sec.name, bossKind: sec.boss, rellEscort: opts.escort !== false,
+    mode: 'city', area: chosen, act: sec.act || 0, template: tmpl, sectorName: sec.name, bossKind: sec.boss, rellEscort: opts.escort !== false,
     seed, w: L.w, h: L.h, cells: L.cells.slice(), haz: L.haz, spots: L.spots.map((s) => ({ ...s, open: false })), vault: L.vault, towers: L.towers, pad: L.pad, camps: L.camps.map((c2) => ({ ...c2, built: false })), saveCamp: null,
     monsters, nextId,
     pos: [CITY_PAD[0] + 0.5, CITY_PAD[1] + 0.5], zone: 0, hull: hm, hullMax: hm, credits: 0, finds: 0, start: state.cal.minute, depth: chosen, floor: chosen,
@@ -1670,7 +1855,7 @@ function cityDefeat(state, m, index) {
   const credits = q.small ? 1 + rint(state, 3) : Math.round((b.credits[0] + rnd(state) * (b.credits[1] - b.credits[0])) * (1 + 0.5 * q.zone) * 0.5 * (q.elite ? CITY_ELITE.credits : 1) * (sec.lootMul || 1));
   const drops = q.small ? [] : Object.entries(b.drops).filter(([, p]) => rnd(state) < p * (q.elite ? 2 : 1)).map(([id]) => [id, 1]);
   const sbArea = q.sectorBoss || b.sectorBoss || 0;
-  let firstSectorClear = false, unlockedArea = null, clearBounty = 0;
+  let firstSectorClear = false, unlockedArea = null, clearBounty = 0, vaneDossier = false, vaneEscape = false;
   if (sbArea) {
     const cl = earthCleared(state);
     firstSectorClear = cl[sbArea] == null;
@@ -1681,8 +1866,10 @@ function cityDefeat(state, m, index) {
       if (sdef.clearOre) drops.push(sdef.clearOre);
       if (sbArea < EARTH_SECTORS.length) unlockedArea = sbArea + 1;
     }
+    if (sbArea === 10 && !state.flags.vane_dossier) { state.flags.vane_dossier = true; vaneDossier = true; }
+    if (sbArea === 30 && !state.flags.vane_escaped) { state.flags.vane_escaped = true; vaneEscape = true; }
   }
-  const res = take(state, drops, { ok: true, gained: [], credits: credits + clearBounty, kind: q.kind, spawned: [], elite: !!q.elite, sectorCleared: sbArea || 0, firstSectorClear, unlockedArea, bossName: b.name });
+  const res = take(state, drops, { ok: true, gained: [], credits: credits + clearBounty, kind: q.kind, spawned: [], elite: !!q.elite, pylon: !!b.pylon, sectorCleared: sbArea || 0, firstSectorClear, unlockedArea, bossName: b.name, vaneDossier, vaneEscape });
   if (b.nest) { state.stats.nests = (int(state.stats.nests) ? state.stats.nests : 0) + 1; res.nest = true; }
   if (b.warden && q.kind === 'siege_warden') { res.first = !state.flags.warden_down; state.flags.warden_down = true; res.warden = true; }
   state.player.money += credits + clearBounty; m.credits += credits + clearBounty;

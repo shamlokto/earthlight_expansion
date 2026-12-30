@@ -1013,31 +1013,44 @@ export function earthDeployWindow(state, opts = {}) {
     : `Rell Kestrel's FS-41K Lobster Kai Escort (${ls.label}: ${ls.beamDmg} beam / ${ls.missileDmg} missile)`;
   let escortOn = true;
   const draw = () => {
-    const cards = sim.EARTH_SECTORS.map((sec) => {
-      const isCleared = !!cleared[sec.area];
-      const isOpen = sec.area <= unlocked;
-      const bossName = (sim.CITY_MONSTERS[sec.boss] && sim.CITY_MONSTERS[sec.boss].name) || sec.boss;
-      return `<div class="fm-sv-card${isCleared ? ' on' : ''}" style="${isOpen ? '' : 'opacity:.52'}">
-        <div class="fm-sv-top">
-          <span class="fm-sv-ico">${isCleared ? '✅' : isOpen ? '☢️' : '🔒'}</span>
-          <b>Area ${sec.area} · ${esc(sec.name)}</b>
-          <span class="fm-sv-pill${isCleared ? ' on' : ''}">${esc(sec.rad)}</span>
-        </div>
-        <p>${esc(sec.desc)}</p>
-        <p style="margin-top:4px !important"><b>Boss:</b> ${esc(bossName)} · <b>Rec:</b> ${esc(sec.rec)}</p>
-        <div class="fm-boxacts" style="margin-top:6px">
-          ${isOpen
-            ? `<button class="fm-actbtn${isCleared ? '' : ' upgrade'}" data-area="${sec.area}">${isCleared ? `Re-deploy Area ${sec.area}` : `▶ Deploy Area ${sec.area}`}${fare ? ` (${fare} cr)` : ' (Free)'}</button>`
-            : `<button class="fm-actbtn" disabled>Defeat Area ${sec.area - 1} Boss first</button>`}
-        </div>
-      </div>`;
+    const ACT_HEADS = [
+      [0, 'Earth Reclamation · Areas 1–10 (Ruined City)'],
+      [1, 'Act I · The Quarantine Ring · Areas 11–15 (Canyon Rivers & Bridges — Dr. Vane\'s Collared Packs)'],
+      [2, 'Act II · The Menagerie · Areas 16–20 (Circular Containment Pens & Relay Pylons)'],
+      [3, 'Act III · The Research Citadel · Areas 21–25 (Fortified Rail Bunkers & Bio-Labs)'],
+      [4, 'Act IV · The Launch Corridor · Areas 26–30 (Orbital Ark Launchpad — Stop Dr. Vane!)'],
+    ];
+    const sections = ACT_HEADS.map(([actId, title]) => {
+      const list = sim.EARTH_SECTORS.filter((s) => (s.act || 0) === actId);
+      if (actId > 0 && unlocked < list[0].area && !state.flags.vane_dossier) return '';
+      const cards = list.map((sec) => {
+        const isCleared = !!cleared[sec.area];
+        const isOpen = sec.area <= unlocked;
+        const bossName = (sim.CITY_MONSTERS[sec.boss] && sim.CITY_MONSTERS[sec.boss].name) || sec.boss;
+        return `<div class="fm-sv-card${isCleared ? ' on' : ''}" style="${isOpen ? '' : 'opacity:.52'}">
+          <div class="fm-sv-top">
+            <span class="fm-sv-ico">${isCleared ? '✅' : isOpen ? (actId ? '🧬' : '☢️') : '🔒'}</span>
+            <b>Area ${sec.area} · ${esc(sec.name)}</b>
+            <span class="fm-sv-pill${isCleared ? ' on' : ''}">${esc(sec.rad)}</span>
+          </div>
+          <p>${esc(sec.desc)}</p>
+          <p style="margin-top:4px !important"><b>Boss:</b> ${esc(bossName)} · <b>Rec:</b> ${esc(sec.rec)}</p>
+          <div class="fm-boxacts" style="margin-top:6px">
+            ${isOpen
+              ? `<button class="fm-actbtn${isCleared ? '' : ' upgrade'}" data-area="${sec.area}">${isCleared ? `Re-deploy Area ${sec.area}` : `▶ Deploy Area ${sec.area}`}${fare ? ` (${fare} cr)` : ' (Free)'}</button>`
+              : `<button class="fm-actbtn" disabled>Defeat Area ${sec.area - 1} Boss first</button>`}
+          </div>
+        </div>`;
+      }).join('');
+      return `<h4 style="margin:12px 0 6px;font-size:13px;letter-spacing:.03em;opacity:.88">${esc(title)}</h4><div class="fm-earth-grid">${cards}</div>`;
     }).join('');
+    const totalN = unlocked > 10 || state.flags.vane_dossier ? sim.EARTH_SECTORS.length : 10;
     const body = openWin(
-      fromGarage ? 'Earth Reclamation · Launch from Garage' : "Earth Reclamation · Maris's Shuttle",
-      `<p class="fm-lead">Eden's space fleet stays in orbit — heavy cruisers handle poorly in Earth's gravity and radiation haze. Heavy Units and atmospheric fighters like Rell's <b>FS-41K Lobster Kai</b> lead the reclamation. Defeat each sector's boss to unlock the next area (<b>${clearedN}/10</b> reclaimed).</p>
+      fromGarage ? 'Earth Operations · Launch from Garage' : "Earth Operations · Maris's Shuttle",
+      `<p class="fm-lead">${state.flags.vane_dossier ? '<b>CLASSIFIED:</b> Dr. Aris Vane harvested radiation samples from Ground Zero and built a hidden bio-weapon complex across 20 lethal new sectors. Break his Relay Pylons, defeat his collared chimeras, and hunt him to his launchpad!' : 'Eden\'s space fleet stays in orbit — heavy cruisers handle poorly in Earth\'s gravity and radiation haze. Heavy Units and atmospheric fighters like Rell\'s <b>FS-41K Lobster Kai</b> lead the reclamation.'} (<b>${clearedN}/${totalN}</b> cleared)</p>
       <div class="fm-sv-prog" style="padding:9px 12px">
         <div class="fm-sv-phead" style="margin-bottom:4px">
-          <span>Active HU: <b>${esc(mech)}</b> (Hull ${sim.hullMax(state)}${state.flags.filters ? ', Filters ON' : ''})</span>
+          <span>Active HU: <b>${esc(mech)}</b> (Hull ${sim.hullMax(state)}${state.flags.filters ? ', Filters ON' : ''}${sim.pallasLevel(state, 'breaker') ? `, Breaker Mk ${['I', 'II', 'III'][sim.pallasLevel(state, 'breaker') - 1]}` : ''})</span>
           <span class="fm-dim">${fromGarage ? 'Direct garage drop (free)' : fare ? `Shuttle fare: ${fare} cr` : 'Shuttle fare: Free'}</span>
         </div>
         <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer">
@@ -1045,7 +1058,7 @@ export function earthDeployWindow(state, opts = {}) {
           <span>✈️ <b>${esc(pilotLine)}</b> (upgrade at Vashti's gantry)</span>
         </label>
       </div>
-      <div class="fm-earth-grid">${cards}</div>`,
+      ${sections}`,
       null,
       'menu',
     );

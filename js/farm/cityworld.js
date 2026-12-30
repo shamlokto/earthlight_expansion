@@ -34,6 +34,11 @@ export const CITY_PROPS = {
   rad_scorpion: { h: 0.9, turn: true }, plasma_wasp: { h: 0.75, hover: 1.1, turn: true }, irradiated_goliath: { h: 1.7, turn: true }, void_sentinel: { h: 1.4, hover: 1.2, turn: true },
   ashfall_broodmother: { h: 2.8, turn: true }, iron_leviathan: { h: 2.8, turn: true }, rad_mantis: { h: 2.9, turn: true }, rail_colossus: { h: 3.2, turn: true }, mire_hydra: { h: 2.9, turn: true },
   wraith_matriarch: { h: 3.0, hover: 1.0, turn: true }, sky_reaper: { h: 2.6, hover: 1.8, turn: true }, slag_juggernaut: { h: 3.3, turn: true }, zero_warden: { h: 3.4, turn: true }, radiation_overlord: { h: 3.8, turn: true },
+  relay_pylon: { h: 2.5 }, chimera_runner: { h: 1.05, turn: true }, bio_artillery: { h: 1.35, turn: true },
+  collar_leviathan: { h: 3.4, turn: true }, mire_stalker_boss: { h: 3.0, turn: true }, brood_baron: { h: 3.3, turn: true }, volt_reaper: { h: 3.1, hover: 1.6, turn: true }, beacon_behemoth: { h: 3.6, turn: true },
+  chimera_hound: { h: 3.1, turn: true }, gel_hydra: { h: 3.4, turn: true }, razor_mantis: { h: 3.2, hover: 1.3, turn: true }, proving_goliath: { h: 3.6, turn: true }, chimera_warden: { h: 3.9, turn: true },
+  armored_rail_beast: { h: 3.5, turn: true }, cryo_wraith: { h: 3.3, hover: 1.4, turn: true }, forge_colossus: { h: 3.8, turn: true }, spire_matriarch: { h: 3.7, hover: 1.2, turn: true }, cryo_scorpion_prime: { h: 4.0, turn: true },
+  gantry_titan: { h: 3.9, turn: true }, trench_leviathan: { h: 3.9, turn: true }, ignition_reaper: { h: 3.6, hover: 1.8, turn: true }, exodus_guard: { h: 4.1, turn: true }, project_exodus: { h: 4.6, turn: true },
   scrap_titan: { model: 'scrap_titan', h: 2.6, maxW: 2.0, turn: true }, dragon_battery: { model: 'dragon_battery', h: 1.3, maxW: 1.5, turn: true },   // 2026-11-23
   searched_mark: { h: 0.2 },
   spot_glint: { h: 0.4, hover: 0.5 },   // the sparkle over a treasure spot not yet searched (gold for safes and the vault)
@@ -43,6 +48,11 @@ export const CITY_MONSTER_KINDS = new Set([
   'rad_hound', 'glow_slime', 'rust_crawler', 'smog_wraith', 'spore_brute', 'scrap_drone', 'ash_stalker', 'scrap_titan', 'tunnel_maw', 'bile_spitter', 'hive_carrier', 'spore_nest', 'siege_warden',
   'rad_scorpion', 'plasma_wasp', 'irradiated_goliath', 'void_sentinel',
   'ashfall_broodmother', 'iron_leviathan', 'rad_mantis', 'rail_colossus', 'mire_hydra', 'wraith_matriarch', 'sky_reaper', 'slag_juggernaut', 'zero_warden', 'radiation_overlord',
+  'relay_pylon', 'chimera_runner', 'bio_artillery',
+  'collar_leviathan', 'mire_stalker_boss', 'brood_baron', 'volt_reaper', 'beacon_behemoth',
+  'chimera_hound', 'gel_hydra', 'razor_mantis', 'proving_goliath', 'chimera_warden',
+  'armored_rail_beast', 'cryo_wraith', 'forge_colossus', 'spire_matriarch', 'cryo_scorpion_prime',
+  'gantry_titan', 'trench_leviathan', 'ignition_reaper', 'exodus_guard', 'project_exodus',
 ]);
 
 let concreteTex = null, glintTex = null;
@@ -334,9 +344,36 @@ export function cityProp(kind, o = {}) {
       g.add(ball(0.14, glow(0xff52d8), 0, 0.65, 0.38));
       break;
     }
-    // ---- 10 Unique Earth Sector Bosses (colossal distinct silhouettes + glowing radiation cores)
+    case 'relay_pylon': {                                // Dr. Vane's Bio-Resonance Relay Pylon: dark spire with glowing violet rings
+      const dark = std({ color: 0x242838, metalness: 0.65, roughness: 0.3 }), vio = glow(0xc864ff), cyan = glow(0x52f4ff);
+      g.add(cyl(0.45, 0.6, 0.4, dark, 0, 0.2, 0, 8), cyl(0.18, 0.28, 2.2, dark, 0, 1.3, 0, 8), ball(0.28, vio, 0, 2.55, 0));
+      for (const y of [0.85, 1.5, 2.1]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.46 - y * 0.06, 0.055, 8, 20), y === 1.5 ? cyan : vio);
+        ring.rotation.x = Math.PI / 2; ring.position.y = y; g.add(ring);
+      }
+      break;
+    }
+    case 'chimera_runner': {                             // Dr. Vane's collared chimera hunter
+      const hide = std({ color: 0x342848, metalness: 0.35, roughness: 0.45 }), collar = glow(0xc864ff), eye = glow(0x52f4ff);
+      g.add(box(0.55, 0.4, 0.95, hide, 0, 0.52, 0), box(0.36, 0.32, 0.4, hide, 0, 0.68, 0.55), ball(0.08, eye, -0.1, 0.72, 0.74), ball(0.08, eye, 0.1, 0.72, 0.74));
+      const cRing = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.045, 6, 16), collar); cRing.position.set(0, 0.66, 0.34); g.add(cRing);
+      for (const x of [-0.24, 0.24]) for (const z of [-0.32, 0.32]) g.add(box(0.1, 0.36, 0.1, hide, x, 0.18, z));
+      break;
+    }
+    case 'bio_artillery': {                              // Dr. Vane's armored bio-mortar beast
+      const shell = std({ color: 0x2a3b48, metalness: 0.5, roughness: 0.38 }), collar = glow(0xc864ff), core = glow(0xff6a3a);
+      g.add(box(0.95, 0.65, 1.05, shell, 0, 0.62, 0), cyl(0.22, 0.3, 0.85, shell, 0, 1.12, -0.15, 10), ball(0.24, core, 0, 1.52, -0.15));
+      const cRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.055, 8, 20), collar); cRing.rotation.x = Math.PI / 2; cRing.position.y = 0.72; g.add(cRing);
+      for (const x of [-0.45, 0.45]) for (const z of [-0.4, 0.4]) g.add(box(0.16, 0.38, 0.16, shell, x, 0.19, z));
+      break;
+    }
+    // ---- 30 Unique Earth Sector Bosses (10 Reclamation + 20 Dr. Vane Collared Chimeras)
     case 'ashfall_broodmother': case 'iron_leviathan': case 'rad_mantis': case 'rail_colossus': case 'mire_hydra':
-    case 'wraith_matriarch': case 'sky_reaper': case 'slag_juggernaut': case 'zero_warden': case 'radiation_overlord': {
+    case 'wraith_matriarch': case 'sky_reaper': case 'slag_juggernaut': case 'zero_warden': case 'radiation_overlord':
+    case 'collar_leviathan': case 'mire_stalker_boss': case 'brood_baron': case 'volt_reaper': case 'beacon_behemoth':
+    case 'chimera_hound': case 'gel_hydra': case 'razor_mantis': case 'proving_goliath': case 'chimera_warden':
+    case 'armored_rail_beast': case 'cryo_wraith': case 'forge_colossus': case 'spire_matriarch': case 'cryo_scorpion_prime':
+    case 'gantry_titan': case 'trench_leviathan': case 'ignition_reaper': case 'exodus_guard': case 'project_exodus': {
       const B_STYLE = {
         ashfall_broodmother: { base: 0x5c7a3e, trim: 0xd84c3a, core: 0xffd34a, sc: 1.55, shape: 'bio' },
         iron_leviathan:      { base: 0x546a7a, trim: 0x9a5a3a, core: 0x7dffb0, sc: 1.6,  shape: 'walker' },
@@ -348,6 +385,26 @@ export function cityProp(kind, o = {}) {
         slag_juggernaut:     { base: 0x3c2c28, trim: 0xff6a24, core: 0xffc844, sc: 1.75, shape: 'walker' },
         zero_warden:         { base: 0x34465a, trim: 0x6ef2ff, core: 0xffffff, sc: 1.8,  shape: 'walker' },
         radiation_overlord:  { base: 0x1e1a28, trim: 0xff3060, core: 0x7dff6a, sc: 2.0,  shape: 'overlord' },
+        collar_leviathan:    { base: 0x244852, trim: 0xc864ff, core: 0x52f4ff, sc: 1.85, shape: 'walker', collar: 1 },
+        mire_stalker_boss:   { base: 0x2c4e3e, trim: 0xc864ff, core: 0x7dff9a, sc: 1.75, shape: 'mantis', collar: 1 },
+        brood_baron:         { base: 0x3a4a2e, trim: 0xd864ff, core: 0xffe066, sc: 1.85, shape: 'bio', collar: 1 },
+        volt_reaper:         { base: 0x222c44, trim: 0x52f4ff, core: 0xc864ff, sc: 1.8,  shape: 'air', collar: 1 },
+        beacon_behemoth:     { base: 0x2a364e, trim: 0xc864ff, core: 0x52f4ff, sc: 2.0,  shape: 'overlord', collar: 1 },
+        chimera_hound:       { base: 0x54264e, trim: 0xff52d8, core: 0x6ef2ff, sc: 1.8,  shape: 'mantis', collar: 1 },
+        gel_hydra:           { base: 0x3e2a5a, trim: 0x7dff5a, core: 0xff62d8, sc: 1.9,  shape: 'bio', collar: 1 },
+        razor_mantis:        { base: 0x462246, trim: 0xff9a3a, core: 0x6ef2ff, sc: 1.85, shape: 'air', collar: 1 },
+        proving_goliath:     { base: 0x4a2434, trim: 0xff4c6a, core: 0xffd24a, sc: 1.95, shape: 'walker', collar: 1 },
+        chimera_warden:      { base: 0x32183a, trim: 0xff52d8, core: 0x52f4ff, sc: 2.1,  shape: 'overlord', collar: 1 },
+        armored_rail_beast:  { base: 0x2c3c4e, trim: 0x52d8ff, core: 0xc864ff, sc: 1.95, shape: 'walker', collar: 1 },
+        cryo_wraith:         { base: 0x1e3854, trim: 0x7df4ff, core: 0xffffff, sc: 1.9,  shape: 'air', collar: 1 },
+        forge_colossus:      { base: 0x342838, trim: 0xff7a32, core: 0x6ef2ff, sc: 2.05, shape: 'walker', collar: 1 },
+        spire_matriarch:     { base: 0x26284a, trim: 0xc864ff, core: 0x52f4ff, sc: 2.05, shape: 'bio', collar: 1 },
+        cryo_scorpion_prime: { base: 0x1c2c44, trim: 0x6ef2ff, core: 0xff52d8, sc: 2.15, shape: 'overlord', collar: 1 },
+        gantry_titan:        { base: 0x3e2424, trim: 0xff8c2a, core: 0xc864ff, sc: 2.1,  shape: 'walker', collar: 1 },
+        trench_leviathan:    { base: 0x2e2638, trim: 0xff5a2a, core: 0x6ef2ff, sc: 2.15, shape: 'bio', collar: 1 },
+        ignition_reaper:     { base: 0x281c2c, trim: 0xff6232, core: 0xffe466, sc: 2.05, shape: 'air', collar: 1 },
+        exodus_guard:        { base: 0x241e32, trim: 0xff3a5a, core: 0x52f4ff, sc: 2.2,  shape: 'overlord', collar: 1 },
+        project_exodus:      { base: 0x161224, trim: 0xff3060, core: 0x52f4ff, sc: 2.4,  shape: 'overlord', collar: 1 },
       }[kind];
       const mBase = std({ color: B_STYLE.base, metalness: B_STYLE.shape === 'bio' ? 0.15 : 0.45, roughness: 0.45 });
       const mTrim = std({ color: B_STYLE.trim, metalness: 0.4, roughness: 0.35 });
@@ -377,6 +434,10 @@ export function cityProp(kind, o = {}) {
       }
       const aura = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.38, 32), glow(B_STYLE.core, { transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
       aura.rotation.x = -Math.PI / 2; aura.position.y = 0.06; g.add(aura);
+      if (B_STYLE.collar) {
+        const col = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.09, 8, 24), glow(0xc864ff));
+        col.rotation.x = Math.PI / 2; col.position.y = 1.65; g.add(col);
+      }
       break;
     }
     default: return null;

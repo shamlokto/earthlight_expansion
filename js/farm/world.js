@@ -218,7 +218,7 @@ function plate(text, w, h, { bg = '#0d2a33', fg = '#9ff4ff', edge = '#7dffe0', f
 }
 const quad = (w, h, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); return m; };
 
-// 10 distinct Earth Reclamation sector biomes (sky, fog, lighting, ground/street/moss/tower palettes & crystal accent)
+// 14 distinct Earth sector biomes (10 Reclamation + 4 Dr. Vane Acts: Canyon, Menagerie, Citadel, Launchpad)
 const EARTH_BIOMES = [
   { sky: 0xb89858, fog: 0xb39a66, sun: 0xffe8bc, hemi: 0xd9b878, gndHemi: 0x5a4a30, tint: 0xf0dcb0, ash: 0xe6dec8, street: 0xc8c0b4, moss: 0x7ea35a, toxic: 0x9ad84a, tower: 0xdccbb4, crystal: 0 },
   { sky: 0x6c8c96, fog: 0x5e7d88, sun: 0xd4eef5, hemi: 0x9cc0cc, gndHemi: 0x384e56, tint: 0xd2e8ee, ash: 0xaab8bc, street: 0x8d9ca4, moss: 0x5d8f78, toxic: 0x50d4b0, tower: 0xc29274, crystal: 0 },
@@ -230,8 +230,21 @@ const EARTH_BIOMES = [
   { sky: 0x9e402c, fog: 0x8e3826, sun: 0xff9a64, hemi: 0xd67452, gndHemi: 0x4e2218, tint: 0xf6c0a8, ash: 0x8e645a, street: 0x6e5450, moss: 0xd47832, toxic: 0xff6a24, tower: 0x7e5a54, crystal: 0xff6e2e },
   { sky: 0x3e4c86, fog: 0x344278, sun: 0x9ec6ff, hemi: 0x7494dc, gndHemi: 0x222c4e, tint: 0xc8dcff, ash: 0x7a88b4, street: 0x626e94, moss: 0x52c8e8, toxic: 0x44f0ff, tower: 0x6e7ca8, crystal: 0x4ce8ff },
   { sky: 0x3a244e, fog: 0x321e44, sun: 0xffb86c, hemi: 0xa674d6, gndHemi: 0x261636, tint: 0xe4ccf8, ash: 0x7a668c, street: 0x5c506c, moss: 0xc864ff, toxic: 0xff8c2a, tower: 0x6a587a, crystal: 0xd86aff },
+  // Act I (11–15 · Quarantine Ring canyon): misty emerald gorge & bio-teal channels
+  { sky: 0x2a5458, fog: 0x22484c, sun: 0x9ef4d8, hemi: 0x5eb8a8, gndHemi: 0x183436, tint: 0xc2f2e8, ash: 0x5e8880, street: 0x4c686a, moss: 0x3eb87a, toxic: 0x3cffb4, tower: 0x4a6e68, crystal: 0x52f4ff },
+  // Act II (16–20 · The Menagerie arena): bioluminescent violet & amber breeding rings
+  { sky: 0x4c1e4a, fog: 0x3e183c, sun: 0xffa6e8, hemi: 0xc464b8, gndHemi: 0x2c122a, tint: 0xf4c8ee, ash: 0x7e547a, street: 0x5a3c58, moss: 0xd85aff, toxic: 0xff52c8, tower: 0x6c426a, crystal: 0xff52d8 },
+  // Act III (21–25 · Research Citadel bunker): glacial steel & cryo-cyan lab corridors
+  { sky: 0x1c304a, fog: 0x16263c, sun: 0xb8e6ff, hemi: 0x6ca4dc, gndHemi: 0x122032, tint: 0xcce8ff, ash: 0x647a94, street: 0x485c74, moss: 0x44c4f4, toxic: 0x52f4ff, tower: 0x5a728e, crystal: 0x6ef2ff },
+  // Act IV (26–30 · Launch Corridor apron): molten ignition amber & orbital indigo
+  { sky: 0x3e1c28, fog: 0x341622, sun: 0xff924c, hemi: 0xd86848, gndHemi: 0x281216, tint: 0xffd2b8, ash: 0x6e5456, street: 0x4a3c42, moss: 0xff7838, toxic: 0xff4c24, tower: 0x58444a, crystal: 0xff6a2a },
 ];
-const earthBiome = (map) => (map && map.city ? EARTH_BIOMES[Math.max(0, Math.min(EARTH_BIOMES.length - 1, (map.area || 1) - 1))] : null);
+const earthBiome = (map) => {
+  if (!map || !map.city) return null;
+  const a = map.area || 1;
+  if (a <= 10) return EARTH_BIOMES[Math.max(0, a - 1)];
+  return EARTH_BIOMES[10 + Math.min(3, Math.floor((a - 11) / 5))];
+};
 
 export class World {
   constructor(canvas) {
@@ -1099,6 +1112,16 @@ export class World {
             const t2 = box(2 + (i % 3), h, 2 + (i % 2), i % 2 ? towerMatA : towerMatB);
             t2.position.set(bx, h / 2, bz); t2.rotation.z = (i % 4 - 1.5) * 0.03; R.add(t2);
           }
+        }
+        // Act IV (Areas 26–30 · Launchpad): Dr. Vane's towering Orbital Ark Rocket fueling on the central pad
+        if (map.city && map.template === 'launchpad') {
+          const ark = new THREE.Group();
+          const hullM = std({ color: 0xe6e8f0, metalness: 0.55, roughness: 0.3 }), trimM = std({ color: 0x2a1e38, metalness: 0.6, roughness: 0.35 }), glowM = new THREE.MeshBasicMaterial({ color: 0xff6a2a });
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.7, 16, 14), hullM); body.position.y = 9.5; ark.add(body);
+          const nose = new THREE.Mesh(new THREE.ConeGeometry(2.1, 5.2, 14), trimM); nose.position.y = 20.1; ark.add(nose);
+          const flame = new THREE.Mesh(new THREE.ConeGeometry(2.2, 3.2, 12), glowM); flame.rotation.x = Math.PI; flame.position.y = 0.8; ark.add(flame);
+          for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2; const fin = box(0.45, 5.0, 2.4, trimM, Math.cos(ang) * 2.6, 2.6, Math.sin(ang) * 2.6); fin.rotation.y = -ang; ark.add(fin); }
+          ark.position.set(64.5, 0, 36.5); R.add(ark);
         }
       }
     } else if (this.villa) {                             // a villa floor: glass, alloy, stone and light lines to match the outside
