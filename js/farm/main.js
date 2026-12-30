@@ -184,7 +184,7 @@ function syncPlayerOutfit(puff = false) {
   if (puff) W.puff(x, y, 0x9aa4f0, 14, 1.3);
 }
 // refreshHud also shows the Move button only where something has been set down (2026-12-06)
-function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); syncPlayerOutfit(true); const hyp = S && sim.activeMech(S) === 'hyperion'; { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) { b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (hyp ? false : (jet ? !sim.pallasLevel(S, 'hammer') : !sim.pallasLevel(S, 'mortar')))); if (id === 'tHam') b.textContent = hyp ? (jet ? '⚡' : '◎') : (jet ? 'B' : '💣'); } } } { const b = $('tBoard'); if (b) b.hidden = !map || !!sim.boardWhy(S, map); } { const b = $('tMove'); if (b) b.hidden = !map || map.ruins || !(map.id === 'farm' || placedHere().length); } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; const heldCity = hyp ? (jet ? `Hyperion Jet · Space Autolock MG${sim.pallasLevel(S, 'grav') ? '+Grav' : ''} · B ⚡ ${sim.pallasLevel(S, 'ion') ? 'Ion Lance' : 'Homing Bolt'}${elecCd > 0 ? ` (${Math.ceil(elecCd)} s)` : ''} · T land · Shift boost` : `Hyperion Kai · ${WEAPON_NAME[weapon] || 'Sniper rifle'} (V) · B Ring${ringCd > 0 ? ` (${Math.ceil(ringCd)} s)` : ''} · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan`) : (jet ? `Jet · Space ${sim.pallasLevel(S, 'bombs') >= 4 ? 'Cluster bombs' : 'Earthlight bombs'} ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land · Shift boost` : `Pallas · ${WEAPON_NAME[weapon] || 'Blaster'} (V)${sim.pallasLevel(S, 'mortar') ? ` · B Mortar${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · F Hydra${sim.pallasLevel(S, 'dragon') ? ' · G Dragon' : ''} · T jet · R scan`); ui.hud(S, { place: !map ? '' : villaPlace(map.id, S.flags) || (bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name), ...(cm ? { trip: story.RUINS.goal(cm), held: heldCity } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${sim.favourName(q.item)}  (you have ${sim.favourCount(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
+function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); syncPlayerOutfit(true); const hyp = S && sim.activeMech(S) === 'hyperion'; { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) { b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (hyp ? false : (jet ? !sim.pallasLevel(S, 'hammer') : !sim.pallasLevel(S, 'mortar')))); if (id === 'tHam') b.textContent = hyp ? (jet ? '⚡' : '◎') : (jet ? 'B' : '💣'); } } } { const b = $('tBoard'); if (b) b.hidden = !map || !!sim.boardWhy(S, map); } { const b = $('tMove'); if (b) b.hidden = !map || map.ruins || !(map.id === 'farm' || placedHere().length); } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; const heldCity = hyp ? (jet ? `Hyperion Jet · Space/H MG${sim.pallasLevel(S, 'grav') ? '+Grav' : ''} · B/K ⚡ ${sim.pallasLevel(S, 'ion') ? 'Ion Lance' : 'Homing Bolt'}${elecCd > 0 ? ` (${Math.ceil(elecCd)} s)` : ''} · T land · Shift boost` : `Hyperion Kai · 1–3 / V: ${WEAPON_NAME[weapon] || 'Sniper rifle'} · B/K Ring${ringCd > 0 ? ` (${Math.ceil(ringCd)} s)` : ''} · F/L Hydra${sim.pallasLevel(S, 'dragon') ? ' · G/; Dragon' : ''} · T jet`) : (jet ? `Jet · Space/H ${sim.pallasLevel(S, 'bombs') >= 4 ? 'Cluster bombs' : 'Earthlight bombs'} ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B/K Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land` : `Pallas · 1–4 / V: ${WEAPON_NAME[weapon] || 'Blaster'}${sim.pallasLevel(S, 'mortar') ? ` · B/K Mortar${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · F/L Hydra${sim.pallasLevel(S, 'dragon') ? ' · G/; Dragon' : ''} · T jet`); ui.hud(S, { place: !map ? '' : villaPlace(map.id, S.flags) || (bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name), ...(cm ? { trip: story.RUINS.goal(cm), held: heldCity } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${sim.favourName(q.item)}  (you have ${sim.favourCount(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); wpnDock(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
 function refreshChanged(fieldId, changed) { const fd = S.fields[fieldId]; for (const c of changed || []) W.refreshTile(fieldId, c.y * fd.w + c.x); }
 
 // ---------------------------------------------------------------- people
@@ -1128,23 +1128,68 @@ function weaponsOwned() {
   if (sim.activeMech(S) === 'hyperion') return ['sniper', ...(sim.pallasLevel(S, 'burst') ? ['burst'] : []), 'ring'];
   return ['blaster', ...(sim.pallasLevel(S, 'laser') ? ['laser'] : []), ...(sim.pallasLevel(S, 'missiles') ? ['missiles'] : []), ...(sim.pallasLevel(S, 'flak') ? ['flak'] : [])];
 }
+function selectWeaponIdx(idx) {
+  const own = weaponsOwned();
+  if (idx < 0 || idx >= own.length) return false;
+  weapon = own[idx]; sfx('pick'); ui.toast(`[${idx + 1}] ${WEAPON_NAME[weapon]}`, 1100); refreshHud(); return true;
+}
+const WEAPON_ICON = { blaster: '●', laser: '━', missiles: '➤', flak: '✸', sniper: '⌖', burst: '⋙', ring: '◎' };
+function wpnDock(on) {
+  let e = $('wpnDock');
+  if (!on) { if (e) e.hidden = true; return; }
+  if (!e) {
+    e = document.createElement('div'); e.id = 'wpnDock';
+    e.style.cssText = 'position:fixed;right:14px;bottom:calc(var(--barH,64px) + 46px);z-index:24;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto';
+    document.body.appendChild(e);
+    e.onclick = (ev) => {
+      const b = ev.target.closest('[data-wi]');
+      if (b) { selectWeaponIdx(+b.dataset.wi); return; }
+      const act = ev.target.closest('[data-wact]');
+      if (!act) return;
+      const k = act.dataset.wact;
+      if (k === 'spec') (sim.activeMech(S) === 'hyperion' ? fireHomingBolt() : dropHammer());
+      else if (k === 'hydra') placeHydra();
+      else if (k === 'dragon') placeDragon();
+      else if (k === 'jet') toggleJet();
+    };
+  }
+  e.hidden = false;
+  const hyp = sim.activeMech(S) === 'hyperion', own = weaponsOwned();
+  const pill = (active, html, attr, glow = '#5effa8') => `<button ${attr} style="cursor:pointer;display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:10px;border:1px solid ${active ? glow : 'rgba(255,255,255,.26)'};background:${active ? 'rgba(24,48,40,.92)' : 'rgba(18,22,28,.76)'};color:${active ? '#fff' : '#d6dce2'};font:600 12px/1 system-ui,sans-serif;box-shadow:${active ? `0 0 12px ${glow}66` : 'none'};backdrop-filter:blur(6px)">${html}</button>`;
+  const kbd = (t) => `<kbd style="padding:2px 5px;border-radius:4px;background:rgba(255,255,255,.16);font:700 10px/1 monospace;color:#fff">${t}</kbd>`;
+  const parts = own.map((w, i) => pill(!jet && weapon === w, `${kbd(i + 1)} <span>${WEAPON_ICON[w] || '•'} ${WEAPON_NAME[w]}</span>`, `data-wi="${i}"`, hyp ? '#5effa8' : '#ffb84a'));
+  const specCd = hyp ? (jet ? elecCd : ringCd) : hammerCd;
+  const specLbl = hyp ? (jet ? (sim.pallasLevel(S, 'ion') ? '⚡ Ion' : '⚡ Bolt') : '◎ Ring') : (jet ? '💥 Hammer' : '💣 Mortar');
+  if (hyp || (jet ? sim.pallasLevel(S, 'hammer') : sim.pallasLevel(S, 'mortar'))) parts.push(pill(specCd <= 0, `${kbd('K')} <span>${specLbl}${specCd > 0 ? ` ${Math.ceil(specCd)}s` : ''}</span>`, 'data-wact="spec"', '#6ef2ff'));
+  parts.push(pill(false, `${kbd('L')} <span>Hydra</span>`, 'data-wact="hydra"'));
+  if (sim.pallasLevel(S, 'dragon')) parts.push(pill(false, `${kbd(';')} <span>Dragon</span>`, 'data-wact="dragon"'));
+  parts.push(pill(!!jet, `${kbd('T')} <span>${jet ? 'Land' : 'Jet'}</span>`, 'data-wact="jet"', '#ffd36a'));
+  e.innerHTML = parts.join('');
+}
 function fireFlak() {
   if (fireCd > 0) return;
   fireCd = 0.42;
   const pellets = sim.pallasStat(S, 'flak'), dmg = 4 + sim.pallasLevel(S, 'flak') * 2.5;
   const [dx0, dy0] = DIRV[me.dir], a0 = Math.atan2(dx0, dy0);
+  // Incandescent muzzle flash ring + elongated glowing plasma flak tracers
+  const flash = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.85, 14), new THREE.MeshBasicMaterial({ color: 0xffd074, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+  flash.rotation.x = -Math.PI / 2; flash.position.set(me.x + dx0 * 0.7, 1.25, me.y + dy0 * 0.7); W.scene.add(flash);
+  shots.push({ kind: 'ring', m: flash, t: 0, life: 0.16, rad: 1.4 });
   for (let k = 0; k < pellets; k++) {
-    const ang = a0 + ((k / (pellets - 1)) - 0.5) * 0.85, vx = Math.sin(ang), vy = Math.cos(ang);
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffb84a }));
-    m.position.set(me.x + vx * 0.5, 1.35, me.y + vy * 0.5); W.scene.add(m);
-    bolts.push({ m, x: me.x + vx * 0.5, y: me.y + vy * 0.5, vx: vx * 15, vy: vy * 15, from: 'sato', life: 0.48, dmg, knock: 0.9 });
+    const ang = a0 + ((k / (pellets - 1)) - 0.5) * 0.88, vx = Math.sin(ang), vy = Math.cos(ang);
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.72, 6), new THREE.MeshBasicMaterial({ color: 0xfff6d2 }));
+    const halo = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.08, 0.86, 6), new THREE.MeshBasicMaterial({ color: 0xff7b24, transparent: true, opacity: 0.65, depthWrite: false }));
+    core.rotation.x = halo.rotation.x = Math.PI / 2; g.add(core, halo);
+    g.rotation.y = ang; g.position.set(me.x + vx * 0.55, 1.35, me.y + vy * 0.55); W.scene.add(g);
+    bolts.push({ m: g, x: me.x + vx * 0.55, y: me.y + vy * 0.55, vx: vx * 17, vy: vy * 17, from: 'sato', life: 0.5, dmg, knock: 1.05 });
   }
-  W.puff(me.x + dx0 * 0.6, me.y + dy0 * 0.6, 0xffa83a, 10, 1.35); W.shake = Math.max(W.shake || 0, 0.12); me.kick = 1.4; sfx('smash');
+  W.puff(me.x + dx0 * 0.65, me.y + dy0 * 0.65, 0xffa83a, 14, 1.35); W.shake = Math.max(W.shake || 0, 0.14); me.kick = 1.5; sfx('smash');
 }
 function fireBurstRail() {
   if (sniperCd > 0) return;
   sniperCd = 0.44;
-  const dmg = sim.pallasStat(S, 'burst'), range = 20;
+  const dmg = sim.pallasStat(S, 'burst'), range = 22;
   const one = () => {
     if (!map || !map.city || jet) return;
     let [dx, dy] = DIRV[me.dir], best = null, bs = 0.7;
@@ -1152,11 +1197,14 @@ function fireBurstRail() {
     if (best) { dx = best.x - me.x; dy = best.y - me.y; }
     const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
     const g = new THREE.Group();
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, range, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, range, 6), new THREE.MeshBasicMaterial({ color: 0x4ef6ff, transparent: true, opacity: 0.55, depthWrite: false }));
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, range, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, range, 8), new THREE.MeshBasicMaterial({ color: 0x4ef6ff, transparent: true, opacity: 0.62, depthWrite: false }));
     g.add(core, glow); g.position.set(me.x + dx * range / 2, 1.5, me.y + dy * range / 2); g.rotation.order = 'YXZ'; g.rotation.set(Math.PI / 2, Math.atan2(dx, dy), 0); W.scene.add(g);
-    shots.push({ kind: 'sniper_beam', m: g, core, glow, t: 0, life: 0.15 });
-    for (const mon of [...monsters]) { const ex = mon.x - me.x, ey = mon.y - me.y, pr = ex * dx + ey * dy; if (pr > 0.2 && pr < range && Math.abs(ex * dy - ey * dx) < (mon.big ? 0.95 : 0.65)) { hurtMonster(mon, dmg, me.x, me.y); W.puff(mon.x, mon.y, 0x4ef6ff, 6, 1.1); } }
+    shots.push({ kind: 'sniper_beam', m: g, core, glow, t: 0, life: 0.17 });
+    const mr = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.42, 16), new THREE.MeshBasicMaterial({ color: 0x8efcff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+    mr.position.set(me.x + dx * 0.9, 1.5, me.y + dy * 0.9); mr.lookAt(me.x + dx * 5, 1.5, me.y + dy * 5); W.scene.add(mr);
+    shots.push({ kind: 'ring', m: mr, t: 0, life: 0.16, rad: 1.5 });
+    for (const mon of [...monsters]) { const ex = mon.x - me.x, ey = mon.y - me.y, pr = ex * dx + ey * dy; if (pr > 0.2 && pr < range && Math.abs(ex * dy - ey * dx) < (mon.big ? 0.95 : 0.65)) { hurtMonster(mon, dmg, me.x, me.y); W.puff(mon.x, mon.y, 0x4ef6ff, 8, 1.1); } }
     sfx('zap');
   };
   one(); setTimeout(one, 85); setTimeout(one, 170);
@@ -1468,10 +1516,16 @@ function fireMortar() {
   const tg = monsters.map((m2) => ({ m2, d: Math.hypot(m2.x - me.x, m2.y - me.y) })).filter((q) => q.d > 1.5 && q.d < 16)
     .sort((a, b) => (b.m2.big ? 100 : 0) + b.m2.hp * 2 - b.d - ((a.m2.big ? 100 : 0) + a.m2.hp * 2 - a.d))[0];
   const tx = tg ? tg.m2.x : me.x + dx * 9, ty = tg ? tg.m2.y : me.y + dy * 9;
-  const m = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffa63a }));
-  m.position.set(me.x, 1.5, me.y); W.scene.add(m);
-  shots.push({ kind: 'shell', m, x0: me.x, y0: me.y, x: tx, y: ty, t: 0, life: 0.72, customDmg: dmg, customRad: 3.2 });
-  W.puff(me.x, me.y, 0xffd36a, 10, 1.8); me.kick = 1.6; sfx('smash'); refreshHud();
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0b8 })));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff7b24, transparent: true, opacity: 0.55, depthWrite: false })));
+  g.position.set(me.x, 1.5, me.y); W.scene.add(g);
+  // Pulsing ground target reticle ring where the mortar shell will land
+  const ret = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.2, 32), new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false }));
+  ret.rotation.x = -Math.PI / 2; ret.position.set(tx, 0.08, ty); W.scene.add(ret);
+  shots.push({ kind: 'fade', m: ret, t: 0, life: 0.75 });
+  shots.push({ kind: 'shell', m: g, x0: me.x, y0: me.y, x: tx, y: ty, t: 0, life: 0.72, customDmg: dmg, customRad: 3.3 });
+  W.puff(me.x, me.y, 0xffd36a, 14, 1.9); me.kick = 1.6; sfx('smash'); refreshHud();
 }
 function dropHammer() {
   if (!jet) {
@@ -1669,12 +1723,17 @@ function weaponsTick(dt) {
       if (hm) {
         hurtMonster(hm, q.dmg, q.x, q.y);
         W.puff(hm.x, hm.y, 0x6ef2ff, 14, 1.0); W.puff(hm.x, hm.y, 0xfff2a8, 6, 1.1); sfx('zap');
-        // Chain lightning zap across up to (q.jumps || 1) nearby creatures within 4.5 tiles + stuns Relay Pylons
+        // Chain lightning zap across up to (q.jumps || 1) nearby creatures within 4.5 tiles + visible 3D lightning arcs!
         const hit = new Set([hm]); let prev = hm;
         for (let j = 0; j < (q.jumps || 1); j++) {
           const nxt = monsters.find((m2) => !hit.has(m2) && Math.hypot(m2.x - prev.x, m2.y - prev.y) < 4.5);
           if (!nxt) break;
           hit.add(nxt); hurtMonster(nxt, Math.round(q.dmg * 0.6), prev.x, prev.y);
+          // 3D electric arc beam between chain targets
+          const adx = nxt.x - prev.x, ady = nxt.y - prev.y, alen = Math.hypot(adx, ady) || 0.1;
+          const arc = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, alen, 6), new THREE.MeshBasicMaterial({ color: 0x8cf8ff, transparent: true, opacity: 0.92, depthWrite: false }));
+          arc.position.set((prev.x + nxt.x) / 2, 1.15, (prev.y + nxt.y) / 2); arc.rotation.order = 'YXZ'; arc.rotation.set(Math.PI / 2, Math.atan2(adx, ady), 0); W.scene.add(arc);
+          shots.push({ kind: 'fade', m: arc, t: 0, life: 0.24 });
           if (nxt.pylon || (q.jumps > 1 && !nxt.sectorBoss)) { nxt.state = 'stun'; nxt.t = Math.max(nxt.t || 0, 2.0); }
           W.puff(nxt.x, nxt.y, 0x6ef2ff, 8, 1.0); floatText(nxt.x, nxt.y, '⚡'); prev = nxt;
         }
@@ -2209,7 +2268,7 @@ async function act(p) {
     case 'piano': { sfx('piano'); const pt = S.flags.partner && NPCS[S.flags.partner]; ui.toast(pt ? `You pick out the old colony anthem, slowly. ${pt.short || pt.name} hums along from the kitchen, a little off-key, on purpose.` : 'You pick out the old colony anthem, one finger at a time. By the second verse it almost sounds like music.', 4200); break; }
     case 'radio': { const l = S.flags.ld_vault && sim.absDay(S) % 2 ? story.RADIO_VAULT : story.RADIO[S.weatherTomorrow] || story.RADIO.sun; ui.say([{ who: 'narrator', text: 'The radio crackles. ' + (Array.isArray(l) ? l[(S.cal.day + S.cal.season) % l.length] : l) }]); break; }
     case 'suitebed': { mode = 'talk'; const i = await ui.choose('The suite bed', ['Sleep here until morning', 'Save the game', 'Not yet']); mode = 'play'; if (i === 0) { const r = sim.suiteSleep(S); if (r.ok) { sleepIn = 'house_back'; await night(false); } else ui.toast(r.msg); } else if (i === 1) { save(); ui.toast('Saved.'); } break; }
-    case 'outfit': { const ks = sim.ownedOutfits(S), now = sim.outfitToday(S); mode = 'talk'; const i = await ui.choose(`The wardrobe (wearing: ${sim.OUTFITS[now].name.toLowerCase()}) — Pia tailors more!`, [...ks.map((k) => `${sim.OUTFITS[k].name}: ${sim.OUTFITS[k].desc}`), 'Leave it']); mode = 'play'; if (i >= 0 && i < ks.length) { const r = sim.wearOutfit(S, ks[i]); ui.toast(r.msg); if (r.ok) { syncPlayerOutfit(true); refreshHud(); } } break; }
+    case 'outfit': { const ks = sim.ownedOutfits(S), now = sim.outfitToday(S), cur = sim.outfitDef(S, now); mode = 'talk'; const i = await ui.choose(`The wardrobe (wearing: ${cur.name.toLowerCase()}) — Pia tailors more!`, [...ks.map((k) => { const d = sim.outfitDef(S, k); return `${d.name}: ${d.desc}`; }), 'Leave it']); mode = 'play'; if (i >= 0 && i < ks.length) { const r = sim.wearOutfit(S, ks[i]); ui.toast(r.msg); if (r.ok) { syncPlayerOutfit(true); refreshHud(); } } break; }
     case 'alarm': { const T = sim.WAKE_TIMES; mode = 'talk'; const i = await ui.choose(`The alarm clock (set for ${sim.wakeAt(S) / 60}:00)`, ['5:00: more day, 10 less rest', '6:00: as usual', '7:00: a lie-in, 10 more rest', 'Leave it']); mode = 'play'; if (i >= 0 && i < T.length) ui.toast(sim.setAlarm(S, T[i]).msg); break; }
     case 'letter': { const who = sim.pen(S).slice(0, 8); if (!who.length) { ui.toast('You have nobody to write to yet. Go and meet the village.'); break; } mode = 'talk'; const i = await ui.choose('Write a letter to…', [...who.map((id) => (NPCS[id] && NPCS[id].name) || id), 'Not today']); mode = 'play'; if (i >= 0 && i < who.length) { const r = sim.writeLetter(S, who[i]); ui.toast(r.msg); if (r.ok) sfx('pick'); } break; }
     case 'bed': { mode = 'talk'; const i = await ui.choose('The bed', ['Sleep until morning', 'Save the game', 'Look through your memories', 'Not yet']); mode = 'play'; if (i === 0) await night(false); else if (i === 1) { save(); ui.toast('Saved.'); } else if (i === 2) toggleJournal('memories'); break; }
@@ -2895,10 +2954,21 @@ function bindInput() {
     if (e.code === 'Space') { e.preventDefault(); keys.add('Space'); return pressUse(); }   // held Space keeps the beam laser on
     if (ui.windowOpen() || ui.talking()) return;
     keys.add(e.code);
-    if (/^Digit\d$/.test(e.code)) selectSlot(e.code === 'Digit0' ? 9 : +e.code.slice(5) - 1);
+    if (/^Digit\d$/.test(e.code)) {
+      const idx = e.code === 'Digit0' ? 9 : +e.code.slice(5) - 1;
+      if (map && map.city && S.mine && idx < 7 && selectWeaponIdx(idx)) return;
+      selectSlot(idx);
+    }
     if (e.code === 'KeyR') { const s = sim.selected(S); if (map && map.city && S.mine && mode === 'play' && !(s && (ITEMS[s.id].stamina || ITEMS[s.id].maxUp))) cityScan(); else if (s && (ITEMS[s.id].stamina || ITEMS[s.id].maxUp)) { const r = sim.eat(S, S.player.sel); if (r.celebrate) { sfx('good'); ui.celebrate(r.msg); floatText(me.x, me.y, '★'); } else ui.toast(r.msg || 'That was good.'); if (r.ok) sfx('pick'); refreshHud(); } }
     if (map && map.belt && e.code === 'KeyF') minerToggle(); else if (map && map.ruins && e.code === 'KeyF') placeHydra();
-    if (map && map.city && S.mine && mode === 'play' && !ui.talking() && !ui.windowOpen()) { if (e.code === 'KeyV') cycleWeapon(); else if (e.code === 'KeyG') placeDragon(); else if (e.code === 'KeyT') toggleJet(); else if (e.code === 'KeyB') (sim.activeMech(S) === 'hyperion' ? fireHomingBolt() : dropHammer()); }
+    if (map && map.city && S.mine && mode === 'play' && !ui.talking() && !ui.windowOpen()) {
+      if (e.code === 'KeyV') cycleWeapon();
+      else if (e.code === 'KeyG' || e.code === 'Semicolon') placeDragon();
+      else if (e.code === 'KeyT') toggleJet();
+      else if (e.code === 'KeyB' || e.code === 'KeyK') (sim.activeMech(S) === 'hyperion' ? fireHomingBolt() : dropHammer());
+      else if (e.code === 'KeyH') pressUse();
+      else if (e.code === 'KeyL') placeHydra();
+    }
     if (map && map.earth && (e.code === 'ShiftLeft' || e.code === 'ShiftRight')) pallasDash();
     if (e.code === 'KeyB' && !(map && map.city)) toggleBoard();
     if (e.code === 'KeyQ') W.yaw -= Math.PI / 4; if (e.code === 'KeyC') W.yaw += Math.PI / 4;

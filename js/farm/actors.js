@@ -474,11 +474,39 @@ function attachOutfitAccessories(r, outfit) {
   } else if (outfit === 'rain') {
     r.traverse((q) => { if (q.isMesh && q.material && 'roughness' in q.material) { q.material = q.material.clone(); q.material.roughness = 0.25; } });
   } else if (outfit === 'rell_military') {
-    const gold = pbr('#eac24c', { metalness: 0.58, roughness: 0.28, emissive: 0x3b2a04, emissiveIntensity: 0.22 });
-    for (const f of [-1, 1]) add(new THREE.BoxGeometry(0.072 * H, 0.02 * H, 0.06 * H), gold, f * 0.132, 0.555, 0.0).rotation.z = -f * 0.18;
+    // Matches RELL_OUTFITS.military: ivory-white ceremonial tunic, braided gold epaulettes & gold aiguillette chest cord
+    const gold = pbr('#eac24c', { metalness: 0.62, roughness: 0.26, emissive: 0x3b2a04, emissiveIntensity: 0.25 });
+    for (const f of [-1, 1]) add(new THREE.BoxGeometry(0.074 * H, 0.022 * H, 0.062 * H), gold, f * 0.132, 0.555, 0.0).rotation.z = -f * 0.18;
+    const cord = add(new THREE.TorusGeometry(0.055 * H, 0.008 * H, 6, 16, Math.PI * 1.1), gold, 0.065, 0.50, 0.072);
+    cord.rotation.z = -0.6;
+  } else if (outfit === 'rell_festival') {
+    // Matches RELL_OUTFITS.festival: indigo-navy silk yukata with layered open-front haori coat, crimson/gold kaku-obi & knot, gold crest, draped sleeves
+    const haori = pbr('#1c244d', { roughness: 0.44, metalness: 0.12 });
+    const obi = pbr('#b82a42', { roughness: 0.48 }), gold = pbr('#f2c850', { metalness: 0.55, roughness: 0.28, emissive: 0x3a2a06, emissiveIntensity: 0.22 });
+    const coat = add(new THREE.CylinderGeometry(0.130 * H, 0.152 * H, 0.195 * H, 20, 1, true, Math.PI * 0.2, Math.PI * 1.6), haori, 0, 0.34, 0.0);
+    coat.material.side = THREE.DoubleSide; coat.scale.set(1.04, 1, 0.8);
+    // Gold kamon crest medallion on haori back
+    add(new THREE.CylinderGeometry(0.026 * H, 0.026 * H, 0.01 * H, 14), gold, 0, 0.49, -0.088).rotation.x = Math.PI / 2;
+    // Crimson & gold kaku-obi back knot
+    add(new THREE.BoxGeometry(0.115 * H, 0.068 * H, 0.042 * H), obi, 0, 0.365, -0.098);
+    add(new THREE.BoxGeometry(0.042 * H, 0.074 * H, 0.048 * H), gold, 0, 0.365, -0.104);
+    if (limbs && limbs.A && limbs.B) {
+      for (const [armB, f] of [[limbs.A, -1], [limbs.B, 1]]) {
+        const sl = new THREE.Mesh(new THREE.BoxGeometry(0.092 * H, 0.142 * H, 0.082 * H), haori);
+        sl.castShadow = true; sl.position.set(f * 0.068 * H, -0.095 * H, 0); sl.rotation.z = f * 0.18; armB.add(sl);
+        const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.095 * H, 0.02 * H, 0.085 * H), gold);
+        cuff.position.set(f * 0.078 * H, -0.16 * H, 0); cuff.rotation.z = f * 0.18; armB.add(cuff);
+      }
+    }
   } else if (outfit === 'rell_explorer') {
-    const leather = pbr('#5c341c', { roughness: 0.55 }), silver = pbr('#98aeb8', { metalness: 0.62, roughness: 0.28 });
-    const lens = pbr('#e89a42', { metalness: 0.3, roughness: 0.15, emissive: 0x422408, emissiveIntensity: 0.3 });
+    // Matches RELL_OUTFITS.explorer: chestnut leather bomber jacket, plush cream shearling collar, hip satchel, amber-lens aviator goggles
+    const shearling = pbr('#f0e7d4', { roughness: 0.92 }), leather = pbr('#5c341c', { roughness: 0.55 });
+    const brass = pbr('#e6b648', { metalness: 0.58, roughness: 0.28 }), silver = pbr('#98aeb8', { metalness: 0.62, roughness: 0.28 });
+    const lens = pbr('#e89a42', { metalness: 0.3, roughness: 0.15, emissive: 0x422408, emissiveIntensity: 0.32 });
+    const collar = add(new THREE.TorusGeometry(0.092 * H, 0.028 * H, 10, 22), shearling, 0, 0.568, 0.01);
+    collar.rotation.x = Math.PI / 2;
+    add(new THREE.BoxGeometry(0.068 * H, 0.082 * H, 0.044 * H), leather, -0.132, 0.34, 0.0);
+    add(new THREE.BoxGeometry(0.024 * H, 0.014 * H, 0.01 * H), brass, -0.132, 0.358, 0.026);
     if (hd) {
       const strap = add(new THREE.TorusGeometry(0.195 * H, 0.016 * H, 8, 28), leather, 0, 0.855, 0.0, hd);
       strap.rotation.x = Math.PI / 2 - 0.15;
@@ -490,14 +518,21 @@ function attachOutfitAccessories(r, outfit) {
       }
     }
   } else if (outfit === 'rell_starlight') {
-    r.traverse((q) => { if (q.isMesh && q.material && 'metalness' in q.material) { q.material = q.material.clone(); q.material.metalness = 0.26; q.material.roughness = 0.36; } });
+    // Matches RELL_OUTFITS.starlight: charcoal & cobalt star-metal flight armor, crimson Lobster Kai rivets, silver pauldrons & bracers
+    r.traverse((q) => { if (q.isMesh && q.material && 'metalness' in q.material) { q.material = q.material.clone(); q.material.metalness = 0.28; q.material.roughness = 0.34; } });
     const silver = pbr('#cfd8e8', { metalness: 0.65, roughness: 0.22 }), redGlow = new THREE.MeshBasicMaterial({ color: '#ff5a44' });
     for (const f of [-1, 1]) {
-      const sh = add(new THREE.SphereGeometry(0.062 * H, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), silver, f * 0.138, 0.545, 0.0);
+      const sh = add(new THREE.SphereGeometry(0.064 * H, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), silver, f * 0.138, 0.545, 0.0);
       sh.rotation.z = -f * 0.42;
-      add(new THREE.SphereGeometry(0.012 * H, 8, 6), redGlow, f * 0.162, 0.545, 0.038);
+      add(new THREE.SphereGeometry(0.013 * H, 8, 6), redGlow, f * 0.162, 0.545, 0.038);
     }
-    add(new THREE.OctahedronGeometry(0.026 * H, 0), silver, 0, 0.49, 0.082);
+    add(new THREE.OctahedronGeometry(0.028 * H, 0), silver, 0, 0.49, 0.082);
+    if (limbs && limbs.A && limbs.B) {
+      for (const [armB, f] of [[limbs.A, -1], [limbs.B, 1]]) {
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * H, 0.036 * H, 0.066 * H, 12), silver);
+        br.castShadow = true; br.position.set(f * 0.072 * H, -0.105 * H, 0); br.rotation.z = f * 0.5; armB.add(br);
+      }
+    }
   }
 }
 

@@ -3250,10 +3250,11 @@ function laneShelves(state, shopId, sell, once, out) {
     for (const [k, def] of Object.entries(OUTFITS)) {
       if (!def.shop || outfitOwned(state, k)) continue;
       if (def.need && !def.need(state)) continue;
+      const d = outfitDef(state, k);
       out.push({
-        key: 'outfit_' + k, label: `Tailor: ${def.name}`, desc: `${def.desc}${def.unlockNote ? ' (' + def.unlockNote + ')' : ''}`,
+        key: 'outfit_' + k, label: `Tailor: ${d.name}`, desc: `${d.desc}${d.unlockNote ? ' (' + d.unlockNote + ')' : ''}`,
         price: def.price, req: def.req, needs: def.req.map(([id, n]) => `${n} ${lower(id)}`).join(', '), once: true,
-        apply: () => { setFlag(state, 'outfit_' + k, true); setFlag(state, 'outfit', { k, day: absDay(state) }); return def.tailorLine || `Pia pins the final seam and spins the mirror. "${def.name}. Suits you, Sato."`; },
+        apply: () => { setFlag(state, 'outfit_' + k, true); setFlag(state, 'outfit', { k, day: absDay(state) }); return d.tailorLine || `Pia pins the final seam and spins the mirror. "${d.name}. Suits you."`; },
       });
     }
   } else if (shopId === 'florist') {
@@ -4027,6 +4028,29 @@ export const OUTFITS = {
     tailorLine: 'Pia stares at the shimmering weave. "Never sewed with star-metal before. Go show Dr. Vane what a tailor can do."',
   },
 };
+export const RELL_OUTFITS = {
+  military: {
+    name: "Commander's dress tunic",
+    desc: 'Ivory-white ceremonial tunic with teal standing collar, navy cuffs & trousers, brass buttons, and braided gold epaulettes. +15% Earth weapon damage.',
+    tailorLine: 'Pia straightens the gold epaulettes and grins. "Ivory and teal — sharp enough for the fleet review, Commander."',
+  },
+  festival: {
+    name: 'Starlight haori & yukata',
+    desc: 'Deep indigo-navy silk yukata with layered haori coat, crisp white collar, crimson-and-gold kaku-obi sash, and gold wave cuffs. +25% friendship love.',
+    tailorLine: 'Pia knots the crimson-and-gold kaku-obi tight. "Tailored for a festival night, Rell. Try not to tear the sleeves dancing."',
+  },
+  explorer: {
+    name: 'Frontier pilot bomber',
+    desc: 'Chestnut-brown leather flight jacket with plush cream shearling collar, brass zipper, olive cargo pants, and amber-lens aviator goggles. +15% run speed.',
+    tailorLine: 'Pia brushes the cream shearling collar flat. "Built for cockpit drafts and fast sprints across the colony."',
+  },
+  starlight: {
+    name: 'Star-metal ace suit',
+    desc: 'Dark-charcoal & cobalt star-metal flight armor with crimson Lobster Kai energy seams, silver chest crest, metallic shoulder guards, and armored bracers. +25% Earth damage & +40 hull.',
+    tailorLine: 'Pia traces the crimson energy seam. "Matches your Lobster Kai down to the rivets. Go show Dr. Vane how an ace flies."',
+  },
+};
+export const outfitDef = (state, k) => (isRell(state) && RELL_OUTFITS[k] ? { ...OUTFITS[k], ...RELL_OUTFITS[k] } : OUTFITS[k]);
 export const outfitOwned = (state, k) => own(OUTFITS, k) && (!OUTFITS[k].shop || !!(state.flags && state.flags['outfit_' + k]));
 export const ownedOutfits = (state) => Object.keys(OUTFITS).filter((k) => outfitOwned(state, k));
 export const outfitDmgMul = (state) => { const o = outfitToday(state); return o === 'starlight' ? 1.25 : o === 'military' ? 1.15 : 1.0; };
@@ -4034,10 +4058,11 @@ export const outfitToday = (state) => { const o = state.flags && state.flags.out
 export function wearOutfit(state, k) {
   if (!state.flags.house_back) return fail('The wardrobe is in the back bedroom, and that is not built yet.');
   if (!own(OUTFITS, k)) return fail('There is nothing like that in the wardrobe.');
-  if (!outfitOwned(state, k)) return fail(`You do not own the ${OUTFITS[k].name.toLowerCase()} yet. Visit Pia's tailor shop!`);
-  if (outfitToday(state) === k) return fail(`You are already in your ${OUTFITS[k].name.toLowerCase()}.`);
+  const d = outfitDef(state, k);
+  if (!outfitOwned(state, k)) return fail(`You do not own the ${d.name.toLowerCase()} yet. Visit Pia's tailor shop!`);
+  if (outfitToday(state) === k) return fail(`You are already in your ${d.name.toLowerCase()}.`);
   state.flags.outfit = { k, day: absDay(state) };
-  return { ok: true, msg: `You change into your ${OUTFITS[k].name.toLowerCase()}. ${OUTFITS[k].desc}` };
+  return { ok: true, msg: `You change into your ${d.name.toLowerCase()}. ${d.desc}` };
 }
 export const WAKE_TIMES = [300, 360, 420];
 export const wakeAt = (state) => (state.flags && state.flags.house_back && WAKE_TIMES.includes(state.flags.wake) ? state.flags.wake : DAY_START);
