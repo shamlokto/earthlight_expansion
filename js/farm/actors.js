@@ -405,9 +405,31 @@ function attachOutfitAccessories(r, outfit) {
     }
     if (hd) add(new THREE.OctahedronGeometry(0.03 * H, 0), gold, 0, 0.835, 0.168, hd);
   } else if (outfit === 'festival') {
-    const obi = pbr('#cc2b48', { roughness: 0.5 }), gold = pbr('#f4cc54', { metalness: 0.5, roughness: 0.3 });
-    add(new THREE.BoxGeometry(0.145 * H, 0.095 * H, 0.048 * H), obi, 0, 0.33, -0.095);   // taiko obi bow on back
-    add(new THREE.BoxGeometry(0.052 * H, 0.105 * H, 0.056 * H), gold, 0, 0.33, -0.102);
+    const silk = pbr('#34276e', { roughness: 0.58 }), silkTrim = pbr('#4a3994', { roughness: 0.52 });
+    const obi = pbr('#cc2b48', { roughness: 0.48 }), gold = pbr('#f4cc54', { metalness: 0.5, roughness: 0.28 });
+    // Flowing 3D kimono dress skirt wrapping cleanly from the obi waist down to her ankles (replaces pants silhouette)
+    const skirt = add(new THREE.CylinderGeometry(0.132 * H, 0.168 * H, 0.255 * H, 24), silk, 0, 0.215, 0.01);
+    skirt.scale.set(1.06, 1, 0.78);
+    const hem = add(new THREE.CylinderGeometry(0.164 * H, 0.171 * H, 0.028 * H, 24), gold, 0, 0.098, 0.01);
+    hem.scale.set(1.06, 1, 0.78);
+    const panel = add(new THREE.BoxGeometry(0.024 * H, 0.245 * H, 0.016 * H), silkTrim, 0.028, 0.215, 0.122); panel.rotation.z = -0.08;   // front wrap-over fold
+    // 3D crimson silk obi waist wrap + gold obijime cord + taiko obi bow on back
+    const obiWrap = add(new THREE.CylinderGeometry(0.134 * H, 0.136 * H, 0.082 * H, 22), obi, 0, 0.338, 0.01);
+    obiWrap.scale.set(1.04, 1, 0.78);
+    const cord = add(new THREE.CylinderGeometry(0.138 * H, 0.138 * H, 0.018 * H, 22), gold, 0, 0.338, 0.01);
+    cord.scale.set(1.04, 1, 0.78);
+    add(new THREE.BoxGeometry(0.15 * H, 0.1 * H, 0.052 * H), obi, 0, 0.338, -0.105);   // taiko obi bow on back
+    add(new THREE.BoxGeometry(0.052 * H, 0.108 * H, 0.06 * H), gold, 0, 0.338, -0.112);
+    // Draped kimono bell sleeves attached to arm bones so they sway as she walks
+    const limbs = r.userData.limbs;
+    if (limbs && limbs.A && limbs.B) {
+      for (const [armB, f] of [[limbs.A, -1], [limbs.B, 1]]) {
+        const sl = new THREE.Mesh(new THREE.BoxGeometry(0.095 * H, 0.145 * H, 0.085 * H), silkTrim);
+        sl.castShadow = true; sl.position.set(f * 0.065 * H, -0.095 * H, 0); sl.rotation.z = f * 0.18; armB.add(sl);
+        const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.098 * H, 0.02 * H, 0.088 * H), gold);
+        cuff.position.set(f * 0.075 * H, -0.162 * H, 0); cuff.rotation.z = f * 0.18; armB.add(cuff);
+      }
+    }
     if (hd) {
       const kz = new THREE.Group(); kz.position.set(-0.155 * H, (0.815 - 0.55) * H, 0.135 * H); hd.add(kz);
       const petal = pbr('#ff96bc', { emissive: 0x4a1026, emissiveIntensity: 0.4 });
