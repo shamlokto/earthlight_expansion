@@ -373,10 +373,10 @@ function hyperionAttachments() {
   return g;
 }
 
-// PBR 3D outfit accessories attached directly to sato_<outfit>.glb's rigged bones (soft figurine shading, no cartoon ink).
+// PBR 3D outfit accessories attached directly to sato_<outfit>.glb's rigged bones — matched 1:1 to sato_<outfit>.webp portraits.
 function attachOutfitAccessories(r, outfit) {
   if (!outfit || !r || !r.userData) return;
-  const H = r.userData.height || 1, hd = r.userData.limbs && r.userData.limbs.head;
+  const H = r.userData.height || 1, limbs = r.userData.limbs, hd = limbs && limbs.head;
   const pbr = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.2, ...o });
   const add = (geo, mat, x, y, z, parent = r) => {
     const m = new THREE.Mesh(geo, mat); m.castShadow = true;
@@ -384,91 +384,94 @@ function attachOutfitAccessories(r, outfit) {
     parent.add(m); return m;
   };
   if (outfit === 'starlight') {
-    // Shimmering star-metal weave sheen on the base figurine material
-    r.traverse((q) => { if (q.isMesh && q.material && 'metalness' in q.material) { q.material = q.material.clone(); q.material.metalness = 0.28; q.material.roughness = 0.36; } });
-    const plate = pbr('#9cb0ff', { metalness: 0.62, roughness: 0.24, emissive: 0x1e2c78, emissiveIntensity: 0.5 });
-    const cyan = new THREE.MeshBasicMaterial({ color: '#7cf6ff' });
+    // Matches sato_starlight.webp: shimmering royal-cobalt vanguard suit, large glossy silver shoulder pauldrons with cyan rivets, silver chest star, silver forearm bracers
+    r.traverse((q) => { if (q.isMesh && q.material && 'metalness' in q.material) { q.material = q.material.clone(); q.material.metalness = 0.26; q.material.roughness = 0.36; } });
+    const silver = pbr('#d6e0ee', { metalness: 0.65, roughness: 0.22 });
+    const cyan = new THREE.MeshBasicMaterial({ color: '#52f6ff' });
     for (const f of [-1, 1]) {
-      const sh = add(new THREE.SphereGeometry(0.062 * H, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), plate, f * 0.148, 0.468, 0.0);
-      sh.rotation.z = -f * 0.42;
-      add(new THREE.BoxGeometry(0.016 * H, 0.048 * H, 0.068 * H), cyan, f * 0.178, 0.478, 0.0);
+      const sh = add(new THREE.SphereGeometry(0.068 * H, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), silver, f * 0.148, 0.466, 0.0);
+      sh.rotation.z = -f * 0.45;
+      add(new THREE.SphereGeometry(0.013 * H, 8, 6), cyan, f * 0.175, 0.468, 0.042);
     }
-    add(new THREE.OctahedronGeometry(0.026 * H, 0), cyan, 0, 0.428, 0.088);
-    // Flowing translucent shimmering starlight cape on her back
-    const capeMat = new THREE.MeshStandardMaterial({ color: '#6b7eff', emissive: 0x2a3898, emissiveIntensity: 0.72, transparent: true, opacity: 0.8, side: THREE.DoubleSide, roughness: 0.3 });
-    const cape = add(new THREE.PlaneGeometry(0.24 * H, 0.36 * H), capeMat, 0, 0.31, -0.105);
-    cape.rotation.x = 0.22;
-  } else if (outfit === 'military') {
-    const gold = pbr('#f2c84c', { metalness: 0.62, roughness: 0.26, emissive: 0x3b2a04, emissiveIntensity: 0.3 });
-    const red = pbr('#b82c3a', { roughness: 0.55 });
-    for (const f of [-1, 1]) {
-      const ep = add(new THREE.BoxGeometry(0.072 * H, 0.022 * H, 0.068 * H), gold, f * 0.142, 0.482, 0.0); ep.rotation.z = -f * 0.22;
-      add(new THREE.BoxGeometry(0.052 * H, 0.012 * H, 0.046 * H), red, f * 0.142, 0.494, 0.0).rotation.z = -f * 0.22;
-    }
-    if (hd) add(new THREE.OctahedronGeometry(0.03 * H, 0), gold, 0, 0.835, 0.168, hd);
-  } else if (outfit === 'festival') {
-    // Starlight silk kimono dress with shimmering indigo silk, gold sash & bow, and starlight accents
-    const silk = pbr('#34276e', { roughness: 0.36, metalness: 0.18, emissive: 0x16103c, emissiveIntensity: 0.35 });
-    const silkTrim = pbr('#4a3994', { roughness: 0.34, metalness: 0.2, emissive: 0x1e1652, emissiveIntensity: 0.35 });
-    const goldSash = pbr('#f4ca52', { metalness: 0.55, roughness: 0.28, emissive: 0x3a2a06, emissiveIntensity: 0.28 });
-    const crimson = pbr('#cc2b48', { roughness: 0.48 });
-    const skirt = add(new THREE.CylinderGeometry(0.132 * H, 0.168 * H, 0.255 * H, 24), silk, 0, 0.215, 0.01);
-    skirt.scale.set(1.06, 1, 0.78);
-    const hem = add(new THREE.CylinderGeometry(0.170 * H, 0.175 * H, 0.028 * H, 24), goldSash, 0, 0.098, 0.01);
-    hem.scale.set(1.06, 1, 0.78);
-    const panel = add(new THREE.BoxGeometry(0.024 * H, 0.245 * H, 0.016 * H), silkTrim, 0.028, 0.215, 0.128); panel.rotation.z = -0.08;
-    // Wide gold obi sash + crimson obijime cord + gold taiko obi bow on back ("Pia ties the gold sash with a flourish")
-    const obiWrap = add(new THREE.CylinderGeometry(0.140 * H, 0.142 * H, 0.082 * H, 22), goldSash, 0, 0.338, 0.01);
-    obiWrap.scale.set(1.04, 1, 0.78);
-    const cord = add(new THREE.CylinderGeometry(0.146 * H, 0.146 * H, 0.018 * H, 22), crimson, 0, 0.338, 0.01);
-    cord.scale.set(1.04, 1, 0.78);
-    add(new THREE.BoxGeometry(0.155 * H, 0.102 * H, 0.054 * H), goldSash, 0, 0.338, -0.105);   // gold taiko obi bow
-    add(new THREE.BoxGeometry(0.052 * H, 0.108 * H, 0.06 * H), crimson, 0, 0.338, -0.112);
-    // Draped starlight silk kimono bell sleeves attached to arm bones
-    const limbs = r.userData.limbs;
+    add(new THREE.OctahedronGeometry(0.028 * H, 0), silver, 0, 0.422, 0.088);   // silver chest star emblem
     if (limbs && limbs.A && limbs.B) {
       for (const [armB, f] of [[limbs.A, -1], [limbs.B, 1]]) {
-        const sl = new THREE.Mesh(new THREE.BoxGeometry(0.095 * H, 0.145 * H, 0.085 * H), silkTrim);
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.042 * H, 0.038 * H, 0.068 * H, 12), silver);
+        br.castShadow = true; br.position.set(f * 0.072 * H, -0.105 * H, 0); br.rotation.z = f * 0.5; armB.add(br);
+      }
+    }
+  } else if (outfit === 'military') {
+    // Matches sato_military.webp: royal-navy uniform, teal collar, wide gold braided officer epaulettes
+    const gold = pbr('#eac24c', { metalness: 0.58, roughness: 0.28, emissive: 0x3b2a04, emissiveIntensity: 0.22 });
+    for (const f of [-1, 1]) {
+      const ep = add(new THREE.BoxGeometry(0.076 * H, 0.02 * H, 0.064 * H), gold, f * 0.138, 0.482, 0.0);
+      ep.rotation.z = -f * 0.22;
+    }
+  } else if (outfit === 'festival') {
+    // Matches sato_festival.webp: crimson-rose starlight silk kimono dress, gold waves & hem, pale gold obi-age, wide deep teal obi + terracotta cord + teal/gold bow, draped crimson bell sleeves, delicate gold hairpin
+    const crimsonSilk = pbr('#c83c4c', { roughness: 0.42, metalness: 0.12 });
+    const crimsonFold = pbr('#b43040', { roughness: 0.45 });
+    const gold = pbr('#f0c654', { metalness: 0.52, roughness: 0.28, emissive: 0x3a2806, emissiveIntensity: 0.22 });
+    const obiAge = pbr('#efd282', { roughness: 0.52 });
+    const tealObi = pbr('#1b4e5a', { roughness: 0.5 });
+    const cordMat = pbr('#a85c3e', { roughness: 0.55 });
+    const skirt = add(new THREE.CylinderGeometry(0.132 * H, 0.168 * H, 0.255 * H, 24), crimsonSilk, 0, 0.215, 0.01);
+    skirt.scale.set(1.06, 1, 0.78);
+    const hem = add(new THREE.CylinderGeometry(0.170 * H, 0.175 * H, 0.032 * H, 24), gold, 0, 0.10, 0.01);
+    hem.scale.set(1.06, 1, 0.78);
+    const panel = add(new THREE.BoxGeometry(0.024 * H, 0.245 * H, 0.016 * H), crimsonFold, 0.028, 0.215, 0.128); panel.rotation.z = -0.08;
+    // Pale gold obi-age peeking above wide deep teal obi + terracotta obijime cord + teal/gold taiko bow on back
+    const age = add(new THREE.CylinderGeometry(0.138 * H, 0.139 * H, 0.024 * H, 22), obiAge, 0, 0.372, 0.01);
+    age.scale.set(1.04, 1, 0.78);
+    const obiWrap = add(new THREE.CylinderGeometry(0.140 * H, 0.142 * H, 0.082 * H, 22), tealObi, 0, 0.328, 0.01);
+    obiWrap.scale.set(1.04, 1, 0.78);
+    const cord = add(new THREE.CylinderGeometry(0.146 * H, 0.146 * H, 0.016 * H, 22), cordMat, 0, 0.328, 0.01);
+    cord.scale.set(1.04, 1, 0.78);
+    add(new THREE.BoxGeometry(0.155 * H, 0.102 * H, 0.054 * H), tealObi, 0, 0.328, -0.106);   // deep teal taiko obi bow
+    add(new THREE.BoxGeometry(0.048 * H, 0.108 * H, 0.06 * H), gold, 0, 0.328, -0.112);       // gold sash knot
+    // Draped crimson kimono bell sleeves with gold cuffs
+    if (limbs && limbs.A && limbs.B) {
+      for (const [armB, f] of [[limbs.A, -1], [limbs.B, 1]]) {
+        const sl = new THREE.Mesh(new THREE.BoxGeometry(0.095 * H, 0.145 * H, 0.085 * H), crimsonSilk);
         sl.castShadow = true; sl.position.set(f * 0.065 * H, -0.095 * H, 0); sl.rotation.z = f * 0.18; armB.add(sl);
-        const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.098 * H, 0.02 * H, 0.088 * H), goldSash);
+        const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.098 * H, 0.022 * H, 0.088 * H), gold);
         cuff.position.set(f * 0.075 * H, -0.162 * H, 0); cuff.rotation.z = f * 0.18; armB.add(cuff);
       }
     }
+    // Delicate gold hairpin on the right side of her bob hair (as in sato_festival.webp)
     if (hd) {
-      const kz = new THREE.Group(); kz.position.set(-0.155 * H, (0.815 - 0.55) * H, 0.135 * H); hd.add(kz);
-      const petal = pbr('#ff96bc', { emissive: 0x4a1026, emissiveIntensity: 0.4 });
-      for (let k = 0; k < 5; k++) { const pt = new THREE.Mesh(new THREE.SphereGeometry(0.02 * H, 8, 6), petal); pt.position.set(Math.cos(k * 1.26) * 0.026 * H, Math.sin(k * 1.26) * 0.026 * H, 0); kz.add(pt); }
-      const mid = new THREE.Mesh(new THREE.SphereGeometry(0.015 * H, 8, 6), goldSash); mid.position.z = 0.012 * H; kz.add(mid);
+      add(new THREE.BoxGeometry(0.058 * H, 0.012 * H, 0.012 * H), gold, -0.195, 0.675, 0.095, hd).rotation.z = 0.25;
+      add(new THREE.SphereGeometry(0.016 * H, 8, 6), gold, -0.212, 0.682, 0.102, hd);
     }
   } else if (outfit === 'explorer') {
-    // Frontier field coat: flared open-front coat tail, reinforced leather cuffs, pockets everywhere, scarf & brass goggles
-    const coat = pbr('#766644', { roughness: 0.72 }), scarf = pbr('#cc4624', { roughness: 0.72 });
-    const leather = pbr('#4a2b16', { roughness: 0.58 }), brass = pbr('#e2b244', { metalness: 0.6, roughness: 0.28 });
+    // Matches sato_explorer.webp: olive-sage open-front field coat tail, brown leather cargo pockets & reinforced cuffs, silver-rimmed teal aviator goggles on forehead
+    const coat = pbr('#738252', { roughness: 0.68 }), leather = pbr('#7a462b', { roughness: 0.56 });
+    const brass = pbr('#e6b648', { metalness: 0.58, roughness: 0.28 }), silver = pbr('#98aeb8', { metalness: 0.62, roughness: 0.28 });
+    const lens = pbr('#6ca4ae', { metalness: 0.3, roughness: 0.15, emissive: 0x163840, emissiveIntensity: 0.35 });
     const coatTail = add(new THREE.CylinderGeometry(0.134 * H, 0.162 * H, 0.175 * H, 20, 1, true, Math.PI * 0.22, Math.PI * 1.56), coat, 0, 0.255, 0.005);
     coatTail.material.side = THREE.DoubleSide; coatTail.scale.set(1.05, 1, 0.8);
-    const tail = add(new THREE.BoxGeometry(0.068 * H, 0.19 * H, 0.026 * H), scarf, 0.03, 0.365, -0.095); tail.rotation.x = 0.2; tail.rotation.z = -0.12;
-    // Pockets everywhere (two hip cargo pockets + side field satchel)
     for (const f of [-1, 1]) {
-      add(new THREE.BoxGeometry(0.056 * H, 0.068 * H, 0.032 * H), leather, f * 0.095, 0.275, 0.095);
-      add(new THREE.BoxGeometry(0.02 * H, 0.014 * H, 0.01 * H), brass, f * 0.095, 0.295, 0.114);
+      add(new THREE.BoxGeometry(0.054 * H, 0.066 * H, 0.03 * H), leather, f * 0.094, 0.275, 0.096);
+      add(new THREE.BoxGeometry(0.02 * H, 0.014 * H, 0.01 * H), brass, f * 0.094, 0.295, 0.114);
     }
-    add(new THREE.BoxGeometry(0.072 * H, 0.088 * H, 0.05 * H), leather, -0.145, 0.28, 0.0);
-    // Reinforced cuffs on sleeves
-    const limbs = r.userData.limbs;
     if (limbs && limbs.A && limbs.B) {
       for (const [armB, f] of [[limbs.A, -1], [limbs.B, 1]]) {
         const rc = new THREE.Mesh(new THREE.CylinderGeometry(0.042 * H, 0.044 * H, 0.032 * H, 12), leather);
         rc.position.set(f * 0.075 * H, -0.115 * H, 0); rc.rotation.z = f * 0.5; armB.add(rc);
       }
     }
+    // Silver-rimmed teal-lens aviator goggles on a warm brown leather strap over her forehead
     if (hd) {
+      const strap = add(new THREE.TorusGeometry(0.205 * H, 0.018 * H, 8, 28), leather, 0, 0.775, 0.0, hd);
+      strap.rotation.x = Math.PI / 2 - 0.18;
       for (const f of [-1, 1]) {
-        const gog = add(new THREE.CylinderGeometry(0.036 * H, 0.036 * H, 0.03 * H, 14), brass, f * 0.058, 0.825, 0.165, hd);
-        gog.rotation.x = Math.PI / 2 - 0.15;
+        const rim = add(new THREE.CylinderGeometry(0.048 * H, 0.048 * H, 0.028 * H, 16), silver, f * 0.064, 0.785, 0.175, hd);
+        rim.rotation.x = Math.PI / 2 - 0.24; rim.rotation.z = -f * 0.14;
+        const gl = add(new THREE.CylinderGeometry(0.036 * H, 0.036 * H, 0.031 * H, 16), lens, f * 0.064, 0.785, 0.177, hd);
+        gl.rotation.x = Math.PI / 2 - 0.24; gl.rotation.z = -f * 0.14;
       }
     }
   } else if (outfit === 'rain') {
-    // Glossy waterproof rain slicker sheen
     r.traverse((q) => { if (q.isMesh && q.material && 'roughness' in q.material) { q.material = q.material.clone(); q.material.roughness = 0.25; } });
   }
 }
