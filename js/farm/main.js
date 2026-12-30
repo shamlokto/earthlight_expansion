@@ -1162,7 +1162,7 @@ function combatReset() {
   for (const q of [...lobs, ...puddles]) W.scene.remove(q.m); lobs = []; puddles = [];
   for (const q of shots) W.scene.remove(q.m); shots = []; for (const q of dying) W.dyn.remove(q.o); dying = [];
   if (shifting && shifting.fold) { try { shifting.fold.restore(); } catch {} } shifting = null; for (const q of shots) if (q.ring) W.scene.remove(q.ring); hammerCd = 0;
-  if (laserBeam) { W.scene.remove(laserBeam); laserBeam = null; } if (jet) { W.unplace('pjet'); jet = null; } if (wingman) { W.unplace('wingman'); wingman = null; } if (me && me.group) me.group.visible = true;
+  if (laserBeam) { W.scene.remove(laserBeam); laserBeam = null; } if (jet) { W.unplace('pjet'); jet = null; } if (wingman) { if (wingman.actor) { wingman.actor.dispose(); W.actors.delete('wingman_mira'); } else W.unplace('wingman'); wingman = null; } if (me && me.group) me.group.visible = true;
   dragon = null; laserHold = 0; packT = 35 + Math.random() * 20; if (W) W.wantZoom = 0; { const e = $('bossBar'); if (e) e.hidden = true; }
 }
 // The Dragon battery in the expansion's colours: its model's paint pulled toward white and blue (again when the model loads late)
@@ -1183,29 +1183,73 @@ function bossBar() {
   e.firstChild.textContent = b.sectorBoss ? `AREA ${b.sectorBoss} BOSS · ${nm} (${Math.max(0, Math.ceil(b.hp))}/${b.max})` : nm;
   e.lastChild.firstChild.style.width = Math.max(0, Math.round(b.hp / b.max * 100)) + '%';
 }
-// Rell's FS-41K Lobster Kai aerial escort (or Mira's Pallas Jet when playing as Rell)
+// Rell's FS-41K Lobster Kai aerial escort (for Sato) OR Mira Sato's Pallas HU ground support & loot collector (for Rell)
 function spawnWingman() {
   if (!map || !map.city || !S.mine || S.mine.rellEscort === false) return;
-  const kind = sim.isRell(S) ? 'pallas_jet' : 'lobster_kai';
-  const o = W.place('wingman', kind, me.x + 2.5, me.y + 1.5, { scale: 1.2 });
-  wingman = { o, kind, x: me.x + 2.5, y: me.y + 1.5, yaw: Math.PI, bank: 0, ang: 0, beamCd: 1.2, misCd: 3.0, barkedBoss: false };
+  if (sim.isRell(S)) {
+    const a = new Actor(W, 'wingman_mira', lookOf('kestrel'), { pallas: true, tall: 2.5 });
+    a.x = me.x + 1.8; a.y = me.y + 1.2; a.dir = 1; W.actors.set('wingman_mira', a);
+    wingman = { actor: a, o: a.group, kind: 'pallas_ground', ground: true, x: a.x, y: a.y, yaw: 0, beamCd: 1.0, misCd: 3.2, lootTarget: null, lootCd: 0, barkedBoss: false };
+    return;
+  }
+  const o = W.place('wingman', 'lobster_kai', me.x + 2.5, me.y + 1.5, { scale: 1.2 });
+  wingman = { o, kind: 'lobster_kai', ground: false, x: me.x + 2.5, y: me.y + 1.5, yaw: Math.PI, bank: 0, ang: 0, beamCd: 1.2, misCd: 3.0, barkedBoss: false };
 }
 function wingmanTick(dt) {
   if (!wingman || !map || !map.city || !S.mine) return;
   const w = wingman, ls = sim.lobsterStats(S);
-  w.ang += dt * 1.15; w.beamCd -= dt; w.misCd -= dt;
-  const tx = me.x + Math.cos(w.ang) * 3.4, ty = me.y + Math.sin(w.ang) * 3.4;
-  const dx = tx - w.x, dy = ty - w.y, sp = Math.min(14, Math.hypot(dx, dy) * 3.5);
-  const dl = Math.hypot(dx, dy) || 1;
-  w.x += dx / dl * sp * dt; w.y += dy / dl * sp * dt;
-  const wantYaw = Math.atan2(dx, dy);
-  const dyaw = ((wantYaw - w.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-  w.yaw += dyaw * Math.min(1, dt * 6);
-  w.bank += (Math.max(-0.55, Math.min(0.55, -dyaw * 1.6)) - w.bank) * Math.min(1, dt * 5);
-  const h = 2.55 + Math.sin(w.ang * 2.1) * 0.18;
-  w.o.position.set(w.x, h, w.y);
-  w.o.rotation.set(0, w.yaw + (art.hasModel('pallas_jet') ? 0 : Math.PI), w.bank, 'YXZ');   // GLB jet nose is +Z; procedural fallback nose is -Z
-  if (Math.random() < 0.45) W.puff(w.x - Math.sin(w.yaw) * 0.85, w.y - Math.cos(w.yaw) * 0.85, w.kind === 'lobster_kai' ? 0xff7844 : 0x9fd8ee, 1, h - 0.15);
+  w.beamCd -= dt; w.misCd -= dt;
+  if (w.ground) {
+    // Captain Mira Sato on the ground in her Pallas HU: marches beside Rell, collects ground loot, and fights nearby monsters
+    w.lootCd = Math.max(0, (w.lootCd || 0) - dt);
+    const m = S.mine;
+    // Auto-pick an unsearched spot near Rell if Mira doesn't already have a target
+    if (w.lootTarget && w.lootTarget.open) w.lootTarget = null;
+    if (!w.lootTarget && w.lootCd <= 0) {
+      let bestSpot = null, bestD = 7.5;
+      for (const sp of m.spots) {
+        if (sp.open) continue;
+        const sx = sp.i % m.w + 1.5, sy = Math.floor(sp.i / m.w) + (m.cells[sp.i] === 4 ? 2.5 : 1.5);
+        const d = Math.hypot(sx - me.x, sy - me.y);
+        if (d < bestD) { bestD = d; bestSpot = sp; }
+      }
+      if (bestSpot) w.lootTarget = bestSpot;
+    }
+    const tx = w.lootTarget ? (w.lootTarget.i % m.w + 1.5) : me.x - 1.6;
+    const ty = w.lootTarget ? (Math.floor(w.lootTarget.i / m.w) + (m.cells[w.lootTarget.i] === 4 ? 2.5 : 1.5)) : me.y + 1.6;
+    const dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy);
+    if (dist > 22) { w.x = me.x - 1.2; w.y = me.y + 1.2; }
+    else if (dist > 0.7) {
+      const sp = w.lootTarget ? 6.8 : Math.min(7.5, Math.max(3.5, dist * 1.6));
+      const nx = w.x + dx / dist * sp * dt, ny = w.y + dy / dist * sp * dt;
+      if (!blocked(nx, w.y)) w.x = nx; if (!blocked(w.x, ny)) w.y = ny;
+      if (blocked(nx, ny)) { w.x += dx / dist * sp * dt * 0.45; w.y += dy / dist * sp * dt * 0.45; }   // Pallas leaps low rubble to keep up
+      w.actor.moving = true; w.actor.face(tx, ty);
+    } else {
+      w.actor.moving = false;
+    }
+    w.actor.x = w.x; w.actor.y = w.y;
+    if (w.lootTarget && !w.lootTarget.open && Math.hypot(tx - w.x, ty - w.y) < 1.8) {
+      const sx = w.lootTarget.i % m.w, sy = Math.floor(w.lootTarget.i / m.w);
+      w.lootTarget = null; w.lootCd = 0.7;
+      citySearch(sx, sy, true);
+    }
+  } else {
+    w.ang += dt * 1.15;
+    const tx = me.x + Math.cos(w.ang) * 3.4, ty = me.y + Math.sin(w.ang) * 3.4;
+    const dx = tx - w.x, dy = ty - w.y, sp = Math.min(14, Math.hypot(dx, dy) * 3.5);
+    const dl = Math.hypot(dx, dy) || 1;
+    w.x += dx / dl * sp * dt; w.y += dy / dl * sp * dt;
+    const wantYaw = Math.atan2(dx, dy);
+    const dyaw = ((wantYaw - w.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    w.yaw += dyaw * Math.min(1, dt * 6);
+    w.bank += (Math.max(-0.55, Math.min(0.55, -dyaw * 1.6)) - w.bank) * Math.min(1, dt * 5);
+    const h = 2.55 + Math.sin(w.ang * 2.1) * 0.18;
+    w.o.position.set(w.x, h, w.y);
+    w.o.rotation.set(0, w.yaw + (art.hasModel('pallas_jet') ? 0 : Math.PI), w.bank, 'YXZ');   // GLB jet nose is +Z; procedural fallback nose is -Z
+    if (Math.random() < 0.45) W.puff(w.x - Math.sin(w.yaw) * 0.85, w.y - Math.cos(w.yaw) * 0.85, 0xff7844, 1, h - 0.15);
+  }
+  const h = w.ground ? 1.55 : (2.55 + Math.sin((w.ang || 0) * 2.1) * 0.18);
 
   // Pick priority target within escort range (Sector Boss first, then ranged/elites, then nearest)
   let best = null, bs = -1e9;
@@ -1352,6 +1396,7 @@ function placeDragon() {
 let shifting = null;
 function toggleJet() {
   if (!map.city || !S.mine || cityTowing || shifting) return; if (jetCd > 0) return; jetCd = 1.2;
+  if (sim.isRell(S)) return ui.toast('The FS-41K Lobster Kai is an atmospheric fighter — it cannot transform into a walking HU. Mira\'s Pallas handles ground salvage!', 3200);
   if (jet) {
     const sx = me.x, sy = me.y, j0 = jet; jet = null; const ok = canStand(sx, sy); jet = j0; if (!ok) return ui.toast('Find open ground to land on.', 1600);
     shifting = { kind: 'down', t: 0, h0: jet.h }; sfx('zap'); return;
@@ -1375,7 +1420,12 @@ function shiftTick(dt) {
     if (k <= 0) { try { q.fold.restore(); } catch {} shifting = null; }
   }
 }
-function jetObj() { const hyp = sim.activeMech(S) === 'hyperion'; const o = W.place('pjet', hyp ? 'hyperion_jet' : 'pallas_jet', me.x, me.y, { scale: 1.4 }); me.group.visible = false; return { o, hyp, yaw: [0, Math.PI, -Math.PI / 2, Math.PI / 2][me.dir] ?? 0, bank: 0, t: 0, h: 2.2 }; }
+function jetObj() {
+  const rell = sim.isRell(S), hyp = !rell && sim.activeMech(S) === 'hyperion';
+  const o = W.place('pjet', rell ? 'lobster_kai' : hyp ? 'hyperion_jet' : 'pallas_jet', me.x, me.y, { scale: 1.4 });
+  me.group.visible = false;
+  return { o, hyp, rellJet: rell, yaw: [0, Math.PI, -Math.PI / 2, Math.PI / 2][me.dir] ?? 0, bank: 0, t: 0, h: 2.2 };
+}
 // a red warning on the ground while a creature winds up: where the lunge will go, or the titan's slam ring
 // Lobbed shots (a spitter's glob, the warden's mortar): a red ring where each will land, then the blast; a glob leaves a
 // pool of bile for a few seconds. Up in the jet none of it reaches her.
@@ -1623,6 +1673,7 @@ function drawCity() {
   for (const k of ['pallas_jet', 'dragon_battery']) if (art.hasModel(k)) art.model(k).catch(() => {});   // warm the jet and the Dragon so the first transform has no gap
   const m = S.mine; combatReset(); monsters = []; bolts = []; dashT = 0; debris = []; cityPlaced = new Set(); cityAt = [1e9, 1e9]; cityZoneNow = -1; hullWarned = 0; cityTowing = false;
   for (const ref of m.monsters) cityMonsterObj(ref);
+  if (sim.isRell(S)) jet = jetObj();   // Rell flies his FS-41K Lobster Kai permanently (cannot transform into a walking robot)
   spawnWingman();
   drawCamps(); cityStream(true); hullBar(true);
 }
@@ -1662,13 +1713,20 @@ async function cityTow() {
   await go(backHome({ map: 'central', x: 7.5, y: 16.5, dir: 0 }));
 }
 function cityProbe(tx, ty) {
-  if (jet) return null;
+  if (jet && !jet.rellJet) return null;
   const m = S.mine, cx = tx - 1, cy = ty - 1;
   sim.cityMove(S, me.x - 1, me.y - 1); const ck = sim.campNear(S);
   if (ck >= 0) return m.camps[ck].built ? { label: 'Use the camp (sleep, save, fly home)', run: useCamp } : { label: `Build a camp here (${sim.CAMP_COST.scrap} scrap, ${sim.CAMP_COST.credits} cr)`, run: makeCamp };
   let s = sim.citySpotAt(S, cx, cy);
   if (!s) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { s = sim.citySpotAt(S, Math.floor(me.x) - 1 + dx, Math.floor(me.y) - 1 + dy); if (s && !s.open) break; s = null; }
-  if (s && !s.open) { const x = s.i % m.w, y = Math.floor(s.i / m.w); return { label: SPOT_LABEL[s.kind], run: () => citySearch(x, y) }; }
+  if (s && !s.open) {
+    const x = s.i % m.w, y = Math.floor(s.i / m.w);
+    if (jet && jet.rellJet) {
+      if (!wingman || !wingman.ground) return { label: `Need Mira's Pallas on ground (${SPOT_LABEL[s.kind]})`, run: () => ui.toast('Lobster Kai cannot land to salvage — deploy with Mira Sato\'s Pallas ground support to collect loot!', 3600) };
+      return { label: `Signal Mira to collect (${SPOT_LABEL[s.kind]})`, run: () => { wingman.lootTarget = s; ui.toast('Mira: "On it — moving to salvage!"', 1800); } };
+    }
+    return { label: SPOT_LABEL[s.kind], run: () => citySearch(x, y) };
+  }
   const p = propAt(tx, ty) || propAt(Math.floor(me.x), Math.floor(me.y)) || (Math.hypot(me.x - m.pad[0] - 1.5, me.y - m.pad[1] - 1.5) < 3.2 ? { act: 'liftup' } : null);
   if (p && p.act === 'liftup') return { label: 'Board the shuttle home', run: leaveRuins };
   if (s && s.open) return { label: 'Already searched', run: () => ui.toast('You have been through that already.') };
@@ -1724,10 +1782,11 @@ function cityScan() {
   for (const s of m.spots) { if (s.open) continue; const x = s.i % m.w + 1.5, y = Math.floor(s.i / m.w) + (m.cells[s.i] === 4 ? 2.5 : 1.5); if (Math.hypot(x - me.x, y - me.y) > range) continue; n++; const gold = s.kind === 'safe' || s.kind === 'vault'; for (let k = 0; k < 3; k++) setTimeout(() => W.puff(x, y, gold ? 0xffd36a : 0x8ff4ff, 6, 1.6), k * 380); }
   ui.toast(n ? `Scan: ${n} thing${n > 1 ? 's' : ''} worth searching nearby. Follow the sparkles.` : 'Scan: nothing worth searching within range.', 2600);
 }
-function citySearch(x, y) {
-  const r = sim.searchSpot(S, x, y); if (!r.ok) return ui.toast(r.msg);
-  const m = S.mine, i = y * m.w + x, bus = m.cells[i] === 4; me.swing = 1; sfx('dig');
-  W.puff(x + 1.5, y + (bus ? 2.5 : 1.5), 0x9a958c, 10, 0.4); W.place('cs' + i, 'searched_mark', x + 1.5, y + (bus ? 2.5 : 1.5)); W.unplace('cg' + i); emptied(W.tileObjs.get('cy' + i));
+function citySearch(x, y, byMira = false) {
+  const r = sim.searchSpot(S, x, y); if (!r.ok) return byMira ? null : ui.toast(r.msg);
+  const m = S.mine, i = y * m.w + x, bus = m.cells[i] === 4; if (!byMira) me.swing = 1; sfx('dig');
+  W.puff(x + 1.5, y + (bus ? 2.5 : 1.5), byMira ? 0x6effb0 : 0x9a958c, 10, 0.4); W.place('cs' + i, 'searched_mark', x + 1.5, y + (bus ? 2.5 : 1.5)); W.unplace('cg' + i); emptied(W.tileObjs.get('cy' + i));
+  if (byMira) floatText(x + 1.5, y + 1.1, 'Mira collected!');
   if (r.star) { sfx('good'); ui.celebrate(r.msg); }
   if (r.credits) { floatText(x + 1.5, y + 1.5, `+${r.credits} cr`); sfx('pick'); }
   ui.gainedToast(r.gained);

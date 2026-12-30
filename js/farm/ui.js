@@ -1007,9 +1007,9 @@ export function earthDeployWindow(state, opts = {}) {
   const cleared = sim.earthCleared(state);
   const clearedN = sim.earthClearedCount(state);
   const ls = sim.lobsterStats(state);
-  const mech = sim.activeMech(state) === 'hyperion' ? 'Hyperion Kai (HU-SN7K)' : 'Pallas HU';
+  const mech = sim.isRell(state) ? 'FS-41K Lobster Kai (Fighter · no robot mode)' : (sim.activeMech(state) === 'hyperion' ? 'Hyperion Kai (HU-SN7K)' : 'Pallas HU');
   const pilotLine = sim.isRell(state)
-    ? `Mira Sato's Pallas Jet Escort (${ls.label}: ${ls.beamDmg} beam / ${ls.missileDmg} missile)`
+    ? `Captain Mira Sato's Pallas HU Ground Support (collects Earth loot & fights below — ${ls.label})`
     : `Rell Kestrel's FS-41K Lobster Kai Escort (${ls.label}: ${ls.beamDmg} beam / ${ls.missileDmg} missile)`;
   let escortOn = true;
   const draw = () => {
