@@ -384,7 +384,9 @@ function attachOutfitAccessories(r, outfit) {
     parent.add(m); return m;
   };
   if (outfit === 'starlight') {
-    const plate = pbr('#9cb0ff', { metalness: 0.58, roughness: 0.28, emissive: 0x1a2666, emissiveIntensity: 0.45 });
+    // Shimmering star-metal weave sheen on the base figurine material
+    r.traverse((q) => { if (q.isMesh && q.material && 'metalness' in q.material) { q.material = q.material.clone(); q.material.metalness = 0.28; q.material.roughness = 0.36; } });
+    const plate = pbr('#9cb0ff', { metalness: 0.62, roughness: 0.24, emissive: 0x1e2c78, emissiveIntensity: 0.5 });
     const cyan = new THREE.MeshBasicMaterial({ color: '#7cf6ff' });
     for (const f of [-1, 1]) {
       const sh = add(new THREE.SphereGeometry(0.062 * H, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), plate, f * 0.148, 0.468, 0.0);
@@ -392,8 +394,8 @@ function attachOutfitAccessories(r, outfit) {
       add(new THREE.BoxGeometry(0.016 * H, 0.048 * H, 0.068 * H), cyan, f * 0.178, 0.478, 0.0);
     }
     add(new THREE.OctahedronGeometry(0.026 * H, 0), cyan, 0, 0.428, 0.088);
-    // Flowing translucent starlight cape on her back
-    const capeMat = new THREE.MeshStandardMaterial({ color: '#6b7eff', emissive: 0x2a3898, emissiveIntensity: 0.68, transparent: true, opacity: 0.78, side: THREE.DoubleSide, roughness: 0.35 });
+    // Flowing translucent shimmering starlight cape on her back
+    const capeMat = new THREE.MeshStandardMaterial({ color: '#6b7eff', emissive: 0x2a3898, emissiveIntensity: 0.72, transparent: true, opacity: 0.8, side: THREE.DoubleSide, roughness: 0.3 });
     const cape = add(new THREE.PlaneGeometry(0.24 * H, 0.36 * H), capeMat, 0, 0.31, -0.105);
     cape.rotation.x = 0.22;
   } else if (outfit === 'military') {
@@ -405,28 +407,30 @@ function attachOutfitAccessories(r, outfit) {
     }
     if (hd) add(new THREE.OctahedronGeometry(0.03 * H, 0), gold, 0, 0.835, 0.168, hd);
   } else if (outfit === 'festival') {
-    const silk = pbr('#34276e', { roughness: 0.58 }), silkTrim = pbr('#4a3994', { roughness: 0.52 });
-    const obi = pbr('#cc2b48', { roughness: 0.48 }), gold = pbr('#f4cc54', { metalness: 0.5, roughness: 0.28 });
-    // Flowing 3D kimono dress skirt wrapping cleanly from the obi waist down to her ankles (replaces pants silhouette)
+    // Starlight silk kimono dress with shimmering indigo silk, gold sash & bow, and starlight accents
+    const silk = pbr('#34276e', { roughness: 0.36, metalness: 0.18, emissive: 0x16103c, emissiveIntensity: 0.35 });
+    const silkTrim = pbr('#4a3994', { roughness: 0.34, metalness: 0.2, emissive: 0x1e1652, emissiveIntensity: 0.35 });
+    const goldSash = pbr('#f4ca52', { metalness: 0.55, roughness: 0.28, emissive: 0x3a2a06, emissiveIntensity: 0.28 });
+    const crimson = pbr('#cc2b48', { roughness: 0.48 });
     const skirt = add(new THREE.CylinderGeometry(0.132 * H, 0.168 * H, 0.255 * H, 24), silk, 0, 0.215, 0.01);
     skirt.scale.set(1.06, 1, 0.78);
-    const hem = add(new THREE.CylinderGeometry(0.164 * H, 0.171 * H, 0.028 * H, 24), gold, 0, 0.098, 0.01);
+    const hem = add(new THREE.CylinderGeometry(0.164 * H, 0.171 * H, 0.028 * H, 24), goldSash, 0, 0.098, 0.01);
     hem.scale.set(1.06, 1, 0.78);
-    const panel = add(new THREE.BoxGeometry(0.024 * H, 0.245 * H, 0.016 * H), silkTrim, 0.028, 0.215, 0.122); panel.rotation.z = -0.08;   // front wrap-over fold
-    // 3D crimson silk obi waist wrap + gold obijime cord + taiko obi bow on back
-    const obiWrap = add(new THREE.CylinderGeometry(0.134 * H, 0.136 * H, 0.082 * H, 22), obi, 0, 0.338, 0.01);
+    const panel = add(new THREE.BoxGeometry(0.024 * H, 0.245 * H, 0.016 * H), silkTrim, 0.028, 0.215, 0.122); panel.rotation.z = -0.08;
+    // Wide gold obi sash + crimson obijime cord + gold taiko obi bow on back ("Pia ties the gold sash with a flourish")
+    const obiWrap = add(new THREE.CylinderGeometry(0.134 * H, 0.136 * H, 0.082 * H, 22), goldSash, 0, 0.338, 0.01);
     obiWrap.scale.set(1.04, 1, 0.78);
-    const cord = add(new THREE.CylinderGeometry(0.138 * H, 0.138 * H, 0.018 * H, 22), gold, 0, 0.338, 0.01);
+    const cord = add(new THREE.CylinderGeometry(0.138 * H, 0.138 * H, 0.018 * H, 22), crimson, 0, 0.338, 0.01);
     cord.scale.set(1.04, 1, 0.78);
-    add(new THREE.BoxGeometry(0.15 * H, 0.1 * H, 0.052 * H), obi, 0, 0.338, -0.105);   // taiko obi bow on back
-    add(new THREE.BoxGeometry(0.052 * H, 0.108 * H, 0.06 * H), gold, 0, 0.338, -0.112);
-    // Draped kimono bell sleeves attached to arm bones so they sway as she walks
+    add(new THREE.BoxGeometry(0.155 * H, 0.102 * H, 0.054 * H), goldSash, 0, 0.338, -0.105);   // gold taiko obi bow
+    add(new THREE.BoxGeometry(0.052 * H, 0.108 * H, 0.06 * H), crimson, 0, 0.338, -0.112);
+    // Draped starlight silk kimono bell sleeves attached to arm bones
     const limbs = r.userData.limbs;
     if (limbs && limbs.A && limbs.B) {
       for (const [armB, f] of [[limbs.A, -1], [limbs.B, 1]]) {
         const sl = new THREE.Mesh(new THREE.BoxGeometry(0.095 * H, 0.145 * H, 0.085 * H), silkTrim);
         sl.castShadow = true; sl.position.set(f * 0.065 * H, -0.095 * H, 0); sl.rotation.z = f * 0.18; armB.add(sl);
-        const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.098 * H, 0.02 * H, 0.088 * H), gold);
+        const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.098 * H, 0.02 * H, 0.088 * H), goldSash);
         cuff.position.set(f * 0.075 * H, -0.162 * H, 0); cuff.rotation.z = f * 0.18; armB.add(cuff);
       }
     }
@@ -434,19 +438,38 @@ function attachOutfitAccessories(r, outfit) {
       const kz = new THREE.Group(); kz.position.set(-0.155 * H, (0.815 - 0.55) * H, 0.135 * H); hd.add(kz);
       const petal = pbr('#ff96bc', { emissive: 0x4a1026, emissiveIntensity: 0.4 });
       for (let k = 0; k < 5; k++) { const pt = new THREE.Mesh(new THREE.SphereGeometry(0.02 * H, 8, 6), petal); pt.position.set(Math.cos(k * 1.26) * 0.026 * H, Math.sin(k * 1.26) * 0.026 * H, 0); kz.add(pt); }
-      const mid = new THREE.Mesh(new THREE.SphereGeometry(0.015 * H, 8, 6), gold); mid.position.z = 0.012 * H; kz.add(mid);
+      const mid = new THREE.Mesh(new THREE.SphereGeometry(0.015 * H, 8, 6), goldSash); mid.position.z = 0.012 * H; kz.add(mid);
     }
   } else if (outfit === 'explorer') {
-    const scarf = pbr('#cc4624', { roughness: 0.72 }), leather = pbr('#4a2b16', { roughness: 0.6 }), brass = pbr('#e2b244', { metalness: 0.6, roughness: 0.28 });
+    // Frontier field coat: flared open-front coat tail, reinforced leather cuffs, pockets everywhere, scarf & brass goggles
+    const coat = pbr('#766644', { roughness: 0.72 }), scarf = pbr('#cc4624', { roughness: 0.72 });
+    const leather = pbr('#4a2b16', { roughness: 0.58 }), brass = pbr('#e2b244', { metalness: 0.6, roughness: 0.28 });
+    const coatTail = add(new THREE.CylinderGeometry(0.134 * H, 0.162 * H, 0.175 * H, 20, 1, true, Math.PI * 0.22, Math.PI * 1.56), coat, 0, 0.255, 0.005);
+    coatTail.material.side = THREE.DoubleSide; coatTail.scale.set(1.05, 1, 0.8);
     const tail = add(new THREE.BoxGeometry(0.068 * H, 0.19 * H, 0.026 * H), scarf, 0.03, 0.365, -0.095); tail.rotation.x = 0.2; tail.rotation.z = -0.12;
-    add(new THREE.BoxGeometry(0.072 * H, 0.088 * H, 0.05 * H), leather, -0.128, 0.285, 0.01);
-    add(new THREE.BoxGeometry(0.026 * H, 0.016 * H, 0.012 * H), brass, -0.128, 0.305, 0.038);
+    // Pockets everywhere (two hip cargo pockets + side field satchel)
+    for (const f of [-1, 1]) {
+      add(new THREE.BoxGeometry(0.056 * H, 0.068 * H, 0.032 * H), leather, f * 0.095, 0.275, 0.095);
+      add(new THREE.BoxGeometry(0.02 * H, 0.014 * H, 0.01 * H), brass, f * 0.095, 0.295, 0.114);
+    }
+    add(new THREE.BoxGeometry(0.072 * H, 0.088 * H, 0.05 * H), leather, -0.145, 0.28, 0.0);
+    // Reinforced cuffs on sleeves
+    const limbs = r.userData.limbs;
+    if (limbs && limbs.A && limbs.B) {
+      for (const [armB, f] of [[limbs.A, -1], [limbs.B, 1]]) {
+        const rc = new THREE.Mesh(new THREE.CylinderGeometry(0.042 * H, 0.044 * H, 0.032 * H, 12), leather);
+        rc.position.set(f * 0.075 * H, -0.115 * H, 0); rc.rotation.z = f * 0.5; armB.add(rc);
+      }
+    }
     if (hd) {
       for (const f of [-1, 1]) {
         const gog = add(new THREE.CylinderGeometry(0.036 * H, 0.036 * H, 0.03 * H, 14), brass, f * 0.058, 0.825, 0.165, hd);
         gog.rotation.x = Math.PI / 2 - 0.15;
       }
     }
+  } else if (outfit === 'rain') {
+    // Glossy waterproof rain slicker sheen
+    r.traverse((q) => { if (q.isMesh && q.material && 'roughness' in q.material) { q.material = q.material.clone(); q.material.roughness = 0.25; } });
   }
 }
 
