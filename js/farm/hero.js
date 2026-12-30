@@ -17,7 +17,7 @@ export const CAPTAIN = { look: { skin: '#f8dcc4', hair: '#1d2440', eye: '#7a4a22
 export const isCaptain = (id) => hero === 'rell' && id === 'kestrel';
 const FACE = { sato: 'farmer_rell', kestrel: 'captain' };
 export const faceId = (id) => (hero === 'rell' && FACE[id]) || id;
-export const modelId = (id) => (hero === 'rell' ? (id === 'sato' ? 'kestrel' : FACE[id] || id) : id);
+export const modelId = (id) => (hero === 'rell' ? (id === 'sato' ? 'kestrel' : id === 'kestrel' ? 'sato_military' : FACE[id] || id) : id);
 export const artId = (id) => (hero === 'rell' && OTHER[id]) || id;
 export const artSlot = (slot) => {
   if (hero !== 'rell' || typeof slot !== 'string') return slot;
