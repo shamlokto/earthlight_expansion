@@ -2330,5 +2330,23 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   check(s.npc.corran.love >= l1 + sim.SLEEPOVER.love - 2 && sim.countItem(s, 'cheese') === c0 + 1 && s.sleepover.last && s.sleepover.last.home && JSON.stringify(rep).includes('walked home'), 'he walks home at bedtime and leaves a thank-you');
   sim.ensure(s); check(s.sleepover.last && s.sleepover.last.guest === 'corran', 'the evening survives a save');
 }
+// 2026-12-31 regression tests: tank upgrades, Rell outfits, new Pallas/Hyperion weapons
+{
+  const t = rich(2026);
+  check(sim.tankCap(t) === 30 && sim.tankLevel(t) === 0, 'fish tank starts at 30');
+  for (const [id, n] of [['silica', 20], ['alloy', 10], ['titanium', 10], ['star_metal', 10], ['crystal', 10]]) addItem(t, id, n);
+  check(sim.upgradeTank(t).ok && sim.tankCap(t) === 60 && sim.tankLevel(t) === 1, 'fish tank tier 1 -> 60');
+  check(sim.upgradeTank(t).ok && sim.tankCap(t) === 120 && sim.tankLevel(t) === 2, 'fish tank tier 2 -> 120');
+  check(sim.upgradeTank(t).ok && sim.tankCap(t) === 250 && sim.tankLevel(t) === 3, 'fish tank tier 3 -> 250');
+  check(!sim.upgradeTank(t).ok, 'fish tank refuses upgrade past max tier');
+  const rGame = newGame({ seed: 2027, hero: 'rell' });
+  const sGame = newGame({ seed: 2027 });
+  for (const k of ['military', 'festival', 'explorer', 'starlight']) {
+    check(sim.outfitDef(rGame, k).name !== sim.outfitDef(sGame, k).name, `Rell outfit ${k} has its own name`);
+    check(sim.outfitDef(rGame, k).desc !== sim.outfitDef(sGame, k).desc, `Rell outfit ${k} has its own description`);
+  }
+  for (const k of ['flak', 'mortar', 'bombs', 'hammer']) check(sim.PALLAS_MODS[k] && sim.PALLAS_MODS[k].marks.length >= 2, `Pallas mod ${k} present with upgrades`);
+  for (const k of ['burst', 'ion', 'grav']) check(sim.HYPERION_MODS[k] && sim.HYPERION_MODS[k].marks.length >= 2, `Hyperion mod ${k} present with upgrades`);
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

@@ -357,6 +357,10 @@ for (const s of ['central.school', 'central.church', 'central.depot', 'school.bo
   lowerState(maps.lower, Object.fromEntries(['ld_lights', 'ld_pumps', 'ld_pump2', 'ld_pump3', 'ld_catacombs', 'ld_enclave', 'ld_works'].map((k) => [k, true])));
   const paths = await import('../js/farm/paths.js');
   for (const x of [...HOURS_SIGNS, ...MAILBOXES]) { const m = maps[x.map], d = m.doors.length ? m.doors.reduce((a, q) => (Math.hypot(q.x - x.x, q.y - x.y) < Math.hypot(a.x - x.x, a.y - x.y) ? q : a)) : null; if (d && Math.hypot(d.x - x.x, d.y - x.y) < 4) { const st = m.start || [m.exitTile[0] + 0.5, m.exitTile[1] - 0.6]; check(paths.distance(m, d.x + 0.5, d.y + 0.5, st[0], st[1]) < Infinity, `${x.map}: the door at ${d.x},${d.y} is still open to walkers beside the ${x.place || x.home} ${x.place ? 'sign' : 'mailbox'}`); } }
+  // 2026-12-31 invariant: no conditional prop in lower() may bake solid:true into map.block[] (prevents invisible walls)
+  for (const p of maps.lower.props) {
+    if (p.when) check(p.solid === false, `lower prop ${p.kind} at (${p.x},${p.y}) with when:${p.when} must not have static solid:true`);
+  }
 }
 console.log(failures ? `${failures} of ${checks} checks failed` : `farm-maps: all ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

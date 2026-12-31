@@ -1457,7 +1457,7 @@ const LOWER_SIGNS = {
   'lower.cryptdoor': 'A heavy door, shut and chained, with old colony markings. A stencil: CATACOMBS (HISTORIC). Someone small has drawn a mushroom on it, smiling.',
   'lower.tarp': 'The arch is hung with tarpaulins from the far side, stitched tight. Behind them, faintly, someone is singing to a child.',
   'lower.pumps': 'PUMP HALL ONE. Cisterns A to D. Fishing by arrangement with the keeper (the keeper says the arrangement is: be quiet).',
-  'lower.sump': 'THE SUMP. Deepest cistern on Eden. No swimming. No shouting. No wanting it too much. (A. Wick)',
+  'lower.sump': 'THE DEEP CISTERN (formerly the Sump). Filtered reserve basin on Eden — home to rare cave fish and the Abyss Koi. Quiet fishing welcome. (A. Wick)',
   'lower.beds': 'CATACOMB BEDS. Spawn goes in, mushrooms come out, all year round. Spore bags: Venn\'s bench, and Seln\'s store up top.',
   'lower.enclave': 'THE ENCLAVE. Rota on the board by the stove. Visitors do the washing up.',
   'lower.worksdoor': 'A roll-up shutter, chained, with a crane hook painted on it: THE WORKS. RECYCLING · FABRICATION. Through the gap at the bottom: a press the size of a cottage, asleep.',
@@ -1553,7 +1553,7 @@ function lower() {
   m.dimZones = [[43, 14, 54, 38], [1, 2, 13, 21]];
   lowerTwo(m);
   m.water = 'lower'; m.start = [27.5, 37.6];
-  m.areas = [['The Works', 13, 61.4], ['Thermal Vents', 43.5, 61.4], ['Zero-G Arena', 28.5, 61.4], ['The vault', 27.5, 12.6], ['The landing', 27.5, 42.6], ['The gallery', 27.5, 27.6], ['Pump halls', 6.5, 41.4], ['The Sump', 7.5, 1.4], ['Old pump room', 19, 10.4], ['Catacombs', 48.5, 39.4], ['The enclave', 39, 11.6]];
+  m.areas = [['The Works', 13, 61.4], ['Thermal Vents', 43.5, 61.4], ['Zero-G Arena', 28.5, 61.4], ['The vault', 27.5, 12.6], ['The landing', 27.5, 42.6], ['The gallery', 27.5, 27.6], ['Pump halls', 6.5, 41.4], ['Deep Cistern', 7.5, 1.4], ['Old pump room', 19, 10.4], ['Catacombs', 48.5, 39.4], ['The enclave', 39, 11.6]];
   return m;
 }
 // Release 2 (docs/FARM.md §14): the map grew south (56×44 → 56×62; nothing above row 43 moved). A passage from the landing

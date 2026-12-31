@@ -4845,27 +4845,5 @@
     ],
     "note": "Wick, chibi figurine, A-pose (Hunyuan3D)",
     "unit": "height"
-  },
-  "captain": {
-    "file": "captain.glb",
-    "tris": 207194,
-    "size": [
-      0.3252,
-      1.0,
-      0.4763
-    ],
-    "note": "Captain Mira Sato in Guardians' navy uniform, chibi figurine, A-pose (Hunyuan3D)",
-    "unit": "height"
-  },
-  "farmer_rell": {
-    "file": "farmer_rell.glb",
-    "tris": 180210,
-    "size": [
-      0.3701,
-      1.0,
-      0.4911
-    ],
-    "note": "Commander Rell Kestrel in farm overalls, chibi figurine, A-pose (Hunyuan3D)",
-    "unit": "height"
   }
 }

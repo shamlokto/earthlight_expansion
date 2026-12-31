@@ -1137,6 +1137,7 @@ function pallasDash() { if (dashCd > 0) return; dashCd = sim.pallasStat(S, 'thru
 // V cycles the arm weapon (blaster, beam laser, seeker missiles); G sets down the Dragon battery (long range, slow,
 // heavy shells that cannot land closer than 2 tiles); T folds the Pallas into its jet: twice as fast, over towers,
 // gas and pools, out of reach of claws, and Space drops bombs. Explosions, beams and missiles live in `shots`.
+let autoFire = false;
 let hammerCd = 0, sniperCd = 0, ringCd = 0, mgCd = 0, mgCount = 0, elecCd = 0, combo = 0, comboAt = 0, hitStop = 0, weapon = 'blaster', laserHold = 0, laserBeam = null, laserNum = 0, missileCd = 0, bombCd = 0, dragon = null, dragonCd = 0, jet = null, jetCd = 0, wingman = null, packT = 40, shots = [], dying = [];
 const WEAPON_NAME = { blaster: 'Blaster', laser: 'Beam laser', missiles: 'Seeker missiles', flak: 'Plasma flak cannon', sniper: 'Sniper rail rifle', burst: 'Twin burst rail', ring: 'Corona beam ring' };
 function weaponsOwned() {
@@ -1166,6 +1167,7 @@ function wpnDock(on) {
       else if (k === 'hydra') placeHydra();
       else if (k === 'dragon') placeDragon();
       else if (k === 'jet') toggleJet();
+      else if (k === 'auto') { autoFire = !autoFire; ui.toast(autoFire ? 'Auto-fire ON (Z to stop)' : 'Auto-fire OFF', 1200); refreshHud(); }
     };
   }
   e.hidden = false;
@@ -1178,6 +1180,7 @@ function wpnDock(on) {
   if (hyp || (jet ? sim.pallasLevel(S, 'hammer') : sim.pallasLevel(S, 'mortar'))) parts.push(pill(specCd <= 0, `${kbd('K')} <span>${specLbl}${specCd > 0 ? ` ${Math.ceil(specCd)}s` : ''}</span>`, 'data-wact="spec"', '#6ef2ff'));
   parts.push(pill(false, `${kbd('L')} <span>Hydra</span>`, 'data-wact="hydra"'));
   if (sim.pallasLevel(S, 'dragon')) parts.push(pill(false, `${kbd(';')} <span>Dragon</span>`, 'data-wact="dragon"'));
+  parts.push(pill(autoFire, `${kbd('Z')} <span>Auto${autoFire ? ' ON' : ''}</span>`, 'data-wact="auto"', '#ff7b4a'));
   parts.push(pill(!!jet, `${kbd('T')} <span>${jet ? 'Land' : 'Jet'}</span>`, 'data-wact="jet"', '#ffd36a'));
   e.innerHTML = parts.join('');
 }
@@ -1796,7 +1799,7 @@ let debris = [], hazT = 0, hazWarned = false;
 function ruinsTick(dt) {
   if (map.belt) return beltTick(dt);
   if (hitStop > 0) { hitStop -= dt; dt *= 0.12; }   // a beat of hit-stop after a heavy blow
-  if (map.city) { if (!S.mine || S.mine.mode !== 'city' || cityTowing) return; cityTick(dt); }
+  if (map.city) { if (!S.mine || S.mine.mode !== 'city' || cityTowing) return; cityTick(dt); if (autoFire && mode === 'play' && !ui.talking() && !ui.windowOpen() && monsters.length) pallasFire(); }
   hurtT -= dt; fireCd -= dt; slashCd -= dt; hydraCd -= dt; dashCd -= dt; dashT -= dt;
   if (me.group) me.group.visible = !jet && !(hurtT > 0 && Math.floor(hurtT * 12) % 2);
   if (jet && jet.o) jet.o.visible = !(hurtT > 0 && Math.floor(hurtT * 12) % 2);
@@ -2999,6 +3002,7 @@ function bindInput() {
       else if (e.code === 'KeyB' || e.code === 'KeyK') (sim.activeMech(S) === 'hyperion' ? fireHomingBolt() : dropHammer());
       else if (e.code === 'KeyH') pressUse();
       else if (e.code === 'KeyL') placeHydra();
+      else if (e.code === 'KeyZ') { autoFire = !autoFire; ui.toast(autoFire ? 'Auto-fire ON (Z to stop)' : 'Auto-fire OFF', 1200); refreshHud(); }
     }
     if (map && map.earth && (e.code === 'ShiftLeft' || e.code === 'ShiftRight')) pallasDash();
     if (e.code === 'KeyB' && !(map && map.city)) toggleBoard();
