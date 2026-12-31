@@ -3,7 +3,7 @@
 // there is a connection, with the cached copy when there is none. Art (pictures, models, music, fonts) is cache-first:
 // once fetched it never needs the internet again. The title screen's "Play offline" button fetches every file the
 // game can use, so a whole session works with no connection at all.
-const CODE = 'farm-code-v1', ART = 'farm-art-v1';
+const CODE = 'farm-code-v2', ART = 'farm-art-v2';
 const FARM = /\/(farm\.html|farm-wiki\.html|farm-sw\.js|farm\.webmanifest|css\/farm[^/]*\.css|fonts\/farm\/|js\/farm\/|js\/vendor\/three\/|js\/expansion\/(portraits|villain)\.js|art\/farm\/|art\/site\/)/;
 const isCode = (p) => /\.(html|js|css|json|webmanifest)$/.test(p) || p.endsWith('/');
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CODE).then((c) => c.addAll(['farm.html', 'css/farm.css', 'css/farm-fonts.css', 'js/farm/main.js'])).catch(() => {}).then(() => self.skipWaiting())); });
