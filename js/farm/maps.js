@@ -1490,7 +1490,8 @@ function lower() {
   lamp(23, 38, 'landing'); lamp(32, 39, 'landing'); lamp(29, 35, 'landing');
   m.prop('work_barrier', 26, 33, { w: 4, solid: false, unless: 'ld_lights', act: 'sign', sign: 'lower.barrier', label: 'Work barrier' });
   // the gallery: pipes, lamps, the sealed round door
-  m.prop('vault_door', 26, 19, { w: 3, act: 'vault', label: 'Sealed round door', unless: 'ld_vault', solid: false });   // the gate below blocks it until ld_vault m.prop('vault_door_open', 26, 19, { w: 3, solid: false, when: 'ld_vault' });
+  m.prop('vault_door', 26, 19, { w: 3, act: 'vault', label: 'Sealed round door', unless: 'ld_vault', solid: false });   // the gate below blocks it until ld_vault
+  m.prop('vault_door_open', 26, 19, { w: 3, solid: false, when: 'ld_vault' });
   m.prop('pipe_run', 16, 20, { w: 9 }); m.prop('pipe_run', 30, 20, { w: 10 }); m.prop('pipe_run', 16, 21, { d: 4 }); m.prop('pipe_run', 39, 28, { d: 5 });
   m.prop('pump_station', 20, 21, { w: 4, d: 3, act: 'pump', pump: 'pump4', label: 'The gallery pump' }); m.prop('vent', 33, 24); m.prop('vent', 21, 29); m.prop('cargo_crate', 37, 21); m.prop('cargo_crate', 36, 21, { scale: 0.7 });
   m.prop('signpost', 30, 31, { act: 'sign', sign: 'lower.gallery' });
@@ -1516,17 +1517,19 @@ function lower() {
   m.prop('signpost', 46, 36, { act: 'sign', sign: 'lower.beds' });
   for (const [x, y] of [[46, 15], [50, 15], [46, 25], [50, 25], [46, 33], [50, 33], [42, 24]]) lamp(x, y, 'catacombs');
   m.prop('tarp', 47, 12, { w: 3, solid: false, unless: 'ld_enclave', act: 'sign', sign: 'lower.tarp', label: 'Stitched tarpaulins' });
-  // the enclave: four shelters, the stove and kettle, the rota, the last terminal
-  for (const x of [27, 32, 37, 42]) m.prop('shelter', x, 2, { w: 4, d: 4, label: x === 27 ? 'The Thornes\' shelter' : null });
+  // the enclave: four old refugee shelters (removed once families are rehoused, ld_rehoused), the stove and kettle, the rota, the last terminal
+  for (const x of [27, 32, 37, 42]) m.prop('shelter', x, 2, { w: 4, d: 4, solid: false, decorSolid: true, unless: 'ld_rehoused', label: x === 27 ? 'The Thornes\' shelter' : null });
   m.prop('stove', 36, 8, { act: 'sign', sign: 'lower.enclave', label: 'The stove' }); m.prop('noticeboard', 30, 8, { w: 2, act: 'sign', sign: 'lower.rota', label: 'The rota' });
   m.prop('terminal', 51, 2, { act: 'terminal', log: 'catacombs', label: 'Warden\'s second terminal' }); m.prop('crate', 47, 3); m.prop('crate', 48, 3, { scale: 0.8 }); m.prop('table', 40, 8);
   for (const [x, y] of [[28, 9], [34, 7], [41, 9], [46, 8], [51, 6]]) lamp(x, y, 'enclave');
   m.spot('lower.landing', 25, 37.6).spot('undercroft.counter', 32.4, 37.6).spot('lower.gallery', 27.5, 24.5).spot('lower.pumps', 6.5, 36.6).spot('lower.pumphouse', 11.5, 36.4)
     .spot('lower.sump', 7.5, 10.8).spot('lower.catacombs', 48, 20.6).spot('lower.beds', 48.2, 29.6).spot('lower.enclave', 31.5, 7.2).spot('lower.kettle', 37.5, 9.6);
   // ---- the Underdeck Commons (2026-12-21; sim.js COMMONS, models in commons.js)
-  m.prop('noticeboard', 31, 35, { w: 2, act: 'commons', label: 'Commons board', when: 'ld_rehoused' });
+  // Conditional props use solid:false + decorSolid:true so they NEVER leave invisible collision blocks before unlocking!
+  m.prop('noticeboard', 31, 35, { w: 2, solid: false, decorSolid: true, act: 'commons', label: 'Commons board', when: 'ld_rehoused' });
   for (const [mark, x, y] of [['landing', 30, 40], ['gallery', 30, 26], ['enclave', 44, 9]]) m.prop('survey_mark', x, y, { solid: false, act: 'inspect', mark, label: 'Chalk survey mark', when: 'cm_survey' });
-  const sh = (kind, x, y, o = {}) => m.prop(kind, x, y, { when: 'cm_shelter', ...o }), mk = (kind, x, y, o = {}) => m.prop(kind, x, y, { when: 'cm_market', ...o });
+  const sh = (kind, x, y, o = {}) => m.prop(kind, x, y, { when: 'cm_shelter', solid: false, ...(o.solid === false ? {} : { decorSolid: true }), ...o });
+  const mk = (kind, x, y, o = {}) => m.prop(kind, x, y, { when: 'cm_market', solid: false, ...(o.solid === false ? {} : { decorSolid: true }), ...o });
   // the storm shelter in the old enclave: bunks, lockers, stores, a long table under lantern strings
   for (const [x, y] of [[48, 5], [50, 5], [48, 8], [50, 8]]) sh('bunk', x, y, { d: 2, tint: 0x6f8fa6, act: 'shelterrest', label: 'Rest in a bunk' });
   sh('locker_row', 52, 8, { d: 3 }); sh('supply_shelf', 26, 7, { d: 3 }); sh('shelter_table', 30, 10, { w: 4 }); sh('lantern_string', 27, 9, { w: 19, solid: false });
