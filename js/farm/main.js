@@ -20,6 +20,7 @@ import { initMap, toggleMap, isOpen as mapOpen } from './minimap.js';
 import { Actor, DIRV } from './actors.js';
 import * as ui from './ui.js';
 import { pianoWindow, danceGame, harvestGame } from './villagames.js';
+import { mountBackdrop, playCinematic } from './cinematics.js';
 import { sfx, music, musicPlaying, setMood, startMusic, musicVolume, setMusicVolume, musicStyle, cycleMusicStyle, trackLabel, musicNow, onMusicChange } from './sfx.js';
 
 const SAVE_KEY = 'earthlight-farm-save-v1', BETA_KEY = 'earthlight-farm-beta-v1', RELL_KEY = 'earthlight-farm-rell-v1', BETA_RELL_KEY = 'earthlight-farm-beta-rell-v1';   // the beta test game saves apart (2026-11-23)
@@ -298,7 +299,7 @@ async function talkTo(id) {
   if (what === 4) { const r = sim.sleepoverInvite(S, id); if (r.ok) { sfx('good'); await ui.say([{ who: id, text: EVENING()[id].yes, ex: 'joyful' }]); floatText(n.actor.x, n.actor.y, '♥'); } ui.toast(r.msg, 4600); save(); mode = 'play'; return; }
   if (what === 5) {
     const i = await ui.choose(`An evening with ${NPCS[id].short || NPCS[id].name}`, [...fun.map((k) => sim.eveningFun(S)[k].name), 'Just talk']);
-    if (i >= 0 && i < fun.length) { await ui.fade(true, 300); const r = sim.sleepoverFun(S, fun[i]); refreshHud(); await ui.fade(false, 300); if (r.ok) { sfx('good'); await ui.say([{ who: 'narrator', text: (sim.isRell(S) ? MATCH_FUN_LINES : story.SLEEPOVER_FUN_LINES)[fun[i]] }]); } ui.toast(r.msg, 4600); save(); }
+    if (i >= 0 && i < fun.length) { await playCinematic('sleepover', { subtitle: `An evening with ${NPCS[id].short || NPCS[id].name}` }); await ui.fade(true, 250); const r = sim.sleepoverFun(S, fun[i]); refreshHud(); await ui.fade(false, 250); if (r.ok) { sfx('good'); await ui.say([{ who: 'narrator', text: (sim.isRell(S) ? MATCH_FUN_LINES : story.SLEEPOVER_FUN_LINES)[fun[i]] }]); } ui.toast(r.msg, 4600); save(); }
     mode = 'play'; return;
   }
   if (what === 0) {
@@ -358,6 +359,7 @@ async function maybeConfess(id) {
     const pick = await ui.choose(`Will you be ${nm}'s buddy?`, ['Yes, I would like that', 'Not yet']); mode = 'play';
     if (pick !== 0) { sim.setFlag(S, 'declined_' + id, sim.absDay(S)); await ui.say([{ who: 'sato', text: 'Not yet. Ask me again, if you still want to.' }]); return; }
     sim.setFlag(S, 'buddy_' + id, true); sim.setFlag(S, 'declined_' + id, null); sfx('good');
+    await playCinematic('bond', { kind: 'buddy', title: 'NEW BUDDY', subtitle: `${nm} & ${sim.isRell(S) ? 'Rell' : 'Sato'}` });
     await ui.say([{ who: id, text: `Then it's settled, Sato. Come and have tea with me sometime.` }]);
     ui.toast(`${nm} is your buddy now.`, 4200);
     return;
@@ -368,6 +370,7 @@ async function maybeConfess(id) {
   const pick = await ui.choose(`Will you be ${nm}'s sweetheart?`, opts); mode = 'play';
   if (pick !== 0) { sim.setFlag(S, 'declined_' + id, sim.absDay(S)); await ui.say([{ who: 'sato', text: 'Not yet. Ask me again, if you still want to.' }]); return; }
   sim.setFlag(S, 'sweet', id); sim.setFlag(S, 'declined_' + id, null); sfx('good');
+  await playCinematic('bond', { kind: 'sweet', title: 'SWEETHEARTS', subtitle: `${nm} & ${sim.isRell(S) ? 'Rell' : 'Sato'}` });
   await ui.say([{ who: id, text: other ? `Then it's settled. I hope ${NPCS[other].short || NPCS[other].name} understands.` : `Then it's settled, Sato. Come and have tea with me sometime.` }]);
   ui.toast(`${nm} is your sweetheart now.`, 4200);
 }
@@ -382,7 +385,8 @@ async function offerPendant(id) {
   if (S.flags.partner) { await ui.say([{ who: id, text: 'You already share the farm with someone.', ex: 'worried' }]); mode = 'play'; return; }
   sim.removeItem(S, 'pendant', 1); sim.setFlag(S, 'partner', id); sfx('good');
   await ui.say(story.moodLines(who.propose, 'propose', id));
-  await ui.fade(true, 500); ui.scene('wedding'); setMood({ festival: 'wedding' }); await ui.fade(false, 500);
+  await playCinematic('wedding', { title: 'TOGETHER UNDER EDEN', subtitle: `${NPCS[id].short || NPCS[id].name} & ${sim.isRell(S) ? 'Rell' : 'Sato'}` });
+  await ui.fade(true, 300); ui.scene('wedding'); setMood({ festival: 'wedding' }); await ui.fade(false, 400);
   await ui.say(story.moodLines(who.wedding, 'wedding', id)); setMood({ festival: null }); for (const k of Object.keys(NPCS)) if (k !== 'sato') sim.addLove(S, k, 2);
   ui.toast(`${NPCS[id].short || NPCS[id].name} shares the farm with you now.`, 5200);
   mode = 'play'; placeNpcs(true); refreshHud(); save();
@@ -417,12 +421,17 @@ function reward(r, npc) {
 async function checkEvents() {
   if (mode !== 'play' || busy || !map || map.ruins) return;
   const c = ctx();
+  if (S.flags.home_5 && !S.flags.cin_villa && map && map.id === 'house') {
+    sim.setFlag(S, 'cin_villa', true); mode = 'talk';
+    await playCinematic('villa');
+    mode = 'play'; save(); return;
+  }
   if (!S.flags.day1 && map.id === 'farm') { sim.setFlag(S, 'day1'); mode = 'talk'; if (S.npc.marrow) S.npc.marrow.met = true; await ui.say(story.DAY1); mode = 'play'; return; }
   const f = festivalToday();
   if (f) {
     const at = findSpot(f.spot), key = `fest_${f.id}_${S.cal.year}`;
     if (at && at.map === map.id && c.minute >= f.from && c.minute <= f.to && !S.flags[key]) {
-      sim.setFlag(S, key); mode = 'talk'; ui.scene('festival_' + ({ yearsend: 'yearend' }[f.id] || f.id)); sfx('good'); setMood({ festival: f.id });
+      sim.setFlag(S, key); mode = 'talk'; await playCinematic('festival', { title: f.name, subtitle: 'A celebration under the Eden dome' }); ui.scene('festival_' + ({ yearsend: 'yearend' }[f.id] || f.id)); sfx('good'); setMood({ festival: f.id });
       await ui.say(f.lines); if (f.id === 'hubcup') await hubCup(true);
       { const who = S.flags.partner || S.flags.sweet, fl = story.FESTIVAL_LOVE && story.FESTIVAL_LOVE[f.id]; if (who && NPCS[who] && fl) await ui.say(fl(who === 'general' ? 'The General' : NPCS[who].short || NPCS[who].name, who)); }   /* your sweetheart at the festival */ setMood({ festival: null }); reward(f.reward); if (f.id === 'harvest' || f.id === 'lantern') await plumGift(f.id); sim.tick(S, 120); for (const k of Object.keys(NPCS)) if (k !== 'sato' && S.npc[k]) S.npc[k].met = true;
       mode = 'play'; placeNpcs(true); refreshHud(); return;
@@ -2581,11 +2590,13 @@ async function showVaneActBrief(area) {
   if (!scripts[area]) return;
   sim.setFlag(S, key);
   const prev = mode; mode = 'talk';
+  if (area === 30) await playCinematic('boss_intro');
   await ui.say(scripts[area]);
   mode = prev === 'talk' ? 'play' : prev; save();
 }
 async function showVaneEscape() {
   const prev = mode; mode = 'talk';
+  await playCinematic('boss_outro');
   await ui.say([
     { who: 'narrator', text: 'Project Exodus crashes onto the scorched blast apron in a storm of violet sparks. Behind it, the gantry clamps snap open with a deafening roar!' },
     { who: 'narrator', text: 'Dr. Vane (over screaming boosters): "Magnificent fight, farmer! Pity you were ten seconds late! My finest specimens are already aboard — see you among the stars!"' },
@@ -3062,8 +3073,7 @@ async function boot() {
     cv.addEventListener('webglcontextrestored', () => { console.warn('[webgl] context restored'); if (S && map) { const at = { map: map.id === 'ruins' ? 'ruins' : map.id, x: me.x, y: me.y, dir: me.dir }; go(at, { quick: true }); } }); }
   W.isFelled = (key) => !!S && sim.treeFelled(S, key); W.wildFruitShown = (m, p) => !!S && sim.wildReady(S, m.id + ':' + p.index, p.fruit, !!m.wildShared); W.bushShown = (m, p) => !!S && sim.bushReady(S, m.id + ':' + p.index); bindInput();
   initMap({ get: () => ({ S, map, me, npcs, W, people: whereNow, quest: questPin }), ctx: () => (S ? ctx() : null), openWin: ui.openWindow, closeWin: ui.closeWin, canOpen: () => mode === 'play' && !busy && !ui.talking() && !ui.windowOpen(), toast: ui.toast });
-  const tv = art.url('video/title'), tp = art.url('scenes/title');
-  $('titleArt').innerHTML = (tp ? `<img src="${tp}" alt="">` : '') + (tv ? `<video src="${tv}" autoplay loop muted playsinline></video>` : '');
+  mountBackdrop($('titleArt'), 'title');   // zero-cost live animated Eden panorama replacing the old title video
   const old = loadSaved(), oldR = loadSaved(RELL_KEY), slot = (o) => `${sim.dateLabel(o)} · ${o.player.money.toLocaleString()} cr`;
   if (old) $('bContinue').hidden = false;
   if (oldR) { $('bContinueR').hidden = false; $('bContinue').textContent = 'Continue as Sato'; }   // one save slot for each hero (2026-12-21)
