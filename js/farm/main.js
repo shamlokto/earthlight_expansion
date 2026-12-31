@@ -20,7 +20,7 @@ import { initMap, toggleMap, isOpen as mapOpen } from './minimap.js';
 import { Actor, DIRV } from './actors.js';
 import * as ui from './ui.js';
 import { pianoWindow, danceGame, harvestGame } from './villagames.js';
-import { mountBackdrop, playCinematic } from './cinematics.js';
+import { playCinematic } from './cinematics.js';
 import { sfx, music, musicPlaying, setMood, startMusic, musicVolume, setMusicVolume, musicStyle, cycleMusicStyle, trackLabel, musicNow, onMusicChange } from './sfx.js';
 
 const SAVE_KEY = 'earthlight-farm-save-v1', BETA_KEY = 'earthlight-farm-beta-v1', RELL_KEY = 'earthlight-farm-rell-v1', BETA_RELL_KEY = 'earthlight-farm-beta-rell-v1';   // the beta test game saves apart (2026-11-23)
@@ -431,7 +431,7 @@ async function checkEvents() {
   if (f) {
     const at = findSpot(f.spot), key = `fest_${f.id}_${S.cal.year}`;
     if (at && at.map === map.id && c.minute >= f.from && c.minute <= f.to && !S.flags[key]) {
-      sim.setFlag(S, key); mode = 'talk'; await playCinematic('festival', { title: f.name, subtitle: 'A celebration under the Eden dome' }); ui.scene('festival_' + ({ yearsend: 'yearend' }[f.id] || f.id)); sfx('good'); setMood({ festival: f.id });
+      sim.setFlag(S, key); mode = 'talk'; ui.scene('festival_' + ({ yearsend: 'yearend' }[f.id] || f.id)); sfx('good'); setMood({ festival: f.id });
       await ui.say(f.lines); if (f.id === 'hubcup') await hubCup(true);
       { const who = S.flags.partner || S.flags.sweet, fl = story.FESTIVAL_LOVE && story.FESTIVAL_LOVE[f.id]; if (who && NPCS[who] && fl) await ui.say(fl(who === 'general' ? 'The General' : NPCS[who].short || NPCS[who].name, who)); }   /* your sweetheart at the festival */ setMood({ festival: null }); reward(f.reward); if (f.id === 'harvest' || f.id === 'lantern') await plumGift(f.id); sim.tick(S, 120); for (const k of Object.keys(NPCS)) if (k !== 'sato' && S.npc[k]) S.npc[k].met = true;
       mode = 'play'; placeNpcs(true); refreshHud(); return;
@@ -3073,7 +3073,8 @@ async function boot() {
     cv.addEventListener('webglcontextrestored', () => { console.warn('[webgl] context restored'); if (S && map) { const at = { map: map.id === 'ruins' ? 'ruins' : map.id, x: me.x, y: me.y, dir: me.dir }; go(at, { quick: true }); } }); }
   W.isFelled = (key) => !!S && sim.treeFelled(S, key); W.wildFruitShown = (m, p) => !!S && sim.wildReady(S, m.id + ':' + p.index, p.fruit, !!m.wildShared); W.bushShown = (m, p) => !!S && sim.bushReady(S, m.id + ':' + p.index); bindInput();
   initMap({ get: () => ({ S, map, me, npcs, W, people: whereNow, quest: questPin }), ctx: () => (S ? ctx() : null), openWin: ui.openWindow, closeWin: ui.closeWin, canOpen: () => mode === 'play' && !busy && !ui.talking() && !ui.windowOpen(), toast: ui.toast });
-  mountBackdrop($('titleArt'), 'title');   // zero-cost live animated Eden panorama replacing the old title video
+  const tv = art.url('video/title'), tp = art.url('scenes/title');
+  $('titleArt').innerHTML = (tp ? `<img src="${tp}" alt="">` : '') + (tv ? `<video src="${tv}" autoplay loop muted playsinline></video>` : '');
   const old = loadSaved(), oldR = loadSaved(RELL_KEY), slot = (o) => `${sim.dateLabel(o)} · ${o.player.money.toLocaleString()} cr`;
   if (old) $('bContinue').hidden = false;
   if (oldR) { $('bContinueR').hidden = false; $('bContinue').textContent = 'Continue as Sato'; }   // one save slot for each hero (2026-12-21)
