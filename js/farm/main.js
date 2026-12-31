@@ -20,7 +20,7 @@ import { initMap, toggleMap, isOpen as mapOpen } from './minimap.js';
 import { Actor, DIRV } from './actors.js';
 import * as ui from './ui.js';
 import { pianoWindow, danceGame, harvestGame } from './villagames.js';
-import { mountBackdrop, playCinematic } from './cinematics.js';
+import { playCinematic } from './cinematics.js';
 import { sfx, music, musicPlaying, setMood, startMusic, musicVolume, setMusicVolume, musicStyle, cycleMusicStyle, trackLabel, musicNow, onMusicChange } from './sfx.js';
 
 const SAVE_KEY = 'earthlight-farm-save-v1', BETA_KEY = 'earthlight-farm-beta-v1', RELL_KEY = 'earthlight-farm-rell-v1', BETA_RELL_KEY = 'earthlight-farm-beta-rell-v1';   // the beta test game saves apart (2026-11-23)
@@ -3073,7 +3073,8 @@ async function boot() {
     cv.addEventListener('webglcontextrestored', () => { console.warn('[webgl] context restored'); if (S && map) { const at = { map: map.id === 'ruins' ? 'ruins' : map.id, x: me.x, y: me.y, dir: me.dir }; go(at, { quick: true }); } }); }
   W.isFelled = (key) => !!S && sim.treeFelled(S, key); W.wildFruitShown = (m, p) => !!S && sim.wildReady(S, m.id + ':' + p.index, p.fruit, !!m.wildShared); W.bushShown = (m, p) => !!S && sim.bushReady(S, m.id + ':' + p.index); bindInput();
   initMap({ get: () => ({ S, map, me, npcs, W, people: whereNow, quest: questPin }), ctx: () => (S ? ctx() : null), openWin: ui.openWindow, closeWin: ui.closeWin, canOpen: () => mode === 'play' && !busy && !ui.talking() && !ui.windowOpen(), toast: ui.toast });
-  mountBackdrop($('titleArt'), 'title');   // live 3D WebGL2 Eden opening cinematic replacing the old title video
+  const tv = art.url('video/title'), tp = art.url('scenes/title');
+  $('titleArt').innerHTML = (tp ? `<img src="${tp}" alt="">` : '') + (tv ? `<video src="${tv}" autoplay loop muted playsinline></video>` : '');
   const old = loadSaved(), oldR = loadSaved(RELL_KEY), slot = (o) => `${sim.dateLabel(o)} · ${o.player.money.toLocaleString()} cr`;
   if (old) $('bContinue').hidden = false;
   if (oldR) { $('bContinueR').hidden = false; $('bContinue').textContent = 'Continue as Sato'; }   // one save slot for each hero (2026-12-21)
