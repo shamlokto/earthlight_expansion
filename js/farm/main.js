@@ -2271,13 +2271,29 @@ async function act(p) {
     case 'rocker': case 'armchair': case 'dresser': case 'vase': case 'porch': {   // what the furniture does (sim.useDecor, 2026-12-06)
       const r = sim.useDecor(S, p.act); ui.toast(r.msg, 4200); if (r.ok) { sfx('good'); if (r.nap) W.setTime(S.cal.minute, S.weather, map); } refreshHud(); break; }
     case 'telescope': { const r = sim.useTelescope(S); ui.toast(r.msg, 4200); if (r.ok) sfx('good'); refreshHud(); break; }
-    case 'aquarium': { if (S.tank && S.tank.length) {   // the crew's catch (sim.tankTake / tankShip, 2026-12-06)
-        mode = 'talk'; const k = await ui.choose(`The fish tank · ${sim.tankCount(S)} fish from the crew: ${S.tank.map((t) => `${t.n} ${ITEMS[t.id].name.toLowerCase()}`).join(', ')}`, ['Net them into your rucksack', 'Carry them to the shipping bin', 'Just look']); mode = 'play';
-        if (k === 0) { const r = sim.tankTake(S); if (r.ok) { sfx('pick'); ui.gainedToast(r.gained); } else ui.toast(r.msg); break; }
-        if (k === 1) { const r = sim.tankShip(S); ui.toast(r.msg); if (r.ok) sfx('drop'); break; }
+    case 'aquarium': {
+      const cap = sim.tankCap(S), cnt = sim.tankCount(S), nxt = sim.tankNextTier(S);
+      const hasFish = S.tank && S.tank.length > 0;
+      if (hasFish || nxt) {
+        const opts = [];
+        if (hasFish) { opts.push('Net them into your rucksack', 'Carry them to the shipping bin'); }
+        if (nxt) {
+          const reqTxt = [`${nxt.price.toLocaleString('en-GB')} cr`, ...nxt.req.map(([id, n]) => `${n} ${ITEMS[id].name.toLowerCase()}`)].join(', ');
+          opts.push(`Upgrade to ${nxt.name} (${nxt.max} fish · ${reqTxt})`);
+        }
+        opts.push('Just look');
+        mode = 'talk';
+        const title = hasFish
+          ? `The fish tank (${cnt}/${cap}) · ${S.tank.map((t) => `${t.n} ${ITEMS[t.id].name.toLowerCase()}`).join(', ')}`
+          : `The fish tank (${cnt}/${cap} · ${sim.TANK_TIERS[sim.tankLevel(S)].name})`;
+        const k = await ui.choose(title, opts); mode = 'play';
+        const pick = opts[k];
+        if (pick === 'Net them into your rucksack') { const r = sim.tankTake(S); if (r.ok) { sfx('pick'); ui.gainedToast(r.gained); } else ui.toast(r.msg); break; }
+        if (pick === 'Carry them to the shipping bin') { const r = sim.tankShip(S); ui.toast(r.msg); if (r.ok) sfx('drop'); break; }
+        if (pick && pick.startsWith('Upgrade to ')) { const r = sim.upgradeTank(S); ui.toast(r.msg, 4200); if (r.ok) { sfx('good'); save(); } break; }
       }
       const caught = Object.entries(S.fishLog || {}).filter(([, n]) => n > 0).sort((a, b) => (ITEMS[b[0]].sell || 0) - (ITEMS[a[0]].sell || 0));
-      ui.toast(caught.length ? `The tank: ${caught.slice(0, 6).map(([id]) => ITEMS[id].name).join(', ')}${caught.length > 6 ? ` and ${caught.length - 6} more` : ''}. ${caught.length} kinds caught in all.` : 'The tank is clean, lit and empty. Catch something worth showing off.', 4600); break; }
+      ui.toast(caught.length ? `The tank (${cnt}/${cap}): ${caught.slice(0, 6).map(([id]) => ITEMS[id].name).join(', ')}${caught.length > 6 ? ` and ${caught.length - 6} more` : ''}. ${caught.length} kinds caught in all.` : `The tank (${cnt}/${cap}) is clean, lit and empty. Catch something worth showing off.`, 4600); break; }
     case 'gym': case 'swim': case 'bar': case 'grill': case 'dance': case 'grandpiano': case 'arcade': await villaRoom(p); break;
     case 'commons': case 'inspect': case 'shelterrest': case 'nightstall': case 'mystall': case 'research': await commonsAct(p); break;
     case 'piano': { sfx('piano'); const pt = S.flags.partner && NPCS[S.flags.partner]; ui.toast(pt ? `You pick out the old colony anthem, slowly. ${pt.short || pt.name} hums along from the kitchen, a little off-key, on purpose.` : 'You pick out the old colony anthem, one finger at a time. By the second verse it almost sounds like music.', 4200); break; }

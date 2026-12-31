@@ -2573,7 +2573,30 @@ export function setRobotJob(state, i, job) {
 }
 // Fishing robots (2026-12-06): any water Sato can reach, with Sato's rod; the catch goes to the fish tank, or the bin.
 export const FISH_SPOT_NAMES = { farm: 'The farm pond', village: 'The village stream', hill: 'The hill lake', canal: 'The city canal', lower: 'The pump hall basin', sump: 'The Sump' };
-export const TANK_MAX = 30;   // fish the farmhouse tank holds; more go to the shipping bin
+export const TANK_MAX = 30;   // base fish tank capacity; upgradeable to 60 / 120 / 250 via TANK_TIERS
+export const TANK_TIERS = [
+  { max: 30, name: 'Standard tank' },
+  { max: 60, name: 'Expanded glass tank', flag: 'tank_up1', price: 1800, req: [['silica', 4], ['alloy', 2]] },
+  { max: 120, name: 'Deep colony reef tank', flag: 'tank_up2', price: 4200, req: [['silica', 6], ['titanium', 3]] },
+  { max: 250, name: 'Grand Eden aquarium', flag: 'tank_up3', price: 9000, req: [['silica', 8], ['star_metal', 2], ['crystal', 3]] },
+];
+export const tankLevel = (state) => (state.flags && state.flags.tank_up3 ? 3 : state.flags && state.flags.tank_up2 ? 2 : state.flags && state.flags.tank_up1 ? 1 : 0);
+export const tankCap = (state) => TANK_TIERS[tankLevel(state)].max;
+export function tankNextTier(state) { const lv = tankLevel(state); return lv < TANK_TIERS.length - 1 ? TANK_TIERS[lv + 1] : null; }
+export function upgradeTankWhy(state) {
+  const next = tankNextTier(state); if (!next) return 'The fish tank is already at maximum capacity (250 fish).';
+  if (state.player.money < next.price) return `Need ${next.price.toLocaleString('en-GB')} cr.`;
+  for (const [id, k] of next.req) if (favourCount(state, id) < k) return `Need ${k} ${ITEMS[id].name.toLowerCase()}.`;
+  return null;
+}
+export function upgradeTank(state) {
+  const why = upgradeTankWhy(state); if (why) return fail(why);
+  const next = tankNextTier(state);
+  state.player.money -= next.price;
+  for (const [id, k] of next.req) favourTake(state, id, k);
+  setFlag(state, next.flag, true);
+  return { ok: true, cap: next.max, msg: `Upgraded to ${next.name}! Holds up to ${next.max} fish.` };
+}
 export const robotFishSpots = (state) => FISH_PLACES.filter((p) => (p === 'lower' ? !!state.flags.ld_pumps : p === 'sump' ? !!state.flags.ld_pump2 : true));
 const robotSpot = (state, r) => (robotFishSpots(state).includes(r.spot) ? r.spot : 'farm');
 export function setRobotSpot(state, i, place) {
@@ -2608,7 +2631,7 @@ function robotCatch(state, place) {
 const putIn = (list, id, n) => { const l = list.find((b) => b.id === id); if (l) l.n += n; else list.push({ id, n }); };
 // Where a robot's catch goes: the fish tank while it has room (decor_aquarium), else the shipping bin. Returns 'tank' or 'bin'.
 function stowFish(state, id) {
-  if (state.flags.decor_aquarium && tankCount(state) < TANK_MAX) { putIn(state.tank, id, 1); return 'tank'; }
+  if (state.flags.decor_aquarium && tankCount(state) < tankCap(state)) { putIn(state.tank, id, 1); return 'tank'; }
   putIn(state.bin, id, 1); return 'bin';
 }
 // The fish tank, from the farmhouse: take them all into the rucksack (as far as it goes), or ship them all.
