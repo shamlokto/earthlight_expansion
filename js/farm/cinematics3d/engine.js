@@ -1468,3 +1468,39 @@ export function createVolumetricSunShafts(scene, {
     },
   };
 }
+
+
+// ---- Universal NPC Roster Resolver (all romance, buddy, & sleepover/match-night NPCs) ----
+export const NPC_CATALOG = {
+  sato:     { name: 'Mira Sato',     model: './art/farm/models/sato_starlight.glb', height: 1.66 },
+  rell:     { name: 'Rell Kestrel',  model: './art/farm/models/rell_starlight.glb', height: 1.72 },
+  kestrel:  { name: 'Cmdr. Kestrel', model: './art/farm/models/kestrel.glb',        height: 1.72 },
+  general:  { name: 'The General',   model: './art/farm/models/general.glb',        height: 1.74 },
+  ruess:    { name: 'Prof. Ruess',   model: './art/farm/models/ruess.glb',          height: 1.72 },
+  mori:     { name: 'Dr. Mori',      model: './art/farm/models/mori.glb',           height: 1.68 },
+  oduya:    { name: 'Oduya',         model: './art/farm/models/oduya.glb',          height: 1.74 },
+  yui:      { name: 'Yui',           model: './art/farm/models/yui.glb',            height: 1.62 },
+  lark:     { name: 'Lark',          model: './art/farm/models/lark.glb',           height: 1.64 },
+  vesna:    { name: 'Vesna',         model: './art/farm/models/vesna.glb',          height: 1.65 },
+  marrow:   { name: 'Marrow',        model: './art/farm/models/marrow.glb',         height: 1.60 },
+  seln:     { name: 'Seln',          model: './art/farm/models/seln.glb',           height: 1.64 },
+  maris:    { name: 'Maris',         model: './art/farm/models/maris.glb',          height: 1.66 },
+  vashti:   { name: 'Vashti',        model: './art/farm/models/vashti.glb',         height: 1.68 },
+  moraine:  { name: 'Moraine',       model: './art/farm/models/moraine.glb',        height: 1.66 },
+  calloway: { name: 'Pastor Ines',   model: './art/farm/models/calloway.glb',       height: 1.64 },
+  pia:      { name: 'Pia',           model: './art/farm/models/pia.glb',            height: 1.63 },
+  noor:     { name: 'Noor',          model: './art/farm/models/noor.glb',           height: 1.64 },
+  tika:     { name: 'Tika',          model: './art/farm/models/tika.glb',           height: 1.62 },
+  thorne:   { name: 'Thorne',        model: './art/farm/models/thorne.glb',         height: 1.68 },
+  moth:     { name: 'Moth',          model: './art/farm/models/moth.glb',           height: 1.48 },
+  hana:     { name: 'Hana',          model: './art/farm/models/hana.glb',           height: 1.56 },
+  corran:   { name: 'Corran',        model: './art/farm/models/corran.glb',         height: 1.72 },
+  fenn:     { name: 'Fenn',          model: './art/farm/models/fenn.glb',           height: 1.70 },
+  venn:     { name: 'Venn',          model: './art/farm/models/venn.glb',           height: 1.70 },
+  wick:     { name: 'Wick',          model: './art/farm/models/wick.glb',           height: 1.68 },
+};
+
+export function resolveNpc(id, fallbackId = 'yui') {
+  const key = id && NPC_CATALOG[id] ? id : fallbackId;
+  return { id: key, ...NPC_CATALOG[key] };
+}

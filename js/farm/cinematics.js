@@ -7,6 +7,9 @@ import { SCENE_02_BOSS_INTRO } from './cinematics3d/scene_02_boss_intro.js';
 import { SCENE_03_BOSS_OUTRO } from './cinematics3d/scene_03_boss_outro.js';
 import { SCENE_04_EDEN_VILLA } from './cinematics3d/scene_04_eden_villa.js';
 import { SCENE_05_FESTIVALS } from './cinematics3d/scene_05_festivals.js';
+import { SCENE_06_MARRIAGE } from './cinematics3d/scene_06_marriage.js';
+import { SCENE_07_HEARTS } from './cinematics3d/scene_07_hearts.js';
+import { SCENE_08_SLEEPOVER } from './cinematics3d/scene_08_sleepover.js';
 
 const SCENE_MAP = {
   title: { spec: SCENE_01_OPENING, env: 'dawn' },
@@ -15,6 +18,9 @@ const SCENE_MAP = {
   boss_outro: { spec: SCENE_03_BOSS_OUTRO, env: 'dawn' },
   villa: { spec: SCENE_04_EDEN_VILLA, env: 'dawn' },
   festival: { spec: SCENE_05_FESTIVALS, env: 'night' },
+  wedding: { spec: SCENE_06_MARRIAGE, env: 'dawn' },
+  bond: { spec: SCENE_07_HEARTS, env: 'dusk' },
+  sleepover: { spec: SCENE_08_SLEEPOVER, env: 'interior' },
 };
 
 function easeOutExpo(x) {
@@ -125,11 +131,17 @@ export function playCinematic(kind, opts = {}) {
   if (!entry) return Promise.resolve();
   const spec = entry.spec;
 
-  // Pick variant if scene defines variants (e.g. mech type, partner, guest)
+  // Build dynamic variant descriptor so ALL romance partners, buddies & sleepover guests work
   let variant = null;
+  const wantedId = opts.variantId || opts.mech || opts.partnerId || opts.npcId || opts.guestId;
   if (spec.variants && spec.variants.length) {
-    const wanted = opts.variantId || opts.mech || opts.partnerId || opts.npcId || opts.guestId;
-    variant = spec.variants.find((v) => v.id === wanted) || spec.variants[0];
+    variant = spec.variants.find((v) => v.id === wantedId) || null;
+  }
+  if (!variant && wantedId) {
+    variant = { id: wantedId };
+  }
+  if (variant || opts.heroIsRell || opts.kind) {
+    variant = { ...(variant || {}), id: wantedId || (variant && variant.id), heroIsRell: !!opts.heroIsRell, kind: opts.kind || (variant && variant.kind) };
   }
 
   return new Promise((resolve) => {

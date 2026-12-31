@@ -299,7 +299,7 @@ async function talkTo(id) {
   if (what === 4) { const r = sim.sleepoverInvite(S, id); if (r.ok) { sfx('good'); await ui.say([{ who: id, text: EVENING()[id].yes, ex: 'joyful' }]); floatText(n.actor.x, n.actor.y, '♥'); } ui.toast(r.msg, 4600); save(); mode = 'play'; return; }
   if (what === 5) {
     const i = await ui.choose(`An evening with ${NPCS[id].short || NPCS[id].name}`, [...fun.map((k) => sim.eveningFun(S)[k].name), 'Just talk']);
-    if (i >= 0 && i < fun.length) { await playCinematic('sleepover', { subtitle: `An evening with ${NPCS[id].short || NPCS[id].name}` }); await ui.fade(true, 250); const r = sim.sleepoverFun(S, fun[i]); refreshHud(); await ui.fade(false, 250); if (r.ok) { sfx('good'); await ui.say([{ who: 'narrator', text: (sim.isRell(S) ? MATCH_FUN_LINES : story.SLEEPOVER_FUN_LINES)[fun[i]] }]); } ui.toast(r.msg, 4600); save(); }
+    if (i >= 0 && i < fun.length) { await playCinematic('sleepover', { guestId: id, heroIsRell: sim.isRell(S), subtitle: `An evening with ${NPCS[id].short || NPCS[id].name}` }); await ui.fade(true, 250); const r = sim.sleepoverFun(S, fun[i]); refreshHud(); await ui.fade(false, 250); if (r.ok) { sfx('good'); await ui.say([{ who: 'narrator', text: (sim.isRell(S) ? MATCH_FUN_LINES : story.SLEEPOVER_FUN_LINES)[fun[i]] }]); } ui.toast(r.msg, 4600); save(); }
     mode = 'play'; return;
   }
   if (what === 0) {
@@ -359,7 +359,7 @@ async function maybeConfess(id) {
     const pick = await ui.choose(`Will you be ${nm}'s buddy?`, ['Yes, I would like that', 'Not yet']); mode = 'play';
     if (pick !== 0) { sim.setFlag(S, 'declined_' + id, sim.absDay(S)); await ui.say([{ who: 'sato', text: 'Not yet. Ask me again, if you still want to.' }]); return; }
     sim.setFlag(S, 'buddy_' + id, true); sim.setFlag(S, 'declined_' + id, null); sfx('good');
-    await playCinematic('bond', { kind: 'buddy', title: 'NEW BUDDY', subtitle: `${nm} & ${sim.isRell(S) ? 'Rell' : 'Sato'}` });
+    await playCinematic('bond', { kind: 'buddy', npcId: id, heroIsRell: sim.isRell(S), title: 'Best Buddies', subtitle: `${nm} & ${sim.isRell(S) ? 'Rell' : 'Sato'}` });
     await ui.say([{ who: id, text: `Then it's settled, Sato. Come and have tea with me sometime.` }]);
     ui.toast(`${nm} is your buddy now.`, 4200);
     return;
@@ -370,7 +370,7 @@ async function maybeConfess(id) {
   const pick = await ui.choose(`Will you be ${nm}'s sweetheart?`, opts); mode = 'play';
   if (pick !== 0) { sim.setFlag(S, 'declined_' + id, sim.absDay(S)); await ui.say([{ who: 'sato', text: 'Not yet. Ask me again, if you still want to.' }]); return; }
   sim.setFlag(S, 'sweet', id); sim.setFlag(S, 'declined_' + id, null); sfx('good');
-  await playCinematic('bond', { kind: 'sweet', title: 'SWEETHEARTS', subtitle: `${nm} & ${sim.isRell(S) ? 'Rell' : 'Sato'}` });
+  await playCinematic('bond', { kind: 'sweet', npcId: id, heroIsRell: sim.isRell(S), title: 'Sweethearts', subtitle: `${nm} & ${sim.isRell(S) ? 'Rell' : 'Sato'}` });
   await ui.say([{ who: id, text: other ? `Then it's settled. I hope ${NPCS[other].short || NPCS[other].name} understands.` : `Then it's settled, Sato. Come and have tea with me sometime.` }]);
   ui.toast(`${nm} is your sweetheart now.`, 4200);
 }
@@ -385,7 +385,7 @@ async function offerPendant(id) {
   if (S.flags.partner) { await ui.say([{ who: id, text: 'You already share the farm with someone.', ex: 'worried' }]); mode = 'play'; return; }
   sim.removeItem(S, 'pendant', 1); sim.setFlag(S, 'partner', id); sfx('good');
   await ui.say(story.moodLines(who.propose, 'propose', id));
-  await playCinematic('wedding', { title: 'TOGETHER UNDER EDEN', subtitle: `${NPCS[id].short || NPCS[id].name} & ${sim.isRell(S) ? 'Rell' : 'Sato'}` });
+  await playCinematic('wedding', { partnerId: id, heroIsRell: sim.isRell(S), title: 'Share My Table', subtitle: `${NPCS[id].short || NPCS[id].name} & ${sim.isRell(S) ? 'Rell' : 'Sato'}` });
   await ui.fade(true, 300); ui.scene('wedding'); setMood({ festival: 'wedding' }); await ui.fade(false, 400);
   await ui.say(story.moodLines(who.wedding, 'wedding', id)); setMood({ festival: null }); for (const k of Object.keys(NPCS)) if (k !== 'sato') sim.addLove(S, k, 2);
   ui.toast(`${NPCS[id].short || NPCS[id].name} shares the farm with you now.`, 5200);
