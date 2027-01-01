@@ -3,6 +3,7 @@
 // table and asks cityProp for anything it has no case for). Soft, toy-like shapes: the ruins are sad, not grim, and
 // the creatures are pests with glowing eyes, not horrors. No readable text anywhere.
 import * as THREE from 'three';
+import { buildHyperionKaiJet } from './kai_fx.js';
 
 const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...o });
 const glow = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, ...o });
@@ -44,7 +45,7 @@ export const CITY_PROPS = {
   scrap_titan: { model: 'scrap_titan', h: 2.6, maxW: 2.0, turn: true }, dragon_battery: { model: 'dragon_battery', h: 1.3, maxW: 1.5, turn: true },   // 2026-11-23
   searched_mark: { h: 0.2 },
   spot_glint: { h: 0.4, hover: 0.5 },   // the sparkle over a treasure spot not yet searched (gold for safes and the vault)
-  camp_spot: { h: 0.4 }, camp: { model: 'camp', h: 1.3, maxW: 2.2, fire: [0.2, 0.6, 0.5] }, pallas_jet: { model: 'pallas_jet', h: 1.0, maxW: 2.2 }, hyperion_jet: { model: 'pallas_jet', h: 1.08, maxW: 2.4, reskin: [0x3ce08e, 0x0b3a22, 0x6effb0] }, lobster_kai: { model: 'pallas_jet', h: 0.98, maxW: 2.35, reskin: [0xe83b42, 0x420b0e, 0xff5a4a] },   // safe spots, a built camp, Pallas, Hyperion Kai & Rell's Lobster Kai (FS-41K)
+  camp_spot: { h: 0.4 }, camp: { model: 'camp', h: 1.3, maxW: 2.2, fire: [0.2, 0.6, 0.5] }, pallas_jet: { model: 'pallas_jet', h: 1.0, maxW: 2.2 }, hyperion_jet: { model: 'pallas_jet', h: 1.08, maxW: 2.4, reskin: [0x3ce08e, 0x0b3a22, 0x6effb0] }, hyperion_kai_jet: { h: 1.12, maxW: 2.6 }, lobster_kai: { model: 'pallas_jet', h: 0.98, maxW: 2.35, reskin: [0xe83b42, 0x420b0e, 0xff5a4a] },   // safe spots, a built camp, Pallas, Hyperion, Hyperion Kai & Rell's Lobster Kai (FS-41K)
 };
 export const CITY_MONSTER_KINDS = new Set([
   'rad_hound', 'glow_slime', 'rust_crawler', 'smog_wraith', 'spore_brute', 'scrap_drone', 'ash_stalker', 'scrap_titan', 'tunnel_maw', 'bile_spitter', 'hive_carrier', 'spore_nest', 'siege_warden',
@@ -164,7 +165,8 @@ export function cityProp(kind, o = {}) {
       const jet = ball(0.14, glow(0x8ff4ff), 0, 0.5, 0.85); jet.castShadow = false; g.add(jet);
       break;
     }
-    case 'hyperion_jet': {                               // Hyperion Kai (HU-SN7K) flight form: sleek emerald-and-gunmetal forward-swept interceptor, nose to -Z
+    case 'hyperion_kai_jet': return buildHyperionKaiJet(o.renderer);
+    case 'hyperion_jet': {                               // Hyperion (HU-SN7) flight form: sleek emerald-and-gunmetal forward-swept interceptor, nose to -Z
       const em = std({ color: 0x2ea866, roughness: 0.38, metalness: 0.38 }), dark = std({ color: 0x222933, roughness: 0.35, metalness: 0.55 }), white = std({ color: 0xdce6e2, roughness: 0.42, metalness: 0.25 }), gold = std({ color: 0xe6b84a, roughness: 0.28, metalness: 0.68 }), emGlow = glow(0x6effb0), cyGlow = glow(0x7df4ff);
       const body = cyl(0.15, 0.27, 2.0, dark, 0, 0, 0, 12); body.rotation.x = Math.PI / 2; body.position.set(0, 0.5, 0); g.add(body);
       const spine = box(0.18, 0.12, 1.55, em, 0, 0.6, 0.08); g.add(spine);
@@ -513,11 +515,27 @@ function splitGeometry(geo) {
 }
 let SPLIT = null;
 export function pallasFold(actor) {
-  let mesh = null; actor.body && actor.body.traverse((q) => { if (q.isMesh && !mesh && q.geometry && q.geometry.attributes.position.count > 1000) mesh = q; });
   const limbs = actor.body && actor.body.userData.limbs;
-  const wingMat = new THREE.MeshStandardMaterial({ color: 0xf2f0ec, roughness: 0.5 }), tipMat = new THREE.MeshStandardMaterial({ color: 0x9a1f3a, roughness: 0.5 });
+  const mechKind = actor.body && actor.body.userData && actor.body.userData.mech;
+  const wingColor = mechKind === 'hyperion_kai' ? 0xf0f4fa : mechKind === 'hyperion' ? 0x2ea866 : 0xf2f0ec;
+  const tipColor = mechKind === 'hyperion_kai' ? 0xf0c048 : mechKind === 'hyperion' ? 0x222933 : 0x9a1f3a;
+  const wingMat = new THREE.MeshStandardMaterial({ color: wingColor, roughness: mechKind === 'hyperion_kai' ? 0.25 : 0.5, metalness: mechKind === 'hyperion_kai' ? 0.35 : 0.1 });
+  const tipMat = new THREE.MeshStandardMaterial({ color: tipColor, roughness: mechKind === 'hyperion_kai' ? 0.22 : 0.5, metalness: mechKind === 'hyperion_kai' ? 0.85 : 0.2 });
   const makeWings = (scale) => { const w = new THREE.Group(); for (const s of [-1, 1]) { const p = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.025, 0.16), wingMat), tip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.17), tipMat); m.position.x = s * 0.25; tip.position.x = s * 0.47; p.add(m, tip); p.userData.side = s; w.add(p); } w.scale.setScalar(scale); return w; };
-  if (mesh) {                                            // the model: cut into parts on pivots
+  if (limbs) {                                           // procedural robots (including Hyperion Kai) fold their own limb groups first
+    const b = actor.body, wings = makeWings(2.2); wings.position.set(0, 1.7, -0.4); b.add(wings);
+    return {
+      pose(k, wk) {
+        const e = (a) => Math.min(1, Math.max(0, a));
+        limbs.L.rotation.x = limbs.R.rotation.x = 1.7 * e(k * 1.6); limbs.A.rotation.x = limbs.B.rotation.x = 1.25 * e(k * 1.4 - 0.15);
+        b.rotation.x = 1.35 * e(k * 1.3 - 0.3);
+        for (const p of wings.children) p.scale.x = Math.max(0.02, e(wk));
+      },
+      restore() { b.remove(wings); for (const l of Object.values(limbs)) l.rotation.set(0, 0, 0); b.rotation.x = 0; },
+    };
+  }
+  let mesh = null; actor.body && actor.body.traverse((q) => { if (q.isMesh && !mesh && q.geometry && q.geometry.attributes.position.count > 1000) mesh = q; });
+  if (mesh) {                                            // the GLB model: cut into parts on pivots
     if (!SPLIT) SPLIT = splitGeometry(mesh.geometry);
     const rig = new THREE.Group(); rig.position.copy(mesh.position); rig.quaternion.copy(mesh.quaternion); rig.scale.copy(mesh.scale);
     const tilt = new THREE.Group(); rig.add(tilt);
@@ -535,18 +553,6 @@ export function pallasFold(actor) {
         for (const p of wings.children) { p.scale.x = Math.max(0.02, e(wk)); p.rotation.z = p.userData.side * 0.15 * (1 - e(wk)); }
       },
       restore() { mesh.parent && mesh.parent.remove(rig); mesh.visible = true; },
-    };
-  }
-  if (limbs) {                                           // the procedural robot: its own limb groups
-    const b = actor.body, wings = makeWings(2.2); wings.position.set(0, 1.7, -0.4); b.add(wings);
-    return {
-      pose(k, wk) {
-        const e = (a) => Math.min(1, Math.max(0, a));
-        limbs.L.rotation.x = limbs.R.rotation.x = 1.7 * e(k * 1.6); limbs.A.rotation.x = limbs.B.rotation.x = 1.25 * e(k * 1.4 - 0.15);
-        b.rotation.x = 1.35 * e(k * 1.3 - 0.3);
-        for (const p of wings.children) p.scale.x = Math.max(0.02, e(wk));
-      },
-      restore() { b.remove(wings); for (const l of Object.values(limbs)) l.rotation.set(0, 0, 0); b.rotation.x = 0; },
     };
   }
   return { pose(k) { actor.group.scale.set(1, 1 - 0.4 * k, 1); }, restore() { actor.group.scale.set(1, 1, 1); } };   // a picture: just a crouch

@@ -16,6 +16,7 @@ import * as paths from './paths.js';
 import { GIFT_FACE, loadPortraits } from './expressions.js';
 import { World, ripeFruit, FRUIT_COLOR as FRUIT_TINT } from './world.js';
 import { pallasFold } from './cityworld.js';
+import { makeSlashRibbonMesh } from './kai_fx.js';
 import { initMap, toggleMap, isOpen as mapOpen } from './minimap.js';
 import { Actor, DIRV } from './actors.js';
 import * as ui from './ui.js';
@@ -92,7 +93,7 @@ async function goInner(to, { quick = false } = {}) {
   if (to.wake) to = { ...to, x: (map.wake || [2.6, 2.6])[0], y: (map.wake || [2.6, 2.6])[1] };   // beside the bed, wherever this home's plan puts it
   W.setMap(map, S);
   me = makeMe(to.x ?? map.start[0], to.y ?? map.start[1], to.dir ?? 0);
-  if (map.ruins) weapon = sim.activeMech(S) === 'hyperion' ? 'sniper' : 'blaster';
+  if (map.ruins) weapon = sim.activeMech(S) === 'pallas' ? 'blaster' : 'sniper';
   if (riding && sim.boardWhy(S, map)) riding = false; if (riding) me.setBoard(true);   // the board comes along outdoors, and is tucked under an arm at any door
   if (map.layouts && blocked(me.x, me.y)) { const t = map.liftOnly ? liftLanding(map, S.flags).map((v) => v + 0.5) : [map.exitTile[0] + 0.5, map.exitTile[1] - 0.6]; me.x = t[0]; me.y = t[1]; }   // a save made in the old plan of this floor: start her at the way in, never inside furniture
   W.actors.set('sato', me); W.focus.set(me.x, 0.8, me.y);
@@ -102,7 +103,7 @@ async function goInner(to, { quick = false } = {}) {
   if (map.id === 'farm') spawnPondDucks(); if (map.id === 'duckhouse') drawDuckEggs();
   if (map.id === 'hill') drawForage();
   if (map.belt) drawBelt(); else if (map.ruins) drawRuins();
-  const mOpts = sim.activeMech(S) === 'hyperion' ? { hyperion: true, tall: 2.5 } : { pallas: true, tall: 2.5 };
+  const mOpts = mechOpts();
   if (map.id === 'central') { const pal = new Actor(W, 'pallas_parked', lookOf('sato'), mOpts); [pal.x, pal.y] = map.spots['central.pallas']; pal.dir = 0; W.actors.set('pallas_parked', pal); }   // her active mech waits at the dock
   if (map.id === 'pallas_bay') { const pal = new Actor(W, 'pallas_parked', lookOf('sato'), mOpts); [pal.x, pal.y] = map.pallasAt; pal.dir = 0; W.actors.set('pallas_parked', pal); }   // the estate's hangar: she stands on her pad
   if (map.id === 'hangar') { const pal = new Actor(W, 'pallas_parked', lookOf('sato'), mOpts); pal.x = 8; pal.y = 4; pal.dir = 0; W.actors.set('pallas_parked', pal); }
@@ -158,8 +159,11 @@ function mailFlagCheck() { const up = !!(map && map.id === 'farm' && sim.mailWai
 // refreshHud also refills the beta game's credits (they never run out)
 let goalsQueued = false;   // refreshHud pays goals finished anywhere (a shop, a project), a moment later
 const CUSTOM_OUTFITS = new Set(['military', 'festival', 'explorer', 'starlight', 'rain', 'smart']);
+function mechOpts(m = S ? sim.activeMech(S) : 'pallas') {
+  return m === 'hyperion_kai' ? { hyperionKai: true, tall: 2.5 } : m === 'hyperion' ? { hyperion: true, tall: 2.5 } : { pallas: true, tall: 2.5 };
+}
 function makeMe(x, y, dir) {
-  const isHyp = sim.activeMech(S) === 'hyperion', mOpts = isHyp ? { hyperion: true, tall: 2.5 } : { pallas: true, tall: 2.5 };
+  const mOpts = mechOpts();
   const curOutfit = sim.outfitToday(S), prefix = hero.isRell() ? 'rell_' : 'sato_';
   const useGlbOutfit = !map.belt && !map.ruins && CUSTOM_OUTFITS.has(curOutfit) && art.hasModel(prefix + curOutfit);
   const outfitTint = (!useGlbOutfit && sim.OUTFITS[curOutfit] && sim.OUTFITS[curOutfit].tint) || null;
@@ -200,7 +204,42 @@ function commonsReminder() {
   return { title: `Commons · ${w.name}`, hint: 'Work complete! Opens tomorrow morning.' };
 }
 // refreshHud also shows the Move button only where something has been set down (2026-12-06)
-function refreshHud() { if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); } if (S && S.flags.beta) S.player.money = sim.BETA_MONEY; mailFlagCheck(); syncPlayerOutfit(true); const hyp = S && sim.activeMech(S) === 'hyperion'; { const on = !!(map && map.city); for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam']) { const b = $(id); if (b) { b.hidden = !on || (id === 'tDrg' && !sim.pallasLevel(S, 'dragon')) || (id === 'tHam' && (hyp ? false : (jet ? !sim.pallasLevel(S, 'hammer') : !sim.pallasLevel(S, 'mortar')))); if (id === 'tHam') b.textContent = hyp ? (jet ? '⚡' : '◎') : (jet ? 'B' : '💣'); } } } { const b = $('tBoard'); if (b) b.hidden = !map || !!sim.boardWhy(S, map); } { const b = $('tMove'); if (b) b.hidden = !map || map.ruins || !(map.id === 'farm' || placedHere().length); } const q = S.flags.quest, bm = map && map.belt && S.mine; const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null; const underRem = map && map.under ? commonsReminder() : null; const heldCity = hyp ? (jet ? `Hyperion Jet · Space/H MG${sim.pallasLevel(S, 'grav') ? '+Grav' : ''} · B/K ⚡ ${sim.pallasLevel(S, 'ion') ? 'Ion Lance' : 'Homing Bolt'}${elecCd > 0 ? ` (${Math.ceil(elecCd)} s)` : ''} · T land · Shift boost` : `Hyperion Kai · 1–3 / V: ${WEAPON_NAME[weapon] || 'Sniper rifle'} · B/K Ring${ringCd > 0 ? ` (${Math.ceil(ringCd)} s)` : ''} · F/L Hydra${sim.pallasLevel(S, 'dragon') ? ' · G/; Dragon' : ''} · T jet`) : (jet ? `Jet · Space/H ${sim.pallasLevel(S, 'bombs') >= 4 ? 'Cluster bombs' : 'Earthlight bombs'} ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B/K Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land` : `Pallas · 1–4 / V: ${WEAPON_NAME[weapon] || 'Blaster'}${sim.pallasLevel(S, 'mortar') ? ` · B/K Mortar${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · F/L Hydra${sim.pallasLevel(S, 'dragon') ? ' · G/; Dragon' : ''} · T jet`); ui.hud(S, { place: !map ? '' : villaPlace(map.id, S.flags) || (bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax} · found ${cm.credits} cr` : map.name), ...(cm ? { trip: story.RUINS.goal(cm), held: heldCity } : underRem ? { trip: underRem } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${sim.favourName(q.item)}  (you have ${sim.favourCount(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null }); hullBar(!!cm); wpnDock(!!cm); const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null); }
+function refreshHud() {
+  if (S && mode === 'play' && !busy && !goalsQueued && sim.goalsReady(S)) { goalsQueued = true; setTimeout(goals, 300); }
+  if (S && S.flags.beta) S.player.money = sim.BETA_MONEY;
+  mailFlagCheck(); syncPlayerOutfit(true);
+  const mech = S ? sim.activeMech(S) : 'pallas', hyp = mech === 'hyperion', kai = mech === 'hyperion_kai';
+  {
+    const on = !!(map && map.city);
+    for (const id of ['tWpn', 'tJet', 'tDrg', 'tHam', 'tBolt', 'tBomb']) {
+      const b = $(id); if (!b) continue;
+      if (id === 'tWpn') b.hidden = !on || kai;
+      else if (id === 'tDrg') b.hidden = !on || !sim.pallasLevel(S, 'dragon');
+      else if (id === 'tHam') {
+        b.hidden = !on || (!hyp && !kai && (jet ? !sim.pallasLevel(S, 'hammer') : !sim.pallasLevel(S, 'mortar')));
+        b.textContent = kai ? (jet ? '💥' : '➤') : hyp ? (jet ? '⚡' : '◎') : (jet ? 'B' : '💣');
+      } else if (id === 'tBolt') { b.hidden = !(on && kai && jet); }
+      else if (id === 'tBomb') { b.hidden = !(on && kai && jet); }
+      else b.hidden = !on;
+    }
+  }
+  { const b = $('tBoard'); if (b) b.hidden = !map || !!sim.boardWhy(S, map); }
+  { const b = $('tMove'); if (b) b.hidden = !map || map.ruins || !(map.id === 'farm' || placedHere().length); }
+  const q = S.flags.quest, bm = map && map.belt && S.mine;
+  const cm = map && map.city && S.mine && S.mine.mode === 'city' ? S.mine : null;
+  const underRem = map && map.under ? commonsReminder() : null;
+  const heldCity = kai
+    ? (jet
+      ? `Hyperion Kai Plane · Auto-MG ON · Space Overdrive · B/K Cluster${kaiClusterCd > 0 ? ` (${Math.ceil(kaiClusterCd)}s)` : ''} · X ⚡ Bolts${kaiBoltCd > 0 ? ` (${Math.ceil(kaiBoltCd)}s)` : ''} · N ☄ Earthlight${kaiBombCd > 0 ? ` (${Math.ceil(kaiBombCd)}s)` : ''} · T land`
+      : `Hyperion Kai · Space/H Sniper (≤2.5m Auto-Sword) · B/K Seekers${kaiSeekerCd > 0 ? ` (${Math.ceil(kaiSeekerCd)}s)` : ''} · F/L Hydra${sim.pallasLevel(S, 'dragon') ? ' · G/; Dragon' : ''} · T plane`)
+    : hyp
+    ? (jet ? `Hyperion Jet · Space/H MG${sim.pallasLevel(S, 'grav') ? '+Grav' : ''} · B/K ⚡ ${sim.pallasLevel(S, 'ion') ? 'Ion Lance' : 'Homing Bolt'}${elecCd > 0 ? ` (${Math.ceil(elecCd)} s)` : ''} · T land · Shift boost` : `Hyperion · 1–3 / V: ${WEAPON_NAME[weapon] || 'Sniper rifle'} · B/K Ring${ringCd > 0 ? ` (${Math.ceil(ringCd)} s)` : ''} · F/L Hydra${sim.pallasLevel(S, 'dragon') ? ' · G/; Dragon' : ''} · T jet`)
+    : (jet ? `Jet · Space/H ${sim.pallasLevel(S, 'bombs') >= 4 ? 'Cluster bombs' : 'Earthlight bombs'} ×${sim.pallasStat(S, 'bombs')}${sim.pallasLevel(S, 'hammer') ? ` · B/K Sky Hammer${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · T land` : `Pallas · 1–4 / V: ${WEAPON_NAME[weapon] || 'Blaster'}${sim.pallasLevel(S, 'mortar') ? ` · B/K Mortar${hammerCd > 0 ? ` (${Math.ceil(hammerCd)} s)` : ''}` : ''} · F/L Hydra${sim.pallasLevel(S, 'dragon') ? ' · G/; Dragon' : ''} · T jet`);
+  const aegisTxt = cm && cm.aegisMax > 0 ? ` · aegis ${Math.ceil(cm.aegis)}/${cm.aegisMax}` : '';
+  ui.hud(S, { place: !map ? '' : villaPlace(map.id, S.flags) || (bm ? `${map.name} · air ${Math.ceil(S.mine.air)}/${S.mine.airMax}` : cm ? `${sim.CITY_ZONES[cm.zone]} · hull ${Math.ceil(cm.hull)}/${cm.hullMax}${aegisTxt} · found ${cm.credits} cr` : map.name), ...(cm ? { trip: story.RUINS.goal(cm), held: heldCity } : underRem ? { trip: underRem } : {}), quest: q && NPCS[q.npc] && ITEMS[q.item] ? { who: NPCS[q.npc].short || NPCS[q.npc].name, text: `${q.n} × ${sim.favourName(q.item)}  (you have ${sim.favourCount(S, q.item)}) · ${NPCS[q.npc].short || NPCS[q.npc].name} ${(personWhere(q.npc) || { text: 'is somewhere about' }).text}` } : null });
+  hullBar(!!cm); wpnDock(!!cm);
+  const s = sim.selected(S); if (me && (!map.ruins || map.belt)) me.setTool(s && ITEMS[s.id].kind === 'tool' ? s.id : null);
+}
 function refreshChanged(fieldId, changed) { const fd = S.fields[fieldId]; for (const c of changed || []) W.refreshTile(fieldId, c.y * fd.w + c.x); }
 
 // ---------------------------------------------------------------- people
@@ -913,7 +952,7 @@ const TOWN_KIDS = [
   { name: 'Juno', map: 'central', tall: 1.06, look: 0, speed: 1.45, pts: [[29.5, 18.5], [27.5, 17], [30.5, 15.5]],
     lines: ['Juno: "Recess on the Main Plaza is way better than that dark back alley!"', 'Juno: "Hey Captain Sato! Are you going to teach us star navigation next?"'] },
   { name: 'Mina', map: 'central', tall: 1.02, look: 5, speed: 1.35, pts: [[28, 25], [33, 27], [30, 28]],
-    lines: ['Mina: "I drew a giant Hyperion Kai in chalk by the plaza fountain!"', 'Mina: "The bells at Second Dawn Church sound so pretty from the schoolyard!"'] },
+    lines: ['Mina: "I drew a giant Hyperion Kai with a glowing shield in chalk by the plaza fountain!"', 'Mina: "The bells at Second Dawn Church sound so pretty from the schoolyard!"'] },
   { name: 'Leo', map: 'central', tall: 1.1, look: 6, speed: 1.45, pts: [[37, 25], [41, 27], [39, 28]],
     lines: ['Leo: "Race you from the schoolyard to the church garden!"', 'Leo: "When I finish my math homework I am riding the transit pad to Willowfall!"'] },
 ];
@@ -1067,7 +1106,7 @@ function popMonster(mon) {
   for (const ref of r.spawned || []) { const q = cityMonsterObj(ref); q.state = 'chase'; floatText(q.x, q.y, 'split!'); }
   refreshHud();
 }
-function hurtMonster(mon, dmg, fromX, fromY, soft = false) {
+function hurtMonster(mon, dmg, fromX, fromY, soft = false, knockMul = 1) {
   if (!monsters.includes(mon)) return;
   if (mon.hidden) return;   // a tunnel maw under the street: nothing reaches it until it surfaces
   const brkLv = sim.pallasLevel(S, 'breaker'), brkMul = sim.pallasStat(S, 'breaker');
@@ -1082,7 +1121,7 @@ function hurtMonster(mon, dmg, fromX, fromY, soft = false) {
   mon.hp -= dmg; mon.squash = soft ? Math.max(mon.squash, 0.35) : 1; mon.hurtT = 0.12;
   if (soft) { mon.dmgAcc = (mon.dmgAcc || 0) + dmg; if (mon.hp > 0 && mon.dmgAcc < 1.5) { mon.barG.visible = true; mon.bar.scale.x = Math.max(0.001, mon.hp / mon.max); return; } }
   dmgNumber(mon, soft ? mon.dmgAcc : dmg); mon.dmgAcc = 0;
-  const d = Math.hypot(mon.x - fromX, mon.y - fromY) || 1, push = soft ? 0.05 : mon.big ? 0.15 : 0.5, kx = (mon.x - fromX) / d * push, ky = (mon.y - fromY) / d * push;
+  const d = Math.hypot(mon.x - fromX, mon.y - fromY) || 1, push = (soft ? 0.05 : mon.big ? 0.15 : 0.5) * knockMul, kx = (mon.x - fromX) / d * push, ky = (mon.y - fromY) / d * push;
   if (!mon.nest) { if (!blocked(mon.x + kx, mon.y)) mon.x += kx; if (!blocked(mon.x, mon.y + ky)) mon.y += ky; }
   if (!soft && !mon.titan && (mon.state === 'windup' || mon.state === 'lunge')) { mon.state = 'stun'; mon.t = 0.6; }
   mon.barG.visible = true; mon.bar.scale.x = Math.max(0.001, mon.hp / mon.max);
@@ -1111,8 +1150,21 @@ function pallasSlash() {
   if (hit > 1) floatText(me.x, me.y, 'double!');
 }
 function pallasFire() {
-  const hyp = sim.activeMech(S) === 'hyperion';
-  if (map.city && jet) return hyp ? fireAutolockMG() : dropBombs();
+  const mech = sim.activeMech(S), hyp = mech === 'hyperion', kai = mech === 'hyperion_kai';
+  if (map.city && jet) return kai ? fireKaiOverdriveMG() : hyp ? fireAutolockMG() : dropBombs();
+  if (kai) {
+    let near = null, nd = 2.55;
+    for (const m2 of monsters) {
+      if (m2.hidden) continue;
+      const d = Math.hypot(m2.x - me.x, m2.y - me.y);
+      if (d <= nd) { nd = d; near = m2; }
+    }
+    if (near) {
+      if (slashCd <= 0) { me.face(near.x, near.y); fireKaiSword(near); }
+      return;
+    }
+    return fireKaiSniper();
+  }
   if (hyp) {
     if (weapon === 'ring') return fireBeamRing();
     if (weapon === 'burst' && sim.pallasLevel(S, 'burst')) return fireBurstRail();
@@ -1134,10 +1186,42 @@ function placeHydra() {
   const [dx, dy] = DIRV[me.dir]; let x = me.x + dx * 0.9, y = me.y + dy * 0.9; if (blocked(x, y)) { x = me.x; y = me.y; }
   hydra = { x, y, o: W.place('hydra', 'hydra', x, y), cd: 0.6 }; W.puff(x, y, 0xc9c2b0, 8, 0.2); sfx('drop'); ui.toast('Hydra set.', 900);
 }
+function triggerAegisHit(fromX, fromY) {
+  const inJet = !!(jet && jet.o && jet.o.userData && jet.o.userData.aegis);
+  const host = inJet ? jet.o : (me && me.body && me.body.userData && me.body.userData.aegis) ? me.body : null;
+  if (!host) return;
+  const dx = fromX != null ? fromX - me.x : 0, dz = fromY != null ? fromY - me.y : 1;
+  const groundHit = Math.hypot(dx, dz) < 0.05;
+  const v = groundHit ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3(dx, 0.25, dz);
+  if (!groundHit) {
+    const yaw = inJet ? jet.o.rotation.y : (me && me.body ? me.body.rotation.y : 0);
+    v.applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw);
+  }
+  host.userData.aegis.hit(v);
+}
+function onAegisDamage(r, fromX, fromY) {
+  if (!r || !(r.absorbed > 0)) return false;
+  triggerAegisHit(fromX, fromY);
+  if (r.shattered) {
+    W.puff(me.x, me.y, 0x54f2ff, 18, jet ? jet.h : 1.3);
+    W.puff(me.x, me.y, 0xffd66b, 14, jet ? jet.h : 1.3);
+    floatText(me.x, me.y, 'AEGIS SHATTER!');
+    W.shake = Math.max(W.shake || 0, 0.28);
+    sfx('smash');
+  } else {
+    W.puff(me.x, me.y, 0x54f2ff, 8, jet ? jet.h : 1.2);
+    floatText(me.x, me.y, `−${Math.ceil(r.absorbed)} shield`);
+    sfx('zap');
+  }
+  return r.spill <= 0;
+}
 function satoHit(fromX, fromY, mon, ranged = false) {
   if (hurtT > 0 || dashT > 0 || cityTowing) return false;
   if (jet && !ranged) return false;   // up in the jet, nothing on the ground can reach her
-  hurtT = 1.4; const r = mon && mon.ref && map.city ? sim.monsterHit(S, mon.kind, mon.ref.zone, ranged && mon.titan ? 0.35 : mon.lobHit ? 0.6 : 1) : sim.monsterHit(S); if (!map.city || Math.random() < 0.3) ui.toast(r.msg); hullBar(map.city); if (r.out) { cityTow(); return true; } W.shake = 0.2; sfx('bad');
+  hurtT = 1.4; const r = mon && mon.ref && map.city ? sim.monsterHit(S, mon.kind, mon.ref.zone, ranged && mon.titan ? 0.35 : mon.lobHit ? 0.6 : 1) : sim.monsterHit(S);
+  const fullShield = onAegisDamage(r, fromX, fromY);
+  if (!map.city || Math.random() < 0.3 || r.shattered) ui.toast(r.msg); hullBar(map.city); if (r.out) { cityTow(); return true; }
+  if (!fullShield) { W.shake = 0.2; sfx('bad'); }
   const d = Math.hypot(me.x - fromX, me.y - fromY) || 1; for (let k = 0; k < 6; k++) { const nx = me.x + (me.x - fromX) / d * 0.12, ny = me.y + (me.y - fromY) / d * 0.12; if (canStand(nx, ny)) { me.x = nx; me.y = ny; } }
   refreshHud(); return true;
 }
@@ -1147,10 +1231,12 @@ function pallasDash() { if (dashCd > 0) return; dashCd = sim.pallasStat(S, 'thru
 // heavy shells that cannot land closer than 2 tiles); T folds the Pallas into its jet: twice as fast, over towers,
 // gas and pools, out of reach of claws, and Space drops bombs. Explosions, beams and missiles live in `shots`.
 let autoFire = false;
-let hammerCd = 0, sniperCd = 0, ringCd = 0, mgCd = 0, mgCount = 0, elecCd = 0, combo = 0, comboAt = 0, hitStop = 0, weapon = 'blaster', laserHold = 0, laserBeam = null, laserNum = 0, missileCd = 0, bombCd = 0, dragon = null, dragonCd = 0, jet = null, jetCd = 0, wingman = null, packT = 40, shots = [], dying = [];
+let hammerCd = 0, sniperCd = 0, ringCd = 0, mgCd = 0, mgCount = 0, elecCd = 0, kaiSeekerCd = 0, kaiClusterCd = 0, kaiBoltCd = 0, kaiBombCd = 0, kaiAutoMgCd = 0, combo = 0, comboAt = 0, hitStop = 0, weapon = 'blaster', laserHold = 0, laserBeam = null, laserNum = 0, missileCd = 0, bombCd = 0, dragon = null, dragonCd = 0, jet = null, jetCd = 0, wingman = null, packT = 40, shots = [], dying = [];
 const WEAPON_NAME = { blaster: 'Blaster', laser: 'Beam laser', missiles: 'Seeker missiles', flak: 'Plasma flak cannon', sniper: 'Sniper rail rifle', burst: 'Twin burst rail', ring: 'Corona beam ring' };
 function weaponsOwned() {
-  if (sim.activeMech(S) === 'hyperion') return ['sniper', ...(sim.pallasLevel(S, 'burst') ? ['burst'] : []), 'ring'];
+  const m = sim.activeMech(S);
+  if (m === 'hyperion_kai') return ['sniper'];
+  if (m === 'hyperion') return ['sniper', ...(sim.pallasLevel(S, 'burst') ? ['burst'] : []), 'ring'];
   return ['blaster', ...(sim.pallasLevel(S, 'laser') ? ['laser'] : []), ...(sim.pallasLevel(S, 'missiles') ? ['missiles'] : []), ...(sim.pallasLevel(S, 'flak') ? ['flak'] : [])];
 }
 function selectWeaponIdx(idx) {
@@ -1159,6 +1245,12 @@ function selectWeaponIdx(idx) {
   weapon = own[idx]; sfx('pick'); ui.toast(`[${idx + 1}] ${WEAPON_NAME[weapon]}`, 1100); refreshHud(); return true;
 }
 const WEAPON_ICON = { blaster: '●', laser: '━', missiles: '➤', flak: '✸', sniper: '⌖', burst: '⋙', ring: '◎' };
+function fireSpecialB() {
+  const m = sim.activeMech(S);
+  if (m === 'hyperion_kai') return jet ? fireKaiClusterMissiles() : fireKaiSeekers();
+  if (m === 'hyperion') return fireHomingBolt();
+  return dropHammer();
+}
 function wpnDock(on) {
   let e = $('wpnDock');
   if (!on) { if (e) e.hidden = true; return; }
@@ -1172,7 +1264,10 @@ function wpnDock(on) {
       const act = ev.target.closest('[data-wact]');
       if (!act) return;
       const k = act.dataset.wact;
-      if (k === 'spec') (sim.activeMech(S) === 'hyperion' ? fireHomingBolt() : dropHammer());
+      if (k === 'spec') fireSpecialB();
+      else if (k === 'kai_overdrive') { if (jet) fireKaiOverdriveMG(); }
+      else if (k === 'kai_bolt') { if (jet) fireKaiTrackingBolts(); }
+      else if (k === 'kai_bomb') { if (jet) fireKaiEarthlightBomb(); }
       else if (k === 'hydra') placeHydra();
       else if (k === 'dragon') placeDragon();
       else if (k === 'jet') toggleJet();
@@ -1180,17 +1275,31 @@ function wpnDock(on) {
     };
   }
   e.hidden = false;
-  const hyp = sim.activeMech(S) === 'hyperion', own = weaponsOwned();
-  const pill = (active, html, attr, glow = '#5effa8') => `<button ${attr} style="cursor:pointer;display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:10px;border:1px solid ${active ? glow : 'rgba(255,255,255,.26)'};background:${active ? 'rgba(24,48,40,.92)' : 'rgba(18,22,28,.76)'};color:${active ? '#fff' : '#d6dce2'};font:600 12px/1 system-ui,sans-serif;box-shadow:${active ? `0 0 12px ${glow}66` : 'none'};backdrop-filter:blur(6px)">${html}</button>`;
+  const mech = sim.activeMech(S), hyp = mech === 'hyperion', kai = mech === 'hyperion_kai', own = weaponsOwned();
+  const pill = (active, html, attr, glow = '#5effa8', extraStyle = '') => `<button ${attr} style="${extraStyle}cursor:${attr.includes('disabled') ? 'default' : 'pointer'};display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:10px;border:1px solid ${active ? glow : 'rgba(255,255,255,.26)'};background:${active ? 'rgba(24,48,40,.92)' : 'rgba(18,22,28,.76)'};color:${active ? '#fff' : '#d6dce2'};font:600 12px/1 system-ui,sans-serif;box-shadow:${active ? `0 0 12px ${glow}66` : 'none'};backdrop-filter:blur(6px)">${html}</button>`;
   const kbd = (t) => `<kbd style="padding:2px 5px;border-radius:4px;background:rgba(255,255,255,.16);font:700 10px/1 monospace;color:#fff">${t}</kbd>`;
-  const parts = own.map((w, i) => pill(!jet && weapon === w, `${kbd(i + 1)} <span>${WEAPON_ICON[w] || '•'} ${WEAPON_NAME[w]}</span>`, `data-wi="${i}"`, hyp ? '#5effa8' : '#ffb84a'));
-  const specCd = hyp ? (jet ? elecCd : ringCd) : hammerCd;
-  const specLbl = hyp ? (jet ? (sim.pallasLevel(S, 'ion') ? '⚡ Ion' : '⚡ Bolt') : '◎ Ring') : (jet ? '💥 Hammer' : '💣 Mortar');
-  if (hyp || (jet ? sim.pallasLevel(S, 'hammer') : sim.pallasLevel(S, 'mortar'))) parts.push(pill(specCd <= 0, `${kbd('K')} <span>${specLbl}${specCd > 0 ? ` ${Math.ceil(specCd)}s` : ''}</span>`, 'data-wact="spec"', '#6ef2ff'));
-  parts.push(pill(false, `${kbd('L')} <span>Hydra</span>`, 'data-wact="hydra"'));
-  if (sim.pallasLevel(S, 'dragon')) parts.push(pill(false, `${kbd(';')} <span>Dragon</span>`, 'data-wact="dragon"'));
+  const parts = [];
+  if (kai && jet) {
+    parts.push(pill(true, `<span>✦ Auto-MG ON</span>`, 'disabled', '#54f2ff'));
+    parts.push(pill(mgCd <= 0, `${kbd('Spc')} <span>⚡ MG Overdrive</span>`, 'data-wact="kai_overdrive"', '#ffd66b'));
+    parts.push(pill(kaiClusterCd <= 0, `${kbd('B')} <span>💥 Cluster${kaiClusterCd > 0 ? ` ${Math.ceil(kaiClusterCd)}s` : ''}</span>`, 'data-wact="spec"', '#ff9d4a'));
+    parts.push(pill(kaiBoltCd <= 0, `${kbd('X')} <span>⚡ Bolts${kaiBoltCd > 0 ? ` ${Math.ceil(kaiBoltCd)}s` : ''}</span>`, 'data-wact="kai_bolt"', '#6ef2ff'));
+    parts.push(pill(kaiBombCd <= 0, `${kbd('N')} <span>☄ Earthlight${kaiBombCd > 0 ? ` ${Math.ceil(kaiBombCd)}s` : ''}</span>`, 'data-wact="kai_bomb"', '#ff5a6a'));
+  } else if (kai) {
+    parts.push(pill(true, `${kbd('Spc')} <span>⌖ Sniper + ⚔ Auto-Sword</span>`, 'data-wi="0"', '#54f2ff'));
+    parts.push(pill(kaiSeekerCd <= 0, `${kbd('B')} <span>➤ Seekers${kaiSeekerCd > 0 ? ` ${Math.ceil(kaiSeekerCd)}s` : ''}</span>`, 'data-wact="spec"', '#ffd66b'));
+  } else {
+    parts.push(...own.map((w, i) => pill(!jet && weapon === w, `${kbd(i + 1)} <span>${WEAPON_ICON[w] || '•'} ${WEAPON_NAME[w]}</span>`, `data-wi="${i}"`, hyp ? '#5effa8' : '#ffb84a')));
+    const specCd = hyp ? (jet ? elecCd : ringCd) : hammerCd;
+    const specLbl = hyp ? (jet ? (sim.pallasLevel(S, 'ion') ? '⚡ Ion' : '⚡ Bolt') : '◎ Ring') : (jet ? '💥 Hammer' : '💣 Mortar');
+    if (hyp || (jet ? sim.pallasLevel(S, 'hammer') : sim.pallasLevel(S, 'mortar'))) parts.push(pill(specCd <= 0, `${kbd('K')} <span>${specLbl}${specCd > 0 ? ` ${Math.ceil(specCd)}s` : ''}</span>`, 'data-wact="spec"', '#6ef2ff'));
+  }
+  if (!jet) {
+    parts.push(pill(false, `${kbd('L')} <span>Hydra</span>`, 'data-wact="hydra"'));
+    if (sim.pallasLevel(S, 'dragon')) parts.push(pill(false, `${kbd(';')} <span>Dragon</span>`, 'data-wact="dragon"'));
+  }
   parts.push(pill(autoFire, `${kbd('Z')} <span>Auto${autoFire ? ' ON' : ''}</span>`, 'data-wact="auto"', '#ff7b4a'));
-  parts.push(pill(!!jet, `${kbd('T')} <span>${jet ? 'Land' : 'Jet'}</span>`, 'data-wact="jet"', '#ffd36a'));
+  parts.push(pill(!!jet, `${kbd('T')} <span>${jet ? 'Land' : (kai ? 'Plane' : 'Jet')}</span>`, 'data-wact="jet"', '#ffd36a'));
   e.innerHTML = parts.join('');
 }
 function fireFlak() {
@@ -1238,10 +1347,11 @@ function fireBurstRail() {
   me.swing = 0.8; me.kick = 1.0;
 }
 function cycleWeapon() {
+  if (sim.activeMech(S) === 'hyperion_kai') return ui.toast('Hyperion Kai: Sniper Rail Rifle (auto-switches to Super Particle Beam Sword up close) + B Seeker Missiles.', 2600);
   const own = weaponsOwned(); if (own.length < 2) return ui.toast('Only the blaster is fitted. Vashti\'s refit gantry fits a beam laser and seeker missiles.', 3200);
   weapon = own[(own.indexOf(weapon) + 1) % own.length]; sfx('pick'); ui.toast(`Arm weapon: ${WEAPON_NAME[weapon]}`, 1400); refreshHud();
 }
-// Hyperion Kai (HU-SN7K) weapons (2026-12-24): obstacle-piercing Sniper Rail Rifle, 360° Corona Beam Ring, Jet Autolock MG & Homing Electricity Bolts
+// Hyperion (HU-SN7) weapons (2026-12-24): obstacle-piercing Sniper Rail Rifle, 360° Corona Beam Ring, Jet Autolock MG & Homing Electricity Bolts
 function fireSniper() {
   if (sniperCd > 0) return;
   const lv = sim.pallasLevel(S, 'sniper'), range = 24 + lv * 6, dmg = sim.pallasStat(S, 'sniper');
@@ -1282,7 +1392,7 @@ function fireSniper() {
 function fireBeamRing() {
   if (ringCd > 0) return ui.toast(`Corona beam ring recharging (${Math.ceil(ringCd)} s).`, 1000);
   const lv = sim.pallasLevel(S, 'corona'), maxR = sim.pallasStat(S, 'corona'), dmg = 6 + lv * 3;
-  ringCd = [3.6, 2.8, 2.0][lv] || 3.6;
+  ringCd = [3.6, 2.8, 2.0, 1.4][lv] || 3.6;
   const g = new THREE.Group();
   const outer = new THREE.Mesh(new THREE.RingGeometry(0.84, 1.0, 48), new THREE.MeshBasicMaterial({ color: 0x6effb0, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false }));
   const inner = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.86, 48), new THREE.MeshBasicMaterial({ color: 0x7df4ff, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false }));
@@ -1352,12 +1462,235 @@ function fireHomingBolt() {
   }
   W.puff(me.x, me.y, 0x6ef2ff, 12, jet.h); sfx('zap'); refreshHud();
 }
+// Hyperion Kai (HU-SN9K) weapons: Superlong Twin-Rail Sniper, Auto Close-Range Super Particle Beam Sword,
+// Shoulder Seeker Missiles (Robot B), Auto-On Side MGs + Overdrive (Plane Space), Cluster-Bomb Missiles (Plane B),
+// Tracking Bolts + Ion Lance (Plane X), and Earthlight Bomb (Plane N).
+function fireKaiSniper() {
+  if (sniperCd > 0) return;
+  const lv = sim.pallasLevel(S, 'kai_sniper'), range = 30 + lv * 4, dmg = sim.pallasStat(S, 'kai_sniper');
+  sniperCd = Math.max(0.42, 0.56 - lv * 0.04);
+  let [dx, dy] = DIRV[me.dir], best = null, bs = 0.68;
+  for (const mon of monsters) {
+    if (mon.hidden) continue;
+    const ex = mon.x - me.x, ey = mon.y - me.y, d = Math.hypot(ex, ey);
+    if (!d || d > range) continue;
+    const c = (ex * dx + ey * dy) / d, sc = c - d * 0.003;
+    if (c > 0.72 && sc > bs) { bs = sc; best = mon; }
+  }
+  if (best) { dx = best.x - me.x; dy = best.y - me.y; me.face(best.x, best.y); }
+  const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, range, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, range, 8), new THREE.MeshBasicMaterial({ color: 0x54f2ff, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const halo = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, range, 8), new THREE.MeshBasicMaterial({ color: 0xb668ff, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+  g.add(core, glow, halo);
+  g.position.set(me.x + dx * range / 2, 1.58, me.y + dy * range / 2);
+  g.rotation.order = 'YXZ'; g.rotation.set(Math.PI / 2, Math.atan2(dx, dy), 0);
+  W.scene.add(g);
+  shots.push({ kind: 'sniper_beam', m: g, core, glow, halo, t: 0, life: 0.26 });
+  const mring = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.52, 18), new THREE.MeshBasicMaterial({ color: 0xffd66b, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+  mring.position.set(me.x + dx * 1.1, 1.58, me.y + dy * 1.1); mring.lookAt(me.x + dx * 6, 1.58, me.y + dy * 6); W.scene.add(mring);
+  shots.push({ kind: 'ring', m: mring, t: 0, life: 0.18, rad: 1.6 });
+  W.puff(me.x + dx * 1.0, me.y + dy * 1.0, 0x54f2ff, 8, 1.58);
+  let hits = 0;
+  for (const mon of [...monsters]) {
+    const ex = mon.x - me.x, ey = mon.y - me.y, proj = ex * dx + ey * dy;
+    if (proj < 0.2 || proj > range) continue;
+    if (Math.abs(ex * dy - ey * dx) < (mon.big ? 1.1 : 0.78)) {
+      hurtMonster(mon, dmg, me.x, me.y);
+      W.puff(mon.x, mon.y, 0x54f2ff, 10, 1.1);
+      W.puff(mon.x, mon.y, 0xb668ff, 6, 1.2);
+      hits++;
+    }
+  }
+  if (hits) { hitStop = Math.max(hitStop, 0.06); W.shake = Math.max(W.shake || 0, 0.15); if (hits > 1) floatText(me.x, me.y, `twin-rail ×${hits}!`); }
+  me.swing = 1.0; me.kick = 1.5; sfx('zap');
+}
+function fireKaiSword(target = null) {
+  const lv = sim.pallasLevel(S, 'kai_sword'), dmg = sim.pallasStat(S, 'kai_sword');
+  const reach = 3.0 + lv * 0.35;
+  let [dx, dy] = DIRV[me.dir];
+  if (target) { const ax = target.x - me.x, ay = target.y - me.y, al = Math.hypot(ax, ay) || 1; dx = ax / al; dy = ay / al; }
+  slashCd = Math.max(0.30, 0.40 - lv * 0.03);
+  fireCd = 0.22;
+  me.swing = 1.65;
+  if (me.body && me.body.userData && me.body.userData.triggerSword) me.body.userData.triggerSword();
+  const { mesh, mat } = makeSlashRibbonMesh(reach, 2.75);
+  mesh.position.set(me.x, 1.22, me.y);
+  mesh.rotation.y = Math.atan2(dx, dy);
+  W.scene.add(mesh);
+  shots.push({ kind: 'slash_ribbon', m: mesh, mat, t: 0, life: 0.26 });
+  W.puff(me.x + dx * 1.4, me.y + dy * 1.4, 0x54f2ff, 14, 1.2);
+  W.puff(me.x + dx * 1.4, me.y + dy * 1.4, 0xb668ff, 10, 1.3);
+  sfx('chop'); sfx('zap');
+  let hits = 0;
+  for (const mon of [...monsters]) {
+    if (mon.hidden) continue;
+    const ex = mon.x - me.x, ey = mon.y - me.y, d = Math.hypot(ex, ey);
+    if (d <= reach + (mon.big ? 0.55 : 0.2) && (ex * dx + ey * dy) / (d || 1) > -0.35) {
+      hurtMonster(mon, dmg, me.x, me.y, false, 2.6);
+      W.puff(mon.x, mon.y, 0x54f2ff, 10, 1.1);
+      hits++;
+    }
+  }
+  if (hits) {
+    hitStop = Math.max(hitStop, 0.08);
+    W.shake = Math.max(W.shake || 0, 0.22);
+    if (hits > 1) { me.spin = 0.32; floatText(me.x, me.y, `PARTICLE SLASH ×${hits}!`); }
+    else floatText(me.x, me.y, 'PARTICLE SLASH!');
+  }
+}
+function fireKaiSeekers() {
+  if (kaiSeekerCd > 0) return ui.toast(`Seeker pods cycling (${Math.ceil(kaiSeekerCd)} s).`, 900);
+  const lv = sim.pallasLevel(S, 'kai_seekers'), n = sim.pallasStat(S, 'kai_seekers');
+  kaiSeekerCd = Math.max(0.75, 1.35 - lv * 0.15);
+  const dmg = 9 + lv * 5;
+  const targets = monsters.filter((m2) => !m2.hidden).map((m2) => [m2, Math.hypot(m2.x - me.x, m2.y - me.y)]).filter(([, d]) => d < 18).sort((a, b) => a[1] - b[1]).map(([m2]) => m2);
+  const [dx, dy] = DIRV[me.dir];
+  for (let k = 0; k < n; k++) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.42, 6), new THREE.MeshStandardMaterial({ color: 0xf0f4fa, roughness: 0.3, metalness: 0.35 }));
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.15, 6), new THREE.MeshStandardMaterial({ color: 0xf0c048, roughness: 0.22, metalness: 0.85 }));
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), new THREE.MeshBasicMaterial({ color: 0x54f2ff }));
+    body.rotation.x = nose.rotation.x = Math.PI / 2; nose.position.z = 0.27; fl.position.z = -0.24; g.add(body, nose, fl);
+    const side = k % 2 ? 1 : -1, sx = me.x - dy * (0.42 + (k >> 1) * 0.08) * side, sy = me.y + dx * (0.42 + (k >> 1) * 0.08) * side;
+    g.position.set(sx, 2.05, sy); W.scene.add(g);
+    const tg = targets.length ? targets[k % targets.length] : null;
+    if (tg && k < targets.length) { const lk = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.55, 6), new THREE.MeshBasicMaterial({ color: 0xffd66b, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); lk.rotation.x = -Math.PI / 2; W.scene.add(lk); shots.push({ kind: 'lock', m: lk, target: tg, t: 0, life: 3 }); }
+    shots.push({ kind: 'missile', m: g, x: sx, y: sy, h: 2.05, vx: (dx - dy * side * (0.65 + (k % 3) * 0.2)) * 5, vy: (dy + dx * side * (0.65 + (k % 3) * 0.2)) * 5, target: tg, customDmg: dmg, t: 0, life: 3.4, trail: 0 });
+  }
+  W.puff(me.x, me.y, 0xffd66b, 10, 2.0); sfx('zap'); refreshHud();
+}
+function fireKaiSideMG(overdrive = false) {
+  const lv = sim.pallasLevel(S, 'kai_bolts');
+  const yaw = jet ? jet.yaw : [0, Math.PI, -Math.PI / 2, Math.PI / 2][me.dir], fdx = Math.sin(yaw), fdy = Math.cos(yaw);
+  const targets = monsters.filter((m2) => !m2.hidden).map((m2) => [m2, Math.hypot(m2.x - me.x, m2.y - me.y)]).filter(([, d]) => d < 17).sort((a, b) => a[1] - b[1]).map(([m2]) => m2);
+  if (!overdrive && !targets.length) return false;
+  const offsets = overdrive ? [-0.95, -0.52, 0.52, 0.95] : [-0.62, 0.62];
+  const dmg = (overdrive ? 4.5 : 3.2) + lv * (overdrive ? 1.8 : 1.2);
+  offsets.forEach((side, idx) => {
+    const sx = me.x - fdy * side, sy = me.y + fdx * side, tg = targets.length ? targets[idx % targets.length] : null;
+    let vx = fdx, vy = fdy;
+    if (tg) { const ax = tg.x - sx, ay = tg.y - sy, al = Math.hypot(ax, ay) || 1; vx = ax / al; vy = ay / al; }
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(overdrive ? 0.048 : 0.036, overdrive ? 0.048 : 0.036, overdrive ? 0.72 : 0.56, 6), new THREE.MeshBasicMaterial({ color: overdrive ? 0xffe07a : 0x54f2ff }));
+    m.rotation.order = 'YXZ'; m.rotation.set(Math.PI / 2, Math.atan2(vx, vy), 0);
+    m.position.set(sx, jet ? jet.h - 0.14 : 1.7, sy); W.scene.add(m);
+    shots.push({ kind: 'mg_bolt', m, x: sx, y: sy, h: jet ? jet.h - 0.14 : 1.7, vx: vx * 26, vy: vy * 26, target: tg, dmg, t: 0, life: 0.8 });
+  });
+  if (overdrive) sfx('zap');
+  return true;
+}
+function fireKaiOverdriveMG() {
+  if (mgCd > 0) return;
+  mgCd = 0.13;
+  fireKaiSideMG(true);
+}
+function tickKaiAutoMG(dt) {
+  kaiAutoMgCd -= dt;
+  if (kaiAutoMgCd > 0 || !jet || !jet.kai || cityTowing || mode !== 'play' || ui.talking() || ui.windowOpen()) return;
+  const lv = sim.pallasLevel(S, 'kai_bolts');
+  if (fireKaiSideMG(false)) kaiAutoMgCd = Math.max(0.14, 0.24 - lv * 0.03);
+  else kaiAutoMgCd = 0.12;
+}
+function fireKaiClusterMissiles() {
+  if (!jet) return fireKaiSeekers();
+  if (kaiClusterCd > 0) return ui.toast(`Cluster missiles reloading (${Math.ceil(kaiClusterCd)} s).`, 1000);
+  const lv = sim.pallasLevel(S, 'kai_cluster'), n = sim.pallasStat(S, 'kai_cluster');
+  kaiClusterCd = Math.max(1.3, 2.2 - lv * 0.25);
+  const yaw = jet.yaw, dx = Math.sin(yaw), dy = Math.cos(yaw);
+  sfx('drop'); sfx('zap');
+  const pool = monsters.filter((m2) => !m2.hidden).map((m2) => { const ex = m2.x - me.x, ey = m2.y - me.y, d = Math.hypot(ex, ey); return { m2, d, ahead: d ? (ex * dx + ey * dy) / d : 0 }; }).filter((q) => q.d < 18 && q.ahead > -0.3)
+    .sort((a, b) => (b.m2.big ? 100 : 0) + b.m2.hp * 3 - b.d - ((a.m2.big ? 100 : 0) + a.m2.hp * 3 - a.d));
+  for (let k = 0; k < n; k++) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.92, 10), new THREE.MeshStandardMaterial({ color: 0xf0f4fa, roughness: 0.28, metalness: 0.35 }));
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.32, 10), new THREE.MeshStandardMaterial({ color: 0xf0c048, roughness: 0.22, metalness: 0.85 }));
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0x54f2ff }));
+    body.rotation.x = nose.rotation.x = Math.PI / 2; nose.position.z = 0.62; fl.position.z = -0.54; fl.visible = false; g.add(body, nose, fl);
+    const side = (k - (n - 1) / 2) * 0.52, sx = me.x - dy * side, sy = me.y + dx * side;
+    g.position.set(sx, jet.h - 0.2, sy); W.scene.add(g);
+    const tg = pool.length ? pool[k % pool.length].m2 : null;
+    if (tg) { const lk = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.82, 6), new THREE.MeshBasicMaterial({ color: 0xff9d4a, transparent: true, opacity: 0.88, depthWrite: false, side: THREE.DoubleSide })); lk.rotation.x = -Math.PI / 2; W.scene.add(lk); shots.push({ kind: 'lock', m: lk, target: tg, t: 0, life: 3.2 }); }
+    shots.push({ kind: 'missile', heavy: true, cluster: true, clusterDmg: 18 + lv * 8, clusterSubDmg: 14 + lv * 5, m: g, fl, x: sx, y: sy, h: jet.h - 0.2, vx: dx * 2.5, vy: dy * 2.5, target: tg, t: -k * 0.11, life: 3.6, trail: 0, fx: me.x + dx * 10, fy: me.y + dy * 10 });
+  }
+  refreshHud();
+}
+function fireKaiTrackingBolts() {
+  if (!jet) return;
+  if (kaiBoltCd > 0) return ui.toast(`Tracking bolts recharging (${Math.ceil(kaiBoltCd)} s).`, 1000);
+  const lv = sim.pallasLevel(S, 'kai_bolts'), n = sim.pallasStat(S, 'kai_bolts');
+  kaiBoltCd = Math.max(1.4, 2.4 - lv * 0.25);
+  const yaw = jet.yaw, fdx = Math.sin(yaw), fdy = Math.cos(yaw);
+  const targets = monsters.filter((m2) => !m2.hidden).map((m2) => [m2, Math.hypot(m2.x - me.x, m2.y - me.y)]).filter(([, d]) => d < 20).sort((a, b) => a[1] - b[1]).map(([m2]) => m2);
+  for (let k = 0; k < n; k++) {
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.18), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), new THREE.MeshBasicMaterial({ color: k % 2 ? 0xb668ff : 0x54f2ff, transparent: true, opacity: 0.62, depthWrite: false, blending: THREE.AdditiveBlending }));
+    g.add(core, halo);
+    const spread = (k - (n - 1) / 2) * 0.55, sx = me.x - fdy * spread * 0.55, sy = me.y + fdx * spread * 0.55;
+    g.position.set(sx, jet.h - 0.18, sy); W.scene.add(g);
+    const tg = targets.length ? targets[k % targets.length] : null;
+    if (tg && k < targets.length) { const lk = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.66, 6), new THREE.MeshBasicMaterial({ color: 0x54f2ff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); lk.rotation.x = -Math.PI / 2; W.scene.add(lk); shots.push({ kind: 'lock', m: lk, target: tg, t: 0, life: 2.8 }); }
+    shots.push({ kind: 'elec_bolt', m: g, x: sx, y: sy, h: jet.h - 0.18, vx: (fdx - fdy * spread * 0.45) * 9, vy: (fdy + fdx * spread * 0.45) * 9, target: tg, dmg: 16 + lv * 7, jumps: 2 + lv, t: 0, life: 3.0, trail: 0 });
+  }
+  if (lv >= 1) {
+    const range = 26, dmg = 22 + lv * 10;
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, range, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, range, 8), new THREE.MeshBasicMaterial({ color: 0x54f2ff, transparent: true, opacity: 0.66, depthWrite: false, blending: THREE.AdditiveBlending }));
+    g.add(core, glow); g.position.set(me.x + fdx * range / 2, jet.h - 0.22, me.y + fdy * range / 2); g.rotation.order = 'YXZ'; g.rotation.set(Math.PI / 2, Math.atan2(fdx, fdy), 0); W.scene.add(g);
+    shots.push({ kind: 'sniper_beam', m: g, core, glow, t: 0, life: 0.28 });
+    for (const mon of [...monsters]) { const ex = mon.x - me.x, ey = mon.y - me.y, pr = ex * fdx + ey * fdy; if (pr > 0.3 && pr < range && Math.abs(ex * fdy - ey * fdx) < (mon.big ? 1.25 : 0.9)) { hurtMonster(mon, dmg, me.x, me.y); W.puff(mon.x, mon.y, 0x54f2ff, 12, 1.1); } }
+    floatText(me.x, me.y, 'SOVEREIGN LANCE!');
+  }
+  W.puff(me.x, me.y, 0x54f2ff, 12, jet.h); sfx('zap'); refreshHud();
+}
+function fireKaiEarthlightBomb() {
+  if (!jet) return;
+  if (kaiBombCd > 0) return ui.toast(`Earthlight Bomb arming (${Math.ceil(kaiBombCd)} s).`, 1100);
+  const lv = sim.pallasLevel(S, 'kai_cluster');
+  kaiBombCd = Math.max(4.5, 8.5 - lv * 1.1);
+  const yaw = jet.yaw, dx = Math.sin(yaw), dy = Math.cos(yaw);
+  sfx('zap');
+  const tg = monsters.filter((m2) => !m2.hidden).map((m2) => { const ex = m2.x - me.x, ey = m2.y - me.y, d = Math.hypot(ex, ey); return { m2, d, ahead: d ? (ex * dx + ey * dy) / d : 0 }; }).filter((q) => q.d < 18 && q.ahead > -0.1)
+    .sort((a, b) => (b.m2.big ? 120 : 0) + b.m2.hp * 3 - b.d - ((a.m2.big ? 120 : 0) + a.m2.hp * 3 - a.d))[0];
+  const g = new THREE.Group();
+  const pearl = new THREE.MeshStandardMaterial({ color: 0xf0f4fa, roughness: 0.25, metalness: 0.4 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xf0c048, roughness: 0.2, metalness: 0.88 });
+  const crim = new THREE.MeshStandardMaterial({ color: 0xc82a42, roughness: 0.3, metalness: 0.45 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 1.4, 12), crim), nose = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.46, 12), gold), fl = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: 0x54f2ff }));
+  body.rotation.x = nose.rotation.x = Math.PI / 2; nose.position.z = 0.92; fl.position.z = -0.82; fl.visible = false; g.add(body, nose, fl);
+  for (const z of [-0.36, 0, 0.36]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.08, 12), z ? gold : pearl); band.rotation.x = Math.PI / 2; band.position.z = z; g.add(band); }
+  const h0 = jet.h - 0.3; g.position.set(me.x, h0, me.y); W.scene.add(g);
+  if (tg) { const lk = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.28, 6), new THREE.MeshBasicMaterial({ color: 0xffd66b, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide })); lk.rotation.x = -Math.PI / 2; W.scene.add(lk); shots.push({ kind: 'lock', m: lk, target: tg.m2, t: 0, life: 4 }); }
+  shots.push({ kind: 'missile', heavy: true, kaiEarthlight: true, m: g, fl, x: me.x, y: me.y, h: h0, vx: dx * 2.2, vy: dy * 2.2, target: tg ? tg.m2 : null, t: 0, life: 4, trail: 0, fx: me.x + dx * 11, fy: me.y + dy * 11 });
+  me.kick = 2; ui.toast('Earthlight Bomb away!', 1200); refreshHud();
+}
+function kaiEarthlightBlast(x, y) {
+  const lv = sim.pallasLevel(S, 'kai_cluster'), R = 6.5 + lv * 1.1, baseDmg = 45 + lv * 18;
+  hitStop = 0.14; W.shake = 0.95; sfx('smash'); setTimeout(() => sfx('smash'), 90);
+  let fl = $('heFlash'); if (!fl) { fl = document.createElement('div'); fl.id = 'heFlash'; document.body.appendChild(fl); } fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+  for (let k = 0; k < 3; k++) setTimeout(() => { W.puff(x, y, 0x54f2ff, 22, 0.6 + k * 0.5); W.puff(x, y, 0xffd66b, 22, 0.4 + k * 0.35); W.puff(x, y, 0xb668ff, 16, 1.3 + k * 0.5); }, k * 90);
+  for (let k = 0; k < 3; k++) { const w2 = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.78, 48), new THREE.MeshBasicMaterial({ color: [0x54f2ff, 0xffd66b, 0xb668ff][k], transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); w2.rotation.x = -Math.PI / 2; w2.position.set(x, 0.1 + k * 0.05, y); W.scene.add(w2); shots.push({ kind: 'ring', m: w2, t: -k * 0.1, life: 0.75, rad: R * 0.98 }); }
+  const sc = new THREE.Mesh(new THREE.CircleGeometry(R * 0.72, 32), new THREE.MeshBasicMaterial({ color: 0x15110e, transparent: true, opacity: 0.62, depthWrite: false })); sc.rotation.x = -Math.PI / 2; sc.position.set(x, 0.035, y); W.scene.add(sc); shots.push({ kind: 'scorch', m: sc, t: 0, life: 14 });
+  for (const mon of [...monsters]) { const d = Math.hypot(mon.x - x, mon.y - y); if (d < R + (mon.big ? 0.6 : 0.2)) { hurtMonster(mon, baseDmg * Math.max(0.45, 1 - d / R), x, y, false, 1.8); if (!mon.pylon) { mon.state = 'stun'; mon.t = Math.max(mon.t || 0, 2.5 + lv * 0.35); } } }
+  floatText(x, y, 'EARTHLIGHT!');
+}
 function combatReset() {
   for (const q of [...lobs, ...puddles]) W.scene.remove(q.m); lobs = []; puddles = [];
-  for (const q of shots) W.scene.remove(q.m); shots = []; for (const q of dying) W.dyn.remove(q.o); dying = [];
-  if (shifting && shifting.fold) { try { shifting.fold.restore(); } catch {} } shifting = null; for (const q of shots) if (q.ring) W.scene.remove(q.ring); hammerCd = 0;
+  for (const q of shots) {
+    W.scene.remove(q.m);
+    if (q.ring) W.scene.remove(q.ring);
+    if (q.kind === 'slash_ribbon') { q.m.geometry && q.m.geometry.dispose(); q.mat && q.mat.dispose(); }
+  }
+  shots = [];
+  for (const q of dying) W.dyn.remove(q.o); dying = [];
+  if (shifting && shifting.fold) { try { shifting.fold.restore(); } catch {} } shifting = null;
+  hammerCd = 0; kaiSeekerCd = 0; kaiClusterCd = 0; kaiBoltCd = 0; kaiBombCd = 0; kaiAutoMgCd = 0;
   if (laserBeam) { W.scene.remove(laserBeam); laserBeam = null; } if (jet) { W.unplace('pjet'); jet = null; } if (wingman) { if (wingman.actor) { wingman.actor.dispose(); W.actors.delete('wingman_mira'); } else W.unplace('wingman'); wingman = null; } if (me && me.group) me.group.visible = true;
-  dragon = null; laserHold = 0; packT = 35 + Math.random() * 20; if (W) W.wantZoom = 0; { const e = $('bossBar'); if (e) e.hidden = true; }
+  dragon = null; laserHold = 0; packT = 35 + Math.random() * 20; if (W) W.wantZoom = 0;
+  { const e = $('bossBar'); if (e) e.hidden = true; }
+  { const e = $('hAegis'); if (e) e.hidden = true; }
 }
 // The Dragon battery in the expansion's colours: its model's paint pulled toward white and blue (again when the model loads late)
 function tintWhiteBlue(o) { const go = () => o.traverse((q) => { if (q.isMesh && q.material && q.material.color && !q.userData.wb) { q.material = q.material.clone(); q.material.color.lerp(new THREE.Color(0xcfe0ff), 0.55); q.userData.wb = true; } }); go(); setTimeout(go, 700); setTimeout(go, 2000); }
@@ -1619,7 +1952,9 @@ function toggleJet() {
     shifting = { kind: 'down', t: 0, h0: jet.h }; sfx('zap'); return;
   }
   try { shifting = { kind: 'up', t: 0, fold: pallasFold(me) }; } catch { shifting = null; jet = jetObj(); }
-  sfx('zap'); ui.toast(sim.activeMech(S) === 'hyperion' ? 'Hyperion Jet: Space fires autolock machine guns, B fires homing electricity bolts, T lands.' : 'Jet form: Space fires Earthlight bombs, T lands. Searching needs your feet on the ground.', 2600); refreshHud();
+  sfx('zap');
+  const mNow = sim.activeMech(S);
+  ui.toast(mNow === 'hyperion_kai' ? 'Hyperion Kai Plane: Auto-MG active · Space Overdrive · B Cluster Missiles · X Tracking Bolts · N Earthlight Bomb · T lands.' : mNow === 'hyperion' ? 'Hyperion Jet: Space fires autolock machine guns, B fires homing electricity bolts, T lands.' : 'Jet form: Space fires Earthlight bombs, T lands. Searching needs your feet on the ground.', 3000); refreshHud();
 }
 function shiftTick(dt) {
   const q = shifting; if (!q) return; q.t += dt;
@@ -1631,17 +1966,18 @@ function shiftTick(dt) {
     const k = Math.min(1, q.t / 0.35); if (jet) jet.h = q.h0 + (0.7 - q.h0) * k;
     if (k >= 1) { W.unplace('pjet'); jet = null; W.puff(me.x, me.y, 0xffffff, 16, 0.6); W.puff(me.x, me.y, 0x9fd8ee, 10, 0.2); W.shake = 0.1; me.group.visible = true;
       try { const fold = pallasFold(me); fold.pose(1, 1); shifting = { kind: 'unfold', t: 0, fold }; } catch { shifting = null; }
-      ui.toast(sim.activeMech(S) === 'hyperion' ? 'Hyperion Kai unfolds and lands.' : 'The Pallas unfolds and lands.', 1200); refreshHud(); }
+      const mNow = sim.activeMech(S);
+      ui.toast(mNow === 'hyperion_kai' ? 'Hyperion Kai unfolds and lands.' : mNow === 'hyperion' ? 'Hyperion unfolds and lands.' : 'The Pallas unfolds and lands.', 1200); refreshHud(); }
   } else if (q.kind === 'unfold') {
     const k = 1 - q.t / 0.5; try { q.fold.pose(Math.max(0, k), Math.max(0, k * 1.4 - 0.4)); } catch {}
     if (k <= 0) { try { q.fold.restore(); } catch {} shifting = null; }
   }
 }
 function jetObj() {
-  const rell = sim.isRell(S), hyp = !rell && sim.activeMech(S) === 'hyperion';
-  const o = W.place('pjet', rell ? 'lobster_kai' : hyp ? 'hyperion_jet' : 'pallas_jet', me.x, me.y, { scale: 1.4 });
+  const rell = sim.isRell(S), m = !rell ? sim.activeMech(S) : 'pallas', hyp = m === 'hyperion', kai = m === 'hyperion_kai';
+  const o = W.place('pjet', rell ? 'lobster_kai' : kai ? 'hyperion_kai_jet' : hyp ? 'hyperion_jet' : 'pallas_jet', me.x, me.y, { scale: 1.4 });
   me.group.visible = false;
-  return { o, hyp, rellJet: rell, yaw: [0, Math.PI, -Math.PI / 2, Math.PI / 2][me.dir] ?? 0, bank: 0, t: 0, h: 2.2 };
+  return { o, hyp, kai, rellJet: rell, yaw: [0, Math.PI, -Math.PI / 2, Math.PI / 2][me.dir] ?? 0, bank: 0, t: 0, h: 2.2 };
 }
 // a red warning on the ground while a creature winds up: where the lunge will go, or the titan's slam ring
 // Lobbed shots (a spitter's glob, the warden's mortar): a red ring where each will land, then the blast; a glob leaves a
@@ -1684,12 +2020,25 @@ function titanThink(mon, dt, d, ex, ey) {
   if (mon.o.userData.is3d) mon.o.rotation.y = Math.atan2(ex, ey);
 }
 function weaponsTick(dt) {
-  missileCd -= dt; bombCd -= dt; hammerCd -= dt; sniperCd -= dt; ringCd -= dt; mgCd -= dt; elecCd -= dt; dragonCd -= dt; jetCd -= dt;
+  missileCd -= dt; bombCd -= dt; hammerCd -= dt; sniperCd -= dt; ringCd -= dt; mgCd -= dt; elecCd -= dt; kaiSeekerCd -= dt; kaiClusterCd -= dt; kaiBoltCd -= dt; kaiBombCd -= dt; dragonCd -= dt; jetCd -= dt;
+  if (map && map.city) {
+    const cdSig = `${Math.max(0, Math.ceil(hammerCd))}|${Math.max(0, Math.ceil(ringCd))}|${Math.max(0, Math.ceil(elecCd))}|${Math.max(0, Math.ceil(kaiSeekerCd))}|${Math.max(0, Math.ceil(kaiClusterCd))}|${Math.max(0, Math.ceil(kaiBoltCd))}|${Math.max(0, Math.ceil(kaiBombCd))}`;
+    if (cdSig !== weaponsTick._cdSig) { weaponsTick._cdSig = cdSig; wpnDock(true); }
+  }
   const nanLv = sim.pallasStat(S, 'nanite') || 0;
   if (nanLv > 0 && map && map.city && S.mine && S.mine.hull > 0 && S.mine.hull < S.mine.hullMax) {
     weaponsTick._nanT = (weaponsTick._nanT || 0) + dt;
     if (weaponsTick._nanT >= 2) { weaponsTick._nanT = 0; S.mine.hull = Math.min(S.mine.hullMax, S.mine.hull + nanLv); hullBar(true); }
   }
+  // Regenerating Aegis Energy Shield tick + live WebGL2 shader sync (both Robot and Plane modes)
+  if (map && map.city && S.mine && S.mine.aegisMax > 0) {
+    const ar = sim.tickAegis(S, dt);
+    if (ar.changed) hullBar(true);
+    const ratio = S.mine.aegis / S.mine.aegisMax;
+    if (me && me.body && me.body.userData && me.body.userData.aegis) me.body.userData.aegis.setState(ratio, ar.recharging, !jet);
+    if (jet && jet.o && jet.o.userData && jet.o.userData.aegis) jet.o.userData.aegis.setState(ratio, ar.recharging, true);
+  }
+  tickKaiAutoMG(dt);
   laserTick(dt); shiftTick(dt); wingmanTick(dt);
   if (jet && jet.rising) { jet.h = Math.min(2.2, jet.h + dt * 4); if (jet.h >= 2.2) jet.rising = false; }
   W.wantZoom = jet ? 0.45 : 0;
@@ -1697,8 +2046,9 @@ function weaponsTick(dt) {
   if (jet) {                                                               // the jet hangs over Sato's spot, turning and banking as she flies
     jet.t += dt; const moving = me.moving, want = moving ? [0, Math.PI, -Math.PI / 2, Math.PI / 2][me.dir] : jet.yaw;
     let dyaw = ((want - jet.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; jet.yaw += dyaw * Math.min(1, dt * 6); jet.bank += (Math.max(-0.6, Math.min(0.6, -dyaw * 1.5)) - jet.bank) * Math.min(1, dt * 5);
-    const o = jet.o; o.position.set(me.x, jet.h + (jet.rising || shifting ? 0 : Math.sin(jet.t * 2.2) * 0.12), me.y); o.rotation.set(0, jet.yaw + (art.hasModel('pallas_jet') ? 0 : Math.PI), jet.bank, 'YXZ');   // GLB jet nose is +Z; procedural fallback nose is -Z
-    if (moving && Math.random() < 0.5) W.puff(me.x - Math.sin(jet.yaw) * 0.9, me.y - Math.cos(jet.yaw) * 0.9, jet.hyp ? 0x6effb0 : 0x9fd8ee, 1, jet.h - 0.2);
+    const o = jet.o; o.position.set(me.x, jet.h + (jet.rising || shifting ? 0 : Math.sin(jet.t * 2.2) * 0.12), me.y); o.rotation.set(0, jet.yaw + (jet.kai || art.hasModel('pallas_jet') ? 0 : Math.PI), jet.bank, 'YXZ');   // Hyperion Kai Plane & GLB jet nose is +Z; legacy procedural fallback nose is -Z
+    if (o.userData && o.userData.onUpdate) o.userData.onUpdate(dt, W.t || 0, jet);
+    if (moving && Math.random() < 0.5) W.puff(me.x - Math.sin(jet.yaw) * 0.9, me.y - Math.cos(jet.yaw) * 0.9, jet.kai ? 0x54f2ff : jet.hyp ? 0x6effb0 : 0x9fd8ee, 1, jet.h - 0.2);
   }
   if (dragon) {
     dragon.cd -= dt; let best = null, bd = 0;
@@ -1711,9 +2061,16 @@ function weaponsTick(dt) {
   for (let i = shots.length - 1; i >= 0; i--) {
     const q = shots[i]; q.t += dt; let done = q.t >= q.life;
     if (q.kind === 'ring') { const k = q.t / q.life; q.m.scale.setScalar(1 + k * q.rad * 3.2); q.m.material.opacity = 0.9 * (1 - k); }
+    else if (q.kind === 'slash_ribbon') {
+      const k = Math.min(1, q.t / q.life);
+      q.mat.uniforms.uProgress.value = k;
+      q.mat.uniforms.uTime.value = W.t || 0;
+      if (done) { q.m.geometry && q.m.geometry.dispose(); q.mat && q.mat.dispose(); }
+    }
     else if (q.kind === 'sniper_beam') {
       const k = q.t / q.life;
       q.glow.material.opacity = 0.55 * (1 - k);
+      if (q.halo) q.halo.material.opacity = 0.35 * (1 - k);
       q.m.scale.set(1 - k * 0.7, 1, 1 - k * 0.7);
     } else if (q.kind === 'beam_ring') {
       const k = Math.min(1, q.t / q.life), rNow = 0.8 + k * (q.maxR - 0.8);
@@ -1781,14 +2138,18 @@ function weaponsTick(dt) {
       const hitMon = monsters.find((m2) => Math.hypot(m2.x - q.x, m2.y - q.y) < (m2.big ? 0.8 : 0.5));
       if (q.heavy && !q.target && Math.hypot(q.fx - q.x, q.fy - q.y) < 0.6) done = true;   // no target: it strikes where it was aimed
       if (hitMon || (!q.heavy && map.solid(q.x, q.y))) done = true;
-      if (done && q.hammer) hammerBlast(q.x, q.y);
+      if (done && q.kaiEarthlight) kaiEarthlightBlast(q.x, q.y);
+      else if (done && q.hammer) hammerBlast(q.x, q.y);
       else if (done && q.customDmg) boom(q.x, q.y, 1.5, q.customDmg, 0xff503c);
       else if (done && q.heavy) {
         const bLv = sim.pallasLevel(S, 'bombs');
-        boom(q.x, q.y, 2.2 + 0.35 * bLv, 6 + 3 * bLv, 0xffd36a); W.shake = 0.4;
-        // Mk IV Thermobaric Cluster Bombs: split into 4 secondary sub-explosions around impact!
-        if (bLv >= 4) {
-          for (let c = 0; c < 4; c++) { const a = c * Math.PI / 2 + 0.4; setTimeout(() => boom(q.x + Math.cos(a) * 1.9, q.y + Math.sin(a) * 1.9, 1.7, 12, 0xff6a2a), 110 + c * 45); }
+        const mainDmg = q.clusterDmg != null ? q.clusterDmg : (6 + 3 * bLv);
+        const mainRad = q.cluster ? 2.8 : (2.2 + 0.35 * bLv);
+        boom(q.x, q.y, mainRad, mainDmg, q.cluster ? 0x54f2ff : 0xffd36a); W.shake = 0.4;
+        // Explicit cluster flag (Hyperion Kai Plane B) OR Pallas Mk IV Thermobaric Cluster Bombs: split into 4 secondary sub-explosions!
+        if (q.cluster || bLv >= 4) {
+          const subDmg = q.clusterSubDmg != null ? q.clusterSubDmg : 12;
+          for (let c = 0; c < 4; c++) { const a = c * Math.PI / 2 + 0.4; setTimeout(() => boom(q.x + Math.cos(a) * 1.9, q.y + Math.sin(a) * 1.9, 1.85, subDmg, q.cluster ? 0xffd66b : 0xff6a2a), 110 + c * 45); }
           floatText(q.x, q.y, 'CLUSTER!');
         }
       } else if (done) boom(q.x, q.y, 1.3, 3 + sim.pallasLevel(S, 'missiles'), 0xffa040);
@@ -1840,7 +2201,7 @@ function ruinsTick(dt) {
       if (d < 7) { const want = d < 3 ? -1 : d > 4.5 ? 1 : 0; tx = ex / d * want + Math.cos(mon.wob) * 0.6; ty = ey / d * want + Math.sin(mon.wob * 1.3) * 0.6; sp = 1.3; mon.shotT -= dt; if (mon.shotT <= 0) { mon.shotT = 2.4 + Math.random(); spawnBolt(mon.x, mon.y, ex, ey, 'enemy'); W.puff(mon.x, mon.y, 0xff6a5a, 4, mon.ranged ? 1.0 : 0.6); floatText(mon.x, mon.y, '!'); } }
       else { tx = Math.cos(mon.wob * 0.5); ty = Math.sin(mon.wob * 0.6); sp = 0.4; }
     } else if (mon.drain) {                                                // smog-wraiths drift up close and drink the Pallas's charge
-      if (d < (mon.sight || 7)) { const want = d > 1.1 ? 1 : 0; tx = ex / d * want + Math.cos(mon.wob * 2) * 0.3; ty = ey / d * want + Math.sin(mon.wob * 2.3) * 0.3; sp = mon.spd || 1.1; mon.shotT -= dt; if (d < 1.7 && mon.shotT <= 0) { mon.shotT = 1.3; const r = sim.monsterHit(S, mon.kind, mon.ref.zone); floatText(me.x, me.y, '−charge'); sfx('geiger'); hullBar(true); refreshHud(); if (r.out) cityTow(); } }
+      if (d < (mon.sight || 7)) { const want = d > 1.1 ? 1 : 0; tx = ex / d * want + Math.cos(mon.wob * 2) * 0.3; ty = ey / d * want + Math.sin(mon.wob * 2.3) * 0.3; sp = mon.spd || 1.1; mon.shotT -= dt; if (d < 1.7 && mon.shotT <= 0) { mon.shotT = 1.3; const r = sim.monsterHit(S, mon.kind, mon.ref.zone); if (!onAegisDamage(r, mon.x, mon.y)) { floatText(me.x, me.y, '−charge'); sfx('geiger'); } hullBar(true); refreshHud(); if (r.out) cityTow(); } }
       else { tx = Math.cos(mon.wob * 0.5); ty = Math.sin(mon.wob * 0.6); sp = 0.4; }
     } else if (mon.state === 'wander') { const hx = mon.home ? mon.home[0] - mon.x : 0, hy = mon.home ? mon.home[1] - mon.y : 0, far = Math.hypot(hx, hy) > 5; tx = far ? hx : Math.cos(mon.wob * 0.7); ty = far ? hy : Math.sin(mon.wob * 0.9); if (far) { const l = Math.hypot(tx, ty); tx /= l; ty /= l; } sp = 0.45; if (d < (mon.sight || 6)) { mon.state = 'chase'; floatText(mon.x, mon.y, '!'); } }
     else if (mon.state === 'chase') { tx = ex / d; ty = ey / d; sp = mon.spd || (mon.big ? 1.0 : 1.45); if (d < (mon.leaper ? 4.2 : mon.big ? 2.0 : 1.7) && !(jet && !mon.ranged)) { mon.state = 'windup'; mon.t = mon.leaper ? 0.6 : mon.big ? 0.8 : 0.5; mon.lx = ex / d; mon.ly = ey / d; } if (d > (mon.sight || 6) + 3) mon.state = 'wander'; }
@@ -1863,7 +2224,7 @@ function ruinsTick(dt) {
     const b = bolts[i]; if (b.from === 'fx') { b.life -= dt; b.m.material.opacity = Math.max(0, b.life * 5); if (b.life <= 0) { W.scene.remove(b.m); bolts.splice(i, 1); } continue; }
     b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.m.position.x = b.x; b.m.position.z = b.y;
     let dead = b.life <= 0 || map.solid(b.x, b.y);
-    if (!dead && b.from !== 'enemy') for (const mon of monsters) if (Math.hypot(mon.x - b.x, mon.y - b.y) < (mon.big ? 0.65 : 0.5)) { hurtMonster(mon, b.from === 'pallas' ? sim.pallasStat(S, 'coil') : 1, b.x - b.vx * 0.05, b.y - b.vy * 0.05); dead = true; break; }
+    if (!dead && b.from !== 'enemy') for (const mon of monsters) if (Math.hypot(mon.x - b.x, mon.y - b.y) < (mon.big ? 0.65 : 0.5)) { hurtMonster(mon, b.dmg != null ? b.dmg : (b.from === 'pallas' ? sim.pallasStat(S, 'coil') : 1), b.x - b.vx * 0.05, b.y - b.vy * 0.05, false, b.knock || 1); dead = true; break; }
     if (!dead && b.from === 'enemy' && Math.hypot(me.x - b.x, me.y - b.y) < (jet ? 0.8 : 0.55)) { satoHit(b.x - b.vx, b.y - b.vy, b.mon, true); dead = true; }
     if (dead) { W.scene.remove(b.m); if (b.life > 0) W.puff(b.x, b.y, b.from === 'enemy' ? 0xff6a5a : 0xfff2b8, 4, 0.6); bolts.splice(i, 1); }
   }
@@ -1879,7 +2240,24 @@ let cityPlaced = new Set(), cityAt = [1e9, 1e9], cityZoneNow = -1, hazTick = 1, 
 function hullBar(on) {
   let e = $('hHull');
   if (!e && on) { const p = $('hPlace'); if (!p) return; e = document.createElement('div'); e.id = 'hHull'; e.style.cssText = 'height:7px;width:150px;max-width:60vw;margin:3px 0 0;border-radius:4px;background:rgba(20,16,12,.55);overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.35)'; e.innerHTML = '<i style="display:block;height:100%;width:100%;background:#7dffb0;transition:width .3s"></i>'; p.insertAdjacentElement('afterend', e); }
-  if (!e) return; e.hidden = !on; if (!on || !S.mine) return;
+  if (!e) return; e.hidden = !on;
+  let ae = $('hAegis');
+  const hasAegis = !!(on && S && S.mine && S.mine.aegisMax > 0);
+  if (!ae && hasAegis) {
+    ae = document.createElement('div'); ae.id = 'hAegis'; ae.title = 'Aegis Energy Shield';
+    ae.style.cssText = 'height:6px;width:150px;max-width:60vw;margin:3px 0 0;border-radius:4px;background:rgba(12,24,38,.7);overflow:hidden;box-shadow:0 0 0 1px rgba(84,242,255,.55)';
+    ae.innerHTML = '<i style="display:block;height:100%;width:100%;background:linear-gradient(90deg,#54f2ff,#ffd66b);transition:width .18s"></i>';
+    e.insertAdjacentElement('afterend', ae);
+  }
+  if (ae) {
+    ae.hidden = !hasAegis;
+    if (hasAegis) {
+      const ak = Math.max(0, Math.min(1, S.mine.aegis / S.mine.aegisMax));
+      ae.firstChild.style.width = Math.round(ak * 100) + '%';
+      ae.firstChild.style.background = ak <= 0 ? '#ff6a5a' : ak < 0.3 ? 'linear-gradient(90deg,#ffb84a,#ffd66b)' : 'linear-gradient(90deg,#54f2ff,#ffd66b)';
+    }
+  }
+  if (!on || !S.mine) return;
   const k = Math.max(0, S.mine.hull / S.mine.hullMax), f = e.firstChild; f.style.width = Math.round(k * 100) + '%'; f.style.background = k < 0.25 ? '#ff6a5a' : k < 0.5 ? '#ffd36a' : '#7dffb0';
 }
 function cityPlace(i) {
@@ -1938,9 +2316,9 @@ function cityTick(dt) {
   hazTick -= dt;
   if (hazTick <= 0) {
     hazTick = 1; if (jet) return;   // above the gas and the pools
-    if (puddles.some((q) => Math.hypot(me.x - q.x, me.y - q.y) < q.rad)) { const r = sim.monsterHit(S, 'bile_spitter', sim.cityZone(Math.floor(me.x) - 1, Math.floor(me.y) - 1), 0.5); sfx('geiger'); floatText(me.x, me.y, 'sizzle'); hullBar(true); if (r.out) return cityTow(); }   // standing in a spitter's bile
+    if (puddles.some((q) => Math.hypot(me.x - q.x, me.y - q.y) < q.rad)) { const r = sim.monsterHit(S, 'bile_spitter', sim.cityZone(Math.floor(me.x) - 1, Math.floor(me.y) - 1), 0.5); if (!onAegisDamage(r, me.x, me.y)) { sfx('geiger'); floatText(me.x, me.y, 'sizzle'); } hullBar(true); if (r.out) return cityTow(); }   // standing in a spitter's bile
     const h = sim.cityHazard(S, Math.floor(me.x) - 1, Math.floor(me.y) - 1);
-    if (h.drained) { sfx('geiger'); floatText(me.x, me.y, h.hazard === 2 ? 'sizzle' : '−hull'); if (!hazWarned) { hazWarned = true; ui.toast(story.SHUTTLE.haze, 4200); } }
+    if (h.drained) { if (!onAegisDamage(h, me.x, me.y)) { sfx('geiger'); floatText(me.x, me.y, h.hazard === 2 ? 'sizzle' : '−hull'); } if (!hazWarned) { hazWarned = true; ui.toast(story.SHUTTLE.haze, 4200); } }
     if (h.drained || h.filtered) hullBar(true);
     if (h.out) return cityTow();
   }
@@ -2260,13 +2638,25 @@ async function act(p) {
     case 'cellar_cabinet': ui.boxWindow(S, 'cellar_cabinet', refreshHud, 'Vintage cellar cabinet'); break;
     case 'kitchen': if (!S.flags.kitchen) ui.say([{ who: 'narrator', text: 'A cold stove and a dry sink. Prof. Ruess at the Workshop can refit the kitchen.' }]); else ui.kitchenWindow(S, (r) => { if (r && r.ok) sfx('good'); refreshHud(); }); break;
     case 'calendar': { const f = story.FESTIVALS.filter((x) => x.season === S.cal.season && x.day >= S.cal.day); const bd = Object.values(NPCS).filter((n) => n.id !== 'sato' && n.birthday && n.birthday.season === S.cal.season && n.birthday.day >= S.cal.day && S.npc[n.id] && S.npc[n.id].met); ui.say([{ who: 'narrator', text: `The noticeboard. ${f.length ? 'Coming up: ' + f.map((x) => `${x.name} on day ${x.day}`).join(', ') + '.' : 'No more festivals this season.'} ${bd.length ? 'Birthdays: ' + bd.map((n) => `${n.short || n.name} on day ${n.birthday.day}`).join(', ') + '.' : ''}` }]); break; }
-    case 'refit': { mode = 'talk'; if (!S.flags.sawRefit) { sim.setFlag(S, 'sawRefit'); await ui.say([{ who: 'vashti', text: 'That bench runs the gantry over your Pallas. Bring me belt ore and I will make it tougher, faster, sharper. One line at a time.' }]); } mode = 'play'; const before = Object.keys(sim.PALLAS_MODS).reduce((n, k) => n + sim.pallasLevel(S, k), 0), mechBefore = sim.activeMech(S); await ui.shop(S, 'pallas', 'vashti', refreshHud); refreshHud();
-      if (sim.activeMech(S) !== mechBefore && map.id === 'hangar') {
-        const oldP = W.actors.get('pallas_parked'); if (oldP) { oldP.dispose(); W.actors.delete('pallas_parked'); }
-        const pal = new Actor(W, 'pallas_parked', lookOf('sato'), sim.activeMech(S) === 'hyperion' ? { hyperion: true, tall: 2.5 } : { pallas: true, tall: 2.5 });
-        pal.x = 8; pal.y = 4; pal.dir = 0; W.actors.set('pallas_parked', pal);
+    case 'refit': { mode = 'talk'; if (!S.flags.sawRefit) { sim.setFlag(S, 'sawRefit'); await ui.say([{ who: 'vashti', text: 'That bench runs the gantry over your Pallas. Bring me belt ore and I will make it tougher, faster, sharper. One line at a time.' }]); } mode = 'play';
+      const allModKeys = [...Object.keys(sim.PALLAS_MODS), ...Object.keys(sim.HYPERION_MODS), ...Object.keys(sim.HYPERION_KAI_MODS)];
+      const before = allModKeys.reduce((n, k) => n + sim.pallasLevel(S, k), 0), mechBefore = sim.activeMech(S);
+      await ui.shop(S, 'pallas', 'vashti', refreshHud);
+      const mechNow = sim.activeMech(S);
+      if (mechNow !== mechBefore) {
+        weapon = mechNow === 'pallas' ? 'blaster' : 'sniper';
+        if (map.id === 'hangar') {
+          const oldP = W.actors.get('pallas_parked'); if (oldP) { oldP.dispose(); W.actors.delete('pallas_parked'); }
+          const pal = new Actor(W, 'pallas_parked', lookOf('sato'), mechOpts(mechNow));
+          pal.x = 8; pal.y = 4; pal.dir = 0; W.actors.set('pallas_parked', pal);
+        }
       }
-      if (Object.keys(sim.PALLAS_MODS).reduce((n, k) => n + sim.pallasLevel(S, k), 0) > before || sim.activeMech(S) !== mechBefore) { sfx('good'); W.shake = 0.15; for (let k = 0; k < 5; k++) setTimeout(() => W.puff(8 + (Math.random() - 0.5) * 1.2, 4 + (Math.random() - 0.5) * 0.8, k % 2 ? 0xffd36a : 0x6effb0, 8, 1.2 + Math.random() * 1.4), k * 220); floatText(8, 4, sim.activeMech(S) !== mechBefore ? (sim.activeMech(S) === 'hyperion' ? 'Hyperion Kai!' : 'Pallas!') : 'refit!'); }   // sparks on the gantry
+      refreshHud();
+      if (allModKeys.reduce((n, k) => n + sim.pallasLevel(S, k), 0) > before || mechNow !== mechBefore) {
+        sfx('good'); W.shake = 0.15;
+        for (let k = 0; k < 5; k++) setTimeout(() => W.puff(8 + (Math.random() - 0.5) * 1.2, 4 + (Math.random() - 0.5) * 0.8, k % 2 ? 0xffd36a : (mechNow === 'hyperion_kai' ? 0x54f2ff : 0x6effb0), 8, 1.2 + Math.random() * 1.4), k * 220);
+        floatText(8, 4, mechNow !== mechBefore ? (mechNow === 'hyperion_kai' ? 'Hyperion Kai!' : mechNow === 'hyperion' ? 'Hyperion!' : 'Pallas!') : 'refit!');
+      }
       break; }
     case 'letters': {
       if (!sim.mailWaiting(S)) { ui.toast(sim.readMail(S).msg, 3000); break; }
@@ -2590,13 +2980,13 @@ async function showVaneActBrief(area) {
   if (!scripts[area]) return;
   sim.setFlag(S, key);
   const prev = mode; mode = 'talk';
-  if (area === 30) await playCinematic('boss_intro', { mech: S.flags.hyperion ? 'hyperion' : 'pallas' });
+  if (area === 30) await playCinematic('boss_intro', { mech: sim.activeMech(S) });
   await ui.say(scripts[area]);
   mode = prev === 'talk' ? 'play' : prev; save();
 }
 async function showVaneEscape() {
   const prev = mode; mode = 'talk';
-  await playCinematic('boss_outro', { mech: S.flags.hyperion ? 'hyperion' : 'pallas' });
+  await playCinematic('boss_outro', { mech: sim.activeMech(S) });
   await ui.say([
     { who: 'narrator', text: 'Project Exodus crashes onto the scorched blast apron in a storm of violet sparks. Behind it, the gantry clamps snap open with a deafening roar!' },
     { who: 'narrator', text: 'Dr. Vane (over screaming boosters): "Magnificent fight, farmer! Pity you were ten seconds late! My finest specimens are already aboard — see you among the stars!"' },
@@ -3010,7 +3400,9 @@ function bindInput() {
       if (e.code === 'KeyV') cycleWeapon();
       else if (e.code === 'KeyG' || e.code === 'Semicolon') placeDragon();
       else if (e.code === 'KeyT') toggleJet();
-      else if (e.code === 'KeyB' || e.code === 'KeyK') (sim.activeMech(S) === 'hyperion' ? fireHomingBolt() : dropHammer());
+      else if (e.code === 'KeyB' || e.code === 'KeyK') fireSpecialB();
+      else if (e.code === 'KeyX' && sim.activeMech(S) === 'hyperion_kai' && jet) fireKaiTrackingBolts();
+      else if (e.code === 'KeyN' && sim.activeMech(S) === 'hyperion_kai' && jet) fireKaiEarthlightBomb();
       else if (e.code === 'KeyH') pressUse();
       else if (e.code === 'KeyL') placeHydra();
       else if (e.code === 'KeyZ') { autoFire = !autoFire; ui.toast(autoFire ? 'Auto-fire ON (Z to stop)' : 'Auto-fire OFF', 1200); refreshHud(); }
@@ -3047,7 +3439,7 @@ function bindInput() {
     const mv = (e) => { const r = st.getBoundingClientRect(), x = (e.clientX - r.left - 60) / 50, y = (e.clientY - r.top - 60) / 50, l = Math.max(1, Math.hypot(x, y)); stick.x = x / l; stick.y = y / l; knob.style.transform = `translate(${stick.x * 34}px, ${stick.y * 34}px)`; };
     st.addEventListener('pointerdown', (e) => { st.setPointerCapture(e.pointerId); mv(e); }); st.addEventListener('pointermove', (e) => { if (e.buttons || e.pressure) mv(e); });
     const up = () => { stick.x = stick.y = 0; knob.style.transform = ''; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
-    for (const [id, fn] of [['tWpn', () => cycleWeapon()], ['tJet', () => toggleJet()], ['tDrg', () => placeDragon()], ['tHam', () => (sim.activeMech(S) === 'hyperion' ? fireHomingBolt() : dropHammer())]]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); if (map && map.city && S.mine && mode === 'play' && !ui.talking() && !ui.windowOpen()) fn(); });   // the Old World's extra buttons
+    for (const [id, fn] of [['tWpn', () => cycleWeapon()], ['tJet', () => toggleJet()], ['tDrg', () => placeDragon()], ['tHam', () => fireSpecialB()], ['tBolt', () => { if (sim.activeMech(S) === 'hyperion_kai' && jet) fireKaiTrackingBolts(); }], ['tBomb', () => { if (sim.activeMech(S) === 'hyperion_kai' && jet) fireKaiEarthlightBomb(); }]]) { const el = $(id); if (el) el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (map && map.city && S.mine && mode === 'play' && !ui.talking() && !ui.windowOpen()) fn(); }); }   // the Old World's extra buttons
     $('tMove').addEventListener('pointerdown', (e) => { e.preventDefault(); moveKey(); });
     $('tBoard').addEventListener('pointerdown', (e) => { e.preventDefault(); toggleBoard(); });
     $('tUse').addEventListener('pointerdown', (e) => { e.preventDefault(); pressUse(); }); $('tAct').addEventListener('pointerdown', (e) => { e.preventDefault(); if (map && map.ruins && mode === 'play' && !ui.talking() && !probe()) { if (map.belt) minerToggle(); else placeHydra(); } else pressE(); });

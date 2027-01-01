@@ -3,6 +3,7 @@
 // built figure. dir: 0 south (towards the default camera), 1 north, 2 west, 3 east.
 import * as THREE from 'three';
 import * as art from './art.js';
+import { buildHyperionKaiRobot } from './kai_fx.js';
 
 export const DIRV = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.9, ...o });
@@ -274,7 +275,7 @@ function robot() {                                  // Sato's Pallas, built in t
   return g;
 }
 
-function hyperionRobot() {                         // Hyperion Kai (HU-SN7K): hero-grade emerald-and-gunmetal Titan Kai sniper with long rail rifle & dorsal Corona halo ring
+function hyperionRobot() {                         // Hyperion (HU-SN7): emerald-and-gunmetal Titan sniper with long rail rifle & dorsal Corona halo ring
   const g = new THREE.Group();
   const em = std({ color: '#2ea866', metalness: 0.35, roughness: 0.38 }), emDark = std({ color: '#1b6640', metalness: 0.4, roughness: 0.45 }), dark = std({ color: '#222933', metalness: 0.55, roughness: 0.38 }), gun = std({ color: '#394452', metalness: 0.6, roughness: 0.32 }), white = std({ color: '#dce6e2', metalness: 0.25, roughness: 0.45 }), gold = std({ color: '#e6b84a', metalness: 0.68, roughness: 0.28 }), glowMat = new THREE.MeshBasicMaterial({ color: '#6effb0' }), cyanMat = new THREE.MeshBasicMaterial({ color: '#7df4ff' });
   const b = (w, h, d, m, x, y, z, p = g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
@@ -540,15 +541,15 @@ export class Actor {
   constructor(world, id, look = {}, o = {}) {
     this.id = id; this.x = 0; this.y = 0; this.dir = 0; this.moving = false; this.phase = Math.random() * 6; this.tall = o.tall || 1.5;
     this.group = new THREE.Group(); world.dyn.add(this.group); this.world = world;
-    const isMech = !!(o.pallas || o.hyperion);
+    const isMech = !!(o.pallas || o.hyperion || o.hyperionKai);
     this.group.add(world.blob(isMech ? 0.8 : 0.3));
     const key = o.pallas || o.hyperion ? 'sprites/pallas' : 'people/' + (o.modelId || id);
-    this.views = { front: art.pic(key + '_front'), back: art.pic(key + '_back'), side: art.pic(key + '_side') };
+    this.views = o.hyperionKai ? {} : { front: art.pic(key + '_front'), back: art.pic(key + '_back'), side: art.pic(key + '_side') };
     this.sheets = isMech ? {} : { front: art.sheet(key + '_walk_front'), back: art.sheet(key + '_walk_back'), side: art.sheet(key + '_walk_side') };
     this.idle = isMech ? null : art.sheet(key + '_idle_front');
     this.acts = {}; if (!isMech) for (const a of ['hoe', 'water', 'fish']) this.acts[a] = art.sheet(`${key}_${a}`);
     this.act = null; this.actT = 0;
-    const mname = o.modelId || (o.pallas || o.hyperion ? 'pallas' : o.suit || o.noModel ? null : id);
+    const mname = o.modelId || (o.hyperionKai ? null : o.pallas || o.hyperion ? 'pallas' : o.suit || o.noModel ? null : id);
     if (mname && art.hasModel(mname)) {
       this.mode = 'model'; this.body = new THREE.Group(); this.inner = new THREE.Group(); this.body.add(this.inner); this.group.add(this.body);
       art.model(mname).then((m) => {
@@ -568,11 +569,16 @@ export class Actor {
           this.inner.add(m);
         }
       });
-    } else if (isMech && this.views.front && !o.suit) {
+    } else if (isMech && !o.hyperionKai && this.views.front && !o.suit) {
       this.mode = 'pic'; this.mat = world.spriteMat(this.views.front.tex);
       this.plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mat); this.plane.geometry.translate(0, 0.5, 0);
       this.body = new THREE.Group(); this.body.add(this.plane); this.group.add(this.body); world.facers.push(this.body);
-    } else { this.mode = 'figure'; this.body = o.hyperion ? hyperionRobot() : (o.pallas ? robot() : figure(look, this.tall)); if (isMech) this.body.scale.setScalar(this.tall / 2.4); this.group.add(this.body); }
+    } else {
+      this.mode = 'figure';
+      this.body = o.hyperionKai ? buildHyperionKaiRobot(world && world.renderer) : (o.hyperion ? hyperionRobot() : (o.pallas ? robot() : figure(look, this.tall)));
+      if (isMech) this.body.scale.setScalar(this.tall / 2.4);
+      this.group.add(this.body);
+    }
     this.frame = 0;
   }
   dispose() { this.world.dyn.remove(this.group); this.group.traverse((o) => { const g = o.geometry; if (g && !g.userData.keep && g.dispose) g.dispose(); }); const k = this.world.facers.indexOf(this.body); if (k >= 0) this.world.facers.splice(k, 1); }
@@ -659,6 +665,7 @@ export class Actor {
         const lean = this.moving ? 0.16 : 0; this.lean += (lean - this.lean) * Math.min(1, dt * 6); if (this.inner) { this.inner.rotation.x = this.lean; this.inner.position.y = 0; this.inner.rotation.z = 0; this.inner.scale.set(1, 1, 1); } else if (l) this.body.rotation.x = this.lean;
       }
       if (this.swing) this.swing = Math.max(0, this.swing - dt * 5);
+      if (this.body && this.body.userData && this.body.userData.onUpdate) this.body.userData.onUpdate(dt, (world && world.t) || 0, this);
       return;
     }
     const rel = fa - world.yaw, c = Math.cos(rel), s = Math.sin(rel);

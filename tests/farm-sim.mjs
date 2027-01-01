@@ -2348,5 +2348,82 @@ console.log(`\n${refusals.length} refusals seen, ${new Set(refusals).size} diffe
   for (const k of ['flak', 'mortar', 'bombs', 'hammer']) check(sim.PALLAS_MODS[k] && sim.PALLAS_MODS[k].marks.length >= 2, `Pallas mod ${k} present with upgrades`);
   for (const k of ['burst', 'ion', 'grav']) check(sim.HYPERION_MODS[k] && sim.HYPERION_MODS[k].marks.length >= 2, `Hyperion mod ${k} present with upgrades`);
 }
+// 2027-01-01 regression tests: Hyperion rename, Hyperion Kai unlock/pricing/upgrades, 3-mech selector, Aegis shield simulation, betaGame
+{
+  const g = rich(2028);
+  g.flags.sawRefit = true;
+  let sh = sim.shopStock(g, 'pallas');
+  const hypItem = sh.find((e) => e.key === 'pal_hyperion');
+  check(hypItem && hypItem.label === 'Hyperion (HU-SN7)', 'old Hyperion Kai is renamed to Hyperion (HU-SN7)');
+  check(!sh.some((e) => e.key === 'pal_hyperion_kai'), 'Hyperion Kai is hidden before owning Hyperion');
+  check(!sim.setActiveMech(g, 'hyperion').ok && !sim.setActiveMech(g, 'hyperion_kai').ok, 'cannot switch to unowned mechs');
+  // Buy Hyperion
+  for (const [id, n] of [['titanium', 4], ['crystal', 3], ['platinum', 2], ['star_metal', 1]]) addItem(g, id, n);
+  check(sim.buy(g, 'pallas', 'pal_hyperion').ok, 'can buy Hyperion');
+  check(sim.hasHyperion(g) && sim.activeMech(g) === 'hyperion', 'buying Hyperion activates it and preserves flags.pal.hyperion');
+  sh = sim.shopStock(g, 'pallas');
+  for (const k of ['sniper', 'corona', 'burst', 'ion', 'grav']) check(sh.some((e) => e.key === 'pal_' + k), `Hyperion mod ${k} is purchasable on Vashti gantry`);
+  check(!sh.some((e) => e.key === 'pal_hyperion_kai'), 'Hyperion Kai still gated before Area 15 / vane_dossier');
+  // Unlock late Earth (vane_dossier) -> Hyperion Kai appears
+  g.flags.vane_dossier = true;
+  sh = sim.shopStock(g, 'pallas');
+  const kaiItem = sh.find((e) => e.key === 'pal_hyperion_kai');
+  check(kaiItem && kaiItem.label === 'Hyperion Kai (HU-SN9K)' && kaiItem.price === 40000, 'Hyperion Kai unlocks at late Earth for 40,000 cr');
+  for (const [id, n] of [['titanium', 8], ['crystal', 6], ['platinum', 5], ['star_metal', 4]]) addItem(g, id, n);
+  g.player.money = 500000;
+  check(sim.buy(g, 'pallas', 'pal_hyperion_kai').ok, 'can buy Hyperion Kai');
+  check(sim.hasHyperionKai(g) && sim.activeMech(g) === 'hyperion_kai', 'buying Hyperion Kai activates it');
+  sh = sim.shopStock(g, 'pallas');
+  check(sh.some((e) => e.key === 'pal_switch_pallas') && sh.some((e) => e.key === 'pal_switch_hyperion') && !sh.some((e) => e.key === 'pal_switch_hyperion_kai'), '3-mech deploy selector offers the other two owned mechs');
+  for (const k of Object.keys(sim.HYPERION_KAI_MODS)) check(sh.some((e) => e.key === 'pal_' + k), `Hyperion Kai mod ${k} appears on Vashti gantry`);
+  check(sim.buy(g, 'pallas', 'pal_switch_hyperion').ok && sim.activeMech(g) === 'hyperion', 'can switch to Hyperion via gantry');
+  check(sim.buy(g, 'pallas', 'pal_switch_pallas').ok && sim.activeMech(g) === 'pallas', 'can switch to Pallas via gantry');
+  check(sim.buy(g, 'pallas', 'pal_switch_hyperion_kai').ok && sim.activeMech(g) === 'hyperion_kai', 'can switch back to Hyperion Kai via gantry');
+  // Aegis Energy Shield simulation
+  check(sim.aegisMax(g) === 120, 'stock Hyperion Kai has 120 Aegis shield');
+  sim.setActiveMech(g, 'hyperion'); check(sim.aegisMax(g) === 0, 'Hyperion has no Aegis shield');
+  sim.setActiveMech(g, 'pallas'); check(sim.aegisMax(g) === 0, 'Pallas has no Aegis shield');
+  sim.setActiveMech(g, 'hyperion_kai');
+  const m = sim.enterCity(g, 1);
+  check(m.aegisMax === 120 && m.aegis === 120, 'enterCity initializes Aegis shield to max');
+  const h0 = m.hull;
+  const hit1 = sim.monsterHit(g, 'rad_hound', 0, 1);
+  check(hit1.absorbed > 0 && hit1.spill === 0 && m.hull === h0 && m.aegis === 120 - hit1.dmg, 'Aegis absorbs creature hit before hull takes damage');
+  // Smog wraith drain absorbed by Aegis
+  const a1 = m.aegis;
+  const hitW = sim.monsterHit(g, 'smog_wraith', 0, 1);
+  check(hitW.absorbed > 0 && m.hull === h0 && m.aegis < a1, 'Aegis absorbs smog_wraith drain');
+  // Bile puddle damage absorbed by Aegis
+  const a2 = m.aegis;
+  const hitB = sim.monsterHit(g, 'bile_spitter', 0, 0.5);
+  check(hitB.absorbed > 0 && m.hull === h0 && m.aegis < a2, 'Aegis absorbs bile puddle damage');
+  // Toxic pool hazard absorbed by Aegis
+  const poolIdx = m.cells.indexOf(6);
+  if (poolIdx >= 0) {
+    const a3 = m.aegis;
+    const hz = sim.cityHazard(g, poolIdx % m.w, Math.floor(poolIdx / m.w));
+    check(hz.drained > 0 && hz.absorbed === hz.drained && m.hull === h0 && m.aegis === a3 - hz.drained, 'Aegis absorbs toxic pool hazard');
+  }
+  // Spillover & shatter when damage exceeds remaining Aegis
+  m.aegis = 2;
+  const hitBig = sim.monsterHit(g, 'spore_brute', 2, 1);
+  check(hitBig.shattered && hitBig.absorbed === 2 && hitBig.spill === hitBig.dmg - 2 && m.aegis === 0 && m.hull === h0 - hitBig.spill, 'Aegis shatters and spills excess damage cleanly to hull');
+  // Recharge delay & regeneration
+  const rDelay = sim.tickAegis(g, 1.0);
+  check(!rDelay.changed && !rDelay.recharging && m.aegis === 0, 'Aegis does not recharge during post-hit delay');
+  sim.tickAegis(g, 4.0);
+  const rRec = sim.tickAegis(g, 2.0);
+  check(rRec.changed && rRec.recharging && m.aegis > 0, 'Aegis recharges automatically after delay');
+  sim.tickAegis(g, 30.0);
+  check(m.aegis === m.aegisMax, 'Aegis caps cleanly at aegisMax');
+  // betaGame maxes all 3 mod tables and Rell stays intact
+  const bg = sim.betaGame({ seed: 2029 });
+  check(sim.hasHyperion(bg) && sim.hasHyperionKai(bg) && sim.activeMech(bg) === 'hyperion_kai', 'betaGame owns Hyperion & Hyperion Kai and deploys Hyperion Kai');
+  check(Object.entries(sim.HYPERION_MODS).every(([k, md]) => sim.pallasLevel(bg, k) === md.marks.length), 'betaGame maxes all HYPERION_MODS');
+  check(Object.entries(sim.HYPERION_KAI_MODS).every(([k, md]) => sim.pallasLevel(bg, k) === md.marks.length), 'betaGame maxes all HYPERION_KAI_MODS');
+  check(sim.aegisMax(bg) === 440, 'maxed betaGame Hyperion Kai has 440 Aegis shield');
+  const bgRell = sim.betaGame({ seed: 2030, hero: 'rell' });
+  check(sim.isRell(bgRell) && sim.aegisMax(bgRell) === 0, 'Rell mode stays intact with no Aegis shield');
+}
 console.log(failures ? `\n${failures} of ${checks} checks FAILED` : `\nall ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

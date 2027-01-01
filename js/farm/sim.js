@@ -1271,8 +1271,8 @@ export const EARTH_SECTORS = [
   { area: 5, act: 0, template: 'grid', name: 'Mire Refinery', rad: 'Severe Rad', rec: 'Filters + Mk II Plating', boss: 'mire_hydra', hpMul: 2.7, dmgMul: 1.85, extraCount: 38, eliteBonus: 0.17, lootMul: 2.0, clearBounty: 2000, clearOre: ['platinum', 2], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath'], desc: 'Boiling chemical basins crawling with irradiated goliaths and acid spitters.' },
   { area: 6, act: 0, template: 'grid', name: 'Sunken Arcology', rad: 'Critical Rad', rec: 'Mk II Weapons + Lobster Refit Mk I', boss: 'wraith_matriarch', hpMul: 3.3, dmgMul: 2.1, extraCount: 46, eliteBonus: 0.21, lootMul: 2.3, clearBounty: 2600, clearOre: ['crystal', 3], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath'], desc: 'Collapsed megastructure shrouded in charge-draining smog wraiths.' },
   { area: 7, act: 0, template: 'grid', name: 'Cratered Airfield', rad: 'Extreme Rad', rec: 'Jet Bombs + Sky Hammer', boss: 'sky_reaper', hpMul: 4.0, dmgMul: 2.35, extraCount: 54, eliteBonus: 0.25, lootMul: 2.6, clearBounty: 3300, clearOre: ['platinum', 3], extraKinds: ['plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Old-world interceptor runways controlled by rogue gunships and void sentinels.' },
-  { area: 8, act: 0, template: 'grid', name: 'Meltdown Foundry', rad: 'Extreme Rad', rec: 'Hyperion Kai or Full Mk II Pallas', boss: 'slag_juggernaut', hpMul: 4.8, dmgMul: 2.65, extraCount: 62, eliteBonus: 0.30, lootMul: 2.9, clearBounty: 4200, clearOre: ['star_metal', 1], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Molten industrial furnace complex swarming with elite armored packs.' },
-  { area: 9, act: 0, template: 'grid', name: 'Dead Reactor Ring', rad: 'Lethal Rad', rec: 'Hyperion Kai + Lobster Refit Mk II', boss: 'zero_warden', hpMul: 5.7, dmgMul: 3.0, extraCount: 72, eliteBonus: 0.35, lootMul: 3.25, clearBounty: 5500, clearOre: ['star_metal', 2], extraKinds: ['plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Outer containment ring of the war-era fission array guarded by heavy wardens.' },
+  { area: 8, act: 0, template: 'grid', name: 'Meltdown Foundry', rad: 'Extreme Rad', rec: 'Hyperion or Full Mk II Pallas', boss: 'slag_juggernaut', hpMul: 4.8, dmgMul: 2.65, extraCount: 62, eliteBonus: 0.30, lootMul: 2.9, clearBounty: 4200, clearOre: ['star_metal', 1], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Molten industrial furnace complex swarming with elite armored packs.' },
+  { area: 9, act: 0, template: 'grid', name: 'Dead Reactor Ring', rad: 'Lethal Rad', rec: 'Hyperion + Lobster Refit Mk II', boss: 'zero_warden', hpMul: 5.7, dmgMul: 3.0, extraCount: 72, eliteBonus: 0.35, lootMul: 3.25, clearBounty: 5500, clearOre: ['star_metal', 2], extraKinds: ['plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'Outer containment ring of the war-era fission array guarded by heavy wardens.' },
   { area: 10, act: 0, template: 'grid', name: 'Ground Zero Citadel', rad: 'Apex Rad', rec: 'Full Endgame HU + Jet + Rell Mk II', boss: 'radiation_overlord', hpMul: 6.8, dmgMul: 3.4, extraCount: 84, eliteBonus: 0.40, lootMul: 3.75, clearBounty: 8000, clearOre: ['star_metal', 3], extraKinds: ['rad_scorpion', 'plasma_wasp', 'irradiated_goliath', 'void_sentinel'], desc: 'The irradiated heart of Earth. Defeat the Apex Radiation Overlord — and uncover who raided its nest.' },
   // ---- Act I (Areas 11–15): The Quarantine Ring (canyon rivers & bridges, collared packs + Relay Pylons)
   { area: 11, act: 1, template: 'canyon', name: 'Canyon Quarantine', rad: 'Hot Zone I', rec: 'Resonance Breaker Mk I + Hyperion', boss: 'collar_leviathan', hpMul: 8.5, dmgMul: 4.1, extraCount: 68, eliteBonus: 0.44, lootMul: 4.3, pylons: 3, clearBounty: 9500, clearOre: ['star_metal', 2], extraKinds: ['chimera_runner', 'rad_scorpion', 'void_sentinel'], desc: 'Flooded canyon channels cut by narrow causeways. Dr. Vane\'s first collared packs hunt in formation.' },
@@ -1644,10 +1644,10 @@ export const PALLAS_MODS = {
 export const HYPERION_MODS = {
   sniper: { label: 'Hyperion rail barrel', stat: [7, 10, 14, 22], unit: 'sniper damage', what: (v) => `${v} rail sniper damage (pierces walls)`, more: 'reaches further across the ruins',
     marks: [{ price: 3200, req: [['titanium', 3], ['crystal', 2]] }, { price: 6200, req: [['titanium', 4], ['platinum', 2], ['star_metal', 1]] }, { price: 14000, req: [['platinum', 4], ['star_metal', 3]] }],
-    line: ['Vashti seats a longer emerald-coil rail barrel onto the Hyperion Kai. "Shoot through the whole block now."', 'Star-metal accelerator rails. The muzzle hums like a tuning fork.', 'Overdriven Mk III star-metal rails. "Built to punch straight through Dr. Vane\'s heaviest chimeras."'] },
+    line: ['Vashti seats a longer emerald-coil rail barrel onto the Hyperion. "Shoot through the whole block now."', 'Star-metal accelerator rails. The muzzle hums like a tuning fork.', 'Overdriven Mk III star-metal rails. "Built to punch straight through Dr. Vane\'s heaviest chimeras."'] },
   corona: { label: 'Corona beam ring', stat: [5.5, 7.0, 8.5, 10.5], unit: 'ring radius', what: (v) => `${v}-tile 360° beam ring`, more: 'recharges faster, ignores obstacles',
     marks: [{ price: 3000, req: [['crystal', 2], ['copper', 4]] }, { price: 5800, req: [['crystal', 3], ['platinum', 2], ['star_metal', 1]] }, { price: 13500, req: [['crystal', 5], ['star_metal', 3]] }],
-    line: ['Wider dorsal ring emitters on the Hyperion Kai. The halo sweeps clear across the street.', 'A star-metal capacitor bank. The Corona ring blooms wide and recharges in a breath.', 'Triple-phase Corona array. One pulse sweeps an entire containment pen clean.'] },
+    line: ['Wider dorsal ring emitters on the Hyperion. The halo sweeps clear across the street.', 'A star-metal capacitor bank. The Corona ring blooms wide and recharges in a breath.', 'Triple-phase Corona array. One pulse sweeps an entire containment pen clean.'] },
   burst: { label: 'Twin burst rail', stat: [0, 6, 10], unit: 'burst rail', what: (v) => (v ? `3-round piercing burst (${v} dmg/shot, V cycle)` : 'no burst rail'), more: 'fast armor-piercing bursts between sniper shots',
     marks: [{ price: 4600, req: [['titanium', 3], ['crystal', 3]] }, { price: 11800, req: [['platinum', 3], ['star_metal', 2]] }],
     line: ['Dual rapid-cycling emerald rails click into the Hyperion\'s forearm. "Three rounds a squeeze — great for runners."', 'Overclocked Mk II burst coils. Cuts through packs before they close the gap.'] },
@@ -1674,7 +1674,27 @@ export const HYPERION_MODS = {
     marks: [{ price: 3800, req: [['silica', 5], ['crystal', 2]] }, { price: 8800, req: [['platinum', 2], ['star_metal', 2]] }, { price: 17500, req: [['platinum', 4], ['star_metal', 3]] }],
     line: ['A self-sealing nanite canister clicks behind the cockpit. Scratches knit themselves shut mid-fight.', 'Mk II fast-knit repair mist. Keep moving and your hull patches faster than spores bite.', 'Mk III colony-grade auto-regenerator. Even Vane\'s artillery struggles to keep a dent on you.'] },
 };
-const mechModOf = (k) => PALLAS_MODS[k] || HYPERION_MODS[k];
+export const HYPERION_KAI_MODS = {
+  kai_sniper: { label: 'Kai superlong twin-rail sniper', stat: [18, 26, 36, 50], unit: 'sniper damage', what: (v) => `${v} piercing twin-rail sniper damage (30–42 tiles)`, more: 'longer reach and faster magnetic cycling',
+    marks: [{ price: 12000, req: [['titanium', 5], ['crystal', 4], ['platinum', 2]] }, { price: 24000, req: [['titanium', 6], ['platinum', 4], ['star_metal', 3]] }, { price: 42000, req: [['platinum', 6], ['star_metal', 5], ['crystal', 5]] }],
+    line: ['Vashti aligns twin celestial accelerator rails along the Hyperion Kai\'s right arm. "One trigger pull splits the skyline."', 'Burnished star-metal magnetic coils hum with cyan-violet plasma. Nothing in the sector is out of range.', 'Apex Sovereign Twin-Rail Mk III. Punches straight through bunker walls and boss armor alike.'] },
+  kai_seekers: { label: 'Kai shoulder seeker pods', stat: [4, 6, 8, 10], unit: 'seeker salvo', what: (v) => `${v} homing seeker missiles per B salvo in Robot mode`, more: 'fires independently while autofiring the sniper',
+    marks: [{ price: 11000, req: [['titanium', 5], ['alloy', 6], ['crystal', 3]] }, { price: 22000, req: [['titanium', 6], ['platinum', 4], ['star_metal', 2]] }, { price: 38000, req: [['platinum', 5], ['star_metal', 5]] }],
+    line: ['Twin gold-trimmed shoulder pods click open on the Hyperion Kai. "Launch seekers at runners without pausing your rifle."', 'High-density micro-seeker racks. Eight warheads fan out and curve around street corners.', 'Apex Ten-Tube Seeker Barrage. A storm of homing fire while your rail barrel stays hot.'] },
+  kai_sword: { label: 'Super Particle Beam Sword', stat: [28, 42, 60, 84], unit: 'slash damage', what: (v) => `${v} close-range particle-blade slash (auto-triggers ≤2.5 tiles)`, more: 'wider plasma crescent and crushing knockback',
+    marks: [{ price: 13000, req: [['crystal', 5], ['platinum', 3], ['star_metal', 1]] }, { price: 26000, req: [['crystal', 6], ['platinum', 4], ['star_metal', 3]] }, { price: 45000, req: [['crystal', 8], ['platinum', 6], ['star_metal', 6]] }],
+    line: ['Vashti tunes the forearm emitter prongs. A blazing cyan-violet particle blade snaps to life when anything steps close.', 'Mk II high-flux plasma containment. One crescent sweep hurls armored chimeras across the avenue.', 'Apex Sovereign Particle Blade Mk III. Cuts through radiation titans like warm mist.'] },
+  kai_cluster: { label: 'Kai cluster missiles & Earthlight bomb', stat: [3, 4, 5, 6], unit: 'cluster salvo', what: (v) => `${v} cluster-bomb missiles (Plane B) + heavier Earthlight Bomb (Plane N)`, more: 'each missile splits into 4 thermobaric sub-bursts',
+    marks: [{ price: 14000, req: [['titanium', 6], ['platinum', 3], ['crystal', 3]] }, { price: 28000, req: [['platinum', 5], ['star_metal', 4], ['alloy', 6]] }, { price: 48000, req: [['platinum', 7], ['star_metal', 6], ['crystal', 5]] }],
+    line: ['Extended wing-root cluster racks and a reinforced belly Earthlight bay lock into the Kai airframe.', 'Mk II thermobaric sub-munitions and a twin-core Earthlight warhead. One flyover clears the plaza.', 'Apex Sovereign Ordnance Mk III. Six cluster salvos and a sector-shaking Earthlight Bomb.'] },
+  kai_bolts: { label: 'Kai tracking bolts & auto-MG', stat: [3, 4, 5, 6], unit: 'bolt salvo', what: (v) => `${v} chain-lightning bolts + Ion Lance (Plane X) & stronger auto-MG`, more: 'faster side autocannons and deeper lightning chains',
+    marks: [{ price: 13500, req: [['crystal', 5], ['platinum', 3], ['copper', 8]] }, { price: 27000, req: [['crystal', 6], ['platinum', 4], ['star_metal', 3]] }, { price: 46000, req: [['crystal', 8], ['platinum', 6], ['star_metal', 5]] }],
+    line: ['Wingtip Tesla rails and twin rotary auto-MGs come online. The side guns track targets automatically in flight.', 'Mk II overvolted capacitor spines. Tracking bolts arc across entire packs and pierce with an Ion Lance.', 'Apex Sovereign Arc Array Mk III. Unrelenting automatic side-cannon fire and six-bolt storm salvos.'] },
+  kai_aegis: { label: 'Aegis Energy Shield core', stat: [120, 200, 300, 440], unit: 'Aegis shield', what: (v) => `${v} regenerating hexagonal Aegis barrier (Robot & Plane)`, more: 'faster shield recharge and shorter recovery delay',
+    marks: [{ price: 15000, req: [['crystal', 5], ['platinum', 4], ['star_metal', 2]] }, { price: 30000, req: [['crystal', 7], ['platinum', 5], ['star_metal', 4]] }, { price: 52000, req: [['crystal', 9], ['platinum', 7], ['star_metal', 7]] }],
+    line: ['A geodesic cyan-gold Aegis projector blooms around the Hyperion Kai. Hits ripple across the hex field before touching hull.', 'Mk II rapid-cycling Aegis capacitors. The barrier knits back in seconds between volleys.', 'Apex Sovereign Aegis Mk III. Four hundred forty shield capacity in both robot and flight modes.'] },
+};
+const mechModOf = (k) => PALLAS_MODS[k] || HYPERION_MODS[k] || HYPERION_KAI_MODS[k];
 export const pallasLevel = (state, k) => { const m = mechModOf(k), l = state.flags.pal && state.flags.pal[k]; return int(l) && l > 0 && m ? Math.min(l, m.marks.length) : 0; };
 export const pallasStat = (state, k) => mechModOf(k).stat[pallasLevel(state, k)];
 export const lobsterLevel = (state) => pallasLevel(state, 'lobster');
@@ -1691,53 +1711,92 @@ export function lobsterStats(state) {
     : { level: 0, label: 'FS-41K Stock', beamDmg: 5, beamCd: 1.38, missileDmg: 8, missileCd: 4.1, range: 16 };
 }
 export const hasHyperion = (state) => !!(state.flags.pal && state.flags.pal.hyperion);
-export const activeMech = (state) => (hasHyperion(state) && state.flags.mech === 'hyperion' ? 'hyperion' : 'pallas');
+export const hasHyperionKai = (state) => !!(state.flags.pal && state.flags.pal.hyperion_kai);
+export const activeMech = (state) => (
+  hasHyperionKai(state) && state.flags.mech === 'hyperion_kai'
+    ? 'hyperion_kai'
+    : hasHyperion(state) && state.flags.mech === 'hyperion'
+    ? 'hyperion'
+    : 'pallas'
+);
 export function setActiveMech(state, m) {
-  if (m === 'hyperion' && !hasHyperion(state)) return fail('You do not own the Hyperion Kai yet.');
-  state.flags.mech = m === 'hyperion' ? 'hyperion' : 'pallas';
+  if (m === 'hyperion_kai' && !hasHyperionKai(state)) return fail('You do not own the Hyperion Kai yet.');
+  if (m === 'hyperion' && !hasHyperion(state)) return fail('You do not own the Hyperion yet.');
+  state.flags.mech = m === 'hyperion_kai' ? 'hyperion_kai' : m === 'hyperion' ? 'hyperion' : 'pallas';
   return { ok: true, mech: state.flags.mech };
+}
+export const aegisMax = (state) => (!isRell(state) && activeMech(state) === 'hyperion_kai' ? pallasStat(state, 'kai_aegis') : 0);
+export function aegisStats(state) {
+  const max = aegisMax(state);
+  if (!max) return { max: 0, regen: 0, delay: 0 };
+  const lv = pallasLevel(state, 'kai_aegis');
+  return { max, regen: [16, 26, 40, 60][lv] || 16, delay: [4.2, 3.5, 2.8, 2.2][lv] || 4.2 };
 }
 export const hullMax = (state) => (state.flags.filters ? HULL_FILTERS : HULL_MAX) + pallasStat(state, 'plating') + pallasStat(state, 'aegis') + (outfitToday(state) === 'starlight' ? 40 : 0);
 function pallasShelves(state, out) {
   const showHyperion = hasHyperion(state) || !!(state.flags.sawRefit || state.flags.descended || state.flags.beta);
-  if (showHyperion) {
-    if (!hasHyperion(state)) {
+  const showKai = hasHyperionKai(state) || (hasHyperion(state) && (earthUnlocked(state) >= 15 || !!state.flags.vane_dossier || !!state.flags.beta));
+  if (showHyperion && !hasHyperion(state)) {
+    out.push({
+      key: 'pal_hyperion',
+      label: 'Hyperion (HU-SN7)',
+      desc: 'Special emerald-and-gunmetal sniper HU. Piercing long-range rail rifle (ignores walls) + 360° Corona beam ring. Jet mode fires autolock machine guns & homing electricity bolts. No missiles.',
+      price: 12000,
+      req: [['titanium', 4], ['crystal', 3], ['platinum', 2], ['star_metal', 1]],
+      needs: '4 titanium ore, 3 crystal, 2 platinum nugget, 1 star-metal',
+      once: true,
+      apply: () => {
+        if (!state.flags.pal || typeof state.flags.pal !== 'object') state.flags.pal = {};
+        state.flags.pal.hyperion = 1;
+        state.flags.mech = 'hyperion';
+        return 'Vashti pulls the tarpaulin off an emerald-and-gunmetal Titan sniper frame with a long rail rifle and dorsal halo emitters. "Hyperion, HU-SN7. No missiles—just reach, lightning, and a ring of light."';
+      },
+    });
+  }
+  if (showKai && !hasHyperionKai(state)) {
+    out.push({
+      key: 'pal_hyperion_kai',
+      label: 'Hyperion Kai (HU-SN9K)',
+      desc: 'Apex Sovereign Celestial HU uniting Pallas ordnance with Hyperion precision. Robot: superlong twin-rail sniper + shoulder seeker missiles (B) + auto Super Particle Beam Sword up close. Plane: auto-on side MGs + cluster-bomb missiles (B) + tracking bolts (X) + Earthlight Bomb (N). Always-on regenerating Aegis Energy Shield.',
+      price: 40000,
+      req: [['titanium', 8], ['crystal', 6], ['platinum', 5], ['star_metal', 4]],
+      needs: '8 titanium ore, 6 crystal, 5 platinum nugget, 4 star-metal',
+      once: true,
+      apply: () => {
+        if (!state.flags.pal || typeof state.flags.pal !== 'object') state.flags.pal = {};
+        state.flags.pal.hyperion_kai = 1;
+        state.flags.mech = 'hyperion_kai';
+        return 'The gantry floodlights ignite on a pearlescent-white, obsidian-navy, and royal-gold sovereign frame. An iridescent hexagonal Aegis barrier hums awake around its wings. "Hyperion Kai, HU-SN9K," Vashti breathes. "Everything Pallas carries, everything Hyperion can hit—plus a particle sword and an Aegis core."';
+      },
+    });
+  }
+  if (hasHyperion(state) || hasHyperionKai(state)) {
+    const cur = activeMech(state);
+    const MECH_META = {
+      pallas: { name: 'Pallas', label: 'Deploy Pallas (standard)', msg: 'The gantry cranes bring the Pallas back onto the launch pad.' },
+      hyperion: { name: 'Hyperion', label: 'Deploy Hyperion (HU-SN7)', msg: 'The gantry cranes swing the emerald Hyperion onto the launch pad. Sniper rails hum awake.' },
+      hyperion_kai: { name: 'Hyperion Kai', label: 'Deploy Hyperion Kai (HU-SN9K)', msg: 'The gantry cranes lower the Sovereign Hyperion Kai onto the launch pad. Its Aegis barrier shimmers cyan and gold.' },
+    };
+    const owned = ['pallas', ...(hasHyperion(state) ? ['hyperion'] : []), ...(hasHyperionKai(state) ? ['hyperion_kai'] : [])];
+    for (const target of owned) {
+      if (target === cur) continue;
       out.push({
-        key: 'pal_hyperion',
-        label: 'Hyperion Kai (HU-SN7K)',
-        desc: 'Special Titan Kai sniper mech. Piercing long-range rail rifle (ignores walls) + 360° Corona beam ring. Jet mode fires autolock machine guns & homing electricity bolts. No missiles.',
-        price: 12000,
-        req: [['titanium', 4], ['crystal', 3], ['platinum', 2], ['star_metal', 1]],
-        needs: '4 titanium ore, 3 crystal, 2 platinum nugget, 1 star-metal',
-        once: true,
-        apply: () => {
-          if (!state.flags.pal || typeof state.flags.pal !== 'object') state.flags.pal = {};
-          state.flags.pal.hyperion = 1;
-          state.flags.mech = 'hyperion';
-          return 'Vashti pulls the tarpaulin off an emerald-and-gunmetal Titan Kai with a long rail rifle and dorsal halo emitters. "Hyperion Kai, HU-SN7K. No missiles—just reach, lightning, and a ring of light."';
-        },
-      });
-    } else {
-      const cur = activeMech(state);
-      const next = cur === 'hyperion' ? 'pallas' : 'hyperion';
-      out.push({
-        key: 'pal_switch_' + next,
-        label: next === 'hyperion' ? 'Deploy Hyperion Kai (HU-SN7K)' : 'Deploy Pallas (standard)',
-        desc: `Currently active: ${cur === 'hyperion' ? 'Hyperion Kai' : 'Pallas'}. Switch which mech rolls onto the launch pad for the Old World.`,
+        key: 'pal_switch_' + target,
+        label: MECH_META[target].label,
+        desc: `Currently active: ${MECH_META[cur].name}. Switch which mech rolls onto the launch pad for the Old World.`,
         price: 0,
         once: true,
         apply: () => {
-          state.flags.mech = next;
-          return next === 'hyperion'
-            ? 'The gantry cranes swing the emerald Hyperion Kai onto the launch pad. Sniper rails hum awake.'
-            : 'The gantry cranes bring the Pallas back onto the launch pad.';
+          state.flags.mech = target;
+          return MECH_META[target].msg;
         },
       });
     }
   }
   const mods = [
     ...Object.entries(PALLAS_MODS),
-    ...(hasHyperion(state) ? [['sniper', HYPERION_MODS.sniper], ['corona', HYPERION_MODS.corona]] : []),
+    ...(hasHyperion(state) ? [['sniper', HYPERION_MODS.sniper], ['corona', HYPERION_MODS.corona], ['burst', HYPERION_MODS.burst], ['ion', HYPERION_MODS.ion], ['grav', HYPERION_MODS.grav]] : []),
+    ...(hasHyperionKai(state) ? Object.entries(HYPERION_KAI_MODS) : []),
     ...(showHyperion ? [['lobster', HYPERION_MODS.lobster], ['aegis', HYPERION_MODS.aegis], ['capacitor', HYPERION_MODS.capacitor], ['nanite', HYPERION_MODS.nanite]] : []),
     ...(earthUnlocked(state) >= 11 || state.flags.vane_dossier || state.flags.beta ? [['breaker', HYPERION_MODS.breaker]] : []),
   ];
@@ -1833,11 +1892,12 @@ export function enterCity(state, area = 1, opts = {}) {
       monsters.push(pmon);
     }
   }
+  const am = aegisMax(state);
   state.mine = {
     mode: 'city', area: chosen, act: sec.act || 0, template: tmpl, sectorName: sec.name, bossKind: sec.boss, rellEscort: opts.escort !== false,
     seed, w: L.w, h: L.h, cells: L.cells.slice(), haz: L.haz, spots: L.spots.map((s) => ({ ...s, open: false })), vault: L.vault, towers: L.towers, pad: L.pad, camps: L.camps.map((c2) => ({ ...c2, built: false })), saveCamp: null,
     monsters, nextId,
-    pos: [CITY_PAD[0] + 0.5, CITY_PAD[1] + 0.5], zone: 0, hull: hm, hullMax: hm, credits: 0, finds: 0, start: state.cal.minute, depth: chosen, floor: chosen,
+    pos: [CITY_PAD[0] + 0.5, CITY_PAD[1] + 0.5], zone: 0, hull: hm, hullMax: hm, aegis: am, aegisMax: am, aegisDelay: 0, credits: 0, finds: 0, start: state.cal.minute, depth: chosen, floor: chosen,
   };
   return state.mine;
 }
@@ -1915,20 +1975,61 @@ function cityDefeat(state, m, index) {
   if (b.split && !q.small) for (const d of [-0.4, 0.4]) { const s = { id: m.nextId++, x: q.x + d, y: q.y, ...cityMonster('glow_slime', q.zone), small: true }; s.hp = 1; m.monsters.push(s); res.spawned.push(s); }
   return res;
 }
-// A hit on the Pallas from a creature (kind, zone), or the drain of a smog-wraith: the hull takes it.
+// Route incoming Old World damage through Hyperion Kai's Aegis Energy Shield before hull takes any spill damage.
+function applyCityDamage(state, m, rawDmg) {
+  const d = Math.max(0, rawDmg || 0);
+  if (!d) return { absorbed: 0, spill: 0, shattered: false, aegis: m.aegis || 0, aegisMax: m.aegisMax || 0 };
+  const hasShield = (m.aegisMax || 0) > 0;
+  let absorbed = 0, spill = d, shattered = false;
+  if (hasShield) {
+    m.aegisDelay = aegisStats(state).delay;
+    if ((m.aegis || 0) > 0) {
+      absorbed = Math.min(m.aegis, d);
+      m.aegis = Math.max(0, m.aegis - absorbed);
+      spill = d - absorbed;
+      shattered = absorbed > 0 && m.aegis <= 0;
+    }
+  }
+  if (spill > 0) m.hull = Math.max(0, m.hull - spill);
+  return { absorbed, spill, shattered, aegis: m.aegis || 0, aegisMax: m.aegisMax || 0 };
+}
+export function tickAegis(state, dt) {
+  const m = inCity(state);
+  if (!m || !(m.aegisMax > 0) || !(dt > 0)) return { changed: false, recharging: false, aegis: m ? (m.aegis || 0) : 0, aegisMax: m ? (m.aegisMax || 0) : 0 };
+  if (m.aegis >= m.aegisMax) return { changed: false, recharging: false, aegis: m.aegis, aegisMax: m.aegisMax };
+  if ((m.aegisDelay || 0) > 0) {
+    m.aegisDelay = Math.max(0, m.aegisDelay - dt);
+    return { changed: false, recharging: false, aegis: m.aegis, aegisMax: m.aegisMax };
+  }
+  const before = m.aegis;
+  m.aegis = Math.min(m.aegisMax, m.aegis + aegisStats(state).regen * dt);
+  return { changed: m.aegis !== before, recharging: true, aegis: m.aegis, aegisMax: m.aegisMax };
+}
+// A hit on the mech from a creature (kind, zone), or the drain of a smog-wraith: Aegis absorbs first, then hull.
 function cityHit(state, m, kind, zone, scale = 1) {
   const sec = earthSector(m.area || 1);
   const b = CITY_MONSTERS[kind] || CITY_MONSTERS.rad_hound;
   const areaMul = (m.area || 1) >= 2 && !b.sectorBoss ? sec.dmgMul : 1;
-  const d = Math.max(1, Math.round(cityMonster(kind, zone).dmg * areaMul * (scale > 0 && scale <= 2 ? scale : 1))); m.hull = Math.max(0, m.hull - d);   // scale: a titan's thrown scrap hurts less than its fists
-  return { ok: true, dmg: d, hull: m.hull, out: m.hull <= 0, msg: m.hull <= 0 ? 'The Pallas sags: hull gone. Maris is sending the tow.' : CITY_MONSTERS[kind] && CITY_MONSTERS[kind].drain ? 'The smog-wraith drinks the Pallas\'s charge.' : `Something clipped the Pallas. Hull ${Math.ceil(m.hull)}/${m.hullMax}.` };
+  const d = Math.max(1, Math.round(cityMonster(kind, zone).dmg * areaMul * (scale > 0 && scale <= 2 ? scale : 1)));
+  const sh = applyCityDamage(state, m, d);   // scale: a titan's thrown scrap hurts less than its fists
+  const msg = m.hull <= 0
+    ? 'The hull gives out. Maris is sending the tow.'
+    : sh.shattered
+    ? 'Aegis shield shattered! Hull exposed.'
+    : sh.absorbed > 0 && sh.spill <= 0
+    ? `Aegis barrier absorbed the hit (${Math.ceil(m.aegis)}/${m.aegisMax}).`
+    : CITY_MONSTERS[kind] && CITY_MONSTERS[kind].drain
+    ? 'The smog-wraith drinks the frame\'s charge.'
+    : `Something clipped the frame. Hull ${Math.ceil(m.hull)}/${m.hullMax}.`;
+  return { ok: true, dmg: d, hull: m.hull, out: m.hull <= 0, ...sh, msg };
 }
-// The ground under her (the UI ticks it about once a second): a toxic pool eats 3 hull, gas 1 (none with filters).
+// The ground under her (the UI ticks it about once a second): a toxic pool eats 3 hull, gas 1 (none with filters); Aegis absorbs first.
 export function cityHazard(state, x, y) {
-  const m = inCity(state); if (!m) return { ok: true, drained: 0, hazard: 0, hull: 0, out: false };
+  const m = inCity(state); if (!m) return { ok: true, drained: 0, hazard: 0, hull: 0, out: false, absorbed: 0, spill: 0, shattered: false, aegis: 0, aegisMax: 0 };
   const i = int(x) && int(y) && x >= 0 && y >= 0 && x < m.w && y < m.h ? y * m.w + x : -1, pool = i >= 0 && m.cells[i] === 6, gas = i >= 0 && m.haz[i];
-  const d = pool ? pallasStat(state, 'treads') : gas && !state.flags.filters ? 1 : 0; m.hull = Math.max(0, m.hull - d);
-  return { ok: true, drained: d, hazard: pool ? 2 : gas ? 1 : 0, filtered: !!(gas && state.flags.filters && !pool), hull: m.hull, out: m.hull <= 0 };
+  const d = pool ? pallasStat(state, 'treads') : gas && !state.flags.filters ? 1 : 0;
+  const sh = applyCityDamage(state, m, d);
+  return { ok: true, drained: d, hazard: pool ? 2 : gas ? 1 : 0, filtered: !!(gas && state.flags.filters && !pool), hull: m.hull, out: m.hull <= 0, ...sh };
 }
 // Home: 'pad' (board the shuttle, standing by it: 20 minutes up) or 'tow' (the hull gave out: an hour, 20 stamina, the tow fee).
 export function cityHome(state, how = 'pad') {
@@ -1972,7 +2073,7 @@ export function campSleep(state, opts = {}) {
   const m = inCity(state), k = campNear(state);
   if (!m || k < 0 || !m.camps[k].built) return fail('You need a built camp to sleep in.');
   const c = m.camps[k], r = sleep(state, opts);
-  state.mine = m; m.hull = m.hullMax; m.pos = [c.x + 0.5, c.y + 1.5]; m.zone = cityZone(c.x, c.y); m.saveCamp = null;
+  state.mine = m; m.hull = m.hullMax; m.aegis = m.aegisMax || 0; m.aegisDelay = 0; m.pos = [c.x + 0.5, c.y + 1.5]; m.zone = cityZone(c.x, c.y); m.saveCamp = null;
   return { ...r, camp: k };
 }
 // Saving at a camp: the save keeps the trip, and loading it resumes at the camp (loadState keeps a city trip only then).
@@ -4774,7 +4875,11 @@ export function betaGame({ seed, hero } = {}) {
     if (!e.once || !e.apply || /^up_[a-z]+$/.test(e.key) && UPGRADABLE.includes(e.key.slice(3)) || e.key === 'robot' || e.key === 'miner' || e.key === 'wind_battery' || e.key === 'smelt_alloy') continue;
     s.player.money = BETA_MONEY; for (const [id, n] of e.req || []) addItem(s, id, n); s.stock.lumber = 9999; buy(s, k, e.key);
   }
-  s.flags.pal = {}; for (const [k, m] of Object.entries(PALLAS_MODS)) s.flags.pal[k] = m.marks.length;
+  s.flags.pal = { hyperion: 1, hyperion_kai: 1 };
+  for (const [k, m] of Object.entries(PALLAS_MODS)) s.flags.pal[k] = m.marks.length;
+  for (const [k, m] of Object.entries(HYPERION_MODS)) s.flags.pal[k] = m.marks.length;
+  for (const [k, m] of Object.entries(HYPERION_KAI_MODS)) s.flags.pal[k] = m.marks.length;
+  s.flags.mech = 'hyperion_kai';
   Object.assign(s.flags, { filters: true, tank: true, drill: true, basket: true });
   s.miner = { name: 'Gravel', charge: 100 };
   for (const id of ['rod', 'milker', 'brush', 'clippers', 'basket']) if (!countItem(s, id)) addItem(s, id, 1);
@@ -5379,6 +5484,7 @@ export function milestonesSummary(state) {
       earthUnlocked: earthUnlocked(s),
       lobsterLevel: lobsterLevel(s),
       hyperion: hasHyperion(s),
+      hyperionKai: hasHyperionKai(s),
       activeMech: activeMech(s),
       bounties: s.flags.bountyCount || 0,
     },

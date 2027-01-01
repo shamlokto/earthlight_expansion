@@ -27,7 +27,8 @@ export const SCENE_02_BOSS_INTRO = {
   titleEnd: 18.0,
   variantLabel: 'Sato’s Mech',
   variants: [
-    { id: 'hyperion', label: 'Hyperion Kai (HU-SN7K)' },
+    { id: 'hyperion_kai', label: 'Hyperion Kai (HU-SN9K)' },
+    { id: 'hyperion', label: 'Hyperion (HU-SN7)' },
     { id: 'pallas', label: 'Pallas HU' },
   ],
   techSummary:
@@ -59,7 +60,7 @@ export const SCENE_02_BOSS_INTRO = {
     coreLight.position.set(0, 9.5, -18);
     scene.add(coreLight);
 
-    const thrusterLight = new THREE.PointLight(mechType === 'hyperion' ? 0x56ffa8 : 0x58c4ff, 16, 26, 1.5);
+    const thrusterLight = new THREE.PointLight(mechType === 'hyperion_kai' ? 0x54f2ff : mechType === 'hyperion' ? 0x56ffa8 : 0x58c4ff, 16, 26, 1.5);
     thrusterLight.position.set(-3.5, 4.0, 6.5);
     scene.add(thrusterLight);
 
@@ -139,7 +140,7 @@ export const SCENE_02_BOSS_INTRO = {
 
     // Thruster exhaust cones beneath Sato's mech during drop-in landing
     const thrustMat = new THREE.MeshBasicMaterial({
-      color: mechType === 'hyperion' ? new THREE.Color(0.6, 2.4, 1.5) : new THREE.Color(0.6, 1.8, 3.0),
+      color: mechType === 'hyperion_kai' ? new THREE.Color(0.55, 2.2, 2.8) : mechType === 'hyperion' ? new THREE.Color(0.6, 2.4, 1.5) : new THREE.Color(0.6, 1.8, 3.0),
       transparent: true,
       opacity: 0.72,
       side: THREE.DoubleSide,
@@ -203,6 +204,7 @@ export const SCENE_02_BOSS_INTRO = {
             mech.userData.kit.userData.halo.rotation.z = timeSec * 1.2;
             mech.userData.kit.userData.haloIn.rotation.z = -timeSec * 1.8;
           }
+          if (mech.userData.onUpdate) mech.userData.onUpdate(0.016, timeSec, mech);
         }
 
         // Project Exodus awakening & spinning violet collar rings

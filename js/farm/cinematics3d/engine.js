@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/three/addons/GLTFLoader.js';
+import { buildHyperionKaiRobot } from '../kai_fx.js';
 
 // ---- Shared GLB Cache & Procedural Auto-Rigger (from earthlight_expansion/js/farm/actors.js) ----
 const gltfLoader = new GLTFLoader();
@@ -717,6 +718,18 @@ function buildHyperionAttachments() {
 
 export async function placeMech(parent, mechType = 'hyperion', opts = {}) {
   const height = opts.height || 3.6;
+  if (mechType === 'hyperion_kai') {
+    const holder = new THREE.Group();
+    const kai = buildHyperionKaiRobot(opts.renderer || null);
+    kai.scale.setScalar(height / 2.4);
+    holder.add(kai);
+    holder.position.set(opts.x || 0, opts.y || 0, opts.z || 0);
+    if (opts.rotY != null) holder.rotation.y = opts.rotY;
+    holder.userData.onUpdate = kai.userData.onUpdate;
+    holder.userData.aegis = kai.userData.aegis;
+    parent.add(holder);
+    return holder;
+  }
   const holder = await placeGLB(parent, './art/farm/models/pallas.glb', {
     ...opts,
     height,

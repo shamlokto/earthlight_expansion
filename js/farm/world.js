@@ -839,7 +839,15 @@ export class World {
         for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const arm = box(0.32, 0.03, 0.04, SLATE(), x * 0.16, 0.02, z * 0.16); arm.rotation.y = x * z * 0.78; d0.add(arm, cyl(0.12, 0.12, 0.02, std({ color: 0xdfe6ea, transparent: true, opacity: 0.6 }), x * 0.28, 0.04, z * 0.28, 12)); }
         g.add(d0); break;
       }
-      default: { const c = cityProp(kind, o) || lowerProp(kind, o) || laneProp(kind, o) || homeProp(kind, o) || futureProp(kind, o) || estateProp(kind, o) || southProp(kind, o) || southItemModel(kind) || commonsProp(kind, o) || colonyProp(kind, o, this.colonyFx || undefined); g.add(c || box(0.6, 0.6, 0.6, std({ color: 0x999999 }))); }
+      default: {
+        const c = cityProp(kind, { ...o, renderer: this.renderer }) || lowerProp(kind, o) || laneProp(kind, o) || homeProp(kind, o) || futureProp(kind, o) || estateProp(kind, o) || southProp(kind, o) || southItemModel(kind) || commonsProp(kind, o) || colonyProp(kind, o, this.colonyFx || undefined);
+        if (c && c.userData) {
+          if (c.userData.onUpdate) g.userData.onUpdate = c.userData.onUpdate;
+          if (c.userData.aegis) g.userData.aegis = c.userData.aegis;
+          if (c.userData.mech) g.userData.mech = c.userData.mech;
+        }
+        g.add(c || box(0.6, 0.6, 0.6, std({ color: 0x999999 })));
+      }
     }
     if (kind === 'memorial' || kind === 'bench') for (const c of g.children) c.position.x += 0.5;
     return g;
@@ -853,7 +861,7 @@ export class World {
     const slot = def.sprite ? def.sprite(this) : null, p = slot && art.pic(slot);
     const mname = o.model && art.hasModel(o.model) ? o.model : typeof def.model === 'function' ? def.model(this) : def.model;
     holder.userData.is3d = !!(mname && art.hasModel(mname)) || !p;
-    const fallback = () => { if (p) holder.add(this.billboard(p, h, def)); else { const m = this.proc(kind, o); if (o.scale) m.scale.setScalar(o.scale); if (o.wool != null) shornLook(m, o.wool); if ((fw > 1 || fd > 1) && !COLONY_KINDS.has(kind)) m.position.set(-(fw - 1) / 2, 0, -(fd - 1) / 2); holder.add(m); } };
+    const fallback = () => { if (p) holder.add(this.billboard(p, h, def)); else { const m = this.proc(kind, o); if (o.scale) m.scale.setScalar(o.scale); if (o.wool != null) shornLook(m, o.wool); if ((fw > 1 || fd > 1) && !COLONY_KINDS.has(kind)) m.position.set(-(fw - 1) / 2, 0, -(fd - 1) / 2); if (m.userData.onUpdate) holder.userData.onUpdate = m.userData.onUpdate; if (m.userData.aegis) holder.userData.aegis = m.userData.aegis; if (m.userData.mech) holder.userData.mech = m.userData.mech; holder.add(m); } };
     if (mname && art.hasModel(mname)) {
       art.model(mname).then((m) => {
         if (!m) return fallback();

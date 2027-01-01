@@ -26,7 +26,8 @@ export const SCENE_03_BOSS_OUTRO = {
   titleEnd: 18.0,
   variantLabel: 'Sato’s Mech',
   variants: [
-    { id: 'hyperion', label: 'Hyperion Kai (HU-SN7K)' },
+    { id: 'hyperion_kai', label: 'Hyperion Kai (HU-SN9K)' },
+    { id: 'hyperion', label: 'Hyperion (HU-SN7)' },
     { id: 'pallas', label: 'Pallas HU' },
   ],
   techSummary:
@@ -57,7 +58,7 @@ export const SCENE_03_BOSS_OUTRO = {
     bossLight.position.set(0, 9.0, -18);
     scene.add(bossLight);
 
-    const mechRim = new THREE.PointLight(mechType === 'hyperion' ? 0x62ffad : 0x72caff, 8, 18, 1.5);
+    const mechRim = new THREE.PointLight(mechType === 'hyperion_kai' ? 0x54f2ff : mechType === 'hyperion' ? 0x62ffad : 0x72caff, 8, 18, 1.5);
     mechRim.position.set(-4.2, 3.4, 1.8);
     scene.add(mechRim);
 
@@ -208,6 +209,7 @@ export const SCENE_03_BOSS_OUTRO = {
             mech.userData.kit.userData.halo.rotation.z = timeSec * 0.9;
             mech.userData.kit.userData.haloIn.rotation.z = -timeSec * 1.3;
           }
+          if (mech.userData.onUpdate) mech.userData.onUpdate(0.016, timeSec, mech);
         }
 
         for (let i = 0; i < EMBER_N; i++) {

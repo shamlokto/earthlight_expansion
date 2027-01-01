@@ -850,7 +850,7 @@ export function milestonesSectionHtml(state) {
       </div>
       <div class="fm-sv-card${m.oldWorld.earthCleared >= m.oldWorld.earthTotal ? ' on' : ''}">
         <div class="fm-sv-top"><span class="fm-sv-ico">🤖</span><b>Earth Reclamation & Mech</b><span class="fm-sv-pill${m.oldWorld.earthCleared >= m.oldWorld.earthTotal ? ' on' : ''}">Area ${m.oldWorld.earthCleared}/${m.oldWorld.earthTotal}</span></div>
-        <p>HU: <b>${m.oldWorld.hyperion ? 'Hyperion Kai' : 'Pallas'}</b> · Escort: Lobster Kai Mk ${m.oldWorld.lobsterLevel} · Bounties: ${m.oldWorld.bounties}</p>
+        <p>HU: <b>${m.oldWorld.hyperionKai ? 'Hyperion Kai' : m.oldWorld.hyperion ? 'Hyperion' : 'Pallas'}</b> · Escort: Lobster Kai Mk ${m.oldWorld.lobsterLevel} · Bounties: ${m.oldWorld.bounties}</p>
       </div>
       <div class="fm-sv-card${m.undercroft.vaultOpen ? ' on' : ''}">
         <div class="fm-sv-top"><span class="fm-sv-ico">⚙️</span><b>Undercroft & Reactor</b><span class="fm-sv-pill${m.undercroft.vaultOpen ? ' on' : ''}">${m.undercroft.projectsDone}/${m.undercroft.projectsTotal}</span></div>
@@ -1017,7 +1017,7 @@ export function earthDeployWindow(state, opts = {}) {
   const cleared = sim.earthCleared(state);
   const clearedN = sim.earthClearedCount(state);
   const ls = sim.lobsterStats(state);
-  const mech = sim.isRell(state) ? 'FS-41K Lobster Kai (Fighter · no robot mode)' : (sim.activeMech(state) === 'hyperion' ? 'Hyperion Kai (HU-SN7K)' : 'Pallas HU');
+  const mech = sim.isRell(state) ? 'FS-41K Lobster Kai (Fighter · no robot mode)' : (sim.activeMech(state) === 'hyperion_kai' ? 'Hyperion Kai (HU-SN9K)' : sim.activeMech(state) === 'hyperion' ? 'Hyperion (HU-SN7)' : 'Pallas HU');
   const pilotLine = sim.isRell(state)
     ? `Captain Mira Sato's Pallas HU Ground Support (collects Earth loot & fights below — ${ls.label})`
     : `Rell Kestrel's FS-41K Lobster Kai Escort (${ls.label}: ${ls.beamDmg} beam / ${ls.missileDmg} missile)`;
