@@ -4,6 +4,8 @@ import { getPortraitUrl } from './art_bridge.js';
 import { FleetBattleSim } from './battle_sim.js';
 import { FleetBattleRenderer3D } from './battle_render3d.js';
 import { TechTreeView } from './tech_tree_view.js';
+import { StoryModalView } from './story_campaign.js';
+import { SectorExploreView } from './sector_explore.js';
 import { stopShipTurntable } from './ship_models3d.js';
 import {
   applyTacticalResult,
@@ -11,17 +13,22 @@ import {
   assignAdmiral,
   assignDivisionToFleet,
   buildBattleConfigFromCampaign,
+  buildLocalSimModule,
   buildShip,
+  completeStoryChapter,
   createCampaignState,
   createFleet,
   diplomacyAction,
   disbandFleet,
   espionageAction,
+  exploreSectorNode,
   exportSaveJson,
   grantStipend,
+  harvestSectorFarm,
   importSaveJson,
   moveFleet,
   promoteOfficer,
+  rebuildEarthProject,
   recruitCrew,
   recruitPrisoner,
   recruitTalent,
@@ -29,6 +36,7 @@ import {
   setSatoLogistics,
   startResearch,
   stepTurn,
+  talkToOfficer,
   trainPilots,
   upgradeFleetDoctrine,
   upgradeSector,
@@ -70,6 +78,83 @@ const techTreeView = new TechTreeView($('techTreeModal'), {
   onClose() {
     if (appMode === 'campaign' && campaignState) campaignView.render(campaignState);
   },
+});
+
+function updateStoryBadge() {
+  const badge = $('storyUnreadBadge');
+  if (!badge || !campaignState) return;
+  const unlocked = campaignState.story?.unlockedChapters || [];
+  const done = new Set(campaignState.story?.completedChapters || []);
+  const unread = unlocked.filter((id) => !done.has(id)).length;
+  badge.textContent = String(unread);
+  badge.classList.toggle('hidden', unread === 0);
+}
+
+const storyView = new StoryModalView($('storyModal'), {
+  onCompleteChapter(chapterId, choiceId, rewards) {
+    if (!campaignState) return;
+    const res = completeStoryChapter(campaignState, chapterId, choiceId, rewards);
+    if (res.ok) {
+      playSfx('skill');
+      campaignView.setBanner(`Story Chapter completed! Choice rewards applied.`, 'good');
+      saveCampaignToStorage(campaignState);
+      campaignView.render(campaignState);
+      updateStoryBadge();
+    }
+  },
+});
+
+const exploreView = new SectorExploreView($('exploreModal'), {
+  onHarvest(sectorId) {
+    if (!campaignState) return null;
+    const res = harvestSectorFarm(campaignState, sectorId);
+    if (!res.ok) { campaignView.setBanner(res.error, 'warn'); return res; }
+    playSfx('skill');
+    saveCampaignToStorage(campaignState);
+    campaignView.render(campaignState);
+    return res;
+  },
+  onBuildModule(sectorId, moduleKind) {
+    if (!campaignState) return null;
+    const res = buildLocalSimModule(campaignState, sectorId, moduleKind);
+    if (!res.ok) { campaignView.setBanner(res.error, 'warn'); return res; }
+    playSfx('skill');
+    saveCampaignToStorage(campaignState);
+    campaignView.render(campaignState);
+    return res;
+  },
+  onExploreNode(sectorId, nodeId, reward) {
+    if (!campaignState) return null;
+    const res = exploreSectorNode(campaignState, sectorId, nodeId, reward);
+    if (res.ok) {
+      playSfx('skill');
+      saveCampaignToStorage(campaignState);
+      campaignView.render(campaignState);
+    }
+    return res;
+  },
+  onTalkOfficer(officerId, giftMode) {
+    if (!campaignState) return null;
+    const res = talkToOfficer(campaignState, officerId, giftMode);
+    if (!res.ok) { campaignView.setBanner(res.error, 'warn'); return res; }
+    saveCampaignToStorage(campaignState);
+    campaignView.render(campaignState);
+    return res;
+  },
+  onRebuildEarth(projectId) {
+    if (!campaignState) return null;
+    const res = rebuildEarthProject(campaignState, projectId);
+    if (!res.ok) { campaignView.setBanner(res.error, 'warn'); return res; }
+    playSfx('skill');
+    saveCampaignToStorage(campaignState);
+    campaignView.render(campaignState);
+    updateStoryBadge();
+    return res;
+  },
+});
+
+$('btnOpenStory')?.addEventListener('click', () => {
+  if (campaignState) storyView.open(campaignState);
 });
 
 let turnBannerTimer = null;
@@ -315,6 +400,19 @@ const campaignView = new CampaignView(
     onOpenTechTree() {
       if (campaignState) techTreeView.open(campaignState);
     },
+    onExploreSector(sectorId) {
+      if (campaignState) exploreView.open(campaignState, sectorId);
+    },
+    onRebuildEarth(projectId) {
+      if (!campaignState) return;
+      const res = rebuildEarthProject(campaignState, projectId);
+      if (!res.ok) { campaignView.setBanner(res.error, 'warn'); return; }
+      playSfx('skill');
+      campaignView.setBanner(`Planet Earth Rebuilding: ${res.project.name} done (${res.progress}% — ${res.stage.name})!`, 'good');
+      saveCampaignToStorage(campaignState);
+      campaignView.render(campaignState);
+      updateStoryBadge();
+    },
     onCreateFleet(sectorId, admiralId, divIds, callsign, formation) {
       if (!campaignState) return;
       const res = createFleet(campaignState, sectorId, admiralId, divIds, { callsign, formation });
@@ -506,6 +604,8 @@ function showLauncher() {
   appMode = 'launcher';
   sim = null;
   techTreeView.close();
+  storyView.close();
+  exploreView.close();
   stopShipTurntable();
   $('launcher').classList.remove('hidden');
   $('campaignScreen').classList.add('hidden');
@@ -543,6 +643,7 @@ function enterCampaignScreen(state) {
   }
   saveCampaignToStorage(campaignState);
   campaignView.render(campaignState);
+  updateStoryBadge();
 }
 
 function syncGenderButtons() {
@@ -572,7 +673,7 @@ function refreshContinueBanner() {
     if (loaded.ok) {
       const s = loaded.state;
       const edenSectors = Object.values(s.sectors).filter((x) => x.owner === 'eden').length;
-      meta.textContent = `Saved Campaign: Turn ${s.turn} · ${edenSectors}/17 Sectors · ${Math.round(s.credits)} Credits`;
+      meta.textContent = `Saved Campaign: Turn ${s.turn} · ${edenSectors}/18 Sectors · ${Math.round(s.credits)} Credits`;
       meta.classList.remove('hidden');
       return;
     }
@@ -594,7 +695,7 @@ $('genderRow').querySelectorAll('.choice-btn').forEach((btn) => {
 $('btnNewCampaign').onclick = () => {
   const fresh = createCampaignState({ playerGender });
   campaignView.resetSelections();
-  campaignView.setBanner('Galactic Campaign started! Command Eden Coalition across 17 star sectors.', 'info');
+  campaignView.setBanner('Galactic Campaign started! Command Eden Coalition across 18 star sectors (incl. Rebuilding Planet Earth).', 'info');
   enterCampaignScreen(fresh);
 };
 
@@ -740,6 +841,7 @@ $('btnNextTurn').onclick = () => {
     );
   }
   campaignView.render(campaignState);
+  updateStoryBadge();
   if (techTreeView.isOpen) techTreeView.render(campaignState);
 };
 
@@ -809,6 +911,8 @@ function launchBattleSim(scenarioConfig, source = 'skirmish') {
   $('launcher').classList.add('hidden');
   $('campaignScreen').classList.add('hidden');
   techTreeView.close();
+  storyView.close();
+  exploreView.close();
   stopShipTurntable();
   $('resultModal').classList.add('hidden');
   $('topBar').classList.remove('hidden');

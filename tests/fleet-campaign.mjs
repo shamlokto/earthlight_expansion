@@ -23,17 +23,22 @@ import {
   assignAdmiral,
   assignDivisionToFleet,
   buildBattleConfigFromCampaign,
+  buildLocalSimModule,
   buildShip,
+  completeStoryChapter,
   createCampaignState,
   createFleet,
   diplomacyAction,
   disbandFleet,
   espionageAction,
   evaluateDefections,
+  exploreSectorNode,
   exportSaveJson,
+  harvestSectorFarm,
   importSaveJson,
   moveFleet,
   promoteOfficer,
+  rebuildEarthProject,
   recruitCrew,
   recruitPrisoner,
   recruitTalent,
@@ -41,6 +46,7 @@ import {
   setSatoLogistics,
   startResearch,
   stepTurn,
+  talkToOfficer,
   trainPilots,
   upgradeFleetDoctrine,
   upgradeSector,
@@ -99,15 +105,15 @@ test('pure simulation modules have zero DOM globals and zero ROM dependencies', 
   }
 });
 
-// 2. 17-Sector 3-Power Map, Connectivity, Fortress Chokepoint & Southern Flank Bypass
-test('17-sector 3-power star graph connectivity, main corridor chokepoint & syndicate flank', () => {
-  assert.equal(SECTORS.length, 17, 'must have exactly 17 sectors');
+// 2. 18-Sector 3-Power Map (incl. Rebuilding Planet Earth), Connectivity, Fortress Chokepoint & Southern Flank Bypass
+test('18-sector 3-power star graph connectivity, main corridor chokepoint & syndicate flank', () => {
+  assert.equal(SECTORS.length, 18, 'must have exactly 18 sectors');
   const owners = new Set(SECTORS.map((s) => s.startOwner));
   assert.deepEqual([...owners].sort(), ['chimera', 'eden', 'syndicate']);
 
   const byOwner = { eden: 0, chimera: 0, syndicate: 0 };
   for (const s of SECTORS) byOwner[s.startOwner]++;
-  assert.equal(byOwner.eden, 5);
+  assert.equal(byOwner.eden, 6);
   assert.equal(byOwner.syndicate, 5);
   assert.equal(byOwner.chimera, 7);
 
@@ -117,9 +123,9 @@ test('17-sector 3-power star graph connectivity, main corridor chokepoint & synd
     assert.ok(areSectorsAdjacent(a, b));
   }
 
-  // Full undirected connectivity across all 17 sectors
+  // Full undirected connectivity across all 18 sectors
   const allReachable = bfsReachable('eden_prime');
-  assert.equal(allReachable.size, 17, 'all 17 sectors must be connected');
+  assert.equal(allReachable.size, 18, 'all 18 sectors must be connected');
 
   // Titan Gate Fortress is the sole main-corridor chokepoint between Eden and Arcadia Approach
   const fortNeighbors = getNeighbors('titan_gate_fortress').sort();
@@ -164,10 +170,10 @@ test('turn progression updates economy, Sato +35%/+50% agri bonus, and supply re
 
   assert.ok(res50.ok && res35.ok && res0.ok);
   assert.equal(sStationed.turn, 2);
-  // Base Eden agri = 80+110+55+35+40 = 320
-  assert.equal(res0.economy.foodProduced, 320);
-  assert.equal(res35.economy.foodProduced, Math.round(320 * 1.35));
-  assert.equal(res50.economy.foodProduced, Math.round(320 * 1.50));
+  // Base Eden agri = 80+110+55+35+40+55(Earth) = 375
+  assert.equal(res0.economy.foodProduced, 375);
+  assert.equal(res35.economy.foodProduced, Math.round(375 * 1.35));
+  assert.equal(res50.economy.foodProduced, Math.round(375 * 1.50));
   assert.ok(sStationed.credits > 900);
   assert.ok(sStationed.minerals > 560);
 
@@ -175,7 +181,7 @@ test('turn progression updates economy, Sato +35%/+50% agri bonus, and supply re
   const sStarve = createCampaignState({ seed: 102 });
   sStarve.food = 0;
   delete sStarve.officers.sato;
-  for (const sid of ['willowfall_orbital', 'vesper_watch', 'ceres_belt_mine', 'lancer_station']) {
+  for (const sid of ['willowfall_orbital', 'vesper_watch', 'ceres_belt_mine', 'lancer_station', 'planet_earth']) {
     sStarve.sectors[sid].owner = 'syndicate';
   }
   // Remaining eden_prime agriYield=80; lots of divisions -> foodUpkeep > 80
@@ -262,9 +268,9 @@ test('R&D tech tree led by Tika, hidden Ruess unlock at turn>=4 & Tier-3 Apex so
   assert.equal(startResearch(s2, 'pilot_academy_mk1').ok, true);
   const trainBefore = s2.pilotTraining;
 
-  // Turn 1 -> 2 -> 3: RP gain per turn = (28 + 5*4 + 10) * 1.0 = 58 -> finishes 90 RP in 2 turns
+  // Turn 1 -> 2 -> 3: RP gain per turn = (28 + 6*4 + 10) * 1.0 = 62 -> finishes 90 RP in 2 turns
   const t2 = stepTurn(s2, { rng: () => 0.99 });
-  assert.equal(t2.rpGain, 58);
+  assert.equal(t2.rpGain, 62);
   assert.equal(s2.research.unlocked.includes('pilot_academy_mk1'), false);
   stepTurn(s2, { rng: () => 0.99 });
   assert.equal(s2.research.unlocked.includes('pilot_academy_mk1'), true);
@@ -555,7 +561,7 @@ test('diplomacy treaties, exportSaveJson / importSaveJson roundtrip & rejection 
   assert.equal(loaded.state.turn, state.turn);
   assert.equal(loaded.state.playerGender, 'female');
   assert.equal(loaded.state.treaties.syndicate, 'alliance');
-  assert.equal(Object.keys(loaded.state.sectors).length, 17);
+  assert.equal(Object.keys(loaded.state.sectors).length, 18);
   assert.equal(loaded.state.fleets.length, state.fleets.length);
 
   // Reject invalid JSON, wrong schema, and Sato's Harvest farm saves
@@ -633,6 +639,54 @@ test('upgradeSector, upgradeFleetDoctrine, orbital_shipyard_prefab discount & sa
   const crBefore = state.credits;
   assert.equal(buildShip(state, 'eden_prime', 'azoras').ok, true);
   assert.equal(crBefore - state.credits, Math.round(SHIP_TYPES.azoras.cost.credits * 0.85));
+});
+
+// 13. Rebuilding Planet Earth, Storyline Chapters, Mini-Farm Sim, Exploration, Bonds & Expanded Cast
+test('planet_earth rebuild, storyline choices, mini-farm harvest, exploration idempotency & bonds', () => {
+  const state = createCampaignState({ playerGender: 'female', seed: 303 });
+  state.credits = 4000;
+  state.minerals = 4000;
+  state.food = 1000;
+
+  assert.ok(state.sectors.planet_earth && state.sectors.planet_earth.isEarth);
+  assert.equal(state.earthRebuild.stage, 0);
+
+  assert.equal(rebuildEarthProject(state, 'biosphere_seeding').ok, true);
+  assert.equal(rebuildEarthProject(state, 'orbital_elevator').ok, true);
+  assert.equal(rebuildEarthProject(state, 'terran_shipyard').ok, true);
+  assert.equal(rebuildEarthProject(state, 'blue_marble_accord').ok, true);
+  assert.equal(state.earthRebuild.progress, 100);
+  assert.equal(state.earthRebuild.stage, 3);
+  assert.equal(state.sectors.planet_earth.shipyardLevel, 3);
+  assert.equal(rebuildEarthProject(state, 'biosphere_seeding').ok, false, 'no double-build');
+
+  const foodPre = state.food;
+  assert.equal(harvestSectorFarm(state, 'eden_prime').ok, true);
+  assert.ok(state.food > foodPre);
+  assert.equal(harvestSectorFarm(state, 'eden_prime').ok, false, 'once per turn');
+
+  assert.equal(buildLocalSimModule(state, 'eden_prime', 'hydro_plot').ok, true);
+  assert.equal(buildLocalSimModule(state, 'planet_earth', 'flight_sim').ok, true);
+
+  const minPre = state.minerals;
+  assert.equal(exploreSectorNode(state, 'planet_earth', 'tower_salvage', { minerals: 75, credits: 45 }).ok, true);
+  assert.equal(state.minerals, minPre + 75);
+  assert.equal(exploreSectorNode(state, 'planet_earth', 'tower_salvage', { minerals: 75 }).ok, false);
+
+  const b0 = state.bonds.sato;
+  assert.equal(talkToOfficer(state, 'sato', true).bond, b0 + 18);
+  assert.equal(completeStoryChapter(state, 'ch1_ashes', 'granaries', { food: 150, satoBond: 10 }).ok, true);
+  assert.equal(completeStoryChapter(state, 'ch1_ashes', 'granaries', {}).ok, false);
+
+  for (const id of ['marrow', 'kestrel', 'corran', 'oduya', 'mori', 'yui', 'calloway', 'fenn', 'vesna', 'venn']) {
+    assert.ok(state.talentPool.some((t) => t.id === id), `expected returning character ${id} in TALENT_POOL`);
+  }
+
+  const loaded = importSaveJson(exportSaveJson(state));
+  assert.equal(loaded.ok, true);
+  assert.equal(loaded.state.earthRebuild.progress, 100);
+  assert.ok(loaded.state.story.completedChapters.includes('ch1_ashes'));
+  assert.equal(loaded.state.exploration.scannedNodes['planet_earth:tower_salvage'], 1);
 });
 
 console.log(`\nfleet-campaign: ${passed} passed, ${failed} failed`);

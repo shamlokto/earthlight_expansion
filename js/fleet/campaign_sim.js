@@ -4,7 +4,9 @@ import {
   ACE_PROFILES,
   CHIMERA_ADMIRALS,
   COLONY_UPGRADES,
+  EARTH_PROJECTS,
   FLEET_UPGRADES,
+  LOCAL_SIM_MODULES,
   RESEARCHERS,
   SECTORS,
   SHIP_TYPES,
@@ -13,6 +15,7 @@ import {
   TECH_MAP,
   WARP_LANES,
   areSectorsAdjacent,
+  getEarthStageInfo,
   getNeighbors,
   getNextRank,
   getRankInfo,
@@ -205,6 +208,28 @@ export function createCampaignState({ playerGender = 'male', difficulty = 'norma
     titanGateBattled: false,
     campaignMerit: 0,
     liberatedWorlds: [],
+    earthRebuild: {
+      progress: 15,
+      stage: 0,
+      projectsDone: [],
+    },
+    story: {
+      completedChapters: [],
+      unlockedChapters: ['ch1_ashes'],
+      choices: {},
+    },
+    bonds: {
+      sato: 45,
+      rell: 45,
+      moth: 40,
+      tika: 35,
+    },
+    exploration: {
+      scannedNodes: {},
+      farmPlots: { eden_prime: 2, willowfall_orbital: 2, planet_earth: 1 },
+      lastHarvestTurn: {},
+      localSims: {},
+    },
     pendingBattles: [],
     lastBattleResult: null,
     victory: false,
@@ -1455,6 +1480,7 @@ export function stepTurn(state, options = {}) {
 
   // 6. AI Turn & Collisions
   stepAiFactions(state, rng);
+  evaluateStoryUnlocks(state);
   evaluateCampaignOutcome(state);
 
   return {
@@ -1756,6 +1782,7 @@ export function applyTacticalResult(state, battleId, result = {}) {
     capturedMutants,
     turn: state.turn,
   };
+  evaluateStoryUnlocks(state);
   evaluateCampaignOutcome(state);
 
   return {
@@ -1870,6 +1897,247 @@ export function importSaveJson(text) {
   for (const sec of Object.values(s.sectors)) {
     if (!isPlainObject(sec.upgrades)) sec.upgrades = { agri: 0, economy: 0, fortress: 0 };
   }
+  if (!isPlainObject(s.earthRebuild)) {
+    s.earthRebuild = { progress: 15, stage: 0, projectsDone: [] };
+  } else if (!Array.isArray(s.earthRebuild.projectsDone)) {
+    s.earthRebuild.projectsDone = [];
+  }
+  if (!isPlainObject(s.story)) {
+    s.story = { completedChapters: [], unlockedChapters: ['ch1_ashes'], choices: {} };
+  }
+  if (!isPlainObject(s.bonds)) {
+    s.bonds = { sato: 45, rell: 45, moth: 40, tika: 35 };
+  }
+  if (!isPlainObject(s.exploration)) {
+    s.exploration = { scannedNodes: {}, farmPlots: { eden_prime: 2, willowfall_orbital: 2, planet_earth: 1 }, lastHarvestTurn: {}, localSims: {} };
+  }
   syncAssignedFleetIds(s);
   return { ok: true, state: s };
+}
+
+// === REBUILDING PLANET EARTH, STORYLINE, BONDS, MINI-FARM SIM & EXPLORATION ===
+export function evaluateStoryUnlocks(state) {
+  if (!state.story) state.story = { completedChapters: [], unlockedChapters: ['ch1_ashes'], choices: {} };
+  const unlock = (id) => {
+    if (!state.story.unlockedChapters.includes(id)) {
+      state.story.unlockedChapters.push(id);
+      pushEvent(state, 'story', `New Story Chapter unlocked: ${id.toUpperCase()} — open Story (📖) to play!`);
+    }
+  };
+  unlock('ch1_ashes');
+  if (state.turn >= 2 || (state.earthRebuild?.progress || 0) >= 25) unlock('ch2_earth');
+  if (state.turn >= 3) unlock('ch3_belt');
+  if (state.ruessUnlocked || state.turn >= 4) unlock('ch4_ruess');
+  if (state.turn >= 5 || Object.values(state.officers).some((o) => !o.coreLoyalist && (o.loyalty ?? 100) < 65)) {
+    unlock('ch5_temptation');
+  }
+  if ((state.liberatedWorlds || []).length > 0) unlock('ch6_arcadia');
+  if (state.victory || state.sectors.vespera_citadel?.owner === 'eden') unlock('ch7_chrysalis');
+}
+
+export function rebuildEarthProject(state, projectId) {
+  const proj = EARTH_PROJECTS.find((p) => p.id === projectId);
+  if (!proj) return { ok: false, error: 'Unknown Earth reclamation project.' };
+  if (!state.earthRebuild) state.earthRebuild = { progress: 15, stage: 0, projectsDone: [] };
+  if (state.earthRebuild.projectsDone.includes(projectId)) {
+    return { ok: false, error: `${proj.name} is already completed.` };
+  }
+  if (state.sectors.planet_earth?.owner !== 'eden') {
+    return { ok: false, error: 'Planet Earth must be held by Eden Coalition to rebuild.' };
+  }
+  const disc = getBuildDiscountMul(state);
+  const cr = Math.round(proj.cost.credits * disc);
+  const mn = Math.round(proj.cost.minerals * disc);
+  const fd = proj.cost.food || 0;
+  if (state.credits < cr || state.minerals < mn || state.food < fd) {
+    return { ok: false, error: `Insufficient resources (needs ${cr} Cr, ${mn} Min${fd ? `, ${fd} Food` : ''}).` };
+  }
+
+  state.credits -= cr;
+  state.minerals -= mn;
+  state.food -= fd;
+  state.earthRebuild.projectsDone.push(projectId);
+  state.earthRebuild.progress = clamp((state.earthRebuild.progress || 0) + proj.progress, 0, 100);
+  const stageInfo = getEarthStageInfo(state.earthRebuild.progress);
+  state.earthRebuild.stage = stageInfo.stage;
+
+  const earth = state.sectors.planet_earth;
+  if (earth) {
+    if (projectId === 'biosphere_seeding') earth.agriYield += 25;
+    if (projectId === 'orbital_elevator') {
+      earth.creditsYield += 40;
+      earth.mineralsYield += 35;
+      earth.shipyardLevel = Math.max(earth.shipyardLevel, 2);
+    }
+    if (projectId === 'terran_shipyard') {
+      earth.shipyardLevel = 3;
+      state.crewPool += 45;
+    }
+    if (projectId === 'blue_marble_accord') {
+      earth.creditsYield += 60;
+      earth.agriYield += 50;
+      for (const o of Object.values(state.officers)) {
+        if (!o.coreLoyalist && !o.isResearcher) o.loyalty = clamp((o.loyalty ?? 70) + 10, 0, 100);
+      }
+    }
+  }
+  pushEvent(state, 'story', `Earth Reclamation: ${proj.name} complete! (${state.earthRebuild.progress}% — ${stageInfo.name})`);
+  evaluateStoryUnlocks(state);
+  return { ok: true, project: proj, progress: state.earthRebuild.progress, stage: stageInfo };
+}
+
+export function harvestSectorFarm(state, sectorId) {
+  const sec = state.sectors?.[sectorId];
+  if (!sec || sec.owner !== 'eden') return { ok: false, error: 'Only Eden-controlled sectors can be harvested.' };
+  if (!state.exploration) state.exploration = { scannedNodes: {}, farmPlots: {}, lastHarvestTurn: {}, localSims: {} };
+  if (state.exploration.lastHarvestTurn[sectorId] === state.turn) {
+    return { ok: false, error: 'Already harvested this turn! Advance turn for fresh crops.' };
+  }
+  const plots = Math.max(1, state.exploration.farmPlots?.[sectorId] || 1);
+  const satoBonus = state.officers.sato ? 1.35 : 1.0;
+  const foodGain = Math.round((32 + plots * 18) * satoBonus);
+  const crGain = Math.round((18 + plots * 10) * satoBonus);
+  state.food += foodGain;
+  state.credits += crGain;
+  state.exploration.lastHarvestTurn[sectorId] = state.turn;
+  for (const f of state.fleets) {
+    if (f.faction === 'eden' && f.sectorId === sectorId) f.morale = clamp(f.morale + 5, 0, 100);
+  }
+  pushEvent(state, 'harvest', `${sec.name} mini-harvest: +${foodGain} Food, +${crGain} Cr!`);
+  return { ok: true, foodGain, crGain, plots };
+}
+
+export function buildLocalSimModule(state, sectorId, moduleKind) {
+  const sec = state.sectors?.[sectorId];
+  const mod = LOCAL_SIM_MODULES[moduleKind];
+  if (!sec || sec.owner !== 'eden') return { ok: false, error: 'Sector not controlled by Eden Coalition.' };
+  if (!mod) return { ok: false, error: 'Unknown colony module.' };
+  if (!state.exploration) state.exploration = { scannedNodes: {}, farmPlots: {}, lastHarvestTurn: {}, localSims: {} };
+  const disc = getBuildDiscountMul(state);
+  const cr = Math.round(mod.cost.credits * disc);
+  const mn = Math.round(mod.cost.minerals * disc);
+  if (state.credits < cr || state.minerals < mn) {
+    return { ok: false, error: `Insufficient resources (needs ${cr} Cr, ${mn} Min).` };
+  }
+  state.credits -= cr;
+  state.minerals -= mn;
+  if (!state.exploration.localSims[sectorId]) state.exploration.localSims[sectorId] = [];
+  state.exploration.localSims[sectorId].push(moduleKind);
+
+  if (moduleKind === 'hydro_plot') {
+    state.exploration.farmPlots[sectorId] = (state.exploration.farmPlots[sectorId] || 1) + 1;
+    sec.agriYield += 18;
+  } else if (moduleKind === 'solar_array') {
+    sec.creditsYield += 22;
+    sec.mineralsYield += 12;
+  } else if (moduleKind === 'flight_sim') {
+    state.pilotTraining = clamp(state.pilotTraining + 4, 0, 100);
+    state.crewPool += 15;
+  } else if (moduleKind === 'terra_spire') {
+    if (sectorId === 'planet_earth') {
+      if (!state.earthRebuild) state.earthRebuild = { progress: 15, stage: 0, projectsDone: [] };
+      state.earthRebuild.progress = clamp(state.earthRebuild.progress + 10, 0, 100);
+      state.earthRebuild.stage = getEarthStageInfo(state.earthRebuild.progress).stage;
+    } else {
+      sec.agriYield += 15;
+      for (const o of Object.values(state.officers)) {
+        if (!o.coreLoyalist && !o.isResearcher) o.loyalty = clamp((o.loyalty ?? 70) + 4, 0, 100);
+      }
+    }
+  }
+  pushEvent(state, 'upgrade', `${sec.name}: constructed ${mod.name}.`);
+  return { ok: true, moduleKind, count: state.exploration.localSims[sectorId].length };
+}
+
+export function exploreSectorNode(state, sectorId, nodeId, reward = {}) {
+  if (!state.exploration) state.exploration = { scannedNodes: {}, farmPlots: {}, lastHarvestTurn: {}, localSims: {} };
+  const key = `${sectorId}:${nodeId}`;
+  if (state.exploration.scannedNodes[key]) {
+    return { ok: false, error: 'Already scanned this site.', alreadyScanned: true };
+  }
+  state.exploration.scannedNodes[key] = state.turn;
+  const gained = [];
+  if (reward.credits) { state.credits += reward.credits; gained.push(`+${reward.credits} Cr`); }
+  if (reward.minerals) { state.minerals += reward.minerals; gained.push(`+${reward.minerals} Min`); }
+  if (reward.food) { state.food += reward.food; gained.push(`+${reward.food} Food`); }
+  if (reward.crew) { state.crewPool += reward.crew; gained.push(`+${reward.crew} Crew`); }
+  if (reward.pilotTraining) {
+    state.pilotTraining = clamp(state.pilotTraining + reward.pilotTraining, 0, 100);
+    gained.push(`+${reward.pilotTraining}% Pilots`);
+  }
+  if (reward.rp && state.research?.activeTechId) {
+    state.research.progress += reward.rp;
+    gained.push(`+${reward.rp} RP`);
+  } else if (reward.rp) {
+    state.credits += reward.rp;
+    gained.push(`+${reward.rp} Cr (Research Grant)`);
+  }
+  if (reward.earthProgress && state.earthRebuild) {
+    state.earthRebuild.progress = clamp(state.earthRebuild.progress + reward.earthProgress, 0, 100);
+    state.earthRebuild.stage = getEarthStageInfo(state.earthRebuild.progress).stage;
+    gained.push(`+${reward.earthProgress}% Earth Rebuild`);
+  }
+  pushEvent(state, 'explore', `Explored ${state.sectors[sectorId]?.name || sectorId} anomaly: ${gained.join(', ')}.`);
+  return { ok: true, key, gained };
+}
+
+export function talkToOfficer(state, officerId, giftMode = false) {
+  if (!state.bonds) state.bonds = {};
+  if (giftMode) {
+    if (state.credits < 40) return { ok: false, error: 'Need 40 Cr to send a gift.' };
+    state.credits -= 40;
+  }
+  const prev = state.bonds[officerId] || 20;
+  const gain = giftMode ? 18 : 8;
+  const next = clamp(prev + gain, 0, 100);
+  state.bonds[officerId] = next;
+
+  const off = state.officers[officerId];
+  if (off && !off.coreLoyalist && !off.isResearcher) {
+    off.loyalty = clamp((off.loyalty ?? 70) + (giftMode ? 10 : 4), 0, 100);
+  }
+  let milestone = null;
+  if (prev < 50 && next >= 50) {
+    milestone = 'Trusted Ally! (+50 Bond — Morale & Loyalty boosted)';
+    if (off && !off.coreLoyalist) off.loyalty = clamp((off.loyalty ?? 70) + 6, 0, 100);
+  } else if (prev < 80 && next >= 80) {
+    milestone = 'Sworn Bond! (+80 Bond — +20 Merit)';
+    if (off) off.merit = (off.merit || 0) + 20;
+  }
+  return { ok: true, bond: next, gain, milestone };
+}
+
+export function completeStoryChapter(state, chapterId, choiceId = 'a', rewards = {}) {
+  if (!state.story) state.story = { completedChapters: [], unlockedChapters: ['ch1_ashes'], choices: {} };
+  if (state.story.completedChapters.includes(chapterId)) {
+    return { ok: false, error: 'Chapter already completed.' };
+  }
+  state.story.completedChapters.push(chapterId);
+  state.story.choices[chapterId] = choiceId;
+
+  const r = rewards || {};
+  if (r.credits) state.credits += r.credits;
+  if (r.minerals) state.minerals += r.minerals;
+  if (r.food) state.food += r.food;
+  if (r.crew) state.crewPool += r.crew;
+  if (r.rp && state.research?.activeTechId) state.research.progress += r.rp;
+  if (r.satoBond) state.bonds.sato = clamp((state.bonds.sato || 40) + r.satoBond, 0, 100);
+  if (r.earthProgress && state.earthRebuild) {
+    state.earthRebuild.progress = clamp(state.earthRebuild.progress + r.earthProgress, 0, 100);
+    state.earthRebuild.stage = getEarthStageInfo(state.earthRebuild.progress).stage;
+  }
+  if (r.syndicateRel) state.relations.syndicate = clamp(state.relations.syndicate + r.syndicateRel, -100, 100);
+  if (r.counterIntel) state.espionage.counterIntelTurns = (state.espionage.counterIntelTurns || 0) + r.counterIntel;
+  if (r.persuadeBonus) state.espionage.persuadeBonus = Math.min(0.45, (state.espionage.persuadeBonus || 0) + r.persuadeBonus);
+  if (r.loyaltyAll) {
+    for (const o of Object.values(state.officers)) {
+      if (!o.coreLoyalist && !o.isResearcher) o.loyalty = clamp((o.loyalty ?? 70) + r.loyaltyAll, 0, 100);
+    }
+  }
+  if (r.moraleAll) {
+    for (const f of state.fleets) if (f.faction === 'eden') f.morale = clamp(f.morale + r.moraleAll, 0, 100);
+  }
+  pushEvent(state, 'story', `Completed Story Chapter: ${chapterId.toUpperCase()}!`);
+  evaluateStoryUnlocks(state);
+  return { ok: true, chapterId, choiceId };
 }

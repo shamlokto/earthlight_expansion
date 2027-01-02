@@ -1,7 +1,8 @@
-// Earthlight: Galactic Chronicles — Strategic 17-Sector Star Map & ROTK Command UI
+// Earthlight: Galactic Chronicles — Strategic 18-Sector Star Map & ROTK Command UI
 import {
   ACE_PROFILES,
   COLONY_UPGRADES,
+  EARTH_PROJECTS,
   FLEET_UPGRADES,
   FORMATIONS,
   FORMATION_ORDER,
@@ -12,6 +13,7 @@ import {
   TECH_TREE,
   WARP_LANES,
   areSectorsAdjacent,
+  getEarthStageInfo,
   getNeighbors,
   getNextRank,
   getRankInfo,
@@ -209,6 +211,14 @@ export class CampaignView {
       const edenHere = state.fleets.find((f) => f.faction === 'eden' && f.sectorId === clickedSector.id);
       if (edenHere) this.selectedFleetId = edenHere.id;
       this.render(state);
+    });
+
+    // Double-click any sector to launch the animated Walkable Colony/Town RPG & Exploration Hub!
+    this.canvas.addEventListener('dblclick', (ev) => {
+      if (!this.lastState) return;
+      const pt = this.clientToMap(ev.clientX, ev.clientY);
+      const sec = Object.values(this.lastState.sectors).find((s) => Math.hypot(pt.x - s.x, pt.y - s.y) <= 28);
+      if (sec) this.handlers.onExploreSector?.(sec.id);
     });
   }
 
@@ -526,20 +536,42 @@ export class CampaignView {
         g.restore();
       }
 
-      // Core node
-      g.fillStyle = pal.fill;
-      g.strokeStyle = pal.stroke;
-      g.lineWidth = 2.5;
-      g.beginPath();
-      g.arc(sec.x, sec.y, r, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
+      // Core node — special animated greening Blue Marble globe for Rebuilding Planet Earth!
+      if (sec.isEarth) {
+        const ep = (state.earthRebuild?.progress || 0) / 100;
+        const eg = g.createRadialGradient(sec.x - 5, sec.y - 5, 2, sec.x, sec.y, r + 2);
+        eg.addColorStop(0, '#4bbcff');
+        eg.addColorStop(0.65, '#1b6aa8');
+        eg.addColorStop(1, '#092447');
+        g.fillStyle = eg;
+        g.strokeStyle = ep >= 0.5 ? '#6ef5a4' : '#78d8ff';
+        g.lineWidth = 2.6;
+        g.beginPath(); g.arc(sec.x, sec.y, r + 2, 0, Math.PI * 2); g.fill(); g.stroke();
+        // Expanding rotating green landmass patches proportional to rebuild progress
+        g.save();
+        g.beginPath(); g.arc(sec.x, sec.y, r + 1, 0, Math.PI * 2); g.clip();
+        g.fillStyle = ep >= 0.25 ? '#4ce68a' : '#857852';
+        const shift = ((pulseTime * 8) % 36) - 18;
+        g.beginPath(); g.ellipse(sec.x + shift * 0.5, sec.y - 4, 4 + ep * 9, 3 + ep * 5, 0.3, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(sec.x - shift * 0.4 + 6, sec.y + 6, 3 + ep * 7, 2.5 + ep * 4, -0.4, 0, Math.PI * 2); g.fill();
+        g.restore();
+      } else {
+        g.fillStyle = pal.fill;
+        g.strokeStyle = pal.stroke;
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.arc(sec.x, sec.y, r, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      }
 
       // Capital crown or Fortress star inside node
       g.fillStyle = '#fff5d0';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      if (sec.isCapital) {
+      if (sec.isEarth) {
+        // Already rendered as animated Earth globe
+      } else if (sec.isCapital) {
         g.font = '700 13px sans-serif';
         g.fillText('♛', sec.x, sec.y + 0.5);
       } else if (sec.isFortress) {
@@ -730,6 +762,29 @@ export class CampaignView {
       `
       : '';
 
+    const earthCardHtml = sec.isEarth
+      ? (() => {
+        const pct = state.earthRebuild?.progress || 0;
+        const st = getEarthStageInfo(pct);
+        return `
+          <div class="camp-card earth-card">
+            <div class="card-head">
+              <div class="card-title">🌍 Planet Earth Reclamation (${pct}%)</div>
+              <span class="rank-pill">${escapeHtml(st.name)}</span>
+            </div>
+            <div class="exp-progress"><i style="width:${pct}%"></i></div>
+            <div class="card-sub">${escapeHtml(st.desc)}</div>
+            <div class="btn-wrap-row" style="margin-top:6px;">
+              ${EARTH_PROJECTS.map((p) => {
+                const done = (state.earthRebuild?.projectsDone || []).includes(p.id);
+                return `<button class="mini-btn" data-rebuild-earth="${escapeHtml(p.id)}" ${done ? 'disabled' : ''}>${done ? '✓ ' : ''}${escapeHtml(p.name)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      })()
+      : '';
+
     const sectorHtml = `
       <div class="camp-card">
         <div class="card-head">
@@ -737,7 +792,10 @@ export class CampaignView {
             <div class="card-title">${escapeHtml(sec.name)}</div>
             <div class="card-sub">${escapeHtml(sec.desc)}</div>
           </div>
-          <span class="owner-pill owner-${escapeHtml(sec.owner)}">${escapeHtml(sec.owner.toUpperCase())}</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="mini-btn active-pill" id="btnVisitSector" title="Enter Animated Walkable RPG / Farm / Exploration Hub">✦ Visit / Explore</button>
+            <span class="owner-pill owner-${escapeHtml(sec.owner)}">${escapeHtml(sec.owner.toUpperCase())}</span>
+          </div>
         </div>
         <div class="sector-stats-row">
           <span>Shipyard Lv.<strong>${sec.shipyardLevel}</strong></span>
@@ -964,7 +1022,7 @@ export class CampaignView {
       </div>
     `;
 
-    container.innerHTML = pendingHtml + sectorHtml + trainingHtml + fleetRefitsHtml + `<div id="campFleetList">${fleetCardsHtml}</div>` + reserveHtml + shipyardHtml;
+    container.innerHTML = pendingHtml + earthCardHtml + sectorHtml + trainingHtml + fleetRefitsHtml + `<div id="campFleetList">${fleetCardsHtml}</div>` + reserveHtml + shipyardHtml;
     this.wireOpsHandlers(state, sec);
     const ttMount = container.querySelector('#shipyardTurntable');
     if (ttMount) mountShipTurntable(ttMount, previewShip.id, previewShip.artKey);
@@ -1067,6 +1125,12 @@ export class CampaignView {
     } else {
       this.buildTargetFleetId = '';
     }
+    root.querySelector('#btnVisitSector')?.addEventListener('click', () => {
+      this.handlers.onExploreSector?.(sec.id);
+    });
+    root.querySelectorAll('[data-rebuild-earth]').forEach((btn) => {
+      btn.onclick = () => this.handlers.onRebuildEarth?.(btn.dataset.rebuildEarth);
+    });
     root.querySelectorAll('[data-upgrade-sector]').forEach((btn) => {
       btn.onclick = () => this.handlers.onUpgradeSector?.(sec.id, btn.dataset.upgradeSector);
     });
@@ -1126,7 +1190,7 @@ export class CampaignView {
                 <div class="off-stat-bar"><span>LOG</span><div><i style="width:${o.stats.log}%;background:#4ce69e"></i></div><b>${o.stats.log}</b></div>
                 <div class="off-stat-bar"><span>ACE</span><div><i style="width:${o.stats.ace}%;background:#c48bff"></i></div><b>${o.stats.ace}</b></div>
               </div>
-              <div class="off-merit-line">Merit ${o.merit || 0}${nextR ? ` / ${nextR.meritReq}` : ' (MAX)'}</div>
+              <div class="off-merit-line">Merit ${o.merit || 0}${nextR ? ` / ${nextR.meritReq}` : ' (MAX)'} · <span class="bond-pill">♥ Bond ${state.bonds?.[o.id] ?? 20}</span></div>
               ${!o.coreLoyalist ? `
                 <div class="loyalty-line ${lowLoyalty ? 'danger-txt' : ''}">
                   Loyalty: <strong>${loyalty}</strong> · Ambition: ${o.ambition || 50}

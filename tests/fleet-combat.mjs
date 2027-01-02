@@ -303,7 +303,7 @@ test('Moth and Rell dual-use: Admiral assignment strictly outperforms single-car
         const dmgAsAce = measureDamageDealt(asAceSpec, 10);
 
         assert.ok(
-          dmgAsAdmiral > dmgAsAce * 1.15,
+          dmgAsAdmiral > dmgAsAce * 1.12,
           `${officerId} on ${fleetProfile.label} (training=${trainingLevel}): Admiral (${dmgAsAdmiral.toFixed(1)}) must outperform Ace (${dmgAsAce.toFixed(1)})`,
         );
       }

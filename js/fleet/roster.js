@@ -438,9 +438,64 @@ export const TECH_TREE = [
 
 export const TECH_MAP = Object.fromEntries(TECH_TREE.map((t) => [t.id, t]));
 
-// 17-Sector Star Graph (coordinates on 1000 x 620 strategic canvas)
+export const EARTH_STAGES = [
+  { stage: 0, minPct: 0, name: 'Ashfall Recovery', desc: 'Old World reclamation teams clear ash domes and salvage orbital relays.' },
+  { stage: 1, minPct: 25, name: 'Green Shoots', desc: '+25 Food/t & +25 Crew/t as revitalized basins bloom.' },
+  { stage: 2, minPct: 50, name: 'Orbital Elevators Online', desc: '+40 Credits/t, +35 Minerals/t & Earth Shipyard Lv.2 unlocked.' },
+  { stage: 3, minPct: 75, name: 'Blue Marble Reborn', desc: '+60 Credits/t, +50 Food/t, Shipyard Lv.3 & +10 Coalition Loyalty aura.' },
+];
+
+export const EARTH_PROJECTS = [
+  { id: 'biosphere_seeding', name: 'Biosphere Seeding', progress: 22, cost: { credits: 140, minerals: 75, food: 90 }, rewardText: '+22% Earth Rebuild · +25 Food/t on Earth' },
+  { id: 'orbital_elevator', name: 'Orbital Elevator Repair', progress: 25, cost: { credits: 190, minerals: 140, food: 0 }, rewardText: '+25% Earth Rebuild · +40 Cr/t, +35 Min/t & Shipyard Lv.2' },
+  { id: 'terran_shipyard', name: 'Terran Orbital Yards', progress: 23, cost: { credits: 240, minerals: 185, food: 0 }, rewardText: '+23% Earth Rebuild · Earth Shipyard Lv.3 & +45 Crew' },
+  { id: 'blue_marble_accord', name: 'Blue Marble Accord', progress: 30, cost: { credits: 210, minerals: 110, food: 120 }, rewardText: '+30% Earth Rebuild · +10 Loyalty All & +60 Cr/t' },
+];
+
+export function getEarthStageInfo(progress = 0) {
+  let info = EARTH_STAGES[0];
+  for (const s of EARTH_STAGES) {
+    if (progress >= s.minPct) info = s;
+  }
+  return info;
+}
+
+export const SECTOR_BIOMES = {
+  eden_prime: 'eden_town',
+  willowfall_orbital: 'eden_town',
+  planet_earth: 'rebuilding_earth',
+  ceres_belt_mine: 'belt_outpost',
+  freeport_7: 'belt_outpost',
+  dust_nebula: 'belt_outpost',
+  iron_graveyard: 'belt_outpost',
+  shadow_rift: 'belt_outpost',
+  red_horizon: 'belt_outpost',
+  lancer_station: 'naval_fortress',
+  titan_gate_fortress: 'naval_fortress',
+  vesper_watch: 'naval_fortress',
+  new_arcadia: 'chimera_colony',
+  scarlet_march: 'chimera_colony',
+  ash_veil: 'chimera_colony',
+  arcadia_approach: 'chimera_colony',
+  brood_nursery: 'chimera_colony',
+  vespera_citadel: 'chimera_colony',
+};
+
+export const LOCAL_SIM_MODULES = {
+  hydro_plot: { id: 'hydro_plot', name: 'Hydro Plot', icon: '🌱', cost: { credits: 75, minerals: 40 }, desc: '+18 Food/t & stronger mini-farm harvests.' },
+  solar_array: { id: 'solar_array', name: 'Solar Array', icon: '☀', cost: { credits: 85, minerals: 55 }, desc: '+22 Credits/t & +12 Minerals/t.' },
+  flight_sim: { id: 'flight_sim', name: 'Flight Sim Pod', icon: '✈', cost: { credits: 100, minerals: 60 }, desc: '+4% instant Pilot Training & +15 Crew.' },
+  terra_spire: { id: 'terra_spire', name: 'Terra Spire', icon: '🌳', cost: { credits: 120, minerals: 75 }, desc: '+10% Earth Rebuild (on Earth) or +15 Agri & +10% Loyalty pulse.' },
+};
+
+// 18-Sector Star Graph (coordinates on 1000 x 620 strategic canvas; includes Rebuilding Planet Earth)
 export const SECTORS = [
-  // Eden Coalition (5 sectors, West)
+  // Eden Coalition (6 sectors, West — including Rebuilding Planet Earth)
+  {
+    id: 'planet_earth', name: 'Planet Earth', x: 92, y: 455, startOwner: 'eden', isEarth: true,
+    shipyardLevel: 1, agriYield: 55, creditsYield: 80, mineralsYield: 95,
+    desc: 'Rebuilding Planet Earth — Old World biosphere recovery, orbital elevator & salvaged shipyards.',
+  },
   {
     id: 'eden_prime', name: 'Eden Prime', x: 100, y: 310, startOwner: 'eden', isCapital: 'eden',
     shipyardLevel: 3, agriYield: 80, creditsYield: 140, mineralsYield: 60,
@@ -541,10 +596,12 @@ export const SECTORS = [
 export const SECTOR_MAP = Object.fromEntries(SECTORS.map((s) => [s.id, s]));
 
 export const WARP_LANES = [
-  // Eden Core
+  // Eden Core & Rebuilding Planet Earth
   ['eden_prime', 'willowfall_orbital'],
   ['eden_prime', 'vesper_watch'],
   ['eden_prime', 'ceres_belt_mine'],
+  ['eden_prime', 'planet_earth'],
+  ['vesper_watch', 'planet_earth'],
   ['willowfall_orbital', 'lancer_station'],
   ['ceres_belt_mine', 'lancer_station'],
   ['ceres_belt_mine', 'vesper_watch'],
@@ -696,6 +753,87 @@ export const TALENT_POOL = [
     loyalty: 68, ambition: 72, recruitCost: 130,
     specialty: 'Long-range Nineveh bombardment & fortress siege.',
     skill: { id: 'siege_barrage', name: 'Siege Barrage', cost: 95, duration: 8, quote: 'Zero all siege lances on the bastion core!' },
+  },
+  // Expanded Sato's Harvest & Space Colony Veterans
+  {
+    id: 'marrow', name: 'Warden Ilse Marrow', rankId: 'rear_admiral', rank: 'Rear Admiral', maxFleets: 2,
+    title: 'Warden of Willowfall · Fortress Defender', portrait: 'art/farm/people/marrow_front.webp',
+    faction: 'eden', stats: { cmd: 86, tac: 88, log: 84, ace: 74 },
+    loyalty: 92, ambition: 35, recruitCost: 165,
+    specialty: 'Ring-formation defense & colony shield coordination.',
+    skill: { id: 'ring_wall', name: 'Willowfall Bastion', cost: 90, duration: 9, quote: 'Lock shields around the ring — nothing breaks our harbor!' },
+  },
+  {
+    id: 'kestrel', name: 'Cmdr. Rell Kestrel', rankId: 'rear_admiral', rank: 'Rear Admiral', maxFleets: 2,
+    title: 'Guardian Wing Veteran · Upper Deck Ace', portrait: 'art/farm/people/kestrel_front.webp',
+    faction: 'eden', stats: { cmd: 87, tac: 85, log: 78, ace: 93 },
+    loyalty: 90, ambition: 40, recruitCost: 175,
+    specialty: 'Carrier interceptor doctrine & rapid flank counters.',
+    skill: { id: 'valkyrie_wolfpack', name: 'Guardian Wing Intercept', cost: 90, duration: 8, quote: 'Upper deck wings, scramble and clear our flanks!' },
+  },
+  {
+    id: 'corran', name: 'Abel Corran', rankId: 'commodore', rank: 'Commodore', maxFleets: 1,
+    title: 'Retired Gunnery Chief · Heavy Batteries', portrait: 'art/farm/people/corran_front.webp',
+    faction: 'eden', stats: { cmd: 89, tac: 84, log: 76, ace: 78 },
+    loyalty: 88, ambition: 32, recruitCost: 155,
+    specialty: 'Long-range battleship salvo timing & broadside discipline.',
+    skill: { id: 'gale_spearhead', name: 'Broadside Volley', cost: 95, duration: 8, quote: 'Steady those barrels! Fire when the horizon lines up!' },
+  },
+  {
+    id: 'oduya', name: 'Tem Oduya', rankId: 'commodore', rank: 'Commodore', maxFleets: 1,
+    title: 'Dockyard Engineer · Hangar Canteen Chief', portrait: 'art/farm/people/oduya_front.webp',
+    faction: 'eden', stats: { cmd: 80, tac: 82, log: 92, ace: 70 },
+    loyalty: 94, ambition: 24, recruitCost: 140,
+    specialty: 'Hot meal morale recovery & Hephaestus damage control.',
+    skill: { id: 'harvest_supply', name: 'Hangar Resupply', cost: 85, duration: 9, quote: 'Patch the hulls and pass out hot rations — keep fighting!' },
+  },
+  {
+    id: 'mori', name: 'Dr. Haruto Mori', rankId: 'commodore', rank: 'Commodore', maxFleets: 1,
+    title: 'Fleet Medical Director · Willowfall Clinic', portrait: 'art/farm/people/mori_front.webp',
+    faction: 'eden', stats: { cmd: 76, tac: 82, log: 94, ace: 68 },
+    loyalty: 95, ambition: 20, recruitCost: 145,
+    specialty: 'Reduces crew casualties & maintains fleet morale.',
+    skill: { id: 'harvest_supply', name: 'Field Triage Aura', cost: 85, duration: 9, quote: 'Medical corvettes inbound — stabilize every bridge crew!' },
+  },
+  {
+    id: 'yui', name: 'Yui Hoshino', rankId: 'commodore', rank: 'Commodore', maxFleets: 1,
+    title: 'Lantern Ring Archivist · Tactical Analyst', portrait: 'art/farm/people/yui_front.webp',
+    faction: 'eden', stats: { cmd: 75, tac: 93, log: 88, ace: 72 },
+    loyalty: 91, ambition: 30, recruitCost: 155,
+    specialty: 'Decodes Vane archives & predicts enemy flank vectors.',
+    skill: { id: 'magicians_feint', name: 'Archival Counter-Read', cost: 90, duration: 8, quote: 'I read their playbook before they launched — shift wings now!' },
+  },
+  {
+    id: 'calloway', name: 'Pastor Ines Calloway', rankId: 'captain', rank: 'Captain', maxFleets: 1,
+    title: 'Coalition Chaplain · Second Dawn Church', portrait: 'art/farm/people/calloway_front.webp',
+    faction: 'eden', stats: { cmd: 78, tac: 80, log: 90, ace: 65 },
+    loyalty: 96, ambition: 15, recruitCost: 130,
+    specialty: 'Inspires wavering crews & shields Coalition morale.',
+    skill: { id: 'harvest_supply', name: 'Second Dawn Rally', cost: 85, duration: 9, quote: 'Hold the lantern high — Eden does not kneel in the dark!' },
+  },
+  {
+    id: 'fenn', name: 'Constable Aldo Fenn', rankId: 'commodore', rank: 'Commodore', maxFleets: 1,
+    title: 'Counter-Espionage Chief · Safety Depot', portrait: 'art/farm/people/fenn_front.webp',
+    faction: 'eden', stats: { cmd: 83, tac: 89, log: 82, ace: 76 },
+    loyalty: 94, ambition: 28, recruitCost: 150,
+    specialty: 'Exposes Chimera honey-trap agents & stabilizes loyalty.',
+    skill: { id: 'ghost_echelon', name: 'Counter-Intel Sweep', cost: 85, duration: 8, quote: 'Every signal traced, every traitor boxed in.' },
+  },
+  {
+    id: 'vesna', name: 'Vesna Kade', rankId: 'captain', rank: 'Captain', maxFleets: 1,
+    title: 'Radio Willowfall Envoy · Signal Warfare', portrait: 'art/farm/people/vesna_front.webp',
+    faction: 'eden', stats: { cmd: 80, tac: 90, log: 85, ace: 75 },
+    loyalty: 89, ambition: 38, recruitCost: 135,
+    specialty: 'Jamming enemy carrier links & broadcasting hope to Arcadia.',
+    skill: { id: 'flight_deck_surge', name: 'Signal Overdrive', cost: 85, duration: 8, quote: 'Switching all wings to encrypted broadcast — fly loud!' },
+  },
+  {
+    id: 'venn', name: 'Tobias Venn', rankId: 'commodore', rank: 'Commodore', maxFleets: 1,
+    title: 'Earth Restoration Engineer · Lower Deck', portrait: 'art/farm/people/venn_front.webp',
+    faction: 'eden', stats: { cmd: 79, tac: 84, log: 95, ace: 72 },
+    loyalty: 93, ambition: 22, recruitCost: 150,
+    specialty: 'Speeds up Planet Earth rebuilding & orbital elevator repair.',
+    skill: { id: 'harvest_supply', name: 'Restoration Grid', cost: 85, duration: 9, quote: 'Old World relays online — diverting power to fleet shields!' },
   },
 ];
 

@@ -66,7 +66,7 @@
           <h3>2. Galactic Campaign Operations</h3>
           <div class="campaign-launch-box">
             <p class="camp-intro-text">
-              Command <strong>Eden Coalition</strong> across a 17-sector star map. Manage colony credits, minerals, and Sato's agriculture; build Carriers, Battleships, Cruisers, and Destroyers; research Apex tech with <strong>Tika Brandt</strong> &amp; <strong>Prof. Hal Ruess</strong>; and command live LoGH tactical battles.
+              Command <strong>Eden Coalition</strong> across an 18-sector star map. Manage colony credits, minerals, and Sato's agriculture; build Carriers, Battleships, Cruisers, and Destroyers; research Apex tech with <strong>Tika Brandt</strong> &amp; <strong>Prof. Hal Ruess</strong>; and command live LoGH tactical battles.
             </p>
             <div class="campaign-launch-btns">
               <button id="btnNewCampaign" class="primary-btn">NEW GALACTIC CAMPAIGN</button>
@@ -141,6 +141,7 @@
       <div id="floatDeltaLayer" class="float-delta-layer"></div>
 
       <div class="camp-actions">
+        <button id="btnOpenStory" class="mini-btn story-top-btn" title="Open Interactive Storyline Chapters">📖 Story <span id="storyUnreadBadge" class="story-badge">1</span></button>
         <button id="btnEngageBattle" class="battle-alert-btn hidden">⚔ ENGAGE BATTLE (<span id="pendingBattleCount">0</span>)</button>
         <button id="btnNextTurn" class="primary-btn compact-btn">NEXT TURN ▸</button>
         <button id="btnSaveBrowser" class="mini-btn" title="Save to Browser localStorage">Save</button>
@@ -153,7 +154,7 @@
     <div id="campBanner" class="camp-banner hidden"></div>
 
     <div class="camp-workspace">
-      <!-- Left: 17-Sector Star Map -->
+      <!-- Left: 18-Sector Star Map (includes Rebuilding Planet Earth) -->
       <section class="camp-map-pane">
         <div class="map-toolbar">
           <div class="map-legend">
@@ -312,6 +313,12 @@
 
   <!-- Full-Screen Visual Branching Tech Tree Modal -->
   <div id="techTreeModal" class="overlay tech-tree-overlay hidden"></div>
+
+  <!-- 7-Chapter Visual-Novel Storyline Overlay -->
+  <div id="storyModal" class="overlay story-overlay hidden"></div>
+
+  <!-- Animated Walkable Colony / Town RPG, Mini-Farm Sim & Exploration Hub -->
+  <div id="exploreModal" class="overlay explore-overlay hidden"></div>
 
   <!-- RTK8-style Sweeping Turn Transition Banner -->
   <div id="turnBanner" class="turn-banner hidden">
