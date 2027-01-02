@@ -1,6 +1,20 @@
 // Earthlight: Galactic Chronicles — Mode Router, Campaign Controller, Tactical Combat HUD & Web Audio
 import { FORMATIONS, FORMATION_ORDER, SCENARIOS, SHIP_TYPES } from './roster.js';
-import { getPortraitUrl } from './art_bridge.js';
+import {
+  getCutinArtUrl,
+  getEventArtUrl,
+  getPortraitUrl,
+  getScenarioArtUrl,
+  getShipCardArtUrl,
+  getTechArtUrl,
+} from './art_bridge.js';
+
+const SCENARIO_ART_MAP = {
+  corridor: 'scen_corridor',
+  wolfpack: 'scen_wolfpack',
+  apex: 'scen_apex',
+  retired_general_test: 'scen_retired_general',
+};
 import { FleetBattleSim } from './battle_sim.js';
 import { FleetBattleRenderer3D } from './battle_render3d.js';
 import { TechTreeView } from './tech_tree_view.js';
@@ -196,10 +210,10 @@ function showResourceDeltas({ netCredits, mineralsGain, netFood, rpGain }) {
   setTimeout(() => { layer.innerHTML = ''; }, 2000);
 }
 
-function showEventToast({ portrait, tag, title, desc }) {
+function showEventToast({ portrait, imgUrl, tag, title, desc }) {
   const el = $('eventModal');
   if (!el) return;
-  $('eventImg').src = getPortraitUrl(portrait || 'proc_cic_male');
+  $('eventImg').src = imgUrl || getPortraitUrl(portrait || 'proc_cic_male');
   $('eventTag').textContent = tag || 'CHRONICLE EVENT';
   $('eventTitle').textContent = title;
   $('eventDesc').textContent = desc;
@@ -303,7 +317,7 @@ function playSfx(kind) {
 function showCutin(admiral, skill, isEnemy) {
   const el = $('cutin');
   el.classList.toggle('enemy', isEnemy);
-  $('cutinImg').src = getPortraitUrl(admiral.portrait);
+  $('cutinImg').src = getCutinArtUrl(admiral.id, playerGender);
   $('cutinRank').textContent = `${admiral.rank.toUpperCase()} · ${admiral.name.toUpperCase()}`;
   $('cutinSkill').textContent = `✦ ${skill.name.toUpperCase()} ✦`;
   $('cutinQuote').textContent = `“${skill.quote}”`;
@@ -801,28 +815,28 @@ $('btnNextTurn').onclick = () => {
   if (res.defections && res.defections.length > 0) {
     campaignView.setBanner(`⚠ BETRAYAL! ${res.defections.join(', ')} defected to Queen Vespera!`, 'danger');
     showEventToast({
-      portrait: 'proc_vespera',
+      imgUrl: getEventArtUrl('defection_temptation'),
       tag: 'BETRAYAL & DEFECTION',
       title: `${res.defections.join(', ')} Defected!`,
       desc: 'Lured by Queen Vespera’s wealth and occupied-world fiefdoms, they now command Chimera fleets.',
     });
   } else if (!prevRuess && campaignState.ruessUnlocked) {
     showEventToast({
-      portrait: 'ruess',
+      imgUrl: getEventArtUrl('ruess_returns'),
       tag: 'HIDDEN RESEARCHER UNLOCKED',
       title: 'Prof. Hal Ruess Returns!',
       desc: 'R&D speed boosted to 1.65×! Tier 3 Apex techs (Hyperion Kai & Resonance Breakers) are now open!',
     });
   } else if (!prevGen && campaignState.retiredGeneralUnlocked) {
     showEventToast({
-      portrait: 'art/farm/people/general_front.webp',
+      imgUrl: getEventArtUrl('retired_general_awakens'),
       tag: 'HIDDEN LEGEND UNLOCKED',
       title: 'The Retired General Takes Command!',
       desc: 'The supreme Commander-in-Chief Emeritus has emerged from retirement to join Eden’s active roster.',
     });
   } else if (newTechId) {
     showEventToast({
-      portrait: 'tika',
+      imgUrl: getTechArtUrl(newTechId),
       tag: 'TECHNOLOGY BREAKTHROUGH',
       title: `${newTechId.replace(/_/g, ' ').toUpperCase()} Unlocked!`,
       desc: 'Open the Visual Tech Tree (T) to inspect newly unlocked hulls and doctrines.',
@@ -858,12 +872,18 @@ function renderScenarioCards() {
     const btn = document.createElement('button');
     btn.className = 'scenario-card' + (sc.id === selectedScenarioId ? ' active' : '');
     btn.dataset.scenarioId = sc.id;
+    const artKey = SCENARIO_ART_MAP[sc.id] || 'scen_corridor';
     btn.innerHTML = `
-      <div class="sc-top">
-        <strong>${sc.name}</strong>
-        <span class="sc-tag">${sc.tag}</span>
-      </div>
-      <p>${sc.desc}</p>`;
+      <div class="sc-flex">
+        <img class="sc-thumb" src="${getScenarioArtUrl(artKey)}" alt="${sc.name}">
+        <div class="sc-body">
+          <div class="sc-top">
+            <strong>${sc.name}</strong>
+            <span class="sc-tag">${sc.tag}</span>
+          </div>
+          <p>${sc.desc}</p>
+        </div>
+      </div>`;
     btn.onclick = () => {
       selectedScenarioId = sc.id;
       renderScenarioCards();
@@ -903,6 +923,17 @@ function launchBattleSim(scenarioConfig, source = 'skirmish') {
     onSfx: playSfx,
     onEnd: showResult,
   });
+
+  // Preload widescreen anime cut-in banners for every admiral in this battle so Q triggers instantaneously
+  const cutinPreload = (window._cutinPreload = window._cutinPreload || new Map());
+  for (const fl of sim.fleets) {
+    const cu = getCutinArtUrl(fl.admiral?.id, playerGender);
+    if (cu && !cutinPreload.has(cu)) {
+      const pi = new Image();
+      pi.src = cu;
+      cutinPreload.set(cu, pi);
+    }
+  }
 
   const firstEden = sim.fleets.find((f) => f.faction === 'eden');
   ui.selectedIds = firstEden ? [firstEden.id] : [];
@@ -956,6 +987,8 @@ function showResult(winner, aftermath) {
   pendingAftermath = aftermath || sim?.getAftermathSummary() || { winner };
   const isWin = winner === 'eden';
   const enemyLabel = sim?.enemyFaction === 'syndicate' ? 'FREE BELT SYNDICATE' : 'CHIMERA';
+  const resBanner = $('resBannerImg');
+  if (resBanner) resBanner.src = getEventArtUrl(isWin ? 'victory_eden' : 'defeat_retreat');
   $('resTag').textContent = isWin ? 'SECTOR SECURED' : 'FLEET RETREAT';
   $('resTitle').textContent = isWin ? 'VICTORY FOR EDEN' : `${enemyLabel} ADVANCES`;
   $('resDesc').textContent = isWin
@@ -1083,9 +1116,14 @@ function refreshCommandDeck() {
     const chip = document.createElement('div');
     chip.className = 'div-chip' + (!d.alive ? ' destroyed' : '');
     chip.innerHTML = `
-      <div class="d-role">${d.spec.role}${d.spec.aegis ? ' · AEGIS' : ''}${d.equippedAceId ? ' · ACE' : ''}</div>
-      <div class="d-name">${d.spec.name}</div>
-      <div class="d-cnt">${ships} units${d.maxShield ? ` · SHD ${Math.round(d.shield)}` : ''}</div>
+      <div class="d-top-flex">
+        <img class="d-ship-art" src="${getShipCardArtUrl(d.typeId)}" alt="">
+        <div class="d-top-meta">
+          <div class="d-role">${d.spec.role}${d.spec.aegis ? ' · AEGIS' : ''}${d.equippedAceId ? ' · ACE' : ''}</div>
+          <div class="d-name">${d.spec.name}</div>
+          <div class="d-cnt">${ships} units${d.maxShield ? ` · SHD ${Math.round(d.shield)}` : ''}</div>
+        </div>
+      </div>
       <div class="d-bar"><i style="width:${Math.round((d.hp / d.maxHp) * 100)}%"></i></div>`;
     divs.appendChild(chip);
   }

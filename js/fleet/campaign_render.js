@@ -25,7 +25,13 @@ import {
   getSectorUpgradeCost,
   importSaveJson,
 } from './campaign_sim.js';
-import { getPortraitUrl, getShipPreviewDataUrl } from './art_bridge.js';
+import {
+  getBiomeBackdropUrl,
+  getPortraitUrl,
+  getScenarioArtUrl,
+  getShipCardArtUrl,
+  getUpgradeArtUrl,
+} from './art_bridge.js';
 import { mountShipTurntable } from './ship_models3d.js';
 
 export const CAMPAIGN_STORAGE_KEY = 'earthlight_fleet_campaign_v1';
@@ -750,7 +756,10 @@ export class CampaignView {
             const can = cost && state.credits >= cost.credits && state.minerals >= cost.minerals;
             return `
               <div class="upg-tile">
-                <div class="upg-tile-top"><span>${spec.icon} ${escapeHtml(spec.name)}</span>${renderPips(cur, spec.maxLevel)}</div>
+                <div class="upg-tile-head">
+                  <img class="upg-thumb" src="${getUpgradeArtUrl(`col_${spec.id}`)}" alt="">
+                  <div class="upg-tile-top"><span>${escapeHtml(spec.name)}</span>${renderPips(cur, spec.maxLevel)}</div>
+                </div>
                 <div class="upg-desc">${escapeHtml(spec.desc)}</div>
                 <button class="mini-btn" data-upgrade-sector="${escapeHtml(spec.id)}" ${can ? '' : 'disabled'}>
                   ${cost ? `Lv.${cost.nextLevel} (${cost.credits} Cr, ${cost.minerals} Min)` : 'MAX LEVEL'}
@@ -768,6 +777,7 @@ export class CampaignView {
         const st = getEarthStageInfo(pct);
         return `
           <div class="camp-card earth-card">
+            <img class="earth-card-banner" src="${getBiomeBackdropUrl('rebuilding_earth', st.stage)}" alt="Planet Earth — ${escapeHtml(st.name)}">
             <div class="card-head">
               <div class="card-title">🌍 Planet Earth Reclamation (${pct}%)</div>
               <span class="rank-pill">${escapeHtml(st.name)}</span>
@@ -832,7 +842,10 @@ export class CampaignView {
             const can = cost && state.credits >= cost.credits && state.minerals >= cost.minerals;
             return `
               <div class="upg-tile">
-                <div class="upg-tile-top"><span>${spec.icon} ${escapeHtml(spec.name)}</span>${renderPips(cur, spec.maxLevel)}</div>
+                <div class="upg-tile-head">
+                  <img class="upg-thumb" src="${getUpgradeArtUrl(`upg_${spec.id}`)}" alt="">
+                  <div class="upg-tile-top"><span>${escapeHtml(spec.name)}</span>${renderPips(cur, spec.maxLevel)}</div>
+                </div>
                 <div class="upg-desc">${escapeHtml(spec.desc)}</div>
                 <button class="mini-btn" data-upgrade-doctrine="${escapeHtml(spec.id)}" ${can ? '' : 'disabled'}>
                   ${cost ? `Mk ${cost.nextLevel} (${cost.credits} Cr, ${cost.minerals} Min)` : 'MAX MK III'}
@@ -986,10 +999,10 @@ export class CampaignView {
       else if (!techOk) lockReason = `Needs ${TECH_MAP[st.reqTech]?.name || st.reqTech}`;
       else if (!resOk) lockReason = 'Low Cr/Min/Crew';
 
-      const thumb = getShipPreviewDataUrl(st.artKey);
+      const thumb = getShipCardArtUrl(st.id);
       return `
         <div class="ship-build-row ${canBuild ? '' : 'locked'}">
-          <img class="ship-thumb" src="${thumb}" alt="${escapeHtml(st.name)}">
+          <img class="ship-thumb ship-thumb-art" src="${thumb}" alt="${escapeHtml(st.name)}">
           <div class="ship-build-info">
             <div class="sb-top"><strong>${escapeHtml(st.name)}</strong> <span class="class-tag">${escapeHtml(st.class.toUpperCase())}</span></div>
             <div class="sb-cost">${st.cost.credits} Cr · ${st.cost.minerals} Min · ${st.cost.crew} Crew</div>
@@ -1362,6 +1375,7 @@ export class CampaignView {
               <div class="card-title">Free Belt Syndicate · Archon Moraine</div>
               <div class="card-sub">Relations: <strong>${state.relations.syndicate}</strong> · Treaty: <strong>${escapeHtml(state.treaties.syndicate.toUpperCase())}</strong></div>
             </div>
+            <img class="faction-crest-badge" src="${getScenarioArtUrl('crest_syndicate')}" alt="Syndicate Crest">
           </div>
           <div class="btn-wrap-row">
             <button class="mini-btn" data-diplo="gift">Send Gift (90 Cr, +18 Rel)</button>
@@ -1379,6 +1393,7 @@ export class CampaignView {
               <div class="card-sub">Relations: <strong>${state.relations.chimera}</strong> · Occupied Human Worlds: <strong>${Object.values(state.sectors).filter((s) => s.owner === 'chimera' && s.hasCapturedHumans).length}</strong></div>
               <div class="muted-txt">Vespera refuses all treaties. Liberate New Arcadia and capture Vespera Citadel.</div>
             </div>
+            <img class="faction-crest-badge" src="${getScenarioArtUrl('crest_chimera')}" alt="Chimera Crest">
           </div>
         </div>
 

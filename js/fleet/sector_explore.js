@@ -6,7 +6,14 @@
 //   - naval_fortress (fleet hangar bay, panoramic starfield & patrolling fighters)
 //   - chimera_colony (violet-crimson bioluminescent spires, spore motes, liberated relief camp)
 import { EARTH_PROJECTS, LOCAL_SIM_MODULES, SECTOR_BIOMES, getEarthStageInfo } from './roster.js';
-import { getPortraitUrl } from './art_bridge.js';
+import { getBiomeBackdropUrl, getPortraitUrl, getSimArtUrl } from './art_bridge.js';
+
+const EARTH_PROJ_ART = {
+  biosphere_seeding: 'proj_biosphere',
+  orbital_elevator: 'proj_elevator',
+  terran_shipyard: 'proj_shipyard',
+  blue_marble_accord: 'proj_accord',
+};
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -27,7 +34,7 @@ const BIOME_CONFIG = {
       { id: 'calloway', name: 'Pastor Ines', portrait: 'calloway', x: 400, y: 365, line: 'The town lantern festival reminds crews why they fight. Eden stays gentle even in wartime.' },
     ],
     nodes: [
-      { id: 'canal_cache', name: 'Canal Relay', x: 165, y: 255, reward: { food: 45, credits: 35 } },
+      { id: 'canal_cache', name: 'Canal Relay', x: 650, y: 232, reward: { food: 45, credits: 35 } },
       { id: 'old_hangar', name: 'Salvage Crate', x: 830, y: 345, reward: { minerals: 50, rp: 22 } },
     ],
   },
@@ -37,7 +44,7 @@ const BIOME_CONFIG = {
     npcs: [
       { id: 'venn', name: 'Tobias Venn', portrait: 'venn', x: 310, y: 300, line: 'The Orbital Elevator lifts tons of alloy every hour. Watch the horizon turn green as our projects finish!' },
       { id: 'marrow', name: 'Ilse Marrow', portrait: 'marrow', x: 640, y: 295, line: 'Old World cities are finally lighting up again. Even the birds came back to the river delta.' },
-      { id: 'mori', name: 'Dr. Haruto Mori', portrait: 'mori', x: 485, y: 370, line: 'Soil samples are thriving! Every biosphere seed drop cuts our fleet food burden.' },
+      { id: 'mori', name: 'Dr. Haruto Mori', portrait: 'mori', x: 560, y: 382, line: 'Soil samples are thriving! Every biosphere seed drop cuts our fleet food burden.' },
     ],
     nodes: [
       { id: 'old_archive', name: 'Old World Vault', x: 170, y: 330, reward: { rp: 35, earthProgress: 5 } },
@@ -172,7 +179,9 @@ export class SectorExploreView {
           <div class="exp-earth-btns">
             ${EARTH_PROJECTS.map((p) => {
               const done = (this.state.earthRebuild?.projectsDone || []).includes(p.id);
-              return `<button class="mini-btn" data-exp-earth="${p.id}" ${done ? 'disabled' : ''}>${done ? '✓ ' : ''}${escapeHtml(p.name)}</button>`;
+              const artKey = EARTH_PROJ_ART[p.id];
+              const thumb = artKey ? `<img class="btn-mini-thumb" src="${getSimArtUrl(artKey)}" alt="">` : '';
+              return `<button class="mini-btn exp-proj-btn" data-exp-earth="${p.id}" ${done ? 'disabled' : ''}>${thumb}${done ? '✓ ' : ''}${escapeHtml(p.name)}</button>`;
             }).join('')}
           </div>
         </div>
@@ -206,8 +215,8 @@ export class SectorExploreView {
             </button>` : ''}
           <span class="exp-mod-lbl">Local Modules (${builtMods.length}):</span>
           ${isEden ? Object.values(LOCAL_SIM_MODULES).map((m) => `
-            <button class="mini-btn" data-exp-mod="${m.id}" title="${escapeHtml(m.desc)}">
-              ${m.icon} ${escapeHtml(m.name)} (${m.cost.credits}/${m.cost.minerals})
+            <button class="mini-btn exp-proj-btn" data-exp-mod="${m.id}" title="${escapeHtml(m.desc)}">
+              <img class="btn-mini-thumb" src="${getSimArtUrl(`mod_${m.id}`)}" alt="">${escapeHtml(m.name)} (${m.cost.credits}/${m.cost.minerals})
             </button>
           `).join('') : '<span class="muted-txt">Liberate this sector to build local modules.</span>'}
         </footer>
@@ -367,56 +376,66 @@ export class SectorExploreView {
     const W = 960, H = 440;
     const earthPct = (this.state.earthRebuild?.progress || 0) / 100;
 
-    // 1. Sky & Biome Horizon
-    const sky = g.createLinearGradient(0, 0, 0, 220);
-    if (this.biomeKey === 'rebuilding_earth') {
-      // Visually shifts from amber ashfall to vibrant blue sky as Earth rebuilds!
-      sky.addColorStop(0, earthPct > 0.45 ? '#103b73' : '#1a243d');
-      sky.addColorStop(1, earthPct > 0.45 ? '#4ca3d8' : '#7d5f49');
-    } else {
-      sky.addColorStop(0, cfg.skyTop);
-      sky.addColorStop(1, cfg.skyBot);
+    // 1. Painted RunPod Anime Panorama Backdrop + Atmospheric Plaza Blend
+    const earthStage = getEarthStageInfo(this.state.earthRebuild?.progress || 0);
+    const bgUrl = getBiomeBackdropUrl(this.biomeKey, earthStage.stage);
+    this._imgCache = this._imgCache || new Map();
+    let bgImg = this._imgCache.get(bgUrl);
+    if (!bgImg) {
+      bgImg = new Image();
+      bgImg.src = bgUrl;
+      this._imgCache.set(bgUrl, bgImg);
     }
-    g.fillStyle = sky;
-    g.fillRect(0, 0, W, 220);
 
-    // Biome-specific animated sky props
+    if (bgImg.complete && bgImg.naturalWidth > 0) {
+      // Draw crisp cover-fitted panorama across the full canvas
+      const ia = bgImg.naturalWidth / bgImg.naturalHeight;
+      const ca = W / H;
+      let dw = W, dh = H, dx = 0, dy = 0;
+      if (ia > ca) { dh = H; dw = H * ia; dx = (W - dw) * 0.5; }
+      else { dw = W; dh = W / ia; dy = (H - dh) * 0.35; }
+      g.drawImage(bgImg, dx, dy, dw, dh);
+      // Soft atmospheric scrim over lower walkable plaza for crisp avatar/node contrast
+      const scrim = g.createLinearGradient(0, 185, 0, H);
+      scrim.addColorStop(0, 'rgba(6, 14, 26, 0.04)');
+      scrim.addColorStop(0.28, 'rgba(6, 14, 26, 0.32)');
+      scrim.addColorStop(1, 'rgba(6, 12, 24, 0.56)');
+      g.fillStyle = scrim;
+      g.fillRect(0, 185, W, H - 185);
+    } else {
+      const sky = g.createLinearGradient(0, 0, 0, 220);
+      if (this.biomeKey === 'rebuilding_earth') {
+        sky.addColorStop(0, earthPct > 0.45 ? '#103b73' : '#1a243d');
+        sky.addColorStop(1, earthPct > 0.45 ? '#4ca3d8' : '#7d5f49');
+      } else {
+        sky.addColorStop(0, cfg.skyTop);
+        sky.addColorStop(1, cfg.skyBot);
+      }
+      g.fillStyle = sky;
+      g.fillRect(0, 0, W, 220);
+      g.fillStyle = this.biomeKey === 'rebuilding_earth'
+        ? (earthPct > 0.5 ? '#265c42' : (earthPct > 0.25 ? '#404c38' : '#3d332c'))
+        : cfg.ground;
+      g.fillRect(0, 208, W, H - 208);
+    }
+
+    // Live animated atmosphere overlays on top of the painted panorama
     if (this.biomeKey === 'eden_town') {
-      // Familiar curved O'Neill cylinder sky arch!
-      g.strokeStyle = 'rgba(200, 238, 255, 0.25)';
-      g.lineWidth = 4;
-      g.beginPath(); g.arc(480, 440, 420, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
-      // Drifting clouds
-      g.fillStyle = 'rgba(255,255,255,0.20)';
+      g.fillStyle = 'rgba(255,255,255,0.16)';
       for (let i = 0; i < 4; i++) {
         const cx = ((t * 14 + i * 260) % (W + 160)) - 80;
-        g.beginPath(); g.ellipse(cx, 62 + (i % 2) * 32, 56, 16, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(cx, 54 + (i % 2) * 28, 52, 13, 0, 0, Math.PI * 2); g.fill();
       }
     } else if (this.biomeKey === 'rebuilding_earth') {
-      // Animated Orbital Elevator rising from center-right!
-      g.fillStyle = '#a6c8e8';
-      g.fillRect(610, 0, 6, 230);
-      g.strokeStyle = 'rgba(120, 245, 255, 0.65)';
-      g.lineWidth = 1.6;
-      g.beginPath(); g.moveTo(613, 0); g.lineTo(613, 230); g.stroke();
-      // Ascending glowing cargo pods
+      // Animated glowing cargo pods ascending along the Orbital Elevator!
+      g.fillStyle = 'rgba(120, 245, 255, 0.35)';
+      g.fillRect(611, 0, 4, 230);
       for (let i = 0; i < 3; i++) {
         const py = 220 - ((t * 38 + i * 76) % 230);
         g.fillStyle = '#ffe28a';
         g.fillRect(608, py, 10, 12);
       }
-      // Rising greening hills
-      const hillColor = earthPct > 0.5 ? '#266b46' : (earthPct > 0.25 ? '#4a5f3e' : '#524136');
-      g.fillStyle = hillColor;
-      g.beginPath(); g.moveTo(0, 220); g.quadraticCurveTo(220, 155, 480, 198); g.quadraticCurveTo(760, 145, W, 220); g.closePath(); g.fill();
     } else if (this.biomeKey === 'naval_fortress') {
-      // Panoramic starfield & patrolling fighter silhouettes
-      g.fillStyle = '#ffffff';
-      for (let i = 0; i < 45; i++) {
-        g.globalAlpha = 0.3 + 0.5 * Math.sin(t * 2 + i);
-        g.fillRect((i * 83) % W, (i * 41) % 190, 2, 2);
-      }
-      g.globalAlpha = 1;
       for (let i = 0; i < 3; i++) {
         const fx = ((t * (65 + i * 18) + i * 310) % (W + 80)) - 40;
         const fy = 70 + i * 36 + Math.sin(t * 3 + i) * 6;
@@ -424,48 +443,31 @@ export class SectorExploreView {
         g.beginPath(); g.moveTo(fx + 14, fy); g.lineTo(fx - 8, fy - 5); g.lineTo(fx - 8, fy + 5); g.closePath(); g.fill();
       }
     } else if (this.biomeKey === 'belt_outpost') {
-      // Neon holographic market billboards & drifting mining drones
       for (let i = 0; i < 3; i++) {
         const dx = 180 + i * 280 + Math.sin(t * 1.1 + i) * 32;
         const dy = 110 + Math.cos(t * 1.6 + i) * 14;
         g.fillStyle = '#f5b84c';
-        g.beginPath(); g.arc(dx, dy, 6, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(dx, dy, 5, 0, Math.PI * 2); g.fill();
         g.strokeStyle = 'rgba(245,184,76,0.45)';
-        g.beginPath(); g.moveTo(dx, dy + 6); g.lineTo(dx, dy + 24); g.stroke();
+        g.beginPath(); g.moveTo(dx, dy + 5); g.lineTo(dx, dy + 22); g.stroke();
       }
     } else if (this.biomeKey === 'chimera_colony') {
-      // Bioluminescent violet spires & floating spores
-      g.fillStyle = '#3b154d';
-      for (let i = 0; i < 6; i++) {
-        const sx = 90 + i * 165;
-        g.beginPath(); g.moveTo(sx, 220); g.lineTo(sx + 24, 90 + (i % 2) * 35); g.lineTo(sx + 48, 220); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255, 130, 220, 0.5)';
+      for (let i = 0; i < 16; i++) {
+        const sx = (i * 67 + t * 12) % W;
+        const sy = 100 + ((i * 53 - t * 14) % 240 + 240) % 240;
+        g.beginPath(); g.arc(sx, sy, 2, 0, Math.PI * 2); g.fill();
       }
     }
 
-    // 2. Ground Promenade Floor
-    if (this.biomeKey === 'rebuilding_earth') {
-      g.fillStyle = earthPct > 0.5 ? '#265c42' : (earthPct > 0.25 ? '#404c38' : '#3d332c');
-    } else {
-      g.fillStyle = cfg.ground;
-    }
-    g.fillRect(0, 208, W, H - 208);
-
-    // Subtle tile perspective lines
-    g.strokeStyle = 'rgba(255,255,255,0.06)';
-    g.lineWidth = 1;
-    for (let y = 240; y < H; y += 38) {
-      g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
-    }
-
-    // Eden Willowfall Canal + Swaying Mini-Farm Crops
+    // Eden Willowfall Canal shimmer + Swaying Mini-Farm Crops
     if (this.biomeKey === 'eden_town' || this.biomeKey === 'rebuilding_earth') {
       if (this.biomeKey === 'eden_town') {
-        g.fillStyle = '#246b9c';
-        g.fillRect(0, 208, W, 24);
-        g.strokeStyle = 'rgba(180,235,255,0.42)';
+        g.strokeStyle = 'rgba(180,235,255,0.48)';
+        g.lineWidth = 1.5;
         for (let i = 0; i < 8; i++) {
           const rx = ((t * 28 + i * 130) % W);
-          g.beginPath(); g.moveTo(rx, 218); g.lineTo(rx + 28, 218); g.stroke();
+          g.beginPath(); g.moveTo(rx, 220); g.lineTo(rx + 28, 220); g.stroke();
         }
       }
       // Swaying crop plots!
@@ -487,17 +489,32 @@ export class SectorExploreView {
       }
     }
 
-    // Built local sim module icons on the promenade
+    // Built local sim module badges on the promenade (painted art w/ emoji fallback)
     const mods = this.state.exploration?.localSims?.[this.sectorId] || [];
     mods.slice(0, 8).forEach((mk, idx) => {
       const m = LOCAL_SIM_MODULES[mk];
       if (!m) return;
       const mx = 110 + idx * 96, my = 240;
-      g.fillStyle = 'rgba(10, 22, 44, 0.85)';
+      const mUrl = getSimArtUrl(`mod_${mk}`);
+      let mImg = this._imgCache?.get(mUrl);
+      if (!mImg) {
+        this._imgCache = this._imgCache || new Map();
+        mImg = new Image(); mImg.src = mUrl;
+        this._imgCache.set(mUrl, mImg);
+      }
+      g.fillStyle = 'rgba(10, 22, 44, 0.90)';
       g.strokeStyle = cfg.accent;
-      g.beginPath(); g.roundRect(mx - 16, my - 16, 32, 32, 7); g.fill(); g.stroke();
-      g.font = '16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(m.icon, mx, my);
+      g.lineWidth = 1.6;
+      g.beginPath(); g.roundRect(mx - 18, my - 18, 36, 36, 7); g.fill(); g.stroke();
+      if (mImg.complete && mImg.naturalWidth > 0) {
+        g.save();
+        g.beginPath(); g.roundRect(mx - 16, my - 16, 32, 32, 5); g.clip();
+        g.drawImage(mImg, mx - 16, my - 16, 32, 32);
+        g.restore();
+      } else {
+        g.font = '16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(m.icon, mx, my);
+      }
     });
 
     // 3. Exploration Anomaly Hotspots

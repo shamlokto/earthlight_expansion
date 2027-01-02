@@ -533,39 +533,122 @@ function makeSvgPortrait({ bg1, bg2, coat, accent, hair, skin, eyes, crown, fema
 }
 
 const PORTRAIT_FILES = {
+  // Returning Sato's Harvest bust portraits (verified on disk under art/farm/people/portraits/)
   sato: 'art/farm/people/sato_military.webp',
   sato_military: 'art/farm/people/sato_military.webp',
-  rell: 'art/farm/people/farmer_rell_front.webp',
-  farmer_rell: 'art/farm/people/farmer_rell_front.webp',
-  moth: 'art/farm/people/moth_front.webp',
-  retired_general: 'art/farm/people/general_front.webp',
-  general: 'art/farm/people/general_front.webp',
-  tika: 'art/farm/people/tika_front.webp',
-  ruess: 'art/farm/people/ruess_front.webp',
-  moraine: 'art/farm/people/moraine_front.webp',
-  kestrel: 'art/farm/people/kestrel_front.webp',
-  corran: 'art/farm/people/corran_front.webp',
-  maris: 'art/farm/people/maris_front.webp',
-  vashti: 'art/farm/people/vashti_front.webp',
-  hana: 'art/farm/people/hana_front.webp',
-  thorne: 'art/farm/people/thorne_front.webp',
-  lark: 'art/farm/people/lark_front.webp',
-  noor: 'art/farm/people/noor_front.webp',
-  wick: 'art/farm/people/wick_front.webp',
+  rell: 'art/farm/people/portraits/farmer_rell_neutral.webp',
+  farmer_rell: 'art/farm/people/portraits/farmer_rell_neutral.webp',
+  moth: 'art/farm/people/portraits/moth_neutral.webp',
+  retired_general: 'art/farm/people/portraits/general_neutral.webp',
+  general: 'art/farm/people/portraits/general_neutral.webp',
+  tika: 'art/farm/people/portraits/tika_neutral.webp',
+  ruess: 'art/farm/people/portraits/ruess_neutral.webp',
+  moraine: 'art/farm/people/portraits/moraine_neutral.webp',
+  kestrel: 'art/farm/people/portraits/kestrel_neutral.webp',
+  corran: 'art/farm/people/portraits/corran_neutral.webp',
+  maris: 'art/farm/people/portraits/maris_neutral.webp',
+  vashti: 'art/farm/people/portraits/vashti_neutral.webp',
+  hana: 'art/farm/people/portraits/hana_neutral.webp',
+  thorne: 'art/farm/people/portraits/thorne_neutral.webp',
+  lark: 'art/farm/people/portraits/lark_neutral.webp',
+  noor: 'art/farm/people/portraits/noor_neutral.webp',
+  wick: 'art/farm/people/portraits/wick_neutral.webp',
   dr_vane: 'art/farm/people/dr_vane_portrait.webp',
   vane: 'art/farm/people/dr_vane_portrait.webp',
-  calloway: 'art/farm/people/calloway_front.webp',
-  captain: 'art/farm/people/captain_front.webp',
-  fenn: 'art/farm/people/fenn_front.webp',
-  marrow: 'art/farm/people/marrow_front.webp',
-  mori: 'art/farm/people/mori_front.webp',
-  oduya: 'art/farm/people/oduya_front.webp',
-  pia: 'art/farm/people/pia_front.webp',
-  seln: 'art/farm/people/seln_front.webp',
-  venn: 'art/farm/people/venn_front.webp',
-  vesna: 'art/farm/people/vesna_front.webp',
-  yui: 'art/farm/people/yui_front.webp',
+  calloway: 'art/farm/people/portraits/calloway_neutral.webp',
+  captain: 'art/farm/people/portraits/captain_neutral.webp',
+  fenn: 'art/farm/people/portraits/fenn_neutral.webp',
+  marrow: 'art/farm/people/portraits/marrow_neutral.webp',
+  mori: 'art/farm/people/portraits/mori_neutral.webp',
+  oduya: 'art/farm/people/portraits/oduya_neutral.webp',
+  pia: 'art/farm/people/portraits/pia_neutral.webp',
+  seln: 'art/farm/people/portraits/seln_neutral.webp',
+  venn: 'art/farm/people/portraits/venn_neutral.webp',
+  vesna: 'art/farm/people/portraits/vesna_neutral.webp',
+  yui: 'art/farm/people/portraits/yui_neutral.webp',
+
+  // RunPod cel-shaded anime OVA portraits (art/fleet/portraits/)
+  proc_cic_male: 'art/fleet/portraits/cic_male.webp',
+  proc_player_m: 'art/fleet/portraits/cic_male.webp',
+  player_m: 'art/fleet/portraits/cic_male.webp',
+  cic_male: 'art/fleet/portraits/cic_male.webp',
+  proc_cic_female: 'art/fleet/portraits/cic_female.webp',
+  proc_player_f: 'art/fleet/portraits/cic_female.webp',
+  player_f: 'art/fleet/portraits/cic_female.webp',
+  cic_female: 'art/fleet/portraits/cic_female.webp',
+  proc_vespera: 'art/fleet/portraits/vespera.webp',
+  vespera: 'art/fleet/portraits/vespera.webp',
+  proc_kraven: 'art/fleet/portraits/kraven.webp',
+  kraven: 'art/fleet/portraits/kraven.webp',
+  proc_nyx: 'art/fleet/portraits/nyx.webp',
+  nyx: 'art/fleet/portraits/nyx.webp',
+  proc_lyra: 'art/fleet/portraits/lyra.webp',
+  lyra: 'art/fleet/portraits/lyra.webp',
+  lyra_mutant: 'art/fleet/portraits/lyra.webp',
+  proc_kael: 'art/fleet/portraits/kael.webp',
+  kael: 'art/fleet/portraits/kael.webp',
+  kael_mutant: 'art/fleet/portraits/kael.webp',
+  proc_seraph: 'art/fleet/portraits/seraph.webp',
+  seraph: 'art/fleet/portraits/seraph.webp',
+  seraph_mutant: 'art/fleet/portraits/seraph.webp',
+  proc_drex: 'art/fleet/portraits/drex.webp',
+  drex: 'art/fleet/portraits/drex.webp',
 };
+
+const CUTIN_FILES = {
+  player_m: 'art/fleet/cutins/cutin_player_m.webp',
+  player_f: 'art/fleet/cutins/cutin_player_f.webp',
+  rell: 'art/fleet/cutins/cutin_rell.webp',
+  moth: 'art/fleet/cutins/cutin_moth.webp',
+  sato: 'art/fleet/cutins/cutin_sato.webp',
+  retired_general: 'art/fleet/cutins/cutin_general.webp',
+  general: 'art/fleet/cutins/cutin_general.webp',
+  vespera: 'art/fleet/cutins/cutin_vespera.webp',
+  moraine: 'art/fleet/cutins/cutin_moraine.webp',
+};
+
+export function getShipCardArtUrl(shipId) {
+  if (!shipId) return 'art/fleet/ships/azoras.webp';
+  return `art/fleet/ships/${shipId}.webp`;
+}
+
+export function getTechArtUrl(techId) {
+  if (!techId) return 'art/fleet/tech/kai_hull_refit.webp';
+  return `art/fleet/tech/${techId}.webp`;
+}
+
+export function getCutinArtUrl(admiralId, playerGender = 'male') {
+  if (!admiralId) return getPortraitUrl('proc_cic_male');
+  if (admiralId === 'player') {
+    return playerGender === 'female' ? CUTIN_FILES.player_f : CUTIN_FILES.player_m;
+  }
+  return CUTIN_FILES[admiralId] || getPortraitUrl(admiralId);
+}
+
+export function getEventArtUrl(eventKey) {
+  if (!eventKey) return 'art/fleet/events/victory_eden.webp';
+  return `art/fleet/events/${eventKey}.webp`;
+}
+
+export function getBiomeBackdropUrl(biomeKey, earthStage = 0) {
+  if (biomeKey === 'rebuilding_earth') {
+    const st = Math.max(0, Math.min(3, earthStage | 0));
+    return `art/fleet/biomes/earth_stage${st}.webp`;
+  }
+  return `art/fleet/biomes/${biomeKey || 'eden_town'}.webp`;
+}
+
+export function getUpgradeArtUrl(key) {
+  return `art/fleet/ui/${key}.webp`;
+}
+
+export function getSimArtUrl(key) {
+  return `art/fleet/sim/${key}.webp`;
+}
+
+export function getScenarioArtUrl(key) {
+  return `art/fleet/scenarios/${key}.webp`;
+}
 
 const PROC_ALIASES = {
   proc_cic_male: 'proc_player_m',

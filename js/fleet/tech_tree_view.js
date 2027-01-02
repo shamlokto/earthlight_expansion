@@ -2,7 +2,7 @@
 // Renders a Stellaris / RTK8-style doctrinal tech graph with glowing SVG Bezier conduits
 // and an inspector panel featuring a live rotating 3D Ship Turntable Preview.
 import { SHIP_TYPES, TECH_MAP, TECH_TREE } from './roster.js';
-import { getPortraitUrl } from './art_bridge.js';
+import { getPortraitUrl, getTechArtUrl } from './art_bridge.js';
 import { mountShipTurntable, stopShipTurntable } from './ship_models3d.js';
 
 function escapeHtml(str) {
@@ -114,12 +114,17 @@ export class TechTreeView {
         <button class="tt-node ${stateCls} ${selCls} branch-${escapeHtml(t.branch || 'capital')}"
           data-tt-node="${escapeHtml(t.id)}"
           style="left:${pos.x - NODE_W / 2}px; top:${pos.y - NODE_H / 2}px; width:${NODE_W}px; height:${NODE_H}px;">
-          <div class="tt-node-top">
-            <span class="tt-node-tier">T${t.tier} · ${t.icon || '◈'}</span>
-            <span class="tt-node-badge">${escapeHtml(badge)}</span>
+          <div class="tt-node-flex">
+            <img class="tt-node-art" src="${getTechArtUrl(t.id)}" alt="">
+            <div class="tt-node-content">
+              <div class="tt-node-top">
+                <span class="tt-node-tier">T${t.tier}</span>
+                <span class="tt-node-badge">${escapeHtml(badge)}</span>
+              </div>
+              <div class="tt-node-title">${escapeHtml(t.name)}</div>
+              <div class="tt-node-bar"><i style="width:${pct}%"></i></div>
+            </div>
           </div>
-          <div class="tt-node-title">${escapeHtml(t.name)}</div>
-          <div class="tt-node-bar"><i style="width:${pct}%"></i></div>
         </button>
       `;
     }).join('');
@@ -167,7 +172,7 @@ export class TechTreeView {
       `
       : `
         <div class="tt-doctrine-card">
-          <div class="tt-doc-icon">${sel.icon || '◈'}</div>
+          <img class="tt-doc-art" src="${getTechArtUrl(sel.id)}" alt="${escapeHtml(sel.name)}">
           <div>
             <strong>Fleet-Wide Doctrine Breakthrough</strong>
             <p>${escapeHtml(sel.effectText)}</p>

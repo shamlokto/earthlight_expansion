@@ -16,7 +16,7 @@ export const STORY_CHAPTERS = [
     num: 1,
     title: 'Ashes of the Escape',
     subtitle: 'Dr. Vane’s Legacy & the Birth of Queen Vespera',
-    backdrop: 'art/farm/scenes/intro1.webp',
+    backdrop: 'art/fleet/story/ch1_ashes.webp',
     lines: [
       { speaker: 'Retired General', role: 'Commander-in-Chief Emeritus', portrait: 'general',
         text: 'When Dr. Vane fled Earth’s ruins, we thought the war had ended. We were wrong. Alone in the deep dark with his biological specimens, Vane grew lonely — and created an heir.' },
@@ -39,7 +39,7 @@ export const STORY_CHAPTERS = [
     num: 2,
     title: 'Blue Shoots on Earth',
     subtitle: 'The Rebuilding of the Old World',
-    backdrop: 'art/farm/scenes/descent.webp',
+    backdrop: 'art/fleet/story/ch2_earth.webp',
     lines: [
       { speaker: 'Tobias Venn', role: 'Earth Restoration Engineer', portrait: 'venn',
         text: 'Look down through the orbital mist, Commander! Where Ashfall once choked every basin, Mira’s seed vaults are finally taking root. Green shoots along the old canal!' },
@@ -58,7 +58,7 @@ export const STORY_CHAPTERS = [
     num: 3,
     title: 'Crossroads of Freeport-7',
     subtitle: 'Archon Moraine & the Southern Flank',
-    backdrop: 'art/farm/scenes/upperdeck.webp',
+    backdrop: 'art/fleet/story/ch3_belt.webp',
     lines: [
       { speaker: 'Archon Moraine', role: 'Free Belt Syndicate Sovereign', portrait: 'moraine',
         text: 'Eden sends fleets through the front gate while Vespera stares down the barrel. Smart commanders know the southern Belt bypasses Titan Gate altogether — for a price.' },
@@ -77,7 +77,7 @@ export const STORY_CHAPTERS = [
     num: 4,
     title: 'The Vault of Hal Ruess',
     subtitle: 'The Master Architect Returns',
-    backdrop: 'art/farm/scenes/shop_workshop.webp',
+    backdrop: 'art/fleet/story/ch4_ruess.webp',
     lines: [
       { speaker: 'Tika Brandt', role: 'Chief Fleet R&D Engineer', portrait: 'tika',
         text: 'Yui and I broke the seal on Ceres Belt’s deep vault. The schematics inside… it’s not just a faster frigate. It’s the Sovereign Celestial Kai blueprint!' },
@@ -96,7 +96,7 @@ export const STORY_CHAPTERS = [
     num: 5,
     title: 'Shadows of Temptation',
     subtitle: 'Loyalty, Greed & the Enslaved Worlds',
-    backdrop: 'art/farm/scenes/hall_memory.webp',
+    backdrop: 'art/fleet/story/ch5_temptation.webp',
     lines: [
       { speaker: 'Constable Aldo Fenn', role: 'Counter-Espionage Chief', portrait: 'fenn',
         text: 'Three border officers received encrypted couriers from New Arcadia last night. Gold credits, holographic invitations, and deeds promising fiefdoms over captured human towns.' },
@@ -115,7 +115,7 @@ export const STORY_CHAPTERS = [
     num: 6,
     title: 'Liberation of New Arcadia',
     subtitle: 'Sister Colonies Reunited',
-    backdrop: 'art/farm/scenes/festival_lantern.webp',
+    backdrop: 'art/fleet/story/ch6_arcadia.webp',
     lines: [
       { speaker: 'Commander Sato', role: 'Eden Logistics & Supply', portrait: 'sato',
         text: 'Transport shuttles are touching down across the liberated domes! The colonists brought out hidden lanterns when they saw Eden’s colors above the ring.' },
@@ -134,7 +134,7 @@ export const STORY_CHAPTERS = [
     num: 7,
     title: 'Throne of the Chrysalis',
     subtitle: 'Dawn Over Eden & the Blue Marble',
-    backdrop: 'art/farm/scenes/festival_bloom.webp',
+    backdrop: 'art/fleet/story/ch7_chrysalis.webp',
     lines: [
       { speaker: 'Queen Vespera', role: 'Defeated Sovereign', portrait: 'proc_vespera',
         text: 'Impossible… I calculated every vector! How could fragile humans outmaneuver perfection?' },

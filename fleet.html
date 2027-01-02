@@ -42,18 +42,24 @@
           <h3>1. Commander-in-Chief (Yang-Class Tactician)</h3>
           <div class="gender-row" id="genderRow">
             <button class="choice-btn active" data-gender="male">
-              <span class="badge">GRAND MARSHAL</span>
-              <strong>Commander Ren</strong>
-              <small>Male · "The Magician of Eden"</small>
+              <img class="choice-portrait" src="art/fleet/portraits/cic_male.webp" alt="Commander Ren">
+              <div>
+                <span class="badge">GRAND MARSHAL</span>
+                <strong>Commander Ren</strong>
+                <small>Male · "The Magician of Eden"</small>
+              </div>
             </button>
             <button class="choice-btn" data-gender="female">
-              <span class="badge">GRAND MARSHAL</span>
-              <strong>Commander Lin</strong>
-              <small>Female · "The Magician of Eden"</small>
+              <img class="choice-portrait" src="art/fleet/portraits/cic_female.webp" alt="Commander Lin">
+              <div>
+                <span class="badge">GRAND MARSHAL</span>
+                <strong>Commander Lin</strong>
+                <small>Female · "The Magician of Eden"</small>
+              </div>
             </button>
           </div>
           <div class="advisor-note">
-            <img src="art/farm/people/general_front.webp" alt="Retired General">
+            <img src="art/farm/people/portraits/general_neutral.webp" alt="Retired General">
             <div>
               <strong>General (Retired Commander-in-Chief):</strong>
               "Vespera holds Titan Gate Fortress and New Arcadia. Guard your officers' loyalty, train carrier pilots before sorting wings, and decide whether to buy off or crush the Free Belt Syndicate."
@@ -65,6 +71,7 @@
         <div class="setup-section" id="panelCampaign">
           <h3>2. Galactic Campaign Operations</h3>
           <div class="campaign-launch-box">
+            <img class="campaign-key-art" src="art/fleet/scenarios/campaign_banner.webp" alt="Earthlight Galactic Chronicles">
             <p class="camp-intro-text">
               Command <strong>Eden Coalition</strong> across an 18-sector star map. Manage colony credits, minerals, and Sato's agriculture; build Carriers, Battleships, Cruisers, and Destroyers; research Apex tech with <strong>Tika Brandt</strong> &amp; <strong>Prof. Hal Ruess</strong>; and command live LoGH tactical battles.
             </p>
@@ -299,6 +306,7 @@
   <!-- Victory / Defeat Overlay -->
   <div id="resultModal" class="overlay hidden">
     <div class="result-card">
+      <img id="resBannerImg" class="result-banner-img" src="art/fleet/events/victory_eden.webp" alt="">
       <div id="resTag" class="eyebrow">SECTOR SECURED</div>
       <h2 id="resTitle">VICTORY</h2>
       <p id="resDesc"></p>

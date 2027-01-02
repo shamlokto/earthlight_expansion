@@ -1219,3 +1219,80 @@ kbd {
   border-top: 1px solid rgba(96, 178, 255, 0.25);
 }
 .exp-mod-lbl { font-family: var(--mono); font-size: 10.5px; color: var(--gold); margin-left: 6px; }
+
+/* === RunPod Anime OVA Artwork Polish === */
+.choice-btn { display: flex; align-items: center; gap: 10px; }
+.choice-portrait {
+  width: 52px; height: 52px; border-radius: 8px; object-fit: cover; object-position: top;
+  border: 1.5px solid rgba(245, 204, 108, 0.55); flex-shrink: 0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.campaign-key-art {
+  width: 100%; height: 112px; object-fit: cover; object-position: center;
+  border-radius: 9px; border: 1px solid rgba(245, 204, 108, 0.45);
+  margin-bottom: 8px; display: block;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+.sc-flex { display: flex; gap: 10px; align-items: center; }
+.sc-thumb {
+  width: 68px; height: 68px; border-radius: 7px; object-fit: cover;
+  border: 1px solid rgba(82, 214, 255, 0.35); flex-shrink: 0;
+}
+.sc-body { flex: 1; min-width: 0; }
+.ship-thumb-art {
+  width: 46px; height: 46px; object-fit: cover; border-radius: 6px;
+  border: 1px solid rgba(96, 178, 255, 0.4);
+}
+.upg-tile-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.upg-thumb {
+  width: 34px; height: 34px; border-radius: 6px; object-fit: cover;
+  border: 1px solid rgba(245, 204, 108, 0.42); flex-shrink: 0;
+}
+.upg-tile-head .upg-tile-top { flex: 1; min-width: 0; margin: 0; }
+.earth-card-banner {
+  width: 100%; height: 106px; object-fit: cover; object-position: center;
+  border-radius: 8px; border: 1px solid rgba(100, 245, 168, 0.42);
+  margin-bottom: 8px; display: block;
+}
+.faction-crest-badge {
+  width: 46px; height: 46px; border-radius: 9px; object-fit: contain;
+  background: #f8f6f0; padding: 3px; border: 1.5px solid rgba(245, 204, 108, 0.65);
+  flex-shrink: 0; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
+}
+.tt-node-flex { display: flex; align-items: center; gap: 8px; height: 100%; }
+.tt-node-art {
+  width: 46px; height: 46px; border-radius: 7px; object-fit: cover;
+  border: 1px solid rgba(96, 178, 255, 0.45); flex-shrink: 0;
+}
+.tt-node-content { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.tt-doc-art {
+  width: 88px; height: 88px; border-radius: 10px; object-fit: cover;
+  border: 1.5px solid rgba(82, 214, 255, 0.55); flex-shrink: 0;
+}
+.btn-mini-thumb {
+  width: 20px; height: 20px; border-radius: 4px; object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.35); flex-shrink: 0;
+}
+.exp-proj-btn { display: inline-flex; align-items: center; gap: 5px; }
+.result-banner-img {
+  width: 100%; height: 150px; object-fit: cover; object-position: center;
+  border-radius: 10px; border: 1.5px solid rgba(245, 204, 108, 0.55);
+  margin-bottom: 10px; display: block;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.6);
+}
+.d-top-flex { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.d-ship-art {
+  width: 28px; height: 28px; border-radius: 5px; object-fit: cover;
+  border: 1px solid rgba(96, 178, 255, 0.38); flex-shrink: 0;
+}
+.d-top-meta { flex: 1; min-width: 0; }
+/* Widescreen diagonal anime cut-in banner */
+.cutin img {
+  width: 260px; height: 92px; border-radius: 8px; object-fit: cover; object-position: center 22%;
+  border: 2px solid var(--gold); box-shadow: 0 0 26px rgba(245, 204, 108, 0.55);
+  transform: skewX(-6deg);
+}
+.div-chip { min-width: 112px; max-width: 158px; flex: 1 0 112px; }
+.camp-tab { padding: 8px 6px; font-size: 11px; white-space: nowrap; }
+#btnVisitSector { white-space: nowrap; flex-shrink: 0; }
+
