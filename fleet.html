@@ -123,25 +123,32 @@
     </div>
   </div>
 
-  <!-- Strategic Galactic Campaign Screen -->
+  <!-- Strategic Galactic Campaign Screen — Full-Screen 3D WebGL2 Star Map + Slide-Out Drawer -->
   <div id="campaignScreen" class="campaign-screen hidden">
+    <!-- Full-Bleed 3D Galaxy Stage -->
+    <div class="camp-stage" id="campStage">
+      <canvas id="campaignCanvas3d"></canvas>
+      <canvas id="campaignCanvas"></canvas>
+    </div>
+
+    <!-- Slim Frosted-Glass Floating Top Bar -->
     <header id="campTopBar" class="camp-topbar">
       <div class="camp-brand">
         <button id="btnCampMenu" class="mini-btn" title="Back to Title Launcher">☰ Title</button>
         <div class="camp-turn-pill">
-          <span>TURN</span>
+          <span>T</span>
           <strong id="campTurn">1</strong>
         </div>
       </div>
 
       <div class="camp-resources">
-        <div class="res-pill" title="Coalition Credits"><span class="res-lbl">CREDITS</span><strong id="campCredits">900</strong></div>
-        <div class="res-pill" title="Hull Alloy Minerals"><span class="res-lbl">MINERALS</span><strong id="campMinerals">560</strong></div>
-        <div class="res-pill" title="Food Stock & Net Agriculture vs Fleet Upkeep"><span class="res-lbl">FOOD / UPKEEP</span><strong id="campFood">620</strong><small id="campFoodBalance"></small></div>
-        <div class="res-pill" title="Fleet Supply Readiness"><span class="res-lbl">SUPPLY</span><strong id="campSupply">100%</strong></div>
+        <div class="res-pill" title="Coalition Credits"><span class="res-lbl">CR</span><strong id="campCredits">900</strong></div>
+        <div class="res-pill" title="Hull Alloy Minerals"><span class="res-lbl">MIN</span><strong id="campMinerals">560</strong></div>
+        <div class="res-pill" title="Food Stock &amp; Net Agriculture vs Fleet Upkeep"><span class="res-lbl">FOOD</span><strong id="campFood">620</strong><small id="campFoodBalance"></small></div>
+        <div class="res-pill" title="Fleet Supply Readiness"><span class="res-lbl">SUP</span><strong id="campSupply">100%</strong></div>
         <div class="res-pill" title="Available Crew Pool"><span class="res-lbl">CREW</span><strong id="campCrew">360</strong></div>
-        <div class="res-pill" title="Carrier Pilot Training Level (0-100%)"><span class="res-lbl">PILOTS</span><strong id="campPilotTraining">28%</strong></div>
-        <div class="res-pill res-tech" id="campResearchPill" title="Active R&D Progress — Click to Open Visual Tech Tree (T)">
+        <div class="res-pill" title="Carrier Pilot Training Level (0-100%)"><span class="res-lbl">PLT</span><strong id="campPilotTraining">28%</strong></div>
+        <div class="res-pill res-tech" id="campResearchPill" title="Active R&amp;D Progress — Click to Open Visual Tech Tree (T)">
           <span class="res-lbl">R&amp;D</span>
           <strong id="campResearchStatus">Idle</strong>
           <button id="btnOpenTechTreeTop" class="tech-tree-pill-btn" title="Open Visual Tech Tree (T)">✦ Tree</button>
@@ -151,62 +158,57 @@
       <div id="floatDeltaLayer" class="float-delta-layer"></div>
 
       <div class="camp-actions">
-        <button id="btnCampRosterCodex" class="mini-btn codex-top-btn" title="Open Unique Admirals &amp; Fighter Aces Profiles">🎖 Admirals &amp; Aces</button>
-        <button id="btnCampCodex" class="mini-btn codex-top-btn" title="Open Field Guide &amp; Ship Encyclopedia (H)">📘 Guide &amp; Ships</button>
+        <button id="btnQuickOfficers" class="mini-btn" title="Open Officers &amp; Recruitment Drawer">Officers</button>
+        <button id="btnQuickDiplo" class="mini-btn" title="Open Diplomacy &amp; Intel Drawer">Diplo</button>
+        <button id="btnQuickLog" class="mini-btn" title="Open Galactic Chronicle Drawer">Log</button>
+        <button id="btnCampRosterCodex" class="mini-btn codex-top-btn" title="Open Unique Admirals &amp; Fighter Aces Profiles">🎖 Aces</button>
+        <button id="btnCampCodex" class="mini-btn codex-top-btn" title="Open Field Guide &amp; Ship Encyclopedia (H)">📘 Codex</button>
         <button id="btnOpenStory" class="mini-btn story-top-btn" title="Open Interactive Storyline Chapters">📖 Story <span id="storyUnreadBadge" class="story-badge">1</span></button>
-        <button id="btnEngageBattle" class="battle-alert-btn hidden">⚔ ENGAGE BATTLE (<span id="pendingBattleCount">0</span>)</button>
+        <button id="btnEngageBattle" class="battle-alert-btn hidden">⚔ ENGAGE (<span id="pendingBattleCount">0</span>)</button>
         <button id="btnNextTurn" class="primary-btn compact-btn">NEXT TURN ▸</button>
-        <button id="btnSaveBrowser" class="mini-btn" title="Save to Browser localStorage">Save</button>
-        <button id="btnExportJson" class="mini-btn" title="Export Campaign JSON">Export JSON</button>
-        <label class="mini-btn file-label" for="campImportFile" title="Import Campaign JSON">Import</label>
+        <button id="btnSaveBrowser" class="mini-btn icon-mini-btn" title="Save to Browser localStorage">Save</button>
+        <button id="btnExportJson" class="mini-btn icon-mini-btn" title="Export Campaign JSON">Exp</button>
+        <label class="mini-btn icon-mini-btn file-label" for="campImportFile" title="Import Campaign JSON">Imp</label>
         <input id="campImportFile" type="file" accept=".json,application/json" class="hidden">
       </div>
     </header>
 
+    <!-- Floating Campaign Notification Toast -->
     <div id="campBanner" class="camp-banner hidden"></div>
 
-    <!-- Collapsible First-Turn Guided Commander Checklist -->
-    <div id="onboardingGuide" class="onboarding-guide hidden"></div>
+    <!-- Collapsible First-Turn Guided Commander Checklist (bottom-left pill when collapsed) -->
+    <div id="onboardingGuide" class="onboarding-guide is-collapsed hidden"></div>
 
-    <div class="camp-workspace">
-      <!-- Left: 18-Sector Star Map (includes Rebuilding Planet Earth) -->
-      <section class="camp-map-pane">
-        <div class="map-toolbar">
-          <div class="map-legend">
-            <span class="leg-item"><i class="dot dot-eden"></i> Eden Coalition</span>
-            <span class="leg-item"><i class="dot dot-chimera"></i> Chimera Armada</span>
-            <span class="leg-item"><i class="dot dot-syndicate"></i> Free Belt Syndicate</span>
-            <span class="leg-item"><i class="dot dot-fortress"></i> Titan Gate Fortress</span>
-            <span class="leg-item"><i class="dot dot-human"></i> Occupied Human World</span>
-          </div>
-          <div class="map-zoom-controls" id="mapZoomControls">
-            <button id="btnMapZoomOut" class="mini-btn map-z-btn" title="Zoom Out Star Map (−)">−</button>
-            <span id="mapZoomLabel" class="map-z-lbl">1.0×</span>
-            <button id="btnMapZoomIn" class="mini-btn map-z-btn" title="Zoom In Star Map (+)">+</button>
-            <button id="btnMapFit" class="mini-btn map-z-btn" title="Reset Star Map View (Fit)">Fit</button>
-            <button id="btnMapFocus" class="mini-btn map-z-btn" title="Focus Selected Sector/Fleet">Focus</button>
-          </div>
-          <div id="campSelectedHint" class="map-hint">Click sector to inspect · Drag to pan · Scroll to zoom · Double-click to explore</div>
-        </div>
-        <div class="map-canvas-wrap">
-          <canvas id="campaignCanvas" width="1000" height="620"></canvas>
-        </div>
-        <div id="campMapFooter" class="map-footer"></div>
-      </section>
+    <!-- Bottom-Center Minimal Hint / Status Pill -->
+    <div id="campMapFooter" class="map-footer"></div>
 
-      <!-- Right: ROTK Command Deck -->
-      <aside class="camp-deck">
-        <nav class="camp-tabs" id="campDeckTabs">
-          <button id="tabBtnOps" class="camp-tab active" data-tab="ops">Sector &amp; Fleets</button>
-          <button id="tabBtnOfficers" class="camp-tab" data-tab="officers">Officers &amp; Ranks</button>
-          <button id="tabBtnTech" class="camp-tab" data-tab="tech">R&amp;D Tech</button>
-          <button id="tabBtnDiplo" class="camp-tab" data-tab="diplo">Diplomacy &amp; Intel</button>
-          <button id="tabBtnLog" class="camp-tab" data-tab="log">Chronicle</button>
-        </nav>
-
-        <div id="campTabContent" class="camp-tab-content"></div>
-      </aside>
+    <!-- Bottom-Right Floating 3D Map Controls Pill -->
+    <div class="map-zoom-controls" id="mapZoomControls">
+      <button id="btnMapZoomOut" class="mini-btn map-z-btn" title="Zoom Out Star Map (−)">−</button>
+      <span id="mapZoomLabel" class="map-z-lbl">1.0×</span>
+      <button id="btnMapZoomIn" class="mini-btn map-z-btn" title="Zoom In Star Map (+)">+</button>
+      <button id="btnMapRotLeft" class="mini-btn map-z-btn" title="Rotate Galaxy Left">↺</button>
+      <button id="btnMapRotRight" class="mini-btn map-z-btn" title="Rotate Galaxy Right">↻</button>
+      <button id="btnMapFit" class="mini-btn map-z-btn" title="Return to Galaxy Overview">🌌 Galaxy</button>
+      <button id="btnMapFocus" class="mini-btn map-z-btn" title="Focus Selected Planet/Fleet">Focus</button>
     </div>
+
+    <!-- Contextual Slide-Out Frosted-Glass Right Drawer (CLOSED by default) -->
+    <aside id="campDeck" class="camp-deck" aria-label="Planetary Command Drawer">
+      <div class="camp-deck-header">
+        <button id="btnGalaxyView" class="mini-btn galaxy-back-btn" title="Close Drawer &amp; Return to Galaxy Overview (Esc)">🌌 Galaxy View</button>
+        <span id="campDeckTitle" class="camp-deck-title">PLANETARY ORBIT</span>
+        <button id="btnCloseDrawer" class="mini-btn drawer-close-btn" title="Close Drawer (Esc)">✕</button>
+      </div>
+      <nav class="camp-tabs" id="campDeckTabs">
+        <button id="tabBtnOps" class="camp-tab active" data-tab="ops">Orbit &amp; Fleets</button>
+        <button id="tabBtnOfficers" class="camp-tab" data-tab="officers">Officers</button>
+        <button id="tabBtnTech" class="camp-tab" data-tab="tech">R&amp;D Tech</button>
+        <button id="tabBtnDiplo" class="camp-tab" data-tab="diplo">Diplomacy</button>
+        <button id="tabBtnLog" class="camp-tab" data-tab="log">Chronicle</button>
+      </nav>
+      <div id="campTabContent" class="camp-tab-content"></div>
+    </aside>
   </div>
 
   <!-- Top Tactical Battle Bar (Preserved v0.1 DOM IDs) -->

@@ -370,6 +370,10 @@ function showComms(admiral, line) {
 const campaignView = new CampaignView(
   $('campaignCanvas'),
   {
+    canvas3d: $('campaignCanvas3d'),
+    campaignScreen: $('campaignScreen'),
+    campDeck: $('campDeck'),
+    campDeckTitle: $('campDeckTitle'),
     campTurn: $('campTurn'),
     campCredits: $('campCredits'),
     campMinerals: $('campMinerals'),
@@ -721,14 +725,25 @@ const campaignView = new CampaignView(
 $('campDeckTabs').querySelectorAll('.camp-tab').forEach((btn) => {
   btn.onclick = () => {
     campaignView.activeTab = btn.dataset.tab;
+    campaignView.updateDrawerTitle();
     if (campaignState) campaignView.render(campaignState);
   };
 });
 
-$('btnMapZoomOut')?.addEventListener('click', () => campaignView.zoomMapBy(0.82));
-$('btnMapZoomIn')?.addEventListener('click', () => campaignView.zoomMapBy(1.22));
+$('btnGalaxyView')?.addEventListener('click', () => campaignView.closeDrawer({ returnGalaxy: true }));
+$('btnCloseDrawer')?.addEventListener('click', () => campaignView.closeDrawer({ returnGalaxy: true }));
+$('btnQuickOfficers')?.addEventListener('click', () => campaignView.openDrawer('officers'));
+$('btnQuickDiplo')?.addEventListener('click', () => campaignView.openDrawer('diplo'));
+$('btnQuickLog')?.addEventListener('click', () => campaignView.openDrawer('log'));
+
+$('btnMapZoomOut')?.addEventListener('click', () => campaignView.zoomMapBy(0.8));
+$('btnMapZoomIn')?.addEventListener('click', () => campaignView.zoomMapBy(1.25));
+$('btnMapRotLeft')?.addEventListener('click', () => campaignView.rotateMapBy(-0.35));
+$('btnMapRotRight')?.addEventListener('click', () => campaignView.rotateMapBy(0.35));
 $('btnMapFit')?.addEventListener('click', () => campaignView.fitMap());
 $('btnMapFocus')?.addEventListener('click', () => campaignView.focusMapSelection());
+
+window.__fleetApp = { campaignView, starMap3D: campaignView.starMap3D };
 
 // === Mode Switching ===
 function showLauncher() {
@@ -739,6 +754,7 @@ function showLauncher() {
   storyView.close();
   exploreView.close();
   stopShipTurntable();
+  campaignView.stopStarMap();
   $('launcher').classList.remove('hidden');
   $('campaignScreen').classList.add('hidden');
   $('resultModal').classList.add('hidden');
@@ -774,7 +790,10 @@ function enterCampaignScreen(state) {
     }
   }
   saveCampaignToStorage(campaignState);
+  campaignView.closeDrawer({ returnGalaxy: true, instant: true });
   campaignView.render(campaignState);
+  campaignView.startStarMap();
+  window.__fleetApp = { campaignView, starMap3D: campaignView.starMap3D };
   updateStoryBadge();
 }
 
@@ -1064,6 +1083,7 @@ function launchBattleSim(scenarioConfig, source = 'skirmish') {
   storyView.close();
   exploreView.close();
   stopShipTurntable();
+  campaignView.stopStarMap();
   $('resultModal').classList.add('hidden');
   $('topBar').classList.remove('hidden');
   $('fleetRoster').classList.remove('hidden');
@@ -1524,8 +1544,9 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyT') {
       if (techTreeView.isOpen) techTreeView.close();
       else techTreeView.open(campaignState);
-    } else if (e.code === 'Escape' && techTreeView.isOpen) {
-      techTreeView.close();
+    } else if (e.code === 'Escape') {
+      if (techTreeView.isOpen) techTreeView.close();
+      else if (campaignView.drawerOpen) campaignView.closeDrawer({ returnGalaxy: true });
     }
     return;
   }
@@ -1580,7 +1601,10 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keyup', (e) => ui.keys.delete(e.code));
-window.addEventListener('resize', () => renderer.resize());
+window.addEventListener('resize', () => {
+  renderer.resize();
+  campaignView.starMap3D?.resize?.();
+});
 
 // === Main Loop ===
 let lastTs = performance.now();
@@ -1626,7 +1650,7 @@ function frame(ts) {
       refreshCommandDeck();
     }
   } else if (appMode === 'campaign' && campaignState) {
-    campaignView.renderStarMap(campaignState, ts / 1000);
+    campaignView.updateMapZoomLabel();
   } else if (appMode === 'launcher') {
     renderer.renderShowcase?.(ts / 1000);
   }

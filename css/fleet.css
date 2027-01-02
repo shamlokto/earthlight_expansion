@@ -2011,5 +2011,227 @@ kbd {
   background: #040814; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85);
 }
 
+/* =====================================================================
+   v5.0 PHASE 3: FULL-SCREEN 3D WEBGL2 STAR MAP & SLIDE-OUT GLASS DRAWER
+   95%+ pure rotating 3D galaxy by default; contextual right drawer opens
+   smoothly when clicking any planet (e.g. Earth) or top-bar quick tab.
+   ===================================================================== */
+
+.campaign-screen {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 25;
+  display: block; padding: 0; gap: 0; overflow: hidden;
+  background: #02040a;
+}
+
+.camp-stage {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden;
+}
+#campaignCanvas3d {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  pointer-events: none; z-index: 1;
+}
+#campaignCanvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  max-height: none; object-fit: fill;
+  background: transparent; cursor: grab; z-index: 2;
+}
+#campaignCanvas:active { cursor: grabbing; }
+
+/* Slim Frosted-Glass Floating Top Bar (~46px tall, single-line @ 1280×800) */
+#campaignScreen .camp-topbar {
+  position: fixed; top: 8px; left: 10px; right: 10px; z-index: 20;
+  height: 44px; padding: 0 10px; gap: 8px; flex-wrap: nowrap;
+  border-radius: 11px;
+  background: rgba(6, 11, 24, 0.68);
+  border: 1px solid rgba(82, 214, 255, 0.28);
+  border-bottom-color: rgba(82, 214, 255, 0.42);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+#campaignScreen .camp-brand { gap: 6px; flex-shrink: 0; }
+#campaignScreen .camp-turn-pill {
+  padding: 2px 7px; gap: 4px; border-radius: 6px; white-space: nowrap;
+}
+#campaignScreen .camp-turn-pill strong { font-size: 13px; }
+#campaignScreen .camp-resources {
+  display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; flex-shrink: 1; min-width: 0;
+}
+#campaignScreen .res-pill {
+  padding: 3px 6px; gap: 4px; font-size: 10.5px; white-space: nowrap;
+  background: rgba(12, 22, 44, 0.56); border-color: rgba(96, 178, 255, 0.2);
+}
+#campaignScreen .res-pill .res-lbl { font-size: 8.5px; letter-spacing: 0.04em; }
+#campaignScreen .res-pill small { font-size: 9px; }
+#campaignScreen #campResearchPill { max-width: 175px; overflow: hidden; cursor: pointer; }
+#campaignScreen #campResearchStatus {
+  max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block;
+}
+#campaignScreen .tech-tree-pill-btn { padding: 1px 5px; font-size: 9.5px; margin-left: 3px; white-space: nowrap; }
+
+#campaignScreen .camp-actions {
+  display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; flex-shrink: 0; margin-left: auto;
+}
+#campaignScreen .camp-actions .mini-btn {
+  padding: 4px 7px; font-size: 10.5px; white-space: nowrap;
+  background: rgba(14, 26, 50, 0.72);
+}
+#campaignScreen .camp-actions .icon-mini-btn { padding: 4px 6px; font-size: 10px; }
+#campaignScreen .camp-actions .compact-btn { padding: 5px 10px; font-size: 10.5px; white-space: nowrap; }
+#campaignScreen .battle-alert-btn { padding: 4px 9px; font-size: 10.5px; white-space: nowrap; }
+
+/* Floating Notification Toast */
+#campaignScreen .camp-banner {
+  position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 22;
+  max-width: min(820px, 80vw); padding: 6px 15px; border-radius: 99px;
+  font-size: 11.5px; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.52);
+  transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.28s ease;
+  pointer-events: auto;
+}
+#campaignScreen.drawer-open .camp-banner {
+  left: 32%;
+  max-width: min(560px, 56vw);
+}
+
+/* Contextual Slide-Out Right Frosted-Glass Drawer (CLOSED by default) */
+#campaignScreen .camp-deck {
+  position: fixed; top: 58px; right: 10px; bottom: 10px; z-index: 21;
+  width: min(460px, 36vw); min-width: 360px;
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 14px;
+  background: rgba(7, 13, 28, 0.84);
+  border: 1px solid rgba(96, 178, 255, 0.34);
+  box-shadow: -12px 16px 48px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  transform: translateX(calc(100% + 20px));
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+#campaignScreen .camp-deck.is-open {
+  transform: translateX(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.camp-deck-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px;
+  background: rgba(5, 10, 22, 0.72);
+  border-bottom: 1px solid rgba(96, 178, 255, 0.22);
+}
+.camp-deck-title {
+  font-family: "Cinzel", Georgia, serif; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.1em; color: var(--gold);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.galaxy-back-btn {
+  border-color: rgba(82, 214, 255, 0.55) !important;
+  color: #dcf5ff !important; font-size: 10.5px !important; padding: 4px 8px !important;
+  white-space: nowrap;
+}
+.drawer-close-btn { padding: 3px 8px !important; font-size: 12px !important; }
+
+/* Minimal Bottom Floating Pills */
+#campaignScreen .onboarding-guide {
+  position: fixed; left: 10px; bottom: 10px; z-index: 18;
+  max-width: min(560px, 52vw);
+  background: rgba(6, 12, 26, 0.74);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(82, 214, 255, 0.3);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+}
+#campaignScreen .onboarding-guide.is-collapsed {
+  padding: 4px 10px; border-radius: 99px; width: auto;
+}
+#campaignScreen .onboarding-guide.is-collapsed .ob-collapsed-row { gap: 7px; font-size: 10.5px; white-space: nowrap; }
+#campaignScreen .onboarding-guide.is-collapsed .mini-btn { padding: 2px 7px; font-size: 10px; }
+#campaignScreen .ob-steps { grid-template-columns: repeat(2, 1fr); }
+
+#campaignScreen .map-footer {
+  position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 17;
+  display: inline-flex; align-items: center; gap: 10px; flex-wrap: nowrap;
+  max-width: 44vw; overflow: hidden; text-overflow: ellipsis;
+  padding: 5px 13px; border-radius: 99px;
+  font-size: 10.5px; white-space: nowrap;
+  background: rgba(6, 12, 26, 0.68);
+  border: 1px solid rgba(96, 178, 255, 0.24);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.48);
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+#campaignScreen.drawer-open .map-footer {
+  display: none;
+}
+
+#campaignScreen .map-zoom-controls {
+  position: fixed; right: 12px; bottom: 10px; z-index: 18;
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 4px 7px; border-radius: 99px;
+  background: rgba(6, 12, 26, 0.72);
+  border: 1px solid rgba(82, 214, 255, 0.32);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
+  transition: right 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#campaignScreen.drawer-open .map-zoom-controls {
+  right: calc(min(460px, 36vw) + 20px);
+}
+#campaignScreen .map-z-btn {
+  padding: 3px 7px !important; font-size: 10.5px !important; border-radius: 99px !important;
+  background: rgba(14, 28, 54, 0.75) !important;
+}
+#campaignScreen .map-z-lbl { min-width: 34px; font-size: 10px; }
+
+/* Currently Orbiting [Planet] Hero Card inside Drawer */
+.orbit-hero-card {
+  border-color: rgba(82, 214, 255, 0.45) !important;
+  background: linear-gradient(155deg, rgba(14, 34, 64, 0.88), rgba(6, 14, 30, 0.92)) !important;
+}
+.orbit-hero-title {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.orbit-hero-title strong { font-size: 14px; color: #fff6dc; }
+.orbit-fleet-list { display: flex; flex-direction: column; gap: 7px; margin-top: 6px; }
+.orbit-fleet-item {
+  padding: 7px 8px; border-radius: 8px;
+  background: rgba(5, 11, 24, 0.82); border: 1px solid rgba(96, 178, 255, 0.26);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.orbit-fleet-item.is-hostile { border-color: rgba(255, 79, 134, 0.45); background: rgba(34, 10, 24, 0.78); }
+.orbit-fleet-item.is-syndicate { border-color: rgba(240, 168, 56, 0.45); background: rgba(34, 22, 8, 0.78); }
+.orbit-fleet-top { display: flex; align-items: center; gap: 8px; }
+.orbit-fleet-meta { flex: 1; min-width: 0; }
+.orbit-fleet-meta strong { display: block; font-size: 12px; color: #fff; }
+.orbit-fleet-meta small { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.orbit-ship-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.orbit-ship-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 6px; border-radius: 5px; cursor: pointer;
+  background: rgba(14, 28, 54, 0.88); border: 1px solid rgba(96, 178, 255, 0.3);
+  color: #dcebff; font-size: 10px; font-weight: 600;
+}
+.orbit-ship-chip:hover { border-color: var(--gold); color: #fff4c8; }
+.orbit-ship-chip img { width: 18px; height: 18px; border-radius: 3px; object-fit: contain; background: #040916; }
+.orbit-fleet-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.orbit-clear-box {
+  padding: 10px; border-radius: 8px; text-align: center;
+  border: 1px dashed rgba(110, 170, 240, 0.3); background: rgba(6, 12, 26, 0.55);
+  color: var(--muted); font-size: 11.5px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+
+@media (max-width: 1180px) {
+  #campaignScreen .camp-deck { width: min(420px, 42vw); min-width: 320px; }
+  #campaignScreen .map-footer { display: none; }
+}
+
+
 
 

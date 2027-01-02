@@ -39,9 +39,10 @@ import {
   getUpgradeArtUrl,
 } from './art_bridge.js';
 import { mountShipTurntable } from './ship_models3d.js';
+import { StarMap3D } from './starmap_render3d.js';
 
 export const CAMPAIGN_STORAGE_KEY = 'earthlight_fleet_campaign_v1';
-export const ONBOARDING_DISMISS_KEY = 'earthlight_onboarding_dismissed_v1';
+export const ONBOARDING_OPEN_KEY = 'earthlight_onboarding_open_v2';
 
 const FACTION_COLORS = {
   eden: { stroke: '#52d6ff', fill: 'rgba(24, 72, 118, 0.85)', glow: 'rgba(82, 214, 255, 0.45)', label: 'Eden Coalition' },
@@ -96,13 +97,13 @@ function countReserveWings(reserveWings = []) {
 }
 
 function isOnboardingDismissed() {
-  try { return localStorage.getItem(ONBOARDING_DISMISS_KEY) === '1'; } catch { return false; }
+  try { return localStorage.getItem(ONBOARDING_OPEN_KEY) !== '1'; } catch { return true; }
 }
 
 function setOnboardingDismissed(val) {
   try {
-    if (val) localStorage.setItem(ONBOARDING_DISMISS_KEY, '1');
-    else localStorage.removeItem(ONBOARDING_DISMISS_KEY);
+    if (val) localStorage.removeItem(ONBOARDING_OPEN_KEY);
+    else localStorage.setItem(ONBOARDING_OPEN_KEY, '1');
   } catch {}
 }
 
@@ -167,13 +168,14 @@ export function hasCampaignSave() {
 export class CampaignView {
   constructor(canvas, uiRefs, handlers) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.canvas3d = uiRefs.canvas3d || null;
     this.ui = uiRefs;
     this.handlers = handlers;
 
     this.selectedSectorId = 'lancer_station';
     this.selectedFleetId = null;
     this.activeTab = 'ops';
+    this.drawerOpen = false;
     this.selectedReserveIds = new Set();
     this.buildTargetFleetId = '';
     this.newFleetAdmiralId = '';
@@ -184,9 +186,6 @@ export class CampaignView {
     this.shipyardClassFilter = 'all';
     this.wingSelectionByDiv = new Map();
     this.bannerMsg = null;
-    this.mapCam = { x: 500, y: 310, zoom: 1.0 };
-    this.mapDrag = null;
-    this.suppressMapClick = false;
     this.progressFlags = {
       upgradedSector: false,
       loadedOrDrilled: false,
@@ -195,24 +194,107 @@ export class CampaignView {
     };
     this.onboardingDismissed = isOnboardingDismissed();
 
-    this.portraitImgCache = new Map();
-    this.stars = Array.from({ length: 140 }, (_, i) => ({
-      x: ((i * 197 + 43) % 1000),
-      y: ((i * 313 + 71) % 620),
-      r: (i % 7 === 0) ? 1.5 : 0.85,
-      a: 0.25 + ((i * 29) % 60) / 100,
-    }));
-
-    this.bindMapEvents();
+    this.starMap3D = new StarMap3D(this.canvas3d, this.canvas, {
+      onSelectSector: (sectorId) => {
+        if (!this.lastState || !this.lastState.sectors[sectorId]) return;
+        const selFleet = this.lastState.fleets.find((f) => f.id === this.selectedFleetId && f.faction === 'eden');
+        if (selFleet && !selFleet.movedThisTurn && selFleet.sectorId !== sectorId && areSectorsAdjacent(selFleet.sectorId, sectorId) && this.drawerOpen && this.starMap3D.getMode() === 'overview') {
+          this.selectedSectorId = sectorId;
+          this.handlers.onMoveFleet(selFleet.id, sectorId);
+          return;
+        }
+        this.selectedSectorId = sectorId;
+        const edenHere = this.lastState.fleets.find((f) => f.faction === 'eden' && f.sectorId === sectorId);
+        if (edenHere) this.selectedFleetId = edenHere.id;
+        this.openDrawer('ops', sectorId, { focusOrbit: true });
+      },
+      onSelectFleet: (fleetId) => {
+        if (!this.lastState) return;
+        const fl = this.lastState.fleets.find((f) => f.id === fleetId);
+        if (!fl) return;
+        this.selectedSectorId = fl.sectorId;
+        if (fl.faction === 'eden') {
+          this.selectedFleetId = fl.id;
+          this.setBanner(`Selected ${fl.callsign} orbiting ${this.lastState.sectors[fl.sectorId]?.name}.`, 'info');
+        }
+        this.openDrawer('ops', fl.sectorId, { focusOrbit: true });
+      },
+      onMarchFleet: (fleetId, destSectorId) => {
+        if (!this.lastState) return;
+        this.selectedSectorId = destSectorId;
+        this.handlers.onMoveFleet(fleetId, destSectorId);
+      },
+      onExploreSector: (sectorId) => {
+        if (!this.lastState) return;
+        this.handlers.onExploreSector?.(sectorId);
+      },
+      onBackgroundClick: () => {
+        if (this.drawerOpen || this.starMap3D?.getMode?.() === 'orbit') {
+          this.closeDrawer({ returnGalaxy: true });
+        }
+      },
+    });
   }
 
-  getPortraitImg(key) {
-    const url = getPortraitUrl(key);
-    if (this.portraitImgCache.has(url)) return this.portraitImgCache.get(url);
-    const img = new Image();
-    img.src = url;
-    this.portraitImgCache.set(url, img);
-    return img;
+  startStarMap() {
+    this.starMap3D?.start?.();
+    this.starMap3D?.resize?.();
+    if (this.lastState) this.syncStarMap(this.lastState);
+    this.updateMapZoomLabel();
+  }
+
+  stopStarMap() {
+    this.starMap3D?.stop?.();
+  }
+
+  syncStarMap(state) {
+    if (!this.starMap3D || !state) return;
+    this.starMap3D.setState(state, {
+      selectedSectorId: this.drawerOpen ? this.selectedSectorId : null,
+      selectedFleetId: this.selectedFleetId,
+      drawerOpen: this.drawerOpen,
+    });
+    this.updateMapZoomLabel();
+  }
+
+  openDrawer(tab = null, sectorId = null, { focusOrbit = false } = {}) {
+    if (tab) this.activeTab = tab;
+    if (sectorId && this.lastState?.sectors?.[sectorId]) this.selectedSectorId = sectorId;
+    this.drawerOpen = true;
+    this.ui.campDeck?.classList.add('is-open');
+    this.ui.campaignScreen?.classList.add('drawer-open');
+    this.updateDrawerTitle();
+    if (this.lastState) {
+      this.syncStarMap(this.lastState);
+      if (focusOrbit && this.selectedSectorId) {
+        this.starMap3D?.focusSector?.(this.selectedSectorId, { orbit: true });
+      }
+      this.render(this.lastState);
+    }
+  }
+
+  closeDrawer({ returnGalaxy = true, instant = false } = {}) {
+    this.drawerOpen = false;
+    this.ui.campDeck?.classList.remove('is-open');
+    this.ui.campaignScreen?.classList.remove('drawer-open');
+    if (returnGalaxy) {
+      this.starMap3D?.returnToGalaxy?.({ instant });
+    }
+    if (this.lastState) {
+      this.syncStarMap(this.lastState);
+      this.renderFooterSummary(this.lastState);
+    }
+  }
+
+  updateDrawerTitle() {
+    const el = this.ui.campDeckTitle;
+    if (!el) return;
+    const sec = this.lastState?.sectors?.[this.selectedSectorId];
+    if (this.activeTab === 'ops') el.textContent = sec ? sec.name.toUpperCase() : 'PLANETARY ORBIT';
+    else if (this.activeTab === 'officers') el.textContent = 'OFFICERS & ACES';
+    else if (this.activeTab === 'tech') el.textContent = 'R&D TECHNOLOGY';
+    else if (this.activeTab === 'diplo') el.textContent = 'DIPLOMACY & INTEL';
+    else el.textContent = 'GALACTIC CHRONICLE';
   }
 
   setBanner(text, tone = 'info') {
@@ -230,121 +312,15 @@ export class CampaignView {
   }
 
   bindMapEvents() {
-    this.canvas.addEventListener('wheel', (ev) => {
-      ev.preventDefault();
-      if (!this.lastState) return;
-      const before = this.clientToMap(ev.clientX, ev.clientY);
-      const factor = ev.deltaY < 0 ? 1.14 : 0.88;
-      this.mapCam.zoom = Math.max(0.85, Math.min(2.6, this.mapCam.zoom * factor));
-      const after = this.clientToMap(ev.clientX, ev.clientY);
-      this.mapCam.x += before.x - after.x;
-      this.mapCam.y += before.y - after.y;
-      this.clampMapCam();
-      this.updateMapZoomLabel();
-      this.renderStarMap(this.lastState);
-    }, { passive: false });
-
-    this.canvas.addEventListener('mousedown', (ev) => {
-      if (ev.button !== 0) return;
-      this.mapDrag = {
-        sx: ev.clientX,
-        sy: ev.clientY,
-        lastX: ev.clientX,
-        lastY: ev.clientY,
-        moved: false,
-      };
-      this.suppressMapClick = false;
-    });
-
-    window.addEventListener('mousemove', (ev) => {
-      if (!this.mapDrag) return;
-      const dx = ev.clientX - this.mapDrag.lastX;
-      const dy = ev.clientY - this.mapDrag.lastY;
-      if (Math.hypot(ev.clientX - this.mapDrag.sx, ev.clientY - this.mapDrag.sy) > 6) {
-        this.mapDrag.moved = true;
-        this.suppressMapClick = true;
-        this.canvas.style.cursor = 'grabbing';
-      }
-      if (this.mapDrag.moved) {
-        const rect = this.canvas.getBoundingClientRect();
-        const scale = Math.min(Math.max(1, rect.width) / 1000, Math.max(1, rect.height) / 620);
-        this.mapCam.x -= dx / (scale * this.mapCam.zoom);
-        this.mapCam.y -= dy / (scale * this.mapCam.zoom);
-        this.clampMapCam();
-        if (this.lastState) this.renderStarMap(this.lastState);
-      }
-      this.mapDrag.lastX = ev.clientX;
-      this.mapDrag.lastY = ev.clientY;
-    });
-
-    window.addEventListener('mouseup', () => {
-      if (!this.mapDrag) return;
-      this.mapDrag = null;
-      this.canvas.style.cursor = 'pointer';
-      if (this.suppressMapClick) {
-        setTimeout(() => { this.suppressMapClick = false; }, 60);
-      }
-    });
-
-    this.canvas.addEventListener('click', (ev) => {
-      if (!this.lastState || this.suppressMapClick) return;
-      const pt = this.clientToMap(ev.clientX, ev.clientY);
-      const state = this.lastState;
-
-      // 1. Check fleet token click first
-      const fleetPositions = this.computeFleetTokenPositions(state);
-      for (const fp of fleetPositions) {
-        if (Math.hypot(pt.x - fp.x, pt.y - fp.y) <= 16) {
-          this.selectedSectorId = fp.fleet.sectorId;
-          if (fp.fleet.faction === 'eden') {
-            this.selectedFleetId = fp.fleet.id;
-            this.setBanner(`Selected ${fp.fleet.callsign} at ${state.sectors[fp.fleet.sectorId]?.name}. Click an adjacent highlighted sector to march.`, 'info');
-          } else {
-            this.selectedFleetId = null;
-          }
-          this.render(state);
-          return;
-        }
-      }
-
-      // 2. Check sector node click
-      let clickedSector = null;
-      let bestDist = Infinity;
-      for (const sec of Object.values(state.sectors)) {
-        const d = Math.hypot(pt.x - sec.x, pt.y - sec.y);
-        if (d <= 28 && d < bestDist) {
-          bestDist = d;
-          clickedSector = sec;
-        }
-      }
-      if (!clickedSector) return;
-
-      // If an Eden fleet is currently selected & clicked sector is adjacent, march!
-      const selFleet = state.fleets.find((f) => f.id === this.selectedFleetId && f.faction === 'eden');
-      if (selFleet && !selFleet.movedThisTurn && areSectorsAdjacent(selFleet.sectorId, clickedSector.id)) {
-        this.handlers.onMoveFleet(selFleet.id, clickedSector.id);
-        this.selectedSectorId = clickedSector.id;
-        return;
-      }
-
-      this.selectedSectorId = clickedSector.id;
-      const edenHere = state.fleets.find((f) => f.faction === 'eden' && f.sectorId === clickedSector.id);
-      if (edenHere) this.selectedFleetId = edenHere.id;
-      this.render(state);
-    });
-
-    // Double-click any sector to launch the animated Walkable Colony/Town RPG & Exploration Hub!
-    this.canvas.addEventListener('dblclick', (ev) => {
-      if (!this.lastState) return;
-      const pt = this.clientToMap(ev.clientX, ev.clientY);
-      const sec = Object.values(this.lastState.sectors).find((s) => Math.hypot(pt.x - s.x, pt.y - s.y) <= 28);
-      if (sec) this.handlers.onExploreSector?.(sec.id);
-    });
+    // All pointer/wheel/raycast events are owned by StarMap3D on overlayCanvas2d.
   }
 
   resetSelections() {
     this.selectedSectorId = 'lancer_station';
     this.selectedFleetId = null;
+    this.drawerOpen = false;
+    this.ui.campDeck?.classList.remove('is-open');
+    this.ui.campaignScreen?.classList.remove('drawer-open');
     this.selectedReserveIds.clear();
     this.buildTargetFleetId = '';
     this.newFleetAdmiralId = '';
@@ -353,7 +329,7 @@ export class CampaignView {
     this.espioOfficerId = '';
     this.shipyardClassFilter = 'all';
     this.wingSelectionByDiv.clear();
-    this.mapCam = { x: 500, y: 310, zoom: 1.0 };
+    this.starMap3D?.returnToGalaxy?.({ instant: true });
     this.updateMapZoomLabel();
     this.progressFlags = {
       upgradedSector: false,
@@ -369,94 +345,38 @@ export class CampaignView {
     }
   }
 
-  clampMapCam() {
-    const z = this.mapCam.zoom;
-    const minX = 120;
-    const maxX = 880;
-    const minY = 90;
-    const maxY = 530;
-    if (z <= 1.01) {
-      this.mapCam.x = Math.max(380, Math.min(620, this.mapCam.x));
-      this.mapCam.y = Math.max(240, Math.min(380, this.mapCam.y));
-    } else {
-      this.mapCam.x = Math.max(minX, Math.min(maxX, this.mapCam.x));
-      this.mapCam.y = Math.max(minY, Math.min(maxY, this.mapCam.y));
-    }
-  }
-
   updateMapZoomLabel() {
     const lbl = this.ui.mapZoomLabel;
-    if (lbl) lbl.textContent = `${this.mapCam.zoom.toFixed(1)}×`;
+    if (!lbl) return;
+    const z = this.starMap3D?.getZoom?.() ?? 1.0;
+    lbl.textContent = `${z.toFixed(1)}×`;
   }
 
   zoomMapBy(factor) {
-    this.mapCam.zoom = Math.max(0.85, Math.min(2.6, this.mapCam.zoom * factor));
-    this.clampMapCam();
+    this.starMap3D?.zoomBy?.(factor);
     this.updateMapZoomLabel();
-    if (this.lastState) this.renderStarMap(this.lastState);
+  }
+
+  rotateMapBy(deltaYaw) {
+    this.starMap3D?.rotateBy?.(deltaYaw);
   }
 
   fitMap() {
-    this.mapCam = { x: 500, y: 310, zoom: 1.0 };
+    this.closeDrawer({ returnGalaxy: true });
+    this.starMap3D?.returnToGalaxy?.();
     this.updateMapZoomLabel();
-    if (this.lastState) this.renderStarMap(this.lastState);
   }
 
   focusMapSelection() {
     if (!this.lastState) return;
     const fleet = this.lastState.fleets.find((f) => f.id === this.selectedFleetId);
-    const sec = this.lastState.sectors[fleet?.sectorId || this.selectedSectorId];
-    if (!sec) return;
-    this.mapCam.x = sec.x;
-    this.mapCam.y = sec.y;
-    this.mapCam.zoom = Math.max(1.65, this.mapCam.zoom);
-    this.clampMapCam();
+    const secId = fleet?.sectorId || this.selectedSectorId;
+    if (!secId || !this.lastState.sectors[secId]) return;
+    this.openDrawer('ops', secId, { focusOrbit: true });
     this.updateMapZoomLabel();
-    this.renderStarMap(this.lastState);
   }
 
-  clientToMap(clientX, clientY) {
-    const rect = this.canvas.getBoundingClientRect();
-    const cw = 1000;
-    const ch = 620;
-    const w = Math.max(1, rect.width);
-    const h = Math.max(1, rect.height);
-    const scale = Math.min(w / cw, h / ch);
-    const offsetX = (w - cw * scale) / 2;
-    const offsetY = (h - ch * scale) / 2;
-    const lx = (clientX - rect.left - offsetX) / scale;
-    const ly = (clientY - rect.top - offsetY) / scale;
-    const z = this.mapCam.zoom || 1;
-    return {
-      x: (lx - cw / 2) / z + this.mapCam.x,
-      y: (ly - ch / 2) / z + this.mapCam.y,
-    };
-  }
-
-  computeFleetTokenPositions(state) {
-    const bySector = new Map();
-    for (const f of state.fleets) {
-      if (!bySector.has(f.sectorId)) bySector.set(f.sectorId, []);
-      bySector.get(f.sectorId).push(f);
-    }
-    const out = [];
-    for (const [sectorId, list] of bySector.entries()) {
-      const sec = state.sectors[sectorId];
-      if (!sec) continue;
-      list.forEach((fleet, idx) => {
-        const angle = -Math.PI * 0.78 + (idx * 0.56);
-        const radius = 31 + Math.floor(idx / 5) * 18;
-        out.push({
-          fleet,
-          x: Math.max(22, Math.min(978, sec.x + Math.cos(angle) * radius)),
-          y: Math.max(22, Math.min(598, sec.y + Math.sin(angle) * radius)),
-        });
-      });
-    }
-    return out;
-  }
-
-  render(state, pulseTime = performance.now() / 1000) {
+  render(state, _pulseTime = performance.now() / 1000) {
     this.lastState = state;
 
     if (!state.sectors[this.selectedSectorId]) {
@@ -468,9 +388,14 @@ export class CampaignView {
 
     this.renderTopBar(state);
     this.renderOnboardingGuide(state);
-    this.renderStarMap(state, pulseTime);
+    this.syncStarMap(state);
+    this.updateDrawerTitle();
     this.renderFooterSummary(state);
     this.renderActiveTab(state);
+  }
+
+  renderStarMap(state) {
+    this.syncStarMap(state);
   }
 
   renderOnboardingGuide(state) {
@@ -497,14 +422,10 @@ export class CampaignView {
       el.classList.remove('hidden');
       el.innerHTML = `
         <div class="ob-collapsed-row">
-          <span>Commander Checklist (${doneCount}/4 complete)</span>
-          <div class="ob-actions">
-            <button id="btnGuideFromChecklist" class="mini-btn codex-top-btn">📘 Open Field Guide</button>
-            <button id="btnShowOnboarding" class="mini-btn">Show Checklist</button>
-          </div>
+          <span>✦ Checklist ${doneCount}/4</span>
+          <button id="btnShowOnboarding" class="mini-btn">Show</button>
         </div>
       `;
-      el.querySelector('#btnGuideFromChecklist')?.addEventListener('click', () => this.handlers.onOpenCodex?.('quickstart'));
       el.querySelector('#btnShowOnboarding')?.addEventListener('click', () => {
         this.onboardingDismissed = false;
         setOnboardingDismissed(false);
@@ -541,10 +462,7 @@ export class CampaignView {
     el.querySelectorAll('[data-ob-step]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.obStep;
-        if (this.activeTab !== 'ops') {
-          this.activeTab = 'ops';
-          this.renderActiveTab(state);
-        }
+        this.openDrawer('ops');
         const targetSel = id === 'upgrade' ? '#sectorUpgradesGrid'
           : (id === 'hangar' ? '#campTrainingCard'
             : (id === 'march' ? '#campFleetList' : '#campTopBar'));
@@ -599,381 +517,24 @@ export class CampaignView {
     }
   }
 
-  renderStarMap(state, pulseTime = performance.now() / 1000) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const W = 1000;
-    const H = 620;
-    if (this.canvas.width !== W * dpr || this.canvas.height !== H * dpr) {
-      this.canvas.width = W * dpr;
-      this.canvas.height = H * dpr;
-    }
-    const g = this.ctx;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    g.clearRect(0, 0, W, H);
-
-    // Space background (screen-space fill before camera transform)
-    const bg = g.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#040814');
-    bg.addColorStop(0.5, '#070d1f');
-    bg.addColorStop(1, '#120718');
-    g.fillStyle = bg;
-    g.fillRect(0, 0, W, H);
-
-    // Apply Star Map camera pan/zoom transform
-    const mapZ = this.mapCam.zoom || 1;
-    g.save();
-    g.translate(W / 2, H / 2);
-    g.scale(mapZ, mapZ);
-    g.translate(-this.mapCam.x, -this.mapCam.y);
-
-    const westGlow = g.createRadialGradient(180, 290, 20, 180, 290, 270);
-    westGlow.addColorStop(0, 'rgba(42, 130, 215, 0.20)');
-    westGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    g.fillStyle = westGlow;
-    g.fillRect(0, 0, W, H);
-
-    const southGlow = g.createRadialGradient(540, 470, 20, 540, 470, 240);
-    southGlow.addColorStop(0, 'rgba(215, 145, 38, 0.16)');
-    southGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    g.fillStyle = southGlow;
-    g.fillRect(0, 0, W, H);
-
-    const eastGlow = g.createRadialGradient(840, 230, 20, 840, 230, 270);
-    eastGlow.addColorStop(0, 'rgba(205, 38, 108, 0.22)');
-    eastGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    g.fillStyle = eastGlow;
-    g.fillRect(0, 0, W, H);
-
-    // Soft faction territorial influence halos behind sectors
-    for (const sec of Object.values(state.sectors)) {
-      const pal = FACTION_COLORS[sec.owner] || FACTION_COLORS.neutral;
-      const rad = sec.isCapital ? 96 : (sec.isFortress ? 82 : 68);
-      const tg = g.createRadialGradient(sec.x, sec.y, 10, sec.x, sec.y, rad);
-      tg.addColorStop(0, pal.glow.replace('0.45', '0.18').replace('0.35', '0.12'));
-      tg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = tg;
-      g.beginPath();
-      g.arc(sec.x, sec.y, rad, 0, Math.PI * 2);
-      g.fill();
-    }
-
-    for (const st of this.stars) {
-      g.globalAlpha = st.a * (0.65 + 0.35 * Math.sin(pulseTime * 2.2 + st.x * 0.05));
-      g.fillStyle = st.r > 1.2 ? '#fff0c8' : '#d7ecff';
-      g.beginPath();
-      g.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.globalAlpha = 1;
-
-    // Region headers
-    g.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
-    g.fillStyle = 'rgba(82, 214, 255, 0.45)';
-    g.textAlign = 'left';
-    g.fillText('EDEN COALITION CORE', 26, 26);
-    g.fillStyle = 'rgba(245, 204, 108, 0.50)';
-    g.textAlign = 'center';
-    g.fillText('MAIN CORRIDOR (TITAN GATE)', 520, 26);
-    g.fillText('SOUTHERN FLANK CORRIDOR (FREE BELT SYNDICATE)', 530, 602);
-    g.fillStyle = 'rgba(255, 79, 134, 0.48)';
-    g.textAlign = 'right';
-    g.fillText('CHIMERA ARMADA EMPIRE', 974, 26);
-
-    const selFleet = state.fleets.find((f) => f.id === this.selectedFleetId && f.faction === 'eden');
-    const reachableNeighbors = selFleet && !selFleet.movedThisTurn
-      ? new Set(getNeighbors(selFleet.sectorId))
-      : new Set();
-
-    // Draw Warp Lanes with animated flowing light-packets!
-    for (const [aId, bId] of WARP_LANES) {
-      const a = state.sectors[aId];
-      const b = state.sectors[bId];
-      if (!a || !b) continue;
-
-      const isMain = MAIN_CORRIDOR_KEYS.has(laneKey(aId, bId)) || MAIN_CORRIDOR_KEYS.has(laneKey(bId, aId));
-      const isFlank = FLANK_CORRIDOR_KEYS.has(laneKey(aId, bId)) || FLANK_CORRIDOR_KEYS.has(laneKey(bId, aId));
-      const isReachable = selFleet && ((aId === selFleet.sectorId && reachableNeighbors.has(bId)) || (bId === selFleet.sectorId && reachableNeighbors.has(aId)));
-
-      g.save();
-      if (isReachable) {
-        g.strokeStyle = 'rgba(104, 245, 190, 0.88)';
-        g.lineWidth = 3.2;
-        g.setLineDash([8, 5]);
-        g.lineDashOffset = -pulseTime * 36;
-      } else if (isMain) {
-        g.strokeStyle = 'rgba(245, 204, 108, 0.56)';
-        g.lineWidth = 2.8;
-      } else if (isFlank) {
-        g.strokeStyle = 'rgba(240, 168, 56, 0.44)';
-        g.lineWidth = 2.0;
-        g.setLineDash([6, 4]);
-      } else {
-        g.strokeStyle = 'rgba(120, 170, 230, 0.30)';
-        g.lineWidth = 1.6;
-      }
-      g.beginPath();
-      g.moveTo(a.x, a.y);
-      g.lineTo(b.x, b.y);
-      g.stroke();
-      g.setLineDash([]);
-
-      // Flowing supply/invasion pulse dot traveling along corridor
-      const speed = isMain ? 0.34 : 0.22;
-      const u = (pulseTime * speed + ((aId.length * 13 + bId.length * 7) % 100) / 100) % 1;
-      const px = a.x + (b.x - a.x) * u;
-      const py = a.y + (b.y - a.y) * u;
-      g.fillStyle = isMain ? 'rgba(255, 232, 160, 0.85)' : (isFlank ? 'rgba(240, 168, 56, 0.72)' : 'rgba(82, 214, 255, 0.55)');
-      g.beginPath();
-      g.arc(px, py, isMain ? 2.4 : 1.7, 0, Math.PI * 2);
-      g.fill();
-      g.restore();
-    }
-
-    const pendingSectorIds = new Set(state.pendingBattles.map((b) => b.sectorId));
-
-    // Draw Sectors
-    for (const sec of Object.values(state.sectors)) {
-      const pal = FACTION_COLORS[sec.owner] || FACTION_COLORS.neutral;
-      const isSel = sec.id === this.selectedSectorId;
-      const isReach = reachableNeighbors.has(sec.id);
-      const isPending = pendingSectorIds.has(sec.id);
-      const r = sec.isCapital || sec.isFortress ? 20 : 15;
-
-      g.save();
-      // Pending battle pulse
-      if (isPending) {
-        const pr = r + 10 + Math.sin(pulseTime * 5) * 4;
-        g.strokeStyle = 'rgba(255, 108, 72, 0.92)';
-        g.lineWidth = 2.4;
-        g.beginPath();
-        g.arc(sec.x, sec.y, pr, 0, Math.PI * 2);
-        g.stroke();
-      }
-
-      // Reachable march ring
-      if (isReach) {
-        g.strokeStyle = 'rgba(76, 230, 158, 0.90)';
-        g.lineWidth = 2.4;
-        g.setLineDash([4, 3]);
-        g.beginPath();
-        g.arc(sec.x, sec.y, r + 9, 0, Math.PI * 2);
-        g.stroke();
-        g.setLineDash([]);
-      }
-
-      // Recon halo
-      if (sec.reconTurns > 0) {
-        g.strokeStyle = 'rgba(120, 245, 255, 0.6)';
-        g.lineWidth = 1.5;
-        g.beginPath();
-        g.arc(sec.x, sec.y, r + 6, 0, Math.PI * 2);
-        g.stroke();
-      }
-
-      // Selection ring
-      if (isSel) {
-        g.strokeStyle = '#ffffff';
-        g.lineWidth = 2.5;
-        g.beginPath();
-        g.arc(sec.x, sec.y, r + 5, 0, Math.PI * 2);
-        g.stroke();
-      }
-
-      // Rotating orbital ring around capitals & high-level shipyards
-      if (sec.isCapital || sec.shipyardLevel >= 2) {
-        g.save();
-        g.translate(sec.x, sec.y);
-        g.rotate(pulseTime * (sec.isCapital ? 0.45 : -0.35));
-        g.strokeStyle = pal.stroke;
-        g.globalAlpha = 0.35;
-        g.lineWidth = 1.4;
-        g.setLineDash([6, 6]);
-        g.beginPath();
-        g.arc(0, 0, r + 6.5, 0, Math.PI * 2);
-        g.stroke();
-        g.restore();
-      }
-
-      // Fortress Iserlohn outer counter-rotating golden ring
-      if (sec.isFortress) {
-        g.save();
-        g.translate(sec.x, sec.y);
-        g.rotate(-pulseTime * 0.6);
-        g.strokeStyle = '#f5cc6c';
-        g.lineWidth = 2.6;
-        g.setLineDash([12, 5]);
-        g.beginPath();
-        g.arc(0, 0, r + 5.5, 0, Math.PI * 2);
-        g.stroke();
-        g.restore();
-      }
-
-      // Core node — special animated greening Blue Marble globe for Rebuilding Planet Earth!
-      if (sec.isEarth) {
-        const ep = (state.earthRebuild?.progress || 0) / 100;
-        const eg = g.createRadialGradient(sec.x - 5, sec.y - 5, 2, sec.x, sec.y, r + 2);
-        eg.addColorStop(0, '#4bbcff');
-        eg.addColorStop(0.65, '#1b6aa8');
-        eg.addColorStop(1, '#092447');
-        g.fillStyle = eg;
-        g.strokeStyle = ep >= 0.5 ? '#6ef5a4' : '#78d8ff';
-        g.lineWidth = 2.6;
-        g.beginPath(); g.arc(sec.x, sec.y, r + 2, 0, Math.PI * 2); g.fill(); g.stroke();
-        // Expanding rotating green landmass patches proportional to rebuild progress
-        g.save();
-        g.beginPath(); g.arc(sec.x, sec.y, r + 1, 0, Math.PI * 2); g.clip();
-        g.fillStyle = ep >= 0.25 ? '#4ce68a' : '#857852';
-        const shift = ((pulseTime * 8) % 36) - 18;
-        g.beginPath(); g.ellipse(sec.x + shift * 0.5, sec.y - 4, 4 + ep * 9, 3 + ep * 5, 0.3, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.ellipse(sec.x - shift * 0.4 + 6, sec.y + 6, 3 + ep * 7, 2.5 + ep * 4, -0.4, 0, Math.PI * 2); g.fill();
-        g.restore();
-      } else {
-        g.fillStyle = pal.fill;
-        g.strokeStyle = pal.stroke;
-        g.lineWidth = 2.5;
-        g.beginPath();
-        g.arc(sec.x, sec.y, r, 0, Math.PI * 2);
-        g.fill();
-        g.stroke();
-      }
-
-      // Capital crown or Fortress star inside node
-      g.fillStyle = '#fff5d0';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      if (sec.isEarth) {
-        // Already rendered as animated Earth globe
-      } else if (sec.isCapital) {
-        g.font = '700 13px sans-serif';
-        g.fillText('♛', sec.x, sec.y + 0.5);
-      } else if (sec.isFortress) {
-        g.font = '700 12px sans-serif';
-        g.fillText('⬡', sec.x, sec.y + 0.5);
-      } else if (sec.shipyardLevel >= 2) {
-        g.font = '700 9px ui-monospace, monospace';
-        g.fillText(`S${sec.shipyardLevel}`, sec.x, sec.y + 0.5);
-      }
-
-      // Occupied Human World badge
-      if (sec.hasCapturedHumans && sec.owner === 'chimera') {
-        g.fillStyle = '#ff72a6';
-        g.strokeStyle = '#2b091a';
-        g.lineWidth = 1.5;
-        g.beginPath();
-        g.arc(sec.x + r - 1, sec.y - r + 1, 6.5, 0, Math.PI * 2);
-        g.fill();
-        g.stroke();
-        g.fillStyle = '#fff';
-        g.font = '700 8px sans-serif';
-        g.fillText('!', sec.x + r - 1, sec.y - r + 1.5);
-      }
-
-      // Sector name label
-      g.textBaseline = 'alphabetic';
-      g.font = isSel ? '700 11.5px Inter, sans-serif' : '600 10.5px Inter, sans-serif';
-      const labelY = sec.y + r + 15;
-      g.fillStyle = 'rgba(4, 8, 18, 0.85)';
-      const w = g.measureText(sec.name).width + 8;
-      g.fillRect(sec.x - w / 2, labelY - 10, w, 13);
-      g.fillStyle = isSel ? '#ffffff' : '#d8e8ff';
-      g.fillText(sec.name, sec.x, labelY);
-
-      // Detailed Strategic Sector Intel Pill when zoomed in (>= 1.4×)
-      if (mapZ >= 1.4) {
-        const divCount = state.fleets
-          .filter((fl) => fl.sectorId === sec.id)
-          .reduce((sum, fl) => sum + (fl.divisions?.length || 0), 0);
-        const intelParts = [`SY${sec.shipyardLevel}`, `+${sec.creditsYield}Cr`, `+${sec.mineralsYield}M`, `+${sec.agriYield}F`];
-        if (divCount > 0) intelParts.push(`⚔${divCount}`);
-        if (sec.isEarth) intelParts.push(`🌍${state.earthRebuild?.progress || 0}%`);
-        const intelText = intelParts.join(' · ');
-        g.font = '600 7.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-        const iw = g.measureText(intelText).width + 8;
-        const iy = labelY + 11;
-        g.fillStyle = 'rgba(7, 15, 32, 0.92)';
-        g.strokeStyle = pal.stroke;
-        g.lineWidth = 0.8;
-        g.fillRect(sec.x - iw / 2, iy - 7.5, iw, 10.5);
-        g.strokeRect(sec.x - iw / 2, iy - 7.5, iw, 10.5);
-        g.fillStyle = '#e5f2ff';
-        g.fillText(intelText, sec.x, iy + 0.5);
-      }
-      g.restore();
-    }
-
-    // Draw Fleet Tokens with Admiral Portraits & Ship Counts
-    const fleetPositions = this.computeFleetTokenPositions(state);
-    for (const { fleet, x, y } of fleetPositions) {
-      const pal = FACTION_COLORS[fleet.faction] || FACTION_COLORS.neutral;
-      const isSelectedFleet = fleet.id === this.selectedFleetId;
-      const adm = fleet.faction === 'eden'
-        ? state.officers[fleet.admiralId]
-        : (fleet.faction === 'chimera' ? state.chimeraAdmirals[fleet.admiralId] : state.syndicateAdmirals[fleet.admiralId]);
-
-      const sec = state.sectors[fleet.sectorId];
-      const showDetail = fleet.faction === 'eden' || (sec && sec.reconTurns > 0) || fleet.faction === 'syndicate' || fleet.faction === 'chimera';
-      const portraitKey = adm?.portrait || (fleet.faction === 'eden' ? 'proc_cic_male' : (fleet.faction === 'syndicate' ? 'moraine' : 'proc_kraven'));
-      const img = this.getPortraitImg(portraitKey);
-
-      g.save();
-      if (isSelectedFleet) {
-        g.strokeStyle = '#f5cc6c';
-        g.lineWidth = 2.6;
-        g.beginPath();
-        g.arc(x, y, 16, 0, Math.PI * 2);
-        g.stroke();
-      }
-
-      g.fillStyle = '#091224';
-      g.strokeStyle = pal.stroke;
-      g.lineWidth = 2;
-      g.beginPath();
-      g.arc(x, y, 13, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-
-      if (showDetail && img && img.complete && img.naturalWidth > 0) {
-        g.save();
-        g.beginPath();
-        g.arc(x, y, 11.5, 0, Math.PI * 2);
-        g.clip();
-        g.drawImage(img, x - 11.5, y - 11.5, 23, 23);
-        g.restore();
-      }
-
-      // Division / Ship count pill
-      const countText = String(fleet.divisions.length);
-      g.fillStyle = fleet.movedThisTurn && fleet.faction === 'eden' ? '#586e8a' : pal.stroke;
-      g.beginPath();
-      g.arc(x + 10, y + 9, 6.5, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = '#040814';
-      g.font = '800 8.5px ui-monospace, monospace';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(countText, x + 10, y + 9.5);
-      g.restore();
-    }
-
-    // Pop Star Map camera transform
-    g.restore();
-  }
-
   renderFooterSummary(state) {
     const el = this.ui.campMapFooter;
     if (!el) return;
-    const sec = state.sectors[this.selectedSectorId];
-    const selFleet = state.fleets.find((f) => f.id === this.selectedFleetId && f.faction === 'eden');
-    const secFleets = state.fleets.filter((f) => f.sectorId === sec?.id);
     const edenCount = Object.values(state.sectors).filter((s) => s.owner === 'eden').length;
     const chiCount = Object.values(state.sectors).filter((s) => s.owner === 'chimera').length;
     const synCount = Object.values(state.sectors).filter((s) => s.owner === 'syndicate').length;
-
+    if (!this.drawerOpen) {
+      el.innerHTML = `
+        <span>Click planet to orbit · Drag pan · Scroll zoom</span>
+        <span><strong class="eden-text">${edenCount}</strong>E · <strong class="chimera-text">${chiCount}</strong>C · <strong class="syn-text">${synCount}</strong>S</span>
+      `;
+      return;
+    }
+    const sec = state.sectors[this.selectedSectorId];
+    const secFleets = state.fleets.filter((f) => f.sectorId === sec?.id);
     el.innerHTML = `
-      <span>Sector: <strong>${escapeHtml(sec?.name || '')}</strong> (${escapeHtml((FACTION_COLORS[sec?.owner]?.label) || sec?.owner)}) · Fleets here: <strong>${secFleets.length}</strong></span>
-      <span>Control — Eden: <strong class="eden-text">${edenCount}</strong> · Chimera: <strong class="chimera-text">${chiCount}</strong> · Syndicate: <strong class="syn-text">${synCount}</strong></span>
-      <span>${selFleet ? `Selected: <strong>${escapeHtml(selFleet.callsign)}</strong> (${selFleet.movedThisTurn ? 'Moved' : 'Ready to March'})` : 'No Eden fleet selected'}</span>
+      <span>Orbiting: <strong>${escapeHtml(sec?.name || '')}</strong> · ${secFleets.length} fleet${secFleets.length === 1 ? '' : 's'}</span>
+      <span><strong class="eden-text">${edenCount}</strong> Eden · <strong class="chimera-text">${chiCount}</strong> Chimera · <strong class="syn-text">${synCount}</strong> Syndicate</span>
     `;
   }
 
@@ -1494,7 +1055,68 @@ export class CampaignView {
       </div>
     `;
 
-    container.innerHTML = pendingHtml + earthCardHtml + sectorHtml + trainingHtml + fleetRefitsHtml + `<div id="campFleetList">${fleetCardsHtml}</div>` + reserveHtml + shipyardHtml;
+    const orbitingHere = state.fleets.filter((f) => f.sectorId === sec.id);
+    const orbitHtml = `
+      <div class="camp-card orbit-hero-card" id="currentlyOrbitingCard">
+        <div class="orbit-hero-title">
+          <strong>🛰 Currently Orbiting ${escapeHtml(sec.name)}</strong>
+          <span class="owner-pill owner-${escapeHtml(sec.owner)}">${orbitingHere.length} FLEET${orbitingHere.length === 1 ? '' : 'S'}</span>
+        </div>
+        ${orbitingHere.length === 0 ? `
+          <div class="orbit-clear-box">
+            <span>Orbit Clear — No Active Fleets</span>
+            <button class="mini-btn active-pill" id="btnOrbitJumpShipyard">＋ Build / Commission Ships</button>
+          </div>
+        ` : `
+          <div class="orbit-fleet-list">
+            ${orbitingHere.map((fl) => {
+              const isEden = fl.faction === 'eden';
+              const isSyn = fl.faction === 'syndicate';
+              const adm = isEden
+                ? state.officers[fl.admiralId]
+                : (fl.faction === 'chimera' ? state.chimeraAdmirals[fl.admiralId] : state.syndicateAdmirals[fl.admiralId]);
+              const pwr = computeFleetPower(fl);
+              const totalHangar = fl.divisions.some((d) => (SHIP_TYPES[d.typeId]?.hangarSlots || 0) > 0);
+              const portraitSrc = getPortraitUrl(adm?.portrait || (isEden ? 'generic_admiral' : (isSyn ? 'moraine' : 'proc_kraven')));
+              const pendingB = !isEden ? state.pendingBattles.find((b) => b.sectorId === sec.id) : null;
+              return `
+                <div class="orbit-fleet-item ${isEden ? '' : (isSyn ? 'is-syndicate' : 'is-hostile')}" data-orbit-fleet="${escapeHtml(fl.id)}">
+                  <div class="orbit-fleet-top">
+                    <img class="off-portrait-sm ${adm && !adm.isGeneric ? 'is-clickable' : ''}" src="${portraitSrc}" alt="${escapeHtml(adm?.name || 'Admiral')}" ${adm && !adm.isGeneric ? `data-inspect-officer="${escapeHtml(adm.id)}"` : ''} onerror="this.onerror=null;this.src='${getPortraitUrl('generic_admiral')}'">
+                    <div class="orbit-fleet-meta">
+                      <strong>${escapeHtml(fl.callsign)}</strong>
+                      <small>${escapeHtml(adm?.name || 'Unassigned')} · ${fl.divisions.length} Divs · Pwr ${pwr}${isEden ? (fl.movedThisTurn ? ' · Moved' : ' · Ready') : ''}</small>
+                    </div>
+                    <span class="owner-pill owner-${escapeHtml(fl.faction)}">${escapeHtml(fl.faction.toUpperCase())}</span>
+                  </div>
+                  <div class="orbit-ship-chips">
+                    ${fl.divisions.map((d) => {
+                      const st = SHIP_TYPES[d.typeId];
+                      return `<button class="orbit-ship-chip" data-inspect-dossier="${escapeHtml(d.typeId)}" title="Open ${escapeHtml(st?.name || d.typeId)} Ship Page">
+                        <img src="${getShipCardArtUrl(d.typeId)}" alt="" onerror="this.onerror=null;this.src='${getShipPreviewDataUrl(st?.artKey)}'">
+                        <span>${escapeHtml(st?.name || d.typeId)}</span>
+                      </button>`;
+                    }).join('')}
+                  </div>
+                  <div class="orbit-fleet-actions">
+                    <button class="mini-btn" data-orbit-inspect3d="${escapeHtml(sec.id)}">🔭 Inspect 3D</button>
+                    ${isEden && totalHangar ? `<button class="mini-btn" data-orbit-hangar="${escapeHtml(fl.id)}">✈ Hangar</button>` : ''}
+                    ${isEden && !fl.movedThisTurn ? neighbors.map((nid) => {
+                      const nSec = state.sectors[nid];
+                      const isHostileDest = nSec && nSec.owner !== 'eden';
+                      return `<button class="mini-btn ${isHostileDest ? 'danger-btn' : 'march-btn'}" data-move-fleet="${escapeHtml(fl.id)}" data-dest-sector="${escapeHtml(nid)}">${isHostileDest ? '⚔' : '→'} ${escapeHtml(nSec?.name || nid)}</button>`;
+                    }).join('') : ''}
+                    ${pendingB ? `<button class="primary-btn compact-btn" data-engage-battle="${escapeHtml(pendingB.id)}">⚔ Engage</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      </div>
+    `;
+
+    container.innerHTML = pendingHtml + orbitHtml + earthCardHtml + sectorHtml + trainingHtml + fleetRefitsHtml + `<div id="campFleetList">${fleetCardsHtml}</div>` + reserveHtml + shipyardHtml;
     this.wireOpsHandlers(state, sec);
     const ttMount = container.querySelector('#shipyardTurntable');
     if (ttMount) mountShipTurntable(ttMount, previewShip.id, previewShip.artKey, { interactive: true, zoom: true });
@@ -1637,6 +1259,28 @@ export class CampaignView {
     }
     root.querySelector('#btnVisitSector')?.addEventListener('click', () => {
       this.handlers.onExploreSector?.(sec.id);
+    });
+    root.querySelector('#btnOrbitJumpShipyard')?.addEventListener('click', () => {
+      root.querySelector('#shipBuildList')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    root.querySelectorAll('[data-orbit-inspect3d]').forEach((btn) => {
+      btn.onclick = () => {
+        this.starMap3D?.focusSector?.(btn.dataset.orbitInspect3d, { orbit: true });
+        this.starMap3D?.zoomBy?.(1.3);
+        this.updateMapZoomLabel();
+      };
+    });
+    root.querySelectorAll('[data-orbit-hangar]').forEach((btn) => {
+      btn.onclick = () => {
+        const card = root.querySelector(`[data-fleet-card="${btn.dataset.orbitHangar}"]`);
+        card?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    });
+    root.querySelectorAll('[data-inspect-officer]').forEach((el) => {
+      el.onclick = (ev) => {
+        ev.stopPropagation();
+        this.handlers.onOpenCodex?.('officers', el.dataset.inspectOfficer);
+      };
     });
     root.querySelectorAll('[data-rebuild-earth]').forEach((btn) => {
       btn.onclick = () => this.handlers.onRebuildEarth?.(btn.dataset.rebuildEarth);

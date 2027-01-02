@@ -227,71 +227,71 @@ try {
     document.querySelector('#btnNewCampaign').click();
   })()`);
   await client.waitFor('!document.querySelector("#campaignScreen").classList.contains("hidden")');
-  await sleep(300);
+  await sleep(600);
 
   const campInit = await client.evalJs(`(() => {
-    const imgs = [...document.querySelectorAll('#campaignScreen img')].map(i => ({
-      alt: i.alt, complete: i.complete, w: i.naturalWidth
-    }));
-    const cvs = document.querySelector('#campaignCanvas');
-    const ctx = cvs.getContext('2d');
-    const px = ctx.getImageData(100, 310, 1, 1).data;
+    const cv3 = document.querySelector('#campaignCanvas3d');
+    const r3 = cv3?.getBoundingClientRect();
+    const deck = document.querySelector('#campDeck');
     return {
       turn: document.querySelector('#campTurn').textContent,
       credits: Number(document.querySelector('#campCredits').textContent),
       pilots: document.querySelector('#campPilotTraining').textContent,
-      imgs,
-      edenPrimePixelSum: px[0] + px[1] + px[2] + px[3],
+      drawerClosedByDefault: !deck?.classList.contains('is-open'),
+      mode: window.__fleetApp?.starMap3D?.getMode?.(),
+      stageFullViewport: Boolean(r3 && r3.width >= window.innerWidth - 2 && r3.height >= window.innerHeight - 2),
     };
   })()`);
   assert.equal(campInit.turn, '1');
   assert.equal(campInit.credits, 900);
-  assert.ok(campInit.edenPrimePixelSum > 0, 'Campaign map canvas should be painted');
-  assert.ok(campInit.imgs.length >= 8, 'Ship preview thumbnails should render');
-  for (const im of campInit.imgs) {
-    assert.ok(im.complete && im.w > 0, `Campaign image failed to load: ${JSON.stringify(im)}`);
-  }
+  assert.equal(campInit.drawerClosedByDefault, true, '#campDeck must start closed on campaign entry');
+  assert.equal(campInit.mode, 'overview', 'StarMap3D must start in overview mode');
+  assert.equal(campInit.stageFullViewport, true, '#campaignCanvas3d must fill the full viewport');
 
-  // 2a. Regression: #campaignCanvas click hit-testing on a letterboxed viewport (top & bottom sectors)
-  const canvasBox = await client.evalJs(`(() => {
-    const cvs = document.querySelector('#campaignCanvas');
-    const r = cvs.getBoundingClientRect();
-    const cw = cvs.width || 1000, ch = cvs.height || 620;
-    const scale = Math.min(r.width / cw, r.height / ch);
-    const offsetX = (r.width - cw * scale) / 2;
-    const offsetY = (r.height - ch * scale) / 2;
-    return { left: r.left, top: r.top, width: r.width, height: r.height, scale, offsetX, offsetY };
-  })()`);
-  assert.ok(
-    canvasBox.offsetX > 10 || canvasBox.offsetY > 10,
-    `Expected letterboxed #campaignCanvas at 1440x900, got offsets (${canvasBox.offsetX.toFixed(1)}, ${canvasBox.offsetY.toFixed(1)})`,
-  );
-  const clickCampaignMapPoint = async (mapX, mapY) => {
-    const x = canvasBox.left + canvasBox.offsetX + mapX * canvasBox.scale;
-    const y = canvasBox.top + canvasBox.offsetY + mapY * canvasBox.scale;
-    await client.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
-    await client.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+  // 2a. Full-screen 3D Star Map click hit-testing across planet_earth, freeport_7, eden_prime & lancer_station
+  const clickSector3D = async (sectorId, expectNameRe) => {
+    await client.evalJs(`document.querySelector('#btnGalaxyView')?.click()`);
+    await sleep(220);
+    await client.evalJs(`window.__fleetApp.starMap3D.returnToGalaxy({ instant: true })`);
+    await sleep(180);
+    const pos = await client.evalJs(`(() => {
+      const p = window.__fleetApp.starMap3D.getSectorScreenPos(${JSON.stringify(sectorId)});
+      const r = document.querySelector('#campaignCanvas').getBoundingClientRect();
+      return { ...p, cx: r.left + p.x, cy: r.top + p.y };
+    })()`);
+    assert.equal(pos.visible, true, `Expected ${sectorId} visible in overview`);
+    await client.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pos.cx, y: pos.cy });
+    await client.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pos.cx, y: pos.cy, button: 'left', clickCount: 1 });
+    await client.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pos.cx, y: pos.cy, button: 'left', clickCount: 1 });
+    await client.waitFor('document.querySelector("#campDeck").classList.contains("is-open")', 5000, 100);
+    await sleep(220);
+    const st = await client.evalJs(`(() => ({
+      mode: window.__fleetApp.starMap3D.getMode(),
+      orbit: document.querySelector('#currentlyOrbitingCard')?.textContent || '',
+      footer: document.querySelector('#campMapFooter')?.textContent || '',
+    }))()`);
+    assert.equal(st.mode, 'orbit', `Expected orbit mode after clicking ${sectorId}`);
+    assert.match(st.orbit, /Currently Orbiting/i, `Expected Currently Orbiting card for ${sectorId}`);
+    assert.match(st.orbit, expectNameRe, `Expected ${expectNameRe} in orbit card`);
   };
-  await clickCampaignMapPoint(500, 520); // Freeport-7 (bottom-south, non-adjacent to Lancer Station)
-  await sleep(100);
-  assert.match(await client.evalJs(`document.querySelector('#campMapFooter').textContent`), /Sector:\s*Freeport-7/);
 
-  await clickCampaignMapPoint(220, 440); // Vesper Watch (bottom-west, selects Moth Flank Wing)
-  await sleep(100);
-  assert.match(await client.evalJs(`document.querySelector('#campMapFooter').textContent`), /Sector:\s*Vesper Watch/);
+  await clickSector3D('planet_earth', /Planet Earth/i);
+  await clickSector3D('freeport_7', /Freeport-7/i);
+  await clickSector3D('eden_prime', /Eden Prime/i);
+  await clickSector3D('lancer_station', /Lancer Station/i);
 
-  await clickCampaignMapPoint(160, 170); // Willowfall Orbital (top-west, non-adjacent to Vesper Watch)
-  await sleep(100);
-  const willowInfo = await client.evalJs(`({
-    footer: document.querySelector('#campMapFooter').textContent,
-    yard: document.querySelector('#shipBuildList .card-title').textContent,
-  })`);
-  assert.match(willowInfo.footer, /Sector:\s*Willowfall Orbital/);
-  assert.match(willowInfo.yard, /Willowfall Orbital/);
-
-  await clickCampaignMapPoint(290, 290); // Ceres Belt Mine (non-adjacent to Willowfall Orbital, Eden shipyard Lv.2)
-  await sleep(100);
-  assert.match(await client.evalJs(`document.querySelector('#campMapFooter').textContent`), /Sector:\s*Ceres Belt Mine/);
+  // Verify Galaxy View button dismisses drawer & returns to overview
+  await client.evalJs(`document.querySelector('#btnGalaxyView').click()`);
+  await client.waitFor('!document.querySelector("#campDeck").classList.contains("is-open")');
+  assert.equal(await client.evalJs(`window.__fleetApp.starMap3D.getMode()`), 'overview');
+  // Re-open Lancer Station drawer for Shipyard / Fleet / Reserve checks below
+  await clickSector3D('lancer_station', /Lancer Station/i);
+  assert.match(await client.evalJs(`document.querySelector('#currentlyOrbitingCard').textContent`), /Titan Gate Fortress/, 'Expected adjacent Titan Gate Fortress attack button on Lancer Station');
+  const imgs = await client.evalJs(`[...document.querySelectorAll('#campDeck img')].map(i => ({ alt: i.alt, complete: i.complete, w: i.naturalWidth }))`);
+  assert.ok(imgs.length >= 6, 'Expected ship/officer thumbnails inside drawer');
+  for (const im of imgs) {
+    assert.ok(im.complete && im.w > 0, `Drawer image failed to load: ${JSON.stringify(im)}`);
+  }
 
   // 2b. Regression: #buildTargetFleetSelect / #newFleetAdmiralSelect / selectedReserveIds reset on 6/6 & New Campaign
   const targetResetState = await client.evalJs(`(() => {
@@ -328,7 +328,19 @@ try {
     document.querySelector('#btnNewCampaign').click();
   })()`);
   await client.waitFor('!document.querySelector("#campaignScreen").classList.contains("hidden")');
+  await sleep(250);
+  // Ensure drawer is open on Lancer Station before Shipyard/Pilots checks after New Campaign reset
+  await client.evalJs(`window.__fleetApp.starMap3D.returnToGalaxy({ instant: true })`);
   await sleep(150);
+  const lsPos = await client.evalJs(`(() => {
+    const p = window.__fleetApp.starMap3D.getSectorScreenPos('lancer_station');
+    const r = document.querySelector('#campaignCanvas').getBoundingClientRect();
+    return { cx: r.left + p.x, cy: r.top + p.y };
+  })()`);
+  await client.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: lsPos.cx, y: lsPos.cy, button: 'left', clickCount: 1 });
+  await client.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: lsPos.cx, y: lsPos.cy, button: 'left', clickCount: 1 });
+  await client.waitFor('document.querySelector("#campDeck").classList.contains("is-open")');
+  await sleep(180);
 
   // Train pilots, build a Naga Destroyer (also verifying UI state reset cleanly on New Campaign), check Officers portraits, start R&D, step Turn -> 2
   const postResetCheck = await client.evalJs(`(() => {
@@ -421,7 +433,9 @@ try {
   assert.equal(await client.evalJs(`document.querySelector('#campTurn').textContent`), '2');
   console.log('PASS: localStorage persistence across reload, JSON save export/import & invalid/farm rejection verified');
 
-  // Verify New Overhaul Flows: Onboarding Checklist, Field Guide & Ship Encyclopedia, Shipyard Class Filters & Carrier Hangar Bay
+  // Verify New Overhaul Flows: Onboarding Checklist (collapsed pill by default -> expandable!), Field Guide & Ship Encyclopedia, Shipyard Class Filters & Carrier Hangar Bay
+  await client.evalJs(`document.querySelector('#btnShowOnboarding')?.click()`);
+  await sleep(120);
   const overhaulUi = await client.evalJs(`(() => {
     const ob = document.querySelector('#onboardingGuide');
     const obSteps = document.querySelectorAll('#onboardingGuide [data-ob-step]').length;
