@@ -10,7 +10,7 @@ import {
   computeCarrierCapability,
   makeAdmirals,
 } from '../js/fleet/roster.js';
-import { FleetBattleSim } from '../js/fleet/battle_sim.js';
+import { FleetBattleSim, computeDivisionAirWingStrength } from '../js/fleet/battle_sim.js';
 
 let passed = 0;
 let failed = 0;
@@ -443,6 +443,84 @@ test('FleetDoctrineRefits & new Tech Tree nodes scale stats in FleetBattleSim', 
     upgSim.step(1 / 30);
   }
   assert.ok(upgE.x > baseE.x + 12, `expected upgraded fleet faster (${upgE.x.toFixed(1)} vs ${baseE.x.toFixed(1)})`);
+});
+
+// 7. Live Carrier Air-Wing Sorties (launch, strike, AA scaling via antiAirBonus, wingPower strength)
+test('sim.sorties launch from carriers/flagships, strike targets, scale with wingPower, and take antiAirBonus flak', () => {
+  // Wing strength scales monotonically with embarked wing quality & pilot training
+  const baseDiv = (wings, trainingLevel = 50, pilotMode = 'human') => ({
+    spec: SHIP_TYPES.artemis_kai,
+    embarkedWings: wings,
+    trainingLevel,
+    pilotMode,
+  });
+  const sLow = computeDivisionAirWingStrength(baseDiv(['mars_kai', 'mars_kai'], 50));
+  const sMid = computeDivisionAirWingStrength(baseDiv(['pallas_kai', 'athena_kai'], 50));
+  const sHigh = computeDivisionAirWingStrength(baseDiv(['hyperion_kai', 'hyperion_kai'], 50));
+  assert.ok(sHigh > sMid && sMid > sLow && sLow > 0, `expected ${sHigh} > ${sMid} > ${sLow}`);
+  assert.ok(
+    computeDivisionAirWingStrength(baseDiv(['pallas_kai'], 100, 'human'))
+    > computeDivisionAirWingStrength(baseDiv(['pallas_kai'], 100, 'ai')) * 3.5,
+    'trained human sorties must outclass AI drones',
+  );
+
+  // Live sortie launch & strike
+  const sortieSim = withSeededRandom(777, () => new FleetBattleSim({
+    arena: { w: 2000, h: 1200 },
+    edenFleets: [
+      {
+        admiral: 'moth', x: 600, y: 600, yaw: 0, formation: 'echelon',
+        divs: [{ typeId: 'flagship_moth', embarkedWings: ['pallas_kai', 'athena_kai', 'hyperion'] }],
+      },
+    ],
+    enemyFleets: [
+      { admiral: 'kraven', x: 1100, y: 600, yaw: Math.PI, formation: 'line', divs: ['acid_leviathan'] },
+    ],
+  }));
+  const targetDiv = sortieSim.fleets[1].divisions[0];
+  targetDiv.hp = 50000; targetDiv.maxHp = 50000; targetDiv.cd = 9999; // keep alive to measure sorties
+  sortieSim.fleets[0].divisions[0].cd = 9999; // silence flagship main gun; only sorties deal damage
+
+  let maxActive = 0;
+  for (let i = 0; i < 300; i++) {
+    sortieSim.step(1 / 30);
+    if (sortieSim.sorties.length > maxActive) maxActive = sortieSim.sorties.length;
+  }
+  assert.ok(maxActive >= 2, `expected >=2 active sorties launched, saw max ${maxActive}`);
+  assert.ok(targetDiv.hp < 50000, `expected sorties to deal damage to enemy hull, hp=${targetDiv.hp}`);
+
+  // AA fire comparison: Regulus Kai (antiAirBonus: 1.65) kills enemy sorties faster than Hannibal Kai (1.0)
+  const testAa = (defenderType) => withSeededRandom(888, () => {
+    const sim = new FleetBattleSim({
+      arena: { w: 2000, h: 1200 },
+      edenFleets: [
+        { admiral: 'player', x: 700, y: 600, yaw: 0, formation: 'ring', divs: [defenderType] },
+      ],
+      enemyFleets: [
+        {
+          admiral: 'nyx', x: 960, y: 600, yaw: Math.PI, formation: 'ring',
+          divs: [{ typeId: 'hive_carrier', embarkedWings: ['dir_talos', 'dir_medusa'] }],
+        },
+      ],
+    });
+    sim.fleets[0].divisions[0].cd = 9999; // disable main battery so only AA fires on sorties
+    sim.fleets[1].divisions[0].cd = 9999;
+    sim.sorties.push({
+      id: 'probe_s', faction: 'chimera', ownerFleetId: sim.fleets[1].id, ownerDivId: sim.fleets[1].divisions[0].id,
+      wingTypeId: 'dir_talos', x: 820, y: 600, vx: 0, vy: 0, yaw: Math.PI,
+      targetFleetId: sim.fleets[0].id, targetId: sim.fleets[0].divisions[0].id,
+      hp: 400, maxHp: 400, color: '#ff4868', life: 10, maxLife: 10, phase: 'outbound',
+      fireCd: 99, strikesLeft: 2, dmg: 1, weapon: 'bio_beam', range: 150, speed: 0, aaBonus: 1.0,
+    });
+    sim.fleets[0].divisions[0].aaCd = 0;
+    sim.step(1 / 30);
+    const probe = sim.sorties.find((s) => s.id === 'probe_s');
+    return 400 - (probe ? probe.hp : 0);
+  });
+
+  const aaRegulus = testAa('regulus_kai');
+  const aaHannibal = testAa('hannibal_kai');
+  assert.ok(aaRegulus > aaHannibal * 1.8, `Regulus Kai AA (${aaRegulus.toFixed(1)}) must massively beat Hannibal Kai (${aaHannibal.toFixed(1)})`);
 });
 
 console.log(`\nfleet-combat: ${passed} passed, ${failed} failed`);

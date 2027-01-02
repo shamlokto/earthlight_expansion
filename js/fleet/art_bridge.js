@@ -2,6 +2,7 @@
 // (Hyperion, Hyperion Kai, Vespera's Chimera bio-ships, Eden Ascendant Carrier, Syndicate Corsair hulls,
 // Titan Gate Fortress Bastion) & custom portraits + art/farm/people/*.webp mapping.
 import { ownArt, ownRgba } from '../art/own.js';
+import { SHIP_TYPES } from './roster.js';
 
 const spriteCache = new Map();
 const previewUrlCache = new Map();
@@ -391,6 +392,112 @@ function drawProcChimera(kind) {
   return c;
 }
 
+function drawProcFlagship(key) {
+  const c = document.createElement('canvas');
+  c.width = 96; c.height = 96;
+  const g = c.getContext('2d');
+  g.translate(48, 48);
+
+  const palette = {
+    proc_flagship_magician: { hull: '#1a2d54', trim: '#70e2ff', deck: '#e8f4ff', glow: 'rgba(112,226,255,0.75)' },
+    proc_flagship_rell:     { hull: '#382a1a', trim: '#ffd166', deck: '#f5e7c4', glow: 'rgba(255,209,102,0.75)' },
+    proc_flagship_moth:     { hull: '#2e1a3f', trim: '#ff85d8', deck: '#f2e0f8', glow: 'rgba(255,133,216,0.75)' },
+    proc_flagship_sato:     { hull: '#14332d', trim: '#64f5a8', deck: '#dffcf0', glow: 'rgba(100,245,168,0.75)' },
+    proc_flagship_general:  { hull: '#1e2538', trim: '#ffe588', deck: '#f8f2d8', glow: 'rgba(255,229,136,0.85)' },
+    proc_flagship_moraine:  { hull: '#362210', trim: '#f5b84c', deck: '#fae5bf', glow: 'rgba(245,184,76,0.78)' },
+  }[key] || { hull: '#1a2d54', trim: '#70e2ff', deck: '#e8f4ff', glow: 'rgba(112,226,255,0.75)' };
+
+  const aura = g.createRadialGradient(-28, 0, 2, -28, 0, 22);
+  aura.addColorStop(0, palette.glow);
+  aura.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = aura;
+  g.beginPath(); g.arc(-28, 0, 22, 0, Math.PI * 2); g.fill();
+
+  g.fillStyle = palette.hull;
+  g.strokeStyle = palette.trim;
+  g.lineWidth = 2.2;
+  g.beginPath();
+  g.moveTo(40, 0);
+  g.lineTo(18, -11);
+  g.lineTo(-4, -22);
+  g.lineTo(-30, -24);
+  g.lineTo(-36, -12);
+  g.lineTo(-28, 0);
+  g.lineTo(-36, 12);
+  g.lineTo(-30, 24);
+  g.lineTo(-4, 22);
+  g.lineTo(18, 11);
+  g.closePath();
+  g.fill();
+  g.stroke();
+
+  g.fillStyle = palette.deck;
+  g.fillRect(-20, -16, 40, 5);
+  g.fillRect(-20, 11, 40, 5);
+
+  g.strokeStyle = palette.trim;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(-16, 0); g.lineTo(34, 0);
+  g.stroke();
+
+  g.fillStyle = palette.trim;
+  g.beginPath(); g.ellipse(4, 0, 8, 4, 0, 0, Math.PI * 2); g.fill();
+  return c;
+}
+
+function drawProcClassFallback(key) {
+  const st = Object.values(SHIP_TYPES).find((s) => s.artKey === key);
+  const cls = st?.class || 'cruiser';
+  const color = st?.color || '#78d8ff';
+  const c = document.createElement('canvas');
+  c.width = 72; c.height = 72;
+  const g = c.getContext('2d');
+  g.translate(36, 36);
+
+  const glow = g.createRadialGradient(-18, 0, 2, -18, 0, 15);
+  glow.addColorStop(0, color);
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalAlpha = 0.45;
+  g.fillStyle = glow;
+  g.beginPath(); g.arc(-18, 0, 15, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 1;
+
+  g.fillStyle = '#182640';
+  g.strokeStyle = color;
+  g.lineWidth = 1.8;
+  g.beginPath();
+  if (cls === 'carrier') {
+    g.moveTo(28, -9); g.lineTo(28, 9); g.lineTo(8, 20); g.lineTo(-24, 20);
+    g.lineTo(-28, 10); g.lineTo(-22, 0); g.lineTo(-28, -10); g.lineTo(-24, -20); g.lineTo(8, -20);
+    g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#e6f2ff';
+    g.fillRect(-16, -13, 36, 5);
+    g.fillRect(-16, 8, 36, 5);
+  } else if (cls === 'battleship') {
+    g.moveTo(30, 0); g.lineTo(14, -13); g.lineTo(-10, -18); g.lineTo(-28, -14);
+    g.lineTo(-22, 0); g.lineTo(-28, 14); g.lineTo(-10, 18); g.lineTo(14, 13);
+    g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#f8f0c8'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(6, -6); g.lineTo(24, -4); g.moveTo(6, 6); g.lineTo(24, 4); g.stroke();
+  } else if (cls === 'cruiser') {
+    g.moveTo(26, 0); g.lineTo(4, -9); g.lineTo(-18, -14); g.lineTo(-24, -7);
+    g.lineTo(-18, 0); g.lineTo(-24, 7); g.lineTo(-18, 14); g.lineTo(4, 9);
+    g.closePath(); g.fill(); g.stroke();
+  } else if (cls === 'destroyer') {
+    g.moveTo(24, 0); g.lineTo(0, -8); g.lineTo(-16, -15); g.lineTo(-22, 0);
+    g.lineTo(-16, 15); g.lineTo(0, 8);
+    g.closePath(); g.fill(); g.stroke();
+  } else {
+    g.moveTo(22, 0); g.lineTo(-4, -18); g.lineTo(-14, -12); g.lineTo(-8, 0);
+    g.lineTo(-14, 12); g.lineTo(-4, 18);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.fillStyle = color;
+  g.beginPath(); g.arc(4, 0, 2.8, 0, Math.PI * 2); g.fill();
+  return c;
+}
+
 export function getShipSprite(artKey) {
   const key = artKey || 'proc_hyperion';
   if (spriteCache.has(key)) return spriteCache.get(key);
@@ -402,7 +509,10 @@ export function getShipSprite(artKey) {
   else if (key === 'proc_corsair_carrier' || key === 'proc_syndicate_bb' || key === 'proc_corsair_ca') {
     canvas = drawProcSyndicate(key);
   } else if (key === 'proc_fortress_bastion') canvas = drawProcFortressBastion();
-  else if (key.startsWith('proc_')) canvas = drawProcChimera(key);
+  else if (key === 'proc_vespera_flag' || key === 'proc_hive_carrier' || key === 'proc_spore_dd') {
+    canvas = drawProcChimera(key);
+  } else if (key.startsWith('proc_flagship_')) canvas = drawProcFlagship(key);
+  else if (key.startsWith('proc_')) canvas = drawProcClassFallback(key);
   else {
     const set = ownArt({ u: { ownArt: key } }, 'u');
     if (set) {
@@ -609,6 +719,9 @@ const CUTIN_FILES = {
 
 export function getShipCardArtUrl(shipId) {
   if (!shipId) return 'art/fleet/ships/azoras.webp';
+  const spec = SHIP_TYPES[shipId];
+  if (spec?.cardArt) return spec.cardArt;
+  if (shipId === 'vespera_flagship') return 'art/fleet/ships/flagship_vespera.webp';
   return `art/fleet/ships/${shipId}.webp`;
 }
 

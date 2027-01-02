@@ -4,7 +4,9 @@ import {
   ACE_PROFILES,
   CHIMERA_ADMIRALS,
   COLONY_UPGRADES,
+  DEFAULT_EMBARKED_WINGS,
   EARTH_PROJECTS,
+  FLAGSHIP_BY_ADMIRAL,
   FLEET_UPGRADES,
   LOCAL_SIM_MODULES,
   RESEARCHERS,
@@ -54,9 +56,35 @@ function pushEvent(state, kind, text, meta = {}) {
   if (state.eventLog.length > 80) state.eventLog.length = 80;
 }
 
-export function createDivisionSpec(state, typeId) {
+function getDefaultEmbarkedWings(typeId) {
+  const st = SHIP_TYPES[typeId];
+  const slots = st?.hangarSlots || 0;
+  if (slots <= 0) return [];
+  const defaults = DEFAULT_EMBARKED_WINGS[typeId] || [];
+  return defaults.slice(0, slots);
+}
+
+function findFlagshipLocation(state, flagshipTypeId) {
+  for (const f of (state.fleets || [])) {
+    for (const d of (f.divisions || [])) {
+      if (d.typeId === flagshipTypeId) return { location: 'fleet', fleetId: f.id, division: d };
+    }
+  }
+  for (const d of (state.reserveDivisions || [])) {
+    if (d.typeId === flagshipTypeId) return { location: 'reserve', fleetId: 'reserve', division: d };
+  }
+  return null;
+}
+
+export function createDivisionSpec(state, typeId, options = {}) {
   const st = SHIP_TYPES[typeId];
   if (!st) return null;
+  const slots = st.hangarSlots || 0;
+  const embarkedWings = slots > 0
+    ? (Array.isArray(options.embarkedWings)
+      ? options.embarkedWings.filter((w) => SHIP_TYPES[w]?.class === 'fighter').slice(0, slots)
+      : getDefaultEmbarkedWings(typeId))
+    : [];
   return {
     id: makeUid(state, 'cdiv'),
     typeId,
@@ -65,6 +93,7 @@ export function createDivisionSpec(state, typeId) {
     shield: st.shield || 0,
     pilotMode: 'human',
     equippedAceId: null,
+    embarkedWings,
   };
 }
 
@@ -177,6 +206,7 @@ export function createCampaignState({ playerGender = 'male', difficulty = 'norma
 
     fleets: [],
     reserveDivisions: [],
+    reserveWings: ['mars_kai', 'lobster_kai', 'titan_kai', 'crane_kai'],
 
     fleetUpgrades: {
       hull_plating: 0,
@@ -238,27 +268,27 @@ export function createCampaignState({ playerGender = 'male', difficulty = 'norma
     eventLog: [],
   };
 
-  // Starting Fleets
+  // Starting Fleets (Core Admirals command their Unique Flagships!)
   state.fleets.push(
     makeFleetObj(state, {
       faction: 'eden', sectorId: 'lancer_station', admiralId: 'player',
       callsign: 'Eden 1st Flag Fleet', formation: 'crescent',
-      divTypes: ['azoras', 'azoras', 'fenrir_kai', 'naga', 'pallas'],
+      divTypes: ['flagship_magician', 'azoras', 'selene_kai', 'regulus_kai', 'hannibal_kai'],
     }),
     makeFleetObj(state, {
       faction: 'eden', sectorId: 'ceres_belt_mine', admiralId: 'rell',
       callsign: 'Rell Vanguard Fleet', formation: 'spindle',
-      divTypes: ['azoras', 'azoras', 'fenrir_kai', 'mars_kai'],
+      divTypes: ['flagship_rell', 'asura_kai', 'nodens_kai', 'tiamat_kai', 'fenrir_kai'],
     }),
     makeFleetObj(state, {
       faction: 'eden', sectorId: 'vesper_watch', admiralId: 'moth',
       callsign: 'Moth Flank Wing', formation: 'echelon',
-      divTypes: ['naga', 'mars_kai', 'pallas', 'pallas'],
+      divTypes: ['flagship_moth', 'siren_kai', 'pallas_kai', 'naga', 'cerberus_kai'],
     }),
     makeFleetObj(state, {
       faction: 'eden', sectorId: 'willowfall_orbital', admiralId: 'sato',
       callsign: 'Sato Logistics Wing', formation: 'ring',
-      divTypes: ['hephaestus', 'azoras', 'naga', 'pallas'],
+      divTypes: ['flagship_sato', 'hephaestus', 'tiamat_kai', 'regulus_kai'],
     }),
 
     // Chimera Armada
@@ -297,7 +327,7 @@ export function createCampaignState({ playerGender = 'male', difficulty = 'norma
     makeFleetObj(state, {
       faction: 'syndicate', sectorId: 'freeport_7', admiralId: 'moraine',
       callsign: 'Moraine Freeport Armada', formation: 'crescent',
-      divTypes: ['syndicate_dreadnought', 'corsair_carrier', 'corsair_cruiser', 'corsair_cruiser'],
+      divTypes: ['flagship_moraine', 'syndicate_dreadnought', 'corsair_carrier', 'corsair_cruiser'],
     }),
     makeFleetObj(state, {
       faction: 'syndicate', sectorId: 'red_horizon', admiralId: 'drex',
@@ -473,6 +503,9 @@ export function buildShip(state, sectorId, shipTypeId, targetFleetId = null) {
     return { ok: false, error: 'Sector is not controlled by Eden Coalition.' };
   }
   const st = SHIP_TYPES[shipTypeId];
+  if (st?.unique) {
+    return { ok: false, error: `${st.name} is a unique Admiral Flagship (max 1). Use commissionFlagship() instead.` };
+  }
   if (!st || !st.cost) {
     return { ok: false, error: 'Invalid or non-buildable ship type.' };
   }
@@ -507,6 +540,138 @@ export function buildShip(state, sectorId, shipTypeId, targetFleetId = null) {
     state.reserveDivisions.push(div);
   }
   return { ok: true, division: div, placedIn: targetFleet ? targetFleet.id : 'reserve' };
+}
+
+export function commissionFlagship(state, admiralId, fleetId = 'reserve') {
+  const flagshipId = FLAGSHIP_BY_ADMIRAL[admiralId] || (SHIP_TYPES[admiralId]?.unique ? admiralId : null);
+  const st = flagshipId ? SHIP_TYPES[flagshipId] : null;
+  if (!st || !st.unique) {
+    return { ok: false, error: `No unique flagship mapped to admiral "${admiralId}".` };
+  }
+
+  const existing = findFlagshipLocation(state, flagshipId);
+  if (existing) {
+    return {
+      ok: false,
+      error: `${st.name} is already commissioned (unique flagship, max 1 in campaign).`,
+      existing,
+    };
+  }
+
+  let targetFleet = null;
+  if (fleetId && fleetId !== 'reserve') {
+    targetFleet = state.fleets.find((f) => f.id === fleetId);
+    if (!targetFleet) return { ok: false, error: 'Target fleet not found.' };
+    if (targetFleet.divisions.length >= 6) return { ok: false, error: 'Target fleet already has 6 divisions.' };
+  }
+
+  const div = createDivisionSpec(state, flagshipId);
+  if (targetFleet) {
+    targetFleet.divisions.push(div);
+  } else {
+    state.reserveDivisions.push(div);
+  }
+  pushEvent(state, 'story', `Unique Flagship commissioned: ${st.name} (${st.code})!`);
+  return { ok: true, flagshipId, division: div, fleetId: targetFleet ? targetFleet.id : 'reserve' };
+}
+
+function findEditableDivision(state, fleetId, divIdOrIndex) {
+  if (!fleetId || fleetId === 'reserve') {
+    const idx = typeof divIdOrIndex === 'number'
+      ? divIdOrIndex
+      : state.reserveDivisions.findIndex((d) => d.id === divIdOrIndex);
+    if (idx < 0 || idx >= state.reserveDivisions.length) return null;
+    return { container: 'reserve', division: state.reserveDivisions[idx] };
+  }
+  const fleet = state.fleets.find((f) => f.id === fleetId && f.faction === 'eden');
+  if (!fleet) return null;
+  const idx = typeof divIdOrIndex === 'number'
+    ? divIdOrIndex
+    : fleet.divisions.findIndex((d) => d.id === divIdOrIndex);
+  if (idx < 0 || idx >= fleet.divisions.length) return null;
+  return { container: 'fleet', fleet, division: fleet.divisions[idx] };
+}
+
+export function loadCarrierWing(state, fleetId, divId, wingTypeId) {
+  const wingSpec = SHIP_TYPES[wingTypeId];
+  if (!wingSpec || wingSpec.class !== 'fighter') {
+    return { ok: false, error: `"${wingTypeId}" is not a carrier-embarkable Fighter/HU wing.` };
+  }
+  const found = findEditableDivision(state, fleetId, divId);
+  if (!found) return { ok: false, error: 'Target carrier or flagship division not found.' };
+  const div = found.division;
+  const hostSpec = SHIP_TYPES[div.typeId];
+  const slots = hostSpec?.hangarSlots || 0;
+  if (slots <= 0) {
+    return { ok: false, error: `${hostSpec?.name || div.typeId} has no hangar bays.` };
+  }
+  if (!Array.isArray(div.embarkedWings)) div.embarkedWings = [];
+  if (div.embarkedWings.length >= slots) {
+    return { ok: false, error: `${hostSpec.name} hangar bays are full (${div.embarkedWings.length}/${slots}).` };
+  }
+  if (!Array.isArray(state.reserveWings)) state.reserveWings = [];
+
+  const reserveIdx = state.reserveWings.indexOf(wingTypeId);
+  let source = 'reserve';
+  if (reserveIdx >= 0) {
+    state.reserveWings.splice(reserveIdx, 1);
+  } else {
+    if (!wingSpec.cost) {
+      return { ok: false, error: `${wingSpec.name} cannot be purchased directly.` };
+    }
+    const maxEdenSy = Math.max(
+      0,
+      ...Object.values(state.sectors || {}).filter((s) => s.owner === 'eden').map((s) => s.shipyardLevel || 1),
+    );
+    if (maxEdenSy < (wingSpec.reqShipyard || 1)) {
+      return { ok: false, error: `Requires Shipyard Lv.${wingSpec.reqShipyard} to build ${wingSpec.name}.` };
+    }
+    if (wingSpec.reqTech && !state.research?.unlocked?.includes(wingSpec.reqTech)) {
+      return { ok: false, error: `Requires technology: ${TECH_MAP[wingSpec.reqTech]?.name || wingSpec.reqTech}.` };
+    }
+    const disc = getBuildDiscountMul(state);
+    const cr = Math.round(wingSpec.cost.credits * disc);
+    const mn = Math.round(wingSpec.cost.minerals * disc);
+    const cw = wingSpec.cost.crew || 0;
+    if (state.credits < cr || state.minerals < mn || state.crewPool < cw) {
+      return { ok: false, error: `Insufficient resources to requisition ${wingSpec.name} (${cr} Cr, ${mn} Min, ${cw} Crew).` };
+    }
+    state.credits -= cr;
+    state.minerals -= mn;
+    state.crewPool -= cw;
+    source = 'purchased';
+  }
+
+  div.embarkedWings.push(wingTypeId);
+  return {
+    ok: true,
+    source,
+    wingTypeId,
+    embarkedWings: div.embarkedWings,
+    reserveWings: state.reserveWings,
+  };
+}
+
+export function unloadCarrierWing(state, fleetId, divId, wingIdx) {
+  const found = findEditableDivision(state, fleetId, divId);
+  if (!found) return { ok: false, error: 'Target carrier or flagship division not found.' };
+  const div = found.division;
+  if (!Array.isArray(div.embarkedWings) || div.embarkedWings.length === 0) {
+    return { ok: false, error: 'No fighter wings embarked in this hangar.' };
+  }
+  const idx = Number(wingIdx);
+  if (!Number.isInteger(idx) || idx < 0 || idx >= div.embarkedWings.length) {
+    return { ok: false, error: `Invalid wing bay index: ${wingIdx}.` };
+  }
+  const [wingTypeId] = div.embarkedWings.splice(idx, 1);
+  if (!Array.isArray(state.reserveWings)) state.reserveWings = [];
+  state.reserveWings.push(wingTypeId);
+  return {
+    ok: true,
+    wingTypeId,
+    embarkedWings: div.embarkedWings,
+    reserveWings: state.reserveWings,
+  };
 }
 
 export function createFleet(state, sectorId, admiralId, divisionSpecs = [], { callsign = null, formation = 'spindle' } = {}) {
@@ -704,7 +869,7 @@ export function assignAce(state, fleetId, divIndexOrId, officerId) {
   if (!aceProfile) return { ok: false, error: `${off.name} is not a certified Fighter Ace.` };
 
   const st = SHIP_TYPES[div.typeId];
-  if (!st || (!st.canEquipAce && st.class !== 'carrier')) {
+  if (!st || (!st.canEquipAce && st.class !== 'carrier' && st.class !== 'flagship')) {
     return { ok: false, error: `${st?.name || div.typeId} cannot equip a Fighter Ace.` };
   }
   if (st.id === 'hephaestus') {
@@ -1453,7 +1618,10 @@ export function stepTurn(state, options = {}) {
       state.retiredGeneralUnlocked = true;
       const gen = makeCoreEdenAdmirals(state.playerGender).retired_general;
       state.officers.retired_general = { ...gen, stats: { ...gen.stats }, skill: { ...gen.skill }, assignedFleetIds: [] };
-      pushEvent(state, 'story', 'The Old Marshal Steps Out of Retirement! The Retired General is now available for fleet command!');
+      if (!findFlagshipLocation(state, 'flagship_general')) {
+        state.reserveDivisions.push(createDivisionSpec(state, 'flagship_general'));
+      }
+      pushEvent(state, 'story', 'The Old Marshal Steps Out of Retirement! Retired General & Imperial Bastion (FLG-00) are ready for command!');
     }
   }
 
@@ -1534,6 +1702,9 @@ export function buildBattleConfigFromCampaign(state, battleId) {
       pilotMode: d.pilotMode || 'human',
       trainingLevel: f.faction === 'eden' ? state.pilotTraining : enemyTraining,
       equippedAceId: d.equippedAceId || null,
+      embarkedWings: Array.isArray(d.embarkedWings)
+        ? [...d.embarkedWings]
+        : getDefaultEmbarkedWings(d.typeId),
     })),
   });
 
@@ -1873,6 +2044,34 @@ export function importSaveJson(text) {
   }
   if (s.reserveDivisions !== undefined && !Array.isArray(s.reserveDivisions)) {
     return { ok: false, error: 'Corrupted reserveDivisions state in save file.' };
+  }
+  if (s.reserveWings !== undefined && !Array.isArray(s.reserveWings)) {
+    return { ok: false, error: 'Corrupted reserveWings state in save file.' };
+  }
+  if (!Array.isArray(s.reserveWings)) {
+    s.reserveWings = [];
+  }
+  // Backfill embarkedWings for older saves on any hangar-capable division
+  for (const f of s.fleets) {
+    if (!Array.isArray(f.divisions)) continue;
+    for (const d of f.divisions) {
+      if (!isPlainObject(d)) continue;
+      const slots = SHIP_TYPES[d.typeId]?.hangarSlots || 0;
+      if (slots > 0 && !Array.isArray(d.embarkedWings)) {
+        d.embarkedWings = getDefaultEmbarkedWings(d.typeId);
+      } else if (!Array.isArray(d.embarkedWings)) {
+        d.embarkedWings = [];
+      }
+    }
+  }
+  for (const d of (s.reserveDivisions || [])) {
+    if (!isPlainObject(d)) continue;
+    const slots = SHIP_TYPES[d.typeId]?.hangarSlots || 0;
+    if (slots > 0 && !Array.isArray(d.embarkedWings)) {
+      d.embarkedWings = getDefaultEmbarkedWings(d.typeId);
+    } else if (!Array.isArray(d.embarkedWings)) {
+      d.embarkedWings = [];
+    }
   }
   if (s.prisoners !== undefined && !isPlainObject(s.prisoners)) {
     return { ok: false, error: 'Corrupted prisoners state in save file.' };

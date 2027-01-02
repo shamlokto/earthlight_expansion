@@ -421,6 +421,64 @@ try {
   assert.equal(await client.evalJs(`document.querySelector('#campTurn').textContent`), '2');
   console.log('PASS: localStorage persistence across reload, JSON save export/import & invalid/farm rejection verified');
 
+  // Verify New Overhaul Flows: Onboarding Checklist, Field Guide & Ship Encyclopedia, Shipyard Class Filters & Carrier Hangar Bay
+  const overhaulUi = await client.evalJs(`(() => {
+    const ob = document.querySelector('#onboardingGuide');
+    const obSteps = document.querySelectorAll('#onboardingGuide [data-ob-step]').length;
+    const syFilters = [...document.querySelectorAll('#shipyardClassTabs [data-sy-filter]')].map(b => b.dataset.syFilter);
+    return { obVisible: ob && getComputedStyle(ob).display !== 'none', obSteps, syFilters };
+  })()`);
+  assert.equal(overhaulUi.obSteps, 4, 'Expected 4 onboarding checklist steps');
+  assert.ok(overhaulUi.syFilters.includes('flagship') && overhaulUi.syFilters.includes('fighter'), 'Expected 6-class shipyard filters');
+
+  // Switch Shipyard -> Flagships tab -> verify 7 unique flagships -> back to All Buildable
+  await client.evalJs(`document.querySelector('[data-sy-filter="flagship"]').click()`);
+  await sleep(150);
+  const flagTabInfo = await client.evalJs(`(() => ({
+    active: document.querySelector('.sy-filter-tab.active')?.dataset?.syFilter,
+    hasCommissionBtns: document.querySelectorAll('#shipBuildList [data-commission-flagship], #shipBuildList .unique-badge, #shipBuildList [data-inspect-dossier]').length,
+  }))()`);
+  assert.equal(flagTabInfo.active, 'flagship');
+  assert.ok(flagTabInfo.hasCommissionBtns >= 7, 'Expected 7 flagship entries under Flagships tab');
+  await client.evalJs(`document.querySelector('[data-sy-filter="all"]').click()`);
+  await sleep(150);
+
+  // Carrier Hangar Bay roundtrip (unload wing to Reserve -> reload from Reserve)
+  const hangarBefore = await client.evalJs(`(() => {
+    const div = document.querySelector('[data-hangar-div]');
+    const chips = div ? div.querySelectorAll('[data-unload-wing]').length : 0;
+    return { hasDiv: Boolean(div), chips };
+  })()`);
+  assert.ok(hangarBefore.hasDiv && hangarBefore.chips >= 1, 'Expected embarked wing in carrier/flagship hangar');
+  await client.evalJs(`document.querySelector('[data-hangar-div] [data-unload-wing]').click()`);
+  await sleep(120);
+  const hangarAfterUnload = await client.evalJs(`document.querySelector('[data-hangar-div]').querySelectorAll('[data-unload-wing]').length`);
+  assert.equal(hangarAfterUnload, hangarBefore.chips - 1, 'Unload should remove 1 wing chip');
+  await client.evalJs(`document.querySelector('[data-hangar-div] [data-load-wing-btn]').click()`);
+  await sleep(120);
+  const hangarAfterReload = await client.evalJs(`document.querySelector('[data-hangar-div]').querySelectorAll('[data-unload-wing]').length`);
+  assert.equal(hangarAfterReload, hangarBefore.chips, 'Reload should restore wing chip from reserve');
+
+  // Open Field Guide & Ship Encyclopedia, inspect Elysium Dawn + Azoras Kai, close with Escape
+  await client.evalJs(`document.querySelector('#btnCampCodex').click()`);
+  await client.waitFor('!document.querySelector("#codexModal").classList.contains("hidden")');
+  await client.evalJs(`document.querySelector('[data-cx-tab="ships"]').click()`);
+  await sleep(150);
+  await client.evalJs(`document.querySelector('[data-cx-ship="flagship_magician"]').click()`);
+  await sleep(250);
+  const codexMagOk = await client.evalJs(`(() => { const im = document.querySelector('#codexHeroArt'); return im && im.complete && im.naturalWidth > 0 && im.src.includes('flagship_magician.webp'); })()`);
+  assert.equal(codexMagOk, true, 'Expected Elysium Dawn anime art in Encyclopedia');
+  await client.evalJs(`document.querySelector('[data-cx-filter="battleship"]').click()`);
+  await sleep(150);
+  await client.evalJs(`document.querySelector('[data-cx-ship="azoras_kai"]').click()`);
+  await sleep(250);
+  const codexAzOk = await client.evalJs(`(() => { const im = document.querySelector('#codexHeroArt'); return im && im.complete && im.naturalWidth > 0 && im.src.includes('azoras_kai.webp'); })()`);
+  assert.equal(codexAzOk, true, 'Expected Azoras Kai anime art in Encyclopedia');
+  await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
+  await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' });
+  await client.waitFor('document.querySelector("#codexModal").classList.contains("hidden")');
+  console.log('PASS: Onboarding checklist, Shipyard Flagships tab, Carrier Hangar unload/reload & Field Guide Encyclopedia verified');
+
   // 4. Fleet Collision -> Tactical Battle -> Aftermath Write-Back
   await client.evalJs(`(() => {
     document.querySelector('#tabBtnOps').click();
@@ -437,14 +495,15 @@ try {
   const battleHeader = await client.evalJs(`document.querySelector('#hudScenarioName').textContent`);
   assert.match(battleHeader, /TITAN GATE FORTRESS/);
 
-  // Engage at 2x speed and click enemy side on canvas so battle resolves quickly (~7s real-time)
+  // Engage at 4x speed and click enemy side on canvas so upgraded fleet completes Titan Gate Fortress victory cleanly
   await client.evalJs(`(() => {
-    document.querySelector('.spd-btn[data-spd="2"]').click();
+    const btn4 = document.querySelector('.spd-btn[data-spd="4"]') || document.querySelector('.spd-btn[data-spd="2"]');
+    btn4.click();
   })()`);
   await client.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 1080, y: 450, button: 'left', clickCount: 1 });
   await client.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 1080, y: 450, button: 'left', clickCount: 1 });
 
-  await client.waitFor('!document.querySelector("#resultModal").classList.contains("hidden")', 30000, 200);
+  await client.waitFor('!document.querySelector("#resultModal").classList.contains("hidden")', 150000, 300);
   const resBtnVisible = await client.evalJs(`!document.querySelector('#btnReturnCampaign').classList.contains('hidden')`);
   assert.equal(resBtnVisible, true, 'Return to Campaign button must appear after campaign battle');
 

@@ -1,4 +1,4 @@
-// Earthlight: Galactic Chronicles — De Novo Ship Roster, Admirals, Ranks, Tech Tree, Sectors, Aces & Scenarios
+// Earthlight: Galactic Chronicles — Canonical 6-Class Ship Roster, Unique Flagships, Admirals, Ranks, Tech Tree, Sectors, Aces & Scenarios
 // Zero ROM dependencies and zero DOM/browser globals: safe for Node ESM simulation & browser.
 
 export const RANKS = [
@@ -26,12 +26,64 @@ export function getNextRank(rankOrId) {
   return idx >= 0 && idx + 1 < RANKS.length ? RANKS[idx + 1] : null;
 }
 
+export const SHIP_CLASS_ORDER = ['flagship', 'carrier', 'battleship', 'cruiser', 'destroyer', 'fighter'];
+
+export const SHIP_CLASS_META = {
+  flagship: {
+    id: 'flagship',
+    label: 'Unique Flagships',
+    shortLabel: 'Flagship',
+    icon: '♛',
+    color: '#ffd666',
+    desc: 'One-of-a-kind Admiral command dreadnoughts (max 1 in existence per flagship). Heavy batteries paired with flagship hangar bays.',
+  },
+  carrier: {
+    id: 'carrier',
+    label: 'Carriers',
+    shortLabel: 'Carrier',
+    icon: '✈',
+    color: '#c48bff',
+    desc: 'Mass-producible flight-deck warships that embark Fighter & HU wings and launch continuous autonomous combat sorties.',
+  },
+  battleship: {
+    id: 'battleship',
+    label: 'Battleships',
+    shortLabel: 'Battleship',
+    icon: '⚓',
+    color: '#ffe588',
+    desc: 'Heavy line-of-battle capital ships built to soak broadsides and shatter hardened corridors. Azoras & Nineveh classes include auxiliary hangars.',
+  },
+  cruiser: {
+    id: 'cruiser',
+    label: 'Cruisers',
+    shortLabel: 'Cruiser',
+    icon: '◈',
+    color: '#78d8ff',
+    desc: 'Versatile multi-role escort hulls bridging line combat and anti-air flak screening against incoming carrier sorties.',
+  },
+  destroyer: {
+    id: 'destroyer',
+    label: 'Destroyers',
+    shortLabel: 'Destroyer',
+    icon: '➤',
+    color: '#55ffd0',
+    desc: 'High-speed detachable flanking warships armed with missiles and rail batteries. Distinct from carrier-based Fighter wings.',
+  },
+  fighter: {
+    id: 'fighter',
+    label: 'Fighters & HUs',
+    shortLabel: 'Fighter/HU',
+    icon: '✦',
+    color: '#ff85d8',
+    desc: 'Carrier-embarked starfighters and transformable Heavy Units (HUs). Load into hangar bays to multiply sortie strength or deploy as fast strike wings.',
+  },
+};
+
 export const FORMATIONS = {
   spindle: {
     id: 'spindle', key: '1', name: 'Spindle', short: 'Spindle',
     desc: 'Spearhead breakthrough: +26% speed, +24% front armor, +15% nose firepower, -20% flank armor.',
     speedMul: 1.26, turnMul: 1.05, fireMul: 1.15, frontArmor: 1.24, flankArmor: 0.80, rearArmor: 0.72,
-    // Relative division slots (x = forward, y = right)
     slots: [
       { x:  44, y:   0 },
       { x:  14, y: -26 },
@@ -98,16 +150,16 @@ export const FORMATIONS = {
 export const FORMATION_ORDER = ['spindle', 'crescent', 'ring', 'line', 'echelon'];
 
 // Carrier Air Wing Pilot Capability Curve
-// Applies ONLY to combat carriers (airWingPower > 0) and carrier-launched strike wings.
+// Applies ONLY to combat carriers (airWingPower > 0) and carrier-launched strike wings/sorties.
 // Beta Skirmish defaults to trainingLevel = 42 -> ~1.00.
 export function computeCarrierCapability({ pilotMode = 'human', trainingLevel = 0, aceBonus = 0 } = {}) {
-  if (pilotMode === 'ai') return 0.50; // ~50% capability, zero human pilot attrition
+  if (pilotMode === 'ai') return 0.50;
   const t = Math.max(0, Math.min(100, trainingLevel)) / 100;
-  const base = 0.30 + 1.90 * Math.pow(t, 1.15); // 0.30 (untrained) -> 2.20 (ace-trained)
+  const base = 0.30 + 1.90 * Math.pow(t, 1.15);
   return +(base * (1 + aceBonus)).toFixed(4);
 }
 
-// Fighter Ace Equipment Profiles (equip onto carriers/strike wings; mutually exclusive with Admiral command)
+// Fighter Ace Equipment Profiles (equip onto carriers/flagships/fighter wings; mutually exclusive with Admiral command)
 export const ACE_PROFILES = {
   moth: {
     id: 'moth',
@@ -155,155 +207,818 @@ export const ACE_PROFILES = {
   },
 };
 
-// De novo ship & strike-wing catalog (zero ROM dependency)
-// Every ship specifies class: 'carrier' | 'battleship' | 'cruiser' | 'destroyer' (plus role for v0.1 compatibility).
+// Default embarked Fighter/HU air wings for every hangar-capable hull
+export const DEFAULT_EMBARKED_WINGS = {
+  flagship_magician: ['pallas', 'athena_kai', 'lobster_kai', 'crane_kai'],
+  flagship_rell: ['mars_kai', 'titan_kai'],
+  flagship_moth: ['pallas_kai', 'athena_kai', 'hyperion', 'lobster_kai', 'crane_kai'],
+  flagship_sato: ['mars_kai', 'lobster_kai', 'crane_kai', 'titan_kai'],
+  flagship_general: ['hyperion_kai', 'pallas_kai', 'athena_kai', 'lobster_kai', 'crane_kai'],
+  vespera_flagship: ['dir_talos', 'dir_medusa', 'dir_talos', 'dir_medusa', 'dir_talos'],
+  flagship_moraine: ['pallas', 'mars_kai', 'lobster_kai', 'crane_kai'],
+  selene_kai: ['mars_kai', 'lobster_kai'],
+  iris_kai: ['pallas', 'mars_kai', 'lobster_kai'],
+  hastur_kai: ['titan_kai', 'mars_kai', 'lobster_kai'],
+  siren_kai: ['athena_kai', 'pallas', 'crane_kai'],
+  artemis_kai: ['pallas_kai', 'athena_kai', 'hyperion', 'lobster_kai', 'crane_kai'],
+  eden_carrier: ['athena_kai', 'pallas', 'lobster_kai', 'mars_kai'],
+  hephaestus: ['mars_kai'],
+  hive_carrier: ['dir_talos', 'dir_medusa', 'dir_talos'],
+  corsair_carrier: ['mars_kai', 'lobster_kai'],
+  azoras: ['mars_kai'],
+  azoras_kai: ['pallas', 'lobster_kai'],
+  nineveh: ['mars_kai'],
+};
+
+export const FLAGSHIP_BY_ADMIRAL = {
+  player: 'flagship_magician',
+  rell: 'flagship_rell',
+  moth: 'flagship_moth',
+  sato: 'flagship_sato',
+  retired_general: 'flagship_general',
+  vespera: 'vespera_flagship',
+  moraine: 'flagship_moraine',
+};
+
+// Canonical 6-Class Unit Catalog (47 hulls, zero ROM dependency)
 export const SHIP_TYPES = {
-  // === EDEN COALITION: CARRIERS & LOGISTICS ===
+  // === 1. UNIQUE ADMIRAL FLAGSHIPS (7 total, strictly max 1 in existence each) ===
+  flagship_magician: {
+    id: 'flagship_magician', name: 'Elysium Dawn', code: 'FLG-01',
+    class: 'flagship', role: 'flagship', artKey: 'proc_flagship_magician',
+    cardArt: 'art/fleet/ships/flagship_magician.webp',
+    hp: 1150, shield: 320, atk: 105, range: 350, speed: 60, rof: 0.96, shipsPerDiv: 1,
+    weapon: 'heavy_beam', color: '#70e2ff', size: 40,
+    hangarSlots: 4, airWingPower: 1.45, canEquipAce: true,
+    unique: true, uniqueAdmiralId: 'player',
+    reqShipyard: 3, reqTech: null, cost: null,
+    summary: 'Flagship of the Magician — a balanced command dreadnought pairing instant-shift thrusters with four variable-wing bays.',
+    lore: 'Laid down in secret above Eden Prime after the fall of New Arcadia, Elysium Dawn was configured around a triple-ring tactical CIC designed for sweeping flank maneuvers. Its white-and-sapphire hull carries twin spinal beam lances and a midships flight deck capable of coordinating entire sector armadas.',
+    armament: [
+      { name: 'Twin Elysium Spinal Lances', mode: 'Beam', power: 105, range: 350 },
+      { name: 'CIC Flank Vector Array', mode: 'Support', power: 0, range: 480 },
+      { name: '4-Bay Variable Wing Deck', mode: 'Sortie', power: 145, range: 420 },
+    ],
+    tactics: 'Keep Elysium Dawn off the enemy nose — trigger Magician\'s Feint to snap into Crescent while its 4 embarked wings rake the rear.',
+  },
+  flagship_rell: {
+    id: 'flagship_rell', name: 'Vanguard Sovereign', code: 'FLG-02',
+    class: 'flagship', role: 'flagship', artKey: 'proc_flagship_rell',
+    cardArt: 'art/fleet/ships/flagship_rell.webp',
+    hp: 1320, shield: 280, atk: 128, range: 360, speed: 56, rof: 0.95, shipsPerDiv: 1,
+    weapon: 'heavy_beam', color: '#ffd166', size: 42,
+    hangarSlots: 2, airWingPower: 1.10, canEquipAce: false,
+    unique: true, uniqueAdmiralId: 'rell',
+    reqShipyard: 3, reqTech: null, cost: null,
+    summary: 'General Rell\'s armored breakthrough battleship built to shatter enemy centers head-on.',
+    lore: 'Forged from salvaged orbital keel plates at Ceres Belt, Vanguard Sovereign embodies Rell\'s unyielding iron-vanguard doctrine. Layered ablative bow armor and quadruple heavy particle cannons allow it to absorb punitive broadsides while leading Spindle charges.',
+    armament: [
+      { name: 'Sovereign Quad Particle Cannons', mode: 'Heavy Beam', power: 128, range: 360 },
+      { name: 'Ablative Ramming Prow', mode: 'Armor', power: 0, range: 0 },
+      { name: '2-Bay Close Escort Hangar', mode: 'Sortie', power: 110, range: 360 },
+    ],
+    tactics: 'Drive Vanguard Sovereign at the front of a Spindle formation to draw heavy fire while allied flankers encircle.',
+  },
+  flagship_moth: {
+    id: 'flagship_moth', name: 'Zephyr Valkyrie', code: 'FLG-03',
+    class: 'flagship', role: 'flagship', artKey: 'proc_flagship_moth',
+    cardArt: 'art/fleet/ships/flagship_moth.webp',
+    hp: 980, shield: 260, atk: 94, range: 320, speed: 76, rof: 0.85, shipsPerDiv: 1,
+    weapon: 'rail', color: '#ff85d8', size: 38,
+    hangarSlots: 5, airWingPower: 1.65, canEquipAce: true,
+    unique: true, uniqueAdmiralId: 'moth',
+    reqShipyard: 3, reqTech: null, cost: null,
+    summary: 'High-speed battlecarrier flagship engineered for Commander Moth\'s blistering flanking raids.',
+    lore: 'Built around twin oversized ion-drive pods and forward electromagnetic catapults, Zephyr Valkyrie outruns most cruisers despite hosting five full fighter bays. Its crews paint silver-winged emblems across the launch ramps after every ambush victory.',
+    armament: [
+      { name: 'Twin Valkyrie Rail Batteries', mode: 'Rail', power: 94, range: 320 },
+      { name: 'High-G Catapult Array', mode: 'Sortie', power: 165, range: 450 },
+      { name: 'Point-Defense Ribbon Flak', mode: 'AA', power: 48, range: 220 },
+    ],
+    tactics: 'Load Pallas Kai and Hyperion wings into all 5 bays, then swing wide in Echelon to unleash devastating flank salvos.',
+  },
+  flagship_sato: {
+    id: 'flagship_sato', name: 'Willowfall Ark', code: 'FLG-04',
+    class: 'flagship', role: 'flagship', artKey: 'proc_flagship_sato',
+    cardArt: 'art/fleet/ships/flagship_sato.webp',
+    hp: 1180, shield: 300, atk: 78, range: 310, speed: 54, rof: 1.05, shipsPerDiv: 1,
+    weapon: 'beam', color: '#64f5a8', size: 42,
+    hangarSlots: 4, airWingPower: 1.35, canEquipAce: false,
+    repairRate: 28, supplyRate: 14,
+    unique: true, uniqueAdmiralId: 'sato',
+    reqShipyard: 3, reqTech: null, cost: null,
+    summary: 'Sato\'s mobile logistics citadel combining repair drydocks, hydroponic stores, and four defensive wing bays.',
+    lore: 'Converted from a Willowfall Orbital colony seed-ship, Willowfall Ark feeds and patches entire battle groups far beyond supply lines. Its emerald repair gantries work around the clock in Ring formation while defensive squadrons screen incoming raiders.',
+    armament: [
+      { name: 'Ark Defensive Beam Ring', mode: 'Beam', power: 78, range: 310 },
+      { name: 'Orbital Field Repair Gantries', mode: 'Repair', power: 28, range: 420 },
+      { name: '4-Bay Escort Fighter Deck', mode: 'Sortie', power: 135, range: 400 },
+    ],
+    tactics: 'Hold Willowfall Ark behind your main line in Ring formation so its repair and supply aura continuously sustains your dreadnoughts.',
+  },
+  flagship_general: {
+    id: 'flagship_general', name: 'Imperial Bastion', code: 'FLG-00',
+    class: 'flagship', role: 'flagship', artKey: 'proc_flagship_general',
+    cardArt: 'art/fleet/ships/flagship_general.webp',
+    hp: 1520, shield: 420, atk: 142, range: 385, speed: 58, rof: 0.90, shipsPerDiv: 1,
+    weapon: 'heavy_beam', color: '#ffe588', size: 44,
+    hangarSlots: 5, airWingPower: 1.65, canEquipAce: true,
+    unique: true, uniqueAdmiralId: 'retired_general',
+    reqShipyard: 3, reqTech: null, cost: null,
+    summary: 'The Old Marshal\'s legendary super-dreadnought — unmatched armor, range, firepower, and five ace hangars.',
+    lore: 'Mothballed in deep orbit for twenty years after the Corridor Wars, Imperial Bastion carries experimental dual-core reactors that power both fortress-grade shields and heavy siege beams. When the Retired General returned to active duty, its golden bridge lights burned bright across Eden once more.',
+    armament: [
+      { name: 'Corridor Sovereign Siege Cannon', mode: 'Heavy Beam', power: 142, range: 385 },
+      { name: 'Dual-Core Bastion Aegis', mode: 'Shield', power: 420, range: 0 },
+      { name: '5-Bay Grand Hangar Deck', mode: 'Sortie', power: 165, range: 460 },
+    ],
+    tactics: 'Stack Hyperion Kai and Pallas Kai inside its 5 bays and fire Iron Sovereign\'s Decree to turn the tide of any siege.',
+  },
+  vespera_flagship: {
+    id: 'vespera_flagship', name: 'Sovereign Chrysalis', code: 'CHM-00',
+    class: 'flagship', role: 'flagship', artKey: 'proc_vespera_flag',
+    cardArt: 'art/fleet/ships/flagship_vespera.webp',
+    hp: 1440, shield: 380, atk: 132, range: 365, speed: 58, rof: 0.92, shipsPerDiv: 1,
+    weapon: 'bio_lance', color: '#ff4896', size: 44,
+    hangarSlots: 5, airWingPower: 1.60, canEquipAce: false,
+    unique: true, uniqueAdmiralId: 'vespera',
+    reqShipyard: 3, reqTech: null, cost: null,
+    summary: 'Queen Vespera\'s bio-mechanical throne ship capable of bio-nova lances and rapid brood launches.',
+    lore: 'Grown in the heart of New Arcadia\'s hijacked terraforming core, Sovereign Chrysalis fuses living crystalline armor with ancient Directorate beam emitters. Its pulsing crimson petals conceal five brood bays that release corrupted Talos and Medusa swarms on Vespera\'s command.',
+    armament: [
+      { name: 'Chrysalis Bio-Nova Lance', mode: 'Bio-Lance', power: 132, range: 365 },
+      { name: 'Living Carapace Regeneration', mode: 'Shield', power: 380, range: 0 },
+      { name: '5-Bay Brood Launch Pods', mode: 'Sortie', power: 160, range: 440 },
+    ],
+    tactics: 'Neutralize Sovereign Chrysalis with Resonance Lances and focused Regulus Kai AA fire before its brood swarm overwhelms your flanks.',
+  },
+  flagship_moraine: {
+    id: 'flagship_moraine', name: 'Gilded Horizon', code: 'SYN-00',
+    class: 'flagship', role: 'flagship', artKey: 'proc_flagship_moraine',
+    cardArt: 'art/fleet/ships/flagship_moraine.webp',
+    hp: 1140, shield: 280, atk: 104, range: 340, speed: 60, rof: 0.98, shipsPerDiv: 1,
+    weapon: 'heavy_beam', color: '#f5b84c', size: 40,
+    hangarSlots: 4, airWingPower: 1.40, canEquipAce: false,
+    unique: true, uniqueAdmiralId: 'moraine',
+    reqShipyard: 3, reqTech: null, cost: null,
+    summary: 'Archon Moraine\'s opulent armored merchant-warship bristling with corsair hangars and gold-trimmed rail lances.',
+    lore: 'Commissioned out of Freeport-7\'s richest salvage foundries, Gilded Horizon doubles as the Free Belt Syndicate\'s diplomatic palace and mobile toll-booth. Its broadside banks blend salvaged Eden capacitors with heavy belt-miner armor plating.',
+    armament: [
+      { name: 'Freeport Sovereign Broadsides', mode: 'Heavy Beam', power: 104, range: 340 },
+      { name: 'Amber Deflector Grid', mode: 'Shield', power: 280, range: 0 },
+      { name: '4-Bay Corsair Flight Deck', mode: 'Sortie', power: 140, range: 410 },
+    ],
+    tactics: 'Ally with Moraine to bring Gilded Horizon onto your flank — or focus-fire its unescorted rear if you breach Freeport-7.',
+  },
+
+  // === 2. CARRIERS (9 total, mass-producible) ===
   selene_kai: {
-    id: 'selene_kai', name: 'Selene Kai Fleet Carrier', class: 'carrier', role: 'carrier', artKey: 'seleneKai',
-    hp: 360, shield: 60, atk: 42, range: 270, speed: 56, rof: 1.05, shipsPerDiv: 30,
-    weapon: 'beam', color: '#c48bff', size: 25,
-    airWingPower: 1.0, canEquipAce: true, wingType: 'pallas',
-    reqShipyard: 1, reqTech: 'kai_hull_refit', cost: { credits: 140, minerals: 85, crew: 36 },
+    id: 'selene_kai', name: 'Selene Kai Fleet Carrier', code: 'CV-C8K',
+    class: 'carrier', role: 'carrier', artKey: 'seleneKai',
+    cardArt: 'art/fleet/ships/selene_kai.webp',
+    hp: 400, shield: 80, atk: 44, range: 285, speed: 58, rof: 1.02, shipsPerDiv: 18,
+    weapon: 'beam', color: '#c48bff', size: 26,
+    hangarSlots: 3, airWingPower: 1.15, canEquipAce: true, wingType: 'mars_kai',
+    unique: false, reqShipyard: 1, reqTech: 'kai_hull_refit',
+    cost: { credits: 140, minerals: 85, crew: 36 },
+    summary: 'Refitted agile fleet carrier offering 3 hangar bays and dependable sortie tempo.',
+    lore: 'Upgraded from the pre-war Selene class, the Kai refit installs reinforced electromagnetic launch rails and shielded ready rooms. It serves as Eden\'s workhorse strike carrier across the middle frontier.',
+    armament: [
+      { name: '3-Bay Flight Deck', mode: 'Sortie', power: 115, range: 380 },
+      { name: 'Self-Defense Beam Turrets', mode: 'Beam', power: 44, range: 285 },
+    ],
+    tactics: 'Keep pilot training high before fielding Selene Kai in numbers; untrained wings lose more than half their punch.',
+  },
+  iris_kai: {
+    id: 'iris_kai', name: 'Iris Kai Light Carrier', code: 'CV-MN2K',
+    class: 'carrier', role: 'carrier', artKey: 'proc_iris_kai',
+    cardArt: 'art/fleet/ships/iris_kai.webp',
+    hp: 440, shield: 100, atk: 48, range: 300, speed: 60, rof: 0.98, shipsPerDiv: 16,
+    weapon: 'missile', color: '#b49bff', size: 28,
+    hangarSlots: 4, airWingPower: 1.35, canEquipAce: true, wingType: 'pallas',
+    unique: false, reqShipyard: 2, reqTech: 'kai_hull_refit',
+    cost: { credits: 175, minerals: 108, crew: 40 },
+    summary: 'Sleek 4-bay medium carrier optimized for rapid Pallas interceptor rotations.',
+    lore: 'Built around twin split flight decks derived from the CV-MN2 hull, Iris Kai cycles damaged fighters into maintenance cradles while fresh wings launch simultaneously from the dorsal ramp.',
+    armament: [
+      { name: '4-Bay Split Flight Deck', mode: 'Sortie', power: 135, range: 400 },
+      { name: 'Defensive Interceptor Missiles', mode: 'Missile', power: 48, range: 300 },
+    ],
+    tactics: 'Pair Iris Kai with Regulus Kai cruisers so enemy interceptors cannot disrupt its rapid launch rhythm.',
+  },
+  hastur_kai: {
+    id: 'hastur_kai', name: 'Hastur Kai Battlecarrier', code: 'BB-V3K',
+    class: 'carrier', role: 'carrier', artKey: 'proc_hastur_kai',
+    cardArt: 'art/fleet/ships/hastur_kai.webp',
+    hp: 580, shield: 120, atk: 60, range: 310, speed: 50, rof: 1.08, shipsPerDiv: 14,
+    weapon: 'heavy_beam', color: '#ffae66', size: 30,
+    hangarSlots: 3, airWingPower: 1.20, canEquipAce: true, wingType: 'titan_kai',
+    unique: false, reqShipyard: 2, reqTech: 'kai_hull_refit',
+    cost: { credits: 195, minerals: 125, crew: 42 },
+    summary: 'Hybrid armored battlecarrier pairing battleship plating with 3 combat hangar bays.',
+    lore: 'Originally classified as a heavy battleship before its aft magazine was converted into armored catapult tubes, Hastur Kai can hold the line under fire without abandoning air operations.',
+    armament: [
+      { name: 'Forward Heavy Beam Battery', mode: 'Heavy Beam', power: 60, range: 310 },
+      { name: '3-Bay Armored Aft Hangar', mode: 'Sortie', power: 120, range: 390 },
+    ],
+    tactics: 'Use Hastur Kai as a forward carrier anchor where fragile flight-deck hulls like Selene Kai would shatter.',
+  },
+  siren_kai: {
+    id: 'siren_kai', name: 'Siren Kai Assault Carrier', code: 'CV-CHXK',
+    class: 'carrier', role: 'carrier', artKey: 'proc_siren_kai',
+    cardArt: 'art/fleet/ships/siren_kai.webp',
+    hp: 510, shield: 120, atk: 54, range: 315, speed: 62, rof: 0.94, shipsPerDiv: 14,
+    weapon: 'missile', color: '#ff96e6', size: 30,
+    hangarSlots: 4, airWingPower: 1.40, canEquipAce: true, wingType: 'athena_kai',
+    unique: false, reqShipyard: 2, reqTech: 'dreadnought_keels',
+    cost: { credits: 210, minerals: 130, crew: 44 },
+    summary: 'Fast electronic-warfare strike carrier supporting 4 elite attack wing bays.',
+    lore: 'Distinguished by twin forward sensor booms and sleek angled decks, Siren Kai floods enemy targeting nets with chaff while guiding Athena Kai attack wings onto exposed flanks.',
+    armament: [
+      { name: '4-Bay Coordinated Strike Deck', mode: 'Sortie', power: 140, range: 420 },
+      { name: 'Broadside Salvo Pods', mode: 'Missile', power: 54, range: 315 },
+    ],
+    tactics: 'Assign Siren Kai to Moth\'s wing or flanking groups to maximize speed and sustained air superiority.',
+  },
+  artemis_kai: {
+    id: 'artemis_kai', name: 'Artemis Kai Super Carrier', code: 'CV-B44K',
+    class: 'carrier', role: 'carrier', artKey: 'proc_artemis_kai',
+    cardArt: 'art/fleet/ships/artemis_kai.webp',
+    hp: 680, shield: 180, atk: 68, range: 330, speed: 48, rof: 0.92, shipsPerDiv: 10,
+    weapon: 'missile', color: '#8ef7ff', size: 35,
+    hangarSlots: 6, airWingPower: 1.85, canEquipAce: true, wingType: 'pallas_kai',
+    unique: false, reqShipyard: 3, reqTech: 'dreadnought_keels',
+    cost: { credits: 285, minerals: 185, crew: 56 },
+    summary: 'Eden\'s largest mass-producible super carrier with an unmatched 6-bay air wing.',
+    lore: 'Drawing lineage from the massive CV-B44 Artemis frame, the Kai modernization adds Aegis perimeter shielding and six synchronized launch tunnels. A single Artemis Kai can darken an entire sector sky with interceptors and sniper units.',
+    armament: [
+      { name: '6-Bay Super Flight Deck', mode: 'Sortie', power: 185, range: 460 },
+      { name: 'Long-Range Escort Missiles', mode: 'Missile', power: 68, range: 330 },
+    ],
+    tactics: 'Protect Artemis Kai behind battleships and load Hyperion Kai or Pallas Kai wings to overwhelm any defensive wall.',
   },
   eden_carrier: {
-    id: 'eden_carrier', name: 'Ascendant Strike Carrier', class: 'carrier', role: 'carrier', artKey: 'proc_eden_carrier',
-    hp: 490, shield: 110, atk: 56, range: 300, speed: 52, rof: 0.95, shipsPerDiv: 22,
-    weapon: 'missile', color: '#78f5ff', size: 30,
-    airWingPower: 1.35, canEquipAce: true, wingType: 'athena_kai',
-    reqShipyard: 2, reqTech: 'dreadnought_keels', cost: { credits: 220, minerals: 135, crew: 46 },
+    id: 'eden_carrier', name: 'Ascendant Strike Carrier', code: 'CV-A01',
+    class: 'carrier', role: 'carrier', artKey: 'proc_eden_carrier',
+    cardArt: 'art/fleet/ships/eden_carrier.webp',
+    hp: 560, shield: 140, atk: 58, range: 315, speed: 54, rof: 0.95, shipsPerDiv: 14,
+    weapon: 'missile', color: '#78f5ff', size: 32,
+    hangarSlots: 5, airWingPower: 1.60, canEquipAce: true, wingType: 'athena_kai',
+    unique: false, reqShipyard: 2, reqTech: 'dreadnought_keels',
+    cost: { credits: 235, minerals: 145, crew: 48 },
+    summary: 'Next-generation dual-deck fleet carrier launching 5 coordinated strike wings.',
+    lore: 'Designed at Eden Prime\'s upper orbital yards, the Ascendant class integrates alabaster armor shielding with dual glowing catapult runways. It forms the backbone of late-campaign carrier task forces.',
+    armament: [
+      { name: '5-Bay Dual Catapult Deck', mode: 'Sortie', power: 160, range: 435 },
+      { name: 'Ascendant Missile Array', mode: 'Missile', power: 58, range: 315 },
+    ],
+    tactics: 'Pair Ascendant Strike Carriers with trained pilots (70%+) or AI drones if casualties mount.',
   },
   hephaestus: {
-    id: 'hephaestus', name: 'Hephaestus Supply Carrier', class: 'carrier', role: 'support', artKey: 'hephaestus',
-    hp: 560, shield: 100, atk: 18, range: 200, speed: 44, rof: 1.5, shipsPerDiv: 10,
-    weapon: 'beam', color: '#64f5a8', size: 32, repairRate: 18, supplyRate: 8, airWingPower: 0,
-    reqShipyard: 1, reqTech: null, cost: { credits: 130, minerals: 75, crew: 28 },
-  },
-
-  // === EDEN COALITION: BATTLESHIPS & CRUISERS ===
-  azoras: {
-    id: 'azoras', name: 'Azoras Battleship', class: 'battleship', role: 'battleship', artKey: 'azoras',
-    hp: 420, shield: 0, atk: 44, range: 265, speed: 46, rof: 1.25, shipsPerDiv: 24,
-    weapon: 'beam', color: '#ffd97a', size: 28,
-    reqShipyard: 1, reqTech: null, cost: { credits: 120, minerals: 80, crew: 34 },
-  },
-  azoras_kai: {
-    id: 'azoras_kai', name: 'Azoras Kai Dreadnought', class: 'battleship', role: 'battleship', artKey: 'azorasKai',
-    hp: 620, shield: 120, atk: 66, range: 300, speed: 44, rof: 1.15, shipsPerDiv: 18,
-    weapon: 'beam', color: '#ffe588', size: 32,
-    reqShipyard: 2, reqTech: 'kai_hull_refit', cost: { credits: 210, minerals: 140, crew: 42 },
-  },
-  asura_kai: {
-    id: 'asura_kai', name: 'Asura Kai Flagship', class: 'battleship', role: 'battleship', artKey: 'asuraKai',
-    hp: 680, shield: 140, atk: 74, range: 315, speed: 48, rof: 1.10, shipsPerDiv: 16,
-    weapon: 'heavy_beam', color: '#ff7755', size: 34,
-    reqShipyard: 3, reqTech: 'dreadnought_keels', cost: { credits: 270, minerals: 175, crew: 48 },
-  },
-  nineveh: {
-    id: 'nineveh', name: 'Nineveh Siege Ship', class: 'battleship', role: 'siege', artKey: 'nineveh',
-    hp: 480, shield: 40, atk: 82, range: 345, speed: 38, rof: 1.85, shipsPerDiv: 14,
-    weapon: 'heavy_beam', color: '#7ce8ff', size: 30,
-    reqShipyard: 2, reqTech: 'dreadnought_keels', cost: { credits: 215, minerals: 145, crew: 36 },
-  },
-  fenrir_kai: {
-    id: 'fenrir_kai', name: 'Fenrir Kai Assault', class: 'cruiser', role: 'cruiser', artKey: 'fenrirKai',
-    hp: 440, shield: 60, atk: 54, range: 235, speed: 58, rof: 0.95, shipsPerDiv: 24,
-    weapon: 'missile', color: '#ff944d', size: 26,
-    reqShipyard: 1, reqTech: null, cost: { credits: 135, minerals: 85, crew: 32 },
-  },
-
-  // === EDEN COALITION: DESTROYERS & STRIKE WINGS (MOTH'S SPECIALTY) ===
-  naga: {
-    id: 'naga', name: 'Naga Destroyer', class: 'destroyer', role: 'destroyer', artKey: 'naga',
-    hp: 250, shield: 0, atk: 34, range: 205, speed: 78, rof: 0.72, shipsPerDiv: 48,
-    weapon: 'rail', color: '#55ffd0', size: 21, detachable: true,
-    reqShipyard: 1, reqTech: null, cost: { credits: 80, minerals: 48, crew: 24 },
-  },
-  mars_kai: {
-    id: 'mars_kai', name: 'Mars Kai Fast Frigate', class: 'destroyer', role: 'destroyer', artKey: 'marsKai',
-    hp: 290, shield: 40, atk: 40, range: 215, speed: 74, rof: 0.78, shipsPerDiv: 42,
-    weapon: 'missile', color: '#ffb347', size: 22, detachable: true,
-    reqShipyard: 1, reqTech: null, cost: { credits: 95, minerals: 56, crew: 26 },
-  },
-  pallas: {
-    id: 'pallas', name: 'Pallas Variable Wing', class: 'destroyer', role: 'strike', artKey: 'pallasJet',
-    hp: 230, shield: 30, atk: 38, range: 195, speed: 88, rof: 0.65, shipsPerDiv: 60,
-    weapon: 'missile', color: '#69cfff', size: 20, detachable: true, canEquipAce: true,
-    reqShipyard: 1, reqTech: null, cost: { credits: 90, minerals: 50, crew: 22 },
-  },
-  athena_kai: {
-    id: 'athena_kai', name: 'Athena Kai Ace Wing', class: 'destroyer', role: 'strike', artKey: 'athenaKaiJet',
-    hp: 270, shield: 60, atk: 48, range: 210, speed: 92, rof: 0.60, shipsPerDiv: 52,
-    weapon: 'rail', color: '#ff85d8', size: 21, detachable: true, canEquipAce: true,
-    reqShipyard: 2, reqTech: 'kai_hull_refit', cost: { credits: 130, minerals: 75, crew: 26 },
-  },
-  hyperion: {
-    id: 'hyperion', name: 'Hyperion Sniper Wing', class: 'destroyer', role: 'strike', artKey: 'proc_hyperion',
-    hp: 300, shield: 70, atk: 58, range: 295, speed: 84, rof: 0.85, shipsPerDiv: 36,
-    weapon: 'sniper', color: '#4ef2a4', size: 23, detachable: true, canEquipAce: true,
-    reqShipyard: 2, reqTech: 'hyperion_program', cost: { credits: 165, minerals: 95, crew: 28 },
-  },
-  hyperion_kai: {
-    id: 'hyperion_kai', name: 'Hyperion Kai Sovereign', class: 'destroyer', role: 'strike', artKey: 'proc_hyperion_kai',
-    hp: 420, shield: 220, atk: 78, range: 305, speed: 94, rof: 0.68, shipsPerDiv: 24,
-    weapon: 'kai_omni', color: '#78f5ff', size: 26, detachable: true, aegis: true, canEquipAce: true,
-    reqShipyard: 3, reqTech: 'sovereign_celestial_kai', cost: { credits: 290, minerals: 180, crew: 34 },
-  },
-
-  // === VESPERA'S CHIMERA ARMADA (BIO-MECHANICAL + CORRUPTED DIRECTORATE) ===
-  vespera_flagship: {
-    id: 'vespera_flagship', name: 'Sovereign Chrysalis', class: 'battleship', role: 'battleship', artKey: 'proc_vespera_flag',
-    hp: 760, shield: 200, atk: 80, range: 315, speed: 50, rof: 1.05, shipsPerDiv: 16,
-    weapon: 'bio_lance', color: '#ff4896', size: 36,
-  },
-  acid_leviathan: {
-    id: 'acid_leviathan', name: 'Chimera Leviathan', class: 'battleship', role: 'battleship', artKey: 'leviathan',
-    hp: 540, shield: 80, atk: 58, range: 275, speed: 46, rof: 1.20, shipsPerDiv: 20,
-    weapon: 'bio_beam', color: '#e655ff', size: 30,
+    id: 'hephaestus', name: 'Hephaestus Supply Carrier', code: 'AR-H9',
+    class: 'carrier', role: 'support', artKey: 'hephaestus',
+    cardArt: 'art/fleet/ships/hephaestus.webp',
+    hp: 580, shield: 110, atk: 20, range: 210, speed: 44, rof: 1.45, shipsPerDiv: 8,
+    weapon: 'beam', color: '#64f5a8', size: 32,
+    hangarSlots: 2, airWingPower: 0.65, canEquipAce: false,
+    repairRate: 22, supplyRate: 10,
+    unique: false, reqShipyard: 1, reqTech: null,
+    cost: { credits: 130, minerals: 75, crew: 28 },
+    summary: 'Dedicated repair and resupply carrier with 2 auxiliary hangar bays.',
+    lore: 'No fleet campaign endures without AR-H9 Hephaestus tender hulls ferrying hull patches, rations, and reactor cells to the front. Though lightly armed, its repair aura ignores pilot attrition and keeps battleships fighting.',
+    armament: [
+      { name: 'Automated Repair Aura', mode: 'Repair', power: 22, range: 420 },
+      { name: '2-Bay Utility Hangar', mode: 'Sortie', power: 65, range: 320 },
+    ],
+    tactics: 'Include one Hephaestus in every long expedition — its repair and supply rates stay at 100% even with AI-crewed fighters.',
   },
   hive_carrier: {
-    id: 'hive_carrier', name: 'Brood Hive Carrier', class: 'carrier', role: 'carrier', artKey: 'proc_hive_carrier',
-    hp: 460, shield: 90, atk: 46, range: 255, speed: 50, rof: 0.95, shipsPerDiv: 22,
-    weapon: 'bio_missile', color: '#ff63a8', size: 28, airWingPower: 1.15,
-  },
-  dir_talos: {
-    id: 'dir_talos', name: 'Corrupted Talos Wing', class: 'destroyer', role: 'strike', artKey: 'directorateTalos',
-    hp: 250, shield: 20, atk: 40, range: 205, speed: 84, rof: 0.72, shipsPerDiv: 52,
-    weapon: 'bio_beam', color: '#ff4868', size: 21, detachable: true,
-  },
-  dir_medusa: {
-    id: 'dir_medusa', name: 'Corrupted Medusa', class: 'destroyer', role: 'destroyer', artKey: 'directorateMedusa',
-    hp: 280, shield: 30, atk: 42, range: 225, speed: 74, rof: 0.80, shipsPerDiv: 40,
-    weapon: 'bio_missile', color: '#ff5c8a', size: 22, detachable: true,
-  },
-  spore_destroyer: {
-    id: 'spore_destroyer', name: 'Spore Stalker Frigate', class: 'destroyer', role: 'destroyer', artKey: 'proc_spore_dd',
-    hp: 240, shield: 20, atk: 36, range: 200, speed: 80, rof: 0.75, shipsPerDiv: 46,
-    weapon: 'bio_beam', color: '#c45cff', size: 21, detachable: true,
-  },
-
-  // === FREE BELT SYNDICATE ===
-  syndicate_dreadnought: {
-    id: 'syndicate_dreadnought', name: 'Corsair Dreadnought', class: 'battleship', role: 'battleship', artKey: 'proc_syndicate_bb',
-    hp: 580, shield: 110, atk: 62, range: 290, speed: 47, rof: 1.15, shipsPerDiv: 18,
-    weapon: 'heavy_beam', color: '#f5b84c', size: 32,
+    id: 'hive_carrier', name: 'Brood Hive Carrier', code: 'CHM-CV',
+    class: 'carrier', role: 'carrier', artKey: 'proc_hive_carrier',
+    cardArt: 'art/fleet/ships/hive_carrier.webp',
+    hp: 520, shield: 110, atk: 48, range: 270, speed: 50, rof: 0.96, shipsPerDiv: 14,
+    weapon: 'bio_missile', color: '#ff63a8', size: 30,
+    hangarSlots: 4, airWingPower: 1.35, canEquipAce: false,
+    unique: false, reqShipyard: 2, reqTech: null, cost: null,
+    summary: 'Chimera bio-mechanical carrier incubating 4 bays of corrupted strike wings.',
+    lore: 'Pulsing with bio-luminescent launch pods, Brood Hive Carriers nurture waves of Corrupted Talos and Medusa craft directly inside nutrient chambers before flinging them toward Eden lines.',
+    armament: [
+      { name: '4-Bay Bio-Incubation Deck', mode: 'Sortie', power: 135, range: 400 },
+      { name: 'Corrosive Spore Pods', mode: 'Bio-Missile', power: 48, range: 270 },
+    ],
+    tactics: 'Bring Regulus Kai cruisers or Lobster Kai interceptors to shred Brood Hive sorties before they saturate your shields.',
   },
   corsair_carrier: {
-    id: 'corsair_carrier', name: 'Corsair Pocket Carrier', class: 'carrier', role: 'carrier', artKey: 'proc_corsair_carrier',
-    hp: 400, shield: 70, atk: 44, range: 260, speed: 54, rof: 1.00, shipsPerDiv: 24,
-    weapon: 'missile', color: '#f7c868', size: 27, airWingPower: 0.95,
-  },
-  corsair_cruiser: {
-    id: 'corsair_cruiser', name: 'Free Belt Cruiser', class: 'cruiser', role: 'cruiser', artKey: 'proc_corsair_ca',
-    hp: 410, shield: 60, atk: 50, range: 245, speed: 60, rof: 0.92, shipsPerDiv: 28,
-    weapon: 'rail', color: '#ffd078', size: 25,
+    id: 'corsair_carrier', name: 'Corsair Pocket Carrier', code: 'SYN-CV',
+    class: 'carrier', role: 'carrier', artKey: 'proc_corsair_carrier',
+    cardArt: 'art/fleet/ships/corsair_carrier.webp',
+    hp: 430, shield: 80, atk: 44, range: 270, speed: 55, rof: 1.00, shipsPerDiv: 16,
+    weapon: 'missile', color: '#f7c868', size: 28,
+    hangarSlots: 3, airWingPower: 1.10, canEquipAce: false,
+    unique: false, reqShipyard: 2, reqTech: null, cost: null,
+    summary: 'Syndicate modular pocket carrier built from refitted ore haulers with 3 launch bays.',
+    lore: 'Free Belt shipwrights weld outrigger launch racks directly onto surplus mining barges to field surprisingly capable ambush carriers at a fraction of naval shipyard costs.',
+    armament: [
+      { name: '3-Bay Outrigger Hangar', mode: 'Sortie', power: 110, range: 375 },
+      { name: 'Salvaged Missiles', mode: 'Missile', power: 44, range: 270 },
+    ],
+    tactics: 'Flank Corsair Pocket Carriers with fast destroyers; their side armor is thinner than standard fleet carriers.',
   },
 
-  // === FORTRESS CHOKEPOINT STRUCTURE ===
+  // === 3. BATTLESHIPS (9 total — STRICT ORDER: tiamat_kai < nodens_kai ~ asura_kai < azoras < azoras_kai < nineveh) ===
+  tiamat_kai: {
+    id: 'tiamat_kai', name: 'Tiamat Kai Line Battleship', code: 'BB-04K',
+    class: 'battleship', role: 'battleship', artKey: 'proc_tiamat_kai',
+    cardArt: 'art/fleet/ships/tiamat_kai.webp',
+    hp: 540, shield: 60, atk: 60, range: 280, speed: 46, rof: 1.25, shipsPerDiv: 16,
+    weapon: 'beam', color: '#d8c27a', size: 29,
+    hangarSlots: 0, unique: false, reqShipyard: 1, reqTech: null,
+    cost: { credits: 115, minerals: 75, crew: 32 },
+    summary: 'Reliable baseline Turn-1 battleship anchoring early Eden Coalition battle lines.',
+    lore: 'The stalwart BB-04 Tiamat hull has served humanity since the first colonial wars. Though overshadowed by later Kai refits and Azoras dreadnoughts, its rugged frame builds cheaply at any Shipyard Lv.1.',
+    armament: [
+      { name: 'Main Line Beam Turrets', mode: 'Beam', power: 60, range: 280 },
+      { name: 'Secondary Broadside Array', mode: 'Beam', power: 34, range: 210 },
+    ],
+    tactics: 'Field Tiamat Kai early to hold the line until Kai Hull Refits unlock Nodens Kai and Asura Kai.',
+  },
+  nodens_kai: {
+    id: 'nodens_kai', name: 'Nodens Kai Heavy Battleship', code: 'BB-MM4K',
+    class: 'battleship', role: 'battleship', artKey: 'proc_nodens_kai',
+    cardArt: 'art/fleet/ships/nodens_kai.webp',
+    hp: 740, shield: 120, atk: 58, range: 290, speed: 40, rof: 1.20, shipsPerDiv: 14,
+    weapon: 'beam', color: '#b5d6ff', size: 32,
+    hangarSlots: 0, unique: false, reqShipyard: 1, reqTech: 'kai_hull_refit',
+    cost: { credits: 155, minerals: 105, crew: 38 },
+    summary: 'Heavily armored wall battleship built to absorb extreme punishment at the front.',
+    lore: 'With thick composite bow slabs inherited from the massive BB-MM4 hull, Nodens Kai trades speed and punch for sheer survivability. Fleet commanders park them in Ring formation to shield softer carriers.',
+    armament: [
+      { name: 'Twin Heavy Broadside Batteries', mode: 'Beam', power: 58, range: 290 },
+      { name: 'Reinforced Belt Shielding', mode: 'Shield', power: 120, range: 0 },
+    ],
+    tactics: 'Put Nodens Kai at the tip of your wall to tank incoming volleys while Asura Kai and Azoras deal finishing damage.',
+  },
+  asura_kai: {
+    id: 'asura_kai', name: 'Asura Kai Strike Battleship', code: 'BB-AIIK',
+    class: 'battleship', role: 'battleship', artKey: 'asuraKai',
+    cardArt: 'art/fleet/ships/asura_kai.webp',
+    hp: 640, shield: 110, atk: 74, range: 315, speed: 52, rof: 1.12, shipsPerDiv: 14,
+    weapon: 'heavy_beam', color: '#ff7755', size: 32,
+    hangarSlots: 0, unique: false, reqShipyard: 2, reqTech: 'kai_hull_refit',
+    cost: { credits: 175, minerals: 115, crew: 40 },
+    summary: 'Aggressive fast-strike battleship packing high beam firepower ahead of its class tier.',
+    lore: 'Crimson-trimmed and stripped of excess ballast, Asura Kai pushes heavier particle cannons at higher cruising speeds than Nodens Kai. It punches above its hull tonnage in decisive Line duels.',
+    armament: [
+      { name: 'Asura Heavy Particle Lances', mode: 'Heavy Beam', power: 74, range: 315 },
+      { name: 'High-Output Thruster Suite', mode: 'Drive', power: 0, range: 0 },
+    ],
+    tactics: 'Pair Asura Kai with Nodens Kai shields before transitioning to Azoras and Azoras Kai dreadnoughts.',
+  },
+  azoras: {
+    id: 'azoras', name: 'Azoras Dreadnought', code: 'BB-AZ1',
+    class: 'battleship', role: 'battleship', artKey: 'azoras',
+    cardArt: 'art/fleet/ships/azoras.webp',
+    hp: 740, shield: 160, atk: 82, range: 325, speed: 58, rof: 1.08, shipsPerDiv: 14,
+    weapon: 'heavy_beam', color: '#ffd97a', size: 34,
+    hangarSlots: 2, airWingPower: 0.90,
+    unique: false, reqShipyard: 2, reqTech: 'dreadnought_keels',
+    cost: { credits: 215, minerals: 140, crew: 42 },
+    summary: 'Superior mass-producible hybrid dreadnought outclassing Asura Kai in armor, speed, firepower, and hangar bays.',
+    lore: 'A landmark achievement of post-Arcadia engineering, the BB-AZ1 Azoras unites battleship firepower, destroyer-like cruising speed, and dual auxiliary hangar bays in a single gold-crested frame.',
+    armament: [
+      { name: 'Azoras Spinal Heavy Cannon', mode: 'Heavy Beam', power: 82, range: 325 },
+      { name: '2-Bay Auxiliary Wing Deck', mode: 'Sortie', power: 90, range: 360 },
+    ],
+    tactics: 'Mass-produce Azoras once Dreadnought Keels finish — load Mars or Lobster Kai inside its 2 bays for self-escorting breakthroughs.',
+  },
+  azoras_kai: {
+    id: 'azoras_kai', name: 'Azoras Kai Apex Dreadnought', code: 'BB-AZ1K',
+    class: 'battleship', role: 'battleship', artKey: 'azorasKai',
+    cardArt: 'art/fleet/ships/azoras_kai.webp',
+    hp: 900, shield: 240, atk: 98, range: 345, speed: 62, rof: 1.02, shipsPerDiv: 12,
+    weapon: 'heavy_beam', color: '#ffe588', size: 36,
+    hangarSlots: 3, airWingPower: 1.15,
+    unique: false, reqShipyard: 3, reqTech: 'dreadnought_keels',
+    cost: { credits: 280, minerals: 185, crew: 48 },
+    summary: 'Apex mass-producible fleet dreadnought eclipsing Azoras with 3 hangars, heavy shields, and blistering speed.',
+    lore: 'Widely considered the finest non-flagship warship ever built by the Coalition, Azoras Kai refits the base frame with triple-layered Aegis capacitors, supercharged drives, and a 3-bay armored flight deck.',
+    armament: [
+      { name: 'Twin Kai Sovereign Lances', mode: 'Heavy Beam', power: 98, range: 345 },
+      { name: '3-Bay Apex Hangar Deck', mode: 'Sortie', power: 115, range: 400 },
+    ],
+    tactics: 'Azoras Kai is mass-producible at any Shipyard Lv.3 — build entire vanguard squadrons to rival enemy flagships.',
+  },
+  nineveh: {
+    id: 'nineveh', name: 'Nineveh Siege Dreadnought', code: 'FOR-NV1',
+    class: 'battleship', role: 'siege', artKey: 'nineveh',
+    cardArt: 'art/fleet/ships/nineveh.webp',
+    hp: 980, shield: 190, atk: 108, range: 380, speed: 35, rof: 1.45, shipsPerDiv: 8,
+    weapon: 'heavy_beam', color: '#7ce8ff', size: 38,
+    hangarSlots: 2, airWingPower: 0.85,
+    unique: false, reqShipyard: 3, reqTech: 'resonance_lances',
+    cost: { credits: 310, minerals: 210, crew: 50 },
+    summary: 'Mobile fortress-class siege ship with unmatched hull mass, range, and Vane resonance firepower.',
+    lore: 'Originally engineered as a mobile station breaker, Nineveh sacrifices thruster speed to carry the longest-range capital beams in the fleet plus two point-defense fighter bays. It excels at cracking Titan Gate and Chimera citadels.',
+    armament: [
+      { name: 'Nineveh Resonance Siege Beam', mode: 'Heavy Beam', power: 108, range: 380 },
+      { name: '2-Bay Point-Defense Hangar', mode: 'Sortie', power: 85, range: 350 },
+    ],
+    tactics: 'Screen Nineveh with fast cruisers and destroyers while it deletes enemy battleships and fortresses from maximum standoff range.',
+  },
+  acid_leviathan: {
+    id: 'acid_leviathan', name: 'Chimera Leviathan', code: 'BB-LV0',
+    class: 'battleship', role: 'battleship', artKey: 'leviathan',
+    cardArt: 'art/fleet/ships/acid_leviathan.webp',
+    hp: 620, shield: 90, atk: 66, range: 290, speed: 46, rof: 1.18, shipsPerDiv: 14,
+    weapon: 'bio_beam', color: '#e655ff', size: 32,
+    hangarSlots: 0, unique: false, reqShipyard: 2, reqTech: null, cost: null,
+    summary: 'Thick-hided Chimera assault battleship firing corrosive bio-plasma lances.',
+    lore: 'Bred inside the Brood Nursery\'s deep-orbit vats, Chimera Leviathans fuse chitinous bulkheads with stolen colony reactors. Their acidic discharges eat rapidly through unshielded armor.',
+    armament: [
+      { name: 'Acidic Bio-Plasma Cannon', mode: 'Bio-Beam', power: 66, range: 290 },
+    ],
+    tactics: 'Unlock Vane Resonance Breakers to cut straight through Leviathan armor with +25% anti-Chimera damage.',
+  },
+  syndicate_dreadnought: {
+    id: 'syndicate_dreadnought', name: 'Corsair Dreadnought', code: 'SYN-BB',
+    class: 'battleship', role: 'battleship', artKey: 'proc_syndicate_bb',
+    cardArt: 'art/fleet/ships/syndicate_dreadnought.webp',
+    hp: 680, shield: 130, atk: 72, range: 305, speed: 48, rof: 1.14, shipsPerDiv: 12,
+    weapon: 'heavy_beam', color: '#f5b84c', size: 34,
+    hangarSlots: 0, unique: false, reqShipyard: 2, reqTech: null, cost: null,
+    summary: 'Heavy amber-plated Syndicate warship sporting broadside mining-laser conversions.',
+    lore: 'Assembled from welded asteroid-breaker hulls inside Iron Graveyard, Corsair Dreadnoughts lack Coalition elegance but pack devastating close-to-mid-range firepower.',
+    armament: [
+      { name: 'Overclocked Breaker Cannons', mode: 'Heavy Beam', power: 72, range: 305 },
+    ],
+    tactics: 'Outrange Corsair Dreadnoughts with Asura Kai, Azoras, or Nineveh batteries.',
+  },
   fortress_bastion: {
-    id: 'fortress_bastion', name: 'Titan Gate Bastion', class: 'battleship', role: 'fortress', artKey: 'proc_fortress_bastion',
+    id: 'fortress_bastion', name: 'Titan Gate Bastion', code: 'FOR-TG1',
+    class: 'battleship', role: 'fortress', artKey: 'proc_fortress_bastion',
+    cardArt: 'art/fleet/ships/fortress_bastion.webp',
     hp: 2600, shield: 400, atk: 95, range: 380, speed: 0, rof: 1.25, shipsPerDiv: 1,
-    weapon: 'heavy_beam', color: '#ff8a4d', size: 46, isFortressEntity: true,
+    weapon: 'heavy_beam', color: '#ff8a4d', size: 46,
+    hangarSlots: 0, isFortressEntity: true,
+    unique: false, reqShipyard: 3, reqTech: null, cost: null,
+    summary: 'Immobile orbital citadel radiating a massive defensive aura across the Titan Gate corridor.',
+    lore: 'Inspired by classical chokepoint citadels, Titan Gate Bastion boasts eight radial turret pylons and a liquid-metal armor shell. Until destroyed, it lowers incoming damage for every allied fleet in sector.',
+    armament: [
+      { name: 'Central Gate Main Cannon', mode: 'Heavy Beam', power: 95, range: 380 },
+      { name: 'Radial Bastion Aura', mode: 'Defense', power: 0, range: 999 },
+    ],
+    tactics: 'Focus Nineveh siege fire on the Bastion first to collapse its sector-wide defensive aura, or bypass south via Freeport-7.',
+  },
+
+  // === 4. CRUISERS (5 total) ===
+  hannibal_kai: {
+    id: 'hannibal_kai', name: 'Hannibal Kai Cruiser', code: 'SCG-MB1K',
+    class: 'cruiser', role: 'cruiser', artKey: 'proc_hannibal_kai',
+    cardArt: 'art/fleet/ships/hannibal_kai.webp',
+    hp: 430, shield: 85, atk: 54, range: 260, speed: 62, rof: 0.94, shipsPerDiv: 22,
+    weapon: 'rail', color: '#70c8ff', size: 25,
+    hangarSlots: 0, unique: false, reqShipyard: 1, reqTech: null,
+    cost: { credits: 110, minerals: 68, crew: 28 },
+    summary: 'Dependable line-escort cruiser balancing shields, speed, and rapid railgun fire.',
+    lore: 'Built in massive runs at Eden Prime and Ceres Belt, Hannibal Kai forms the tactical spine between destroyers and heavy battleships. Its steady rail batteries punish exposed flanks.',
+    armament: [
+      { name: 'Dual Hannibal Rail Turrets', mode: 'Rail', power: 54, range: 260 },
+    ],
+    tactics: 'Mix Hannibal Kai alongside Tiamat Kai early for agile fire support without paying battleship upkeep.',
+  },
+  regulus_kai: {
+    id: 'regulus_kai', name: 'Regulus Kai AA Cruiser', code: 'SCG-BMK',
+    class: 'cruiser', role: 'cruiser', artKey: 'proc_regulus_kai',
+    cardArt: 'art/fleet/ships/regulus_kai.webp',
+    hp: 410, shield: 95, atk: 50, range: 270, speed: 64, rof: 0.84, shipsPerDiv: 22,
+    weapon: 'beam', color: '#78f5d8', size: 25,
+    hangarSlots: 0, antiAirBonus: 1.65,
+    unique: false, reqShipyard: 1, reqTech: null,
+    cost: { credits: 115, minerals: 72, crew: 28 },
+    summary: 'Specialized fleet air-defense cruiser dealing 1.65x flak damage to enemy fighter sorties.',
+    lore: 'Outfitted with wide-angle radar domes and rapid-tracking twin flak beams, Regulus Kai establishes protective umbrellas around capitals and carriers under swarm attack.',
+    armament: [
+      { name: 'Wide-Arc AA Flak Web', mode: 'AA Beam', power: 50, range: 270 },
+    ],
+    tactics: 'Escort every carrier or flagship group with Regulus Kai to tear apart incoming Chimera and Syndicate sorties.',
+  },
+  corvus_kai: {
+    id: 'corvus_kai', name: 'Corvus Kai Recon Cruiser', code: 'SCG-AXK',
+    class: 'cruiser', role: 'cruiser', artKey: 'proc_corvus_kai',
+    cardArt: 'art/fleet/ships/corvus_kai.webp',
+    hp: 390, shield: 80, atk: 56, range: 280, speed: 68, rof: 0.88, shipsPerDiv: 22,
+    weapon: 'rail', color: '#9cd0ff', size: 24,
+    hangarSlots: 0, unique: false, reqShipyard: 2, reqTech: 'kai_hull_refit',
+    cost: { credits: 135, minerals: 82, crew: 30 },
+    summary: 'Fast long-range raider cruiser built for skirmishing and chasing down carriers.',
+    lore: 'With stripped lateral armor and extended capacitor banks, Corvus Kai outruns heavier cruisers while landing crisp long-range rail volleys across contested corridors.',
+    armament: [
+      { name: 'Extended-Barrel Railgun', mode: 'Rail', power: 56, range: 280 },
+    ],
+    tactics: 'Use Corvus Kai to harass slow siege ships and intercept unescorted enemy carriers.',
+  },
+  palmyra_kai: {
+    id: 'palmyra_kai', name: 'Palmyra Kai Command Cruiser', code: 'SCG-OLK',
+    class: 'cruiser', role: 'cruiser', artKey: 'proc_palmyra_kai',
+    cardArt: 'art/fleet/ships/palmyra_kai.webp',
+    hp: 460, shield: 115, atk: 52, range: 275, speed: 60, rof: 0.90, shipsPerDiv: 20,
+    weapon: 'beam', color: '#a5e8ff', size: 26,
+    hangarSlots: 0, unique: false, reqShipyard: 2, reqTech: 'kai_hull_refit',
+    cost: { credits: 140, minerals: 86, crew: 30 },
+    summary: 'Heavy-shielded escort cruiser engineered to hold Crescent wings together.',
+    lore: 'Originally designed as an officer flotilla leader, Palmyra Kai packs oversize shield projectors into a nimble cruiser hull, stabilizing vulnerable flanking lines.',
+    armament: [
+      { name: 'Linked Beam Batteries', mode: 'Beam', power: 52, range: 275 },
+    ],
+    tactics: 'Place Palmyra Kai on the exposed outer tips of a Crescent formation to absorb flanking fire.',
+  },
+  corsair_cruiser: {
+    id: 'corsair_cruiser', name: 'Free Belt Cruiser', code: 'SYN-CA',
+    class: 'cruiser', role: 'cruiser', artKey: 'proc_corsair_ca',
+    cardArt: 'art/fleet/ships/corsair_cruiser.webp',
+    hp: 410, shield: 65, atk: 50, range: 245, speed: 60, rof: 0.92, shipsPerDiv: 24,
+    weapon: 'rail', color: '#ffd078', size: 25,
+    hangarSlots: 0, unique: false, reqShipyard: 1, reqTech: null, cost: null,
+    summary: 'Agile swept-wing Syndicate raider cruiser built for nebula ambushes.',
+    lore: 'Painted in battered copper and hazard ochre, Free Belt Cruisers patrol the southern trade arc in wolfpacks, extracting tolls from unwary convoys.',
+    armament: [
+      { name: 'Raider Twin Railguns', mode: 'Rail', power: 50, range: 245 },
+    ],
+    tactics: 'Neutralize Corsair Cruisers quickly with superior range before they dart behind your carriers.',
+  },
+
+  // === 5. DESTROYERS (6 total — NEVER fighters!) ===
+  fenrir_kai: {
+    id: 'fenrir_kai', name: 'Fenrir Kai Missile Destroyer', code: 'DDG-BB7K',
+    class: 'destroyer', role: 'destroyer', artKey: 'fenrirKai',
+    cardArt: 'art/fleet/ships/fenrir_kai.webp',
+    hp: 340, shield: 55, atk: 48, range: 235, speed: 74, rof: 0.80, shipsPerDiv: 32,
+    weapon: 'missile', color: '#ff944d', size: 23,
+    hangarSlots: 0, detachable: true,
+    unique: false, reqShipyard: 1, reqTech: null,
+    cost: { credits: 95, minerals: 58, crew: 26 },
+    summary: 'Hard-hitting detachable missile destroyer delivering heavy alpha volleys at high speed.',
+    lore: 'Reclassified to its proper guided-missile destroyer role under the Kai doctrine, Fenrir Kai carries twin dorsal salvo boxes capable of crippling cruisers in a single coordinated run.',
+    armament: [
+      { name: 'Fenrir Guided Missile Packs', mode: 'Missile', power: 48, range: 235 },
+    ],
+    tactics: 'Detach Fenrir Kai wings mid-battle to whip around slow battleships and hammer their stern.',
+  },
+  naga: {
+    id: 'naga', name: 'Naga Fast Destroyer', code: 'BS-AX4',
+    class: 'destroyer', role: 'destroyer', artKey: 'naga',
+    cardArt: 'art/fleet/ships/naga.webp',
+    hp: 260, shield: 20, atk: 36, range: 210, speed: 80, rof: 0.72, shipsPerDiv: 40,
+    weapon: 'rail', color: '#55ffd0', size: 21,
+    hangarSlots: 0, detachable: true,
+    unique: false, reqShipyard: 1, reqTech: null,
+    cost: { credits: 75, minerals: 45, crew: 22 },
+    summary: 'Economical high-speed escort and flanking destroyer ideal for early wolfpacks.',
+    lore: 'Sleek and razor-edged, Naga destroyers screen fleet capitals and surge along warp lanes to probe enemy flanks at minimal mineral cost.',
+    armament: [
+      { name: 'Rapid Flank Railguns', mode: 'Rail', power: 36, range: 210 },
+    ],
+    tactics: 'Use Naga divisions as affordable detachable skirmishers under Commander Moth (+35% destroyer damage).',
+  },
+  cerberus_kai: {
+    id: 'cerberus_kai', name: 'Cerberus Kai Torpedo Destroyer', code: 'DDG-MN6K',
+    class: 'destroyer', role: 'destroyer', artKey: 'proc_cerberus_kai',
+    cardArt: 'art/fleet/ships/cerberus_kai.webp',
+    hp: 310, shield: 40, atk: 44, range: 225, speed: 75, rof: 0.78, shipsPerDiv: 36,
+    weapon: 'missile', color: '#ffad5e', size: 22,
+    hangarSlots: 0, detachable: true,
+    unique: false, reqShipyard: 1, reqTech: null,
+    cost: { credits: 88, minerals: 54, crew: 24 },
+    summary: 'Triple-tube torpedo destroyer specializing in anti-capital ambushes.',
+    lore: 'Named for its triple forward launch tubes, Cerberus Kai slips inside cruiser screens to deliver punishing close-range salvoes against slow dreadnoughts.',
+    armament: [
+      { name: 'Triple Heavy Torpedo Tubes', mode: 'Missile', power: 44, range: 225 },
+    ],
+    tactics: 'Pair Cerberus Kai with Echelon flanking orders to bypass frontal armor arcs.',
+  },
+  gulon_kai: {
+    id: 'gulon_kai', name: 'Gulon Kai Pursuit Destroyer', code: 'DDG-AX9K',
+    class: 'destroyer', role: 'destroyer', artKey: 'proc_gulon_kai',
+    cardArt: 'art/fleet/ships/gulon_kai.webp',
+    hp: 280, shield: 45, atk: 40, range: 215, speed: 84, rof: 0.70, shipsPerDiv: 38,
+    weapon: 'rail', color: '#68ffdf', size: 21,
+    hangarSlots: 0, detachable: true,
+    unique: false, reqShipyard: 1, reqTech: null,
+    cost: { credits: 84, minerals: 50, crew: 24 },
+    summary: 'Fastest destroyer class built to hunt down escaping carriers and sniper wings.',
+    lore: 'Stripped down to massive aft engines and twin rapid-fire rail mounts, Gulon Kai thrives in chaotic pursuit engagements across nebula borders.',
+    armament: [
+      { name: 'Twin Pursuit Rail Mounts', mode: 'Rail', power: 40, range: 215 },
+    ],
+    tactics: 'Send Gulon Kai in pursuit of retreating fleets or detached enemy raid wings.',
+  },
+  cyclops_kai: {
+    id: 'cyclops_kai', name: 'Cyclops Kai Heavy Destroyer', code: 'CUM-7K',
+    class: 'destroyer', role: 'destroyer', artKey: 'proc_cyclops_kai',
+    cardArt: 'art/fleet/ships/cyclops_kai.webp',
+    hp: 365, shield: 70, atk: 52, range: 245, speed: 70, rof: 0.84, shipsPerDiv: 30,
+    weapon: 'beam', color: '#78e8ff', size: 23,
+    hangarSlots: 0, detachable: true,
+    unique: false, reqShipyard: 2, reqTech: 'kai_hull_refit',
+    cost: { credits: 112, minerals: 70, crew: 26 },
+    summary: 'Heavy beam-armed gunboat destroyer bridging escort screens and cruisers.',
+    lore: 'Built around a single oversized dorsal focusing lens, Cyclops Kai hits noticeably harder than light destroyers while retaining full detachable squadron agility.',
+    armament: [
+      { name: 'Cyclops Dorsal Beam Array', mode: 'Beam', power: 52, range: 245 },
+    ],
+    tactics: 'Attach Cyclops Kai to Moth\'s strike wing for durable heavy-punch flanking raids.',
+  },
+  spore_destroyer: {
+    id: 'spore_destroyer', name: 'Spore Stalker Frigate', code: 'CHM-DD',
+    class: 'destroyer', role: 'destroyer', artKey: 'proc_spore_dd',
+    cardArt: 'art/fleet/ships/spore_destroyer.webp',
+    hp: 250, shield: 25, atk: 38, range: 205, speed: 80, rof: 0.74, shipsPerDiv: 40,
+    weapon: 'bio_beam', color: '#c45cff', size: 21,
+    hangarSlots: 0, detachable: true,
+    unique: false, reqShipyard: 1, reqTech: null, cost: null,
+    summary: 'Fast Chimera flanker spraying corrosive spores along exposed enemy sides.',
+    lore: 'Sleek organic-hulled stalkers that dart between Leviathans and Hive Carriers, punishing formations that neglect flank coverage.',
+    armament: [
+      { name: 'Bio-Spore Emitter', mode: 'Bio-Beam', power: 38, range: 205 },
+    ],
+    tactics: 'Switch to Ring formation when Spore Stalkers attempt to slip behind your line.',
+  },
+
+  // === 6. FIGHTERS & HEAVY UNITS (HUs) (11 total — carrier-embarkable wings!) ===
+  mars_kai: {
+    id: 'mars_kai', name: 'Mars Kai', code: 'HUB-01K',
+    class: 'fighter', role: 'strike', artKey: 'marsKai',
+    cardArt: 'art/fleet/ships/mars_kai.webp',
+    hp: 210, shield: 30, atk: 32, range: 185, speed: 92, rof: 0.65, shipsPerDiv: 48,
+    weapon: 'missile', color: '#ffb347', size: 19,
+    hangarSlots: 0, isFighterWing: true, wingPower: 1.00, detachable: true, canEquipAce: false,
+    unique: false, reqShipyard: 1, reqTech: null,
+    cost: { credits: 65, minerals: 36, crew: 16 },
+    summary: 'Standard carrier-borne frontline HU fighter wing offering balanced cost and reliability.',
+    lore: 'Derived from humanity\'s original HUB-01 Mars workhorse, Mars Kai remains the baseline wing embarked across Eden carriers and auxiliary battleship bays.',
+    armament: [
+      { name: 'Wing Micro-Missiles', mode: 'Missile', power: 32, range: 185 },
+    ],
+    tactics: 'Load Mars Kai into open carrier bays early for an inexpensive baseline boost to live combat sorties.',
+  },
+  titan_kai: {
+    id: 'titan_kai', name: 'Titan Kai', code: 'HU-NN7K',
+    class: 'fighter', role: 'strike', artKey: 'titanKai',
+    cardArt: 'art/fleet/ships/titan_kai.webp',
+    hp: 250, shield: 40, atk: 38, range: 205, speed: 84, rof: 0.72, shipsPerDiv: 42,
+    weapon: 'beam', color: '#a8b8ff', size: 20,
+    hangarSlots: 0, isFighterWing: true, wingPower: 1.25, detachable: true, canEquipAce: false,
+    unique: false, reqShipyard: 1, reqTech: null,
+    cost: { credits: 80, minerals: 46, crew: 18 },
+    summary: 'Heavy armored HU assault wing capable of surviving flak screens and punching cruiser armor.',
+    lore: 'Reinforced with ceramic plating and medium beam rifles, Titan Kai trades top dogfight speed for staying power during sustained capital-ship runs.',
+    armament: [
+      { name: 'Heavy HU Beam Rifle', mode: 'Beam', power: 38, range: 205 },
+    ],
+    tactics: 'Load Titan Kai on armored battlecarriers like Hastur Kai when pushing through Regulus-class flak.',
+  },
+  lobster_kai: {
+    id: 'lobster_kai', name: 'Lobster Kai', code: 'FS-41K',
+    class: 'fighter', role: 'strike', artKey: 'lobsterKai',
+    cardArt: 'art/fleet/ships/lobster_kai.webp',
+    hp: 225, shield: 45, atk: 36, range: 195, speed: 96, rof: 0.60, shipsPerDiv: 46,
+    weapon: 'rail', color: '#ff7066', size: 19,
+    hangarSlots: 0, isFighterWing: true, wingPower: 1.20, antiAirBonus: 1.45, detachable: true, canEquipAce: false,
+    unique: false, reqShipyard: 1, reqTech: null,
+    cost: { credits: 82, minerals: 44, crew: 18 },
+    summary: 'High-agility space superiority interceptor dealing 1.45x damage against enemy sorties.',
+    lore: 'Sporting swept red interceptor fins and rapid-cycling autocannons, Lobster Kai excels at shredding enemy Hive Carrier launches before they reach friendly decks.',
+    armament: [
+      { name: 'Interceptor Autocannons', mode: 'AA Rail', power: 36, range: 195 },
+    ],
+    tactics: 'Always embark at least one Lobster Kai wing on your flagship to sweep hostile sorties out of the sky.',
+  },
+  crane_kai: {
+    id: 'crane_kai', name: 'Crane Kai', code: 'FFA-81K',
+    class: 'fighter', role: 'strike', artKey: 'craneKai',
+    cardArt: 'art/fleet/ships/crane_kai.webp',
+    hp: 235, shield: 45, atk: 42, range: 215, speed: 94, rof: 0.66, shipsPerDiv: 44,
+    weapon: 'missile', color: '#78e8ff', size: 20,
+    hangarSlots: 0, isFighterWing: true, wingPower: 1.30, detachable: true, canEquipAce: false,
+    unique: false, reqShipyard: 1, reqTech: null,
+    cost: { credits: 88, minerals: 50, crew: 18 },
+    summary: 'Long-legged carrier attack fighter carrying precision anti-ship warheads.',
+    lore: 'Named for its high-aspect gull wings, Crane Kai gives Eden carriers lethal standoff strike power well before expensive Athena or Hyperion programs finish.',
+    armament: [
+      { name: 'Anti-Ship Torpedo Pods', mode: 'Missile', power: 42, range: 215 },
+    ],
+    tactics: 'Deploy Crane Kai on Siren Kai or Iris Kai to punish slow enemy battleships from standoff range.',
+  },
+  athena_kai: {
+    id: 'athena_kai', name: 'Athena Kai', code: 'CHU-03FK',
+    class: 'fighter', role: 'strike', artKey: 'athenaKaiJet',
+    cardArt: 'art/fleet/ships/athena_kai.webp',
+    hp: 265, shield: 65, atk: 46, range: 220, speed: 96, rof: 0.60, shipsPerDiv: 42,
+    weapon: 'rail', color: '#ff85d8', size: 20,
+    hangarSlots: 0, isFighterWing: true, wingPower: 1.45, detachable: true, canEquipAce: true,
+    unique: false, reqShipyard: 2, reqTech: 'kai_hull_refit',
+    cost: { credits: 118, minerals: 68, crew: 22 },
+    summary: 'Ace-grade transformable HU interceptor excelling in high-speed flanking strikes.',
+    lore: 'The iconic CHU-03F Athena frame brought to Kai specification with variable-sweep jet thrusters and rapid armor-piercing rail rifles. Favorite mount of squadron aces across the fleet.',
+    armament: [
+      { name: 'Variable-Mode Rail Rifle', mode: 'Rail', power: 46, range: 220 },
+    ],
+    tactics: 'Pair Athena Kai with Moth or high-training pilots to shred flank and rear armor effortlessly.',
+  },
+  pallas: {
+    id: 'pallas', name: 'Pallas', code: 'CHU-05F',
+    class: 'fighter', role: 'strike', artKey: 'pallasJet',
+    cardArt: 'art/fleet/ships/pallas.webp',
+    hp: 245, shield: 50, atk: 44, range: 215, speed: 94, rof: 0.62, shipsPerDiv: 46,
+    weapon: 'missile', color: '#69cfff', size: 20,
+    hangarSlots: 0, isFighterWing: true, wingPower: 1.55, detachable: true, canEquipAce: true,
+    unique: false, reqShipyard: 1, reqTech: null,
+    cost: { credits: 96, minerals: 54, crew: 20 },
+    summary: 'Premier early-campaign transformable variable wing ready to launch from Turn 1.',
+    lore: 'Faster and more lethal than standard Mars units, Pallas serves as Eden\'s elite pre-Kai strike craft. Its adaptable missile racks let carriers dominate skies right out of drydock.',
+    armament: [
+      { name: 'Variable-Wing Salvo Pods', mode: 'Missile', power: 44, range: 215 },
+    ],
+    tactics: 'Equip Pallas into Elysium Dawn or Willowfall Ark on Turn 1 for immediate high-value sorties.',
+  },
+  pallas_kai: {
+    id: 'pallas_kai', name: 'Pallas Kai', code: 'CHU-05FK',
+    class: 'fighter', role: 'strike', artKey: 'proc_pallas_kai',
+    cardArt: 'art/fleet/ships/pallas_kai.webp',
+    hp: 290, shield: 85, atk: 54, range: 235, speed: 100, rof: 0.56, shipsPerDiv: 40,
+    weapon: 'rail', color: '#78f0ff', size: 21,
+    hangarSlots: 0, isFighterWing: true, wingPower: 1.85, detachable: true, canEquipAce: true,
+    unique: false, reqShipyard: 2, reqTech: 'kai_hull_refit',
+    cost: { credits: 145, minerals: 85, crew: 24 },
+    summary: 'Upgraded supreme variable interceptor combining scorching speed with lethal strike power.',
+    lore: 'Refitted with overclocked vernier packs and twin armored beam-rail mounts, Pallas Kai bridges the gap between standard carrier wings and the classified Hyperion program.',
+    armament: [
+      { name: 'Twin Kai Variable Cannons', mode: 'Rail', power: 54, range: 235 },
+    ],
+    tactics: 'Fill Zephyr Valkyrie and Artemis Kai bays with Pallas Kai for relentless multi-wave air supremacy.',
+  },
+  hyperion: {
+    id: 'hyperion', name: 'Hyperion', code: 'HYP-01',
+    class: 'fighter', role: 'strike', artKey: 'proc_hyperion',
+    cardArt: 'art/fleet/ships/hyperion.webp',
+    hp: 300, shield: 80, atk: 58, range: 295, speed: 92, rof: 0.78, shipsPerDiv: 30,
+    weapon: 'sniper', color: '#4ef2a4', size: 22,
+    hangarSlots: 0, isFighterWing: true, wingPower: 1.75, detachable: true, canEquipAce: true,
+    unique: false, reqShipyard: 2, reqTech: 'hyperion_program',
+    cost: { credits: 165, minerals: 95, crew: 26 },
+    summary: 'Emerald long-range sniper wing picking apart enemy hulls from outside flak range.',
+    lore: 'Born from Prof. Hal Ruess\'s classified sketches and finalized by Tika Brandt, Hyperion pairs miniature beam sniper rifles with whisper-quiet stealth thrusters.',
+    armament: [
+      { name: 'Long-Barrel Sniper Beam', mode: 'Sniper', power: 58, range: 295 },
+    ],
+    tactics: 'Embark Hyperion inside carriers to snipe enemy dreadnoughts before anti-air escorts can respond.',
+  },
+  hyperion_kai: {
+    id: 'hyperion_kai', name: 'Hyperion Kai', code: 'HYP-01K',
+    class: 'fighter', role: 'strike', artKey: 'proc_hyperion_kai',
+    cardArt: 'art/fleet/ships/hyperion_kai.webp',
+    hp: 420, shield: 220, atk: 78, range: 305, speed: 98, rof: 0.64, shipsPerDiv: 22,
+    weapon: 'kai_omni', color: '#78f5ff', size: 24,
+    hangarSlots: 0, isFighterWing: true, wingPower: 2.35, aegis: true, detachable: true, canEquipAce: true,
+    unique: false, reqShipyard: 3, reqTech: 'sovereign_celestial_kai',
+    cost: { credits: 265, minerals: 165, crew: 30 },
+    summary: 'Apex Sovereign Celestial HU equipped with hexagonal Aegis shields, omni-missiles, and particle sword.',
+    lore: 'The pinnacle of Eden\'s aerospace engineering, Hyperion Kai merges pearlescent delta-canard wings with a miniature hexagonal Aegis field and a close-quarters particle blade capable of cleaving battleship armor.',
+    armament: [
+      { name: 'Celestial Omni-Array', mode: 'Omni', power: 78, range: 305 },
+      { name: 'Particle Sword Finisher', mode: 'Melee', power: 128, range: 115 },
+    ],
+    tactics: 'Load Hyperion Kai into Imperial Bastion or Artemis Kai — a single fully trained sortie wave tears through enemy flagships.',
+  },
+  dir_talos: {
+    id: 'dir_talos', name: 'Corrupted Talos', code: 'HU-AX5D',
+    class: 'fighter', role: 'strike', artKey: 'directorateTalos',
+    cardArt: 'art/fleet/ships/dir_talos.webp',
+    hp: 230, shield: 25, atk: 38, range: 195, speed: 88, rof: 0.70, shipsPerDiv: 46,
+    weapon: 'bio_beam', color: '#ff4868', size: 19,
+    hangarSlots: 0, isFighterWing: true, wingPower: 1.15, detachable: true, canEquipAce: false,
+    unique: false, reqShipyard: 1, reqTech: null, cost: null,
+    summary: 'Biologically enslaved Directorate HU fighter swarming from Chimera hive bays.',
+    lore: 'Once proud defenders of New Arcadia, surviving Talos units were grafted with Chimera neural filaments and repainted in jagged crimson to serve Queen Vespera.',
+    armament: [
+      { name: 'Corrupted Bio-Rifle', mode: 'Bio-Beam', power: 38, range: 195 },
+    ],
+    tactics: 'Bring Lobster Kai or Regulus Kai flak screens to swat Talos sorties before they dive.',
+  },
+  dir_medusa: {
+    id: 'dir_medusa', name: 'Corrupted Medusa', code: 'HU-M34D',
+    class: 'fighter', role: 'strike', artKey: 'directorateMedusa',
+    cardArt: 'art/fleet/ships/dir_medusa.webp',
+    hp: 250, shield: 35, atk: 40, range: 215, speed: 82, rof: 0.76, shipsPerDiv: 40,
+    weapon: 'bio_missile', color: '#ff5c8a', size: 20,
+    hangarSlots: 0, isFighterWing: true, wingPower: 1.20, detachable: true, canEquipAce: false,
+    unique: false, reqShipyard: 1, reqTech: null, cost: null,
+    summary: 'Chimera-modified heavy missile HU fighter launched from Brood Hive Carriers.',
+    lore: 'Outfitted with bio-organic missile blisters along its armored shoulders, Corrupted Medusa weaves around screening cruisers to pepper capitals with corrosive warheads.',
+    armament: [
+      { name: 'Corrosive Salvo Blisters', mode: 'Bio-Missile', power: 40, range: 215 },
+    ],
+    tactics: 'Keep shield capacitors charged and prioritize shooting down enemy Hive Carriers to halt Medusa reinforcements.',
   },
 };
 
@@ -311,7 +1026,7 @@ export const COLONY_UPGRADES = {
   shipyard: {
     id: 'shipyard', name: 'Orbital Shipyard', maxLevel: 3, icon: '🏗',
     costs: [null, { credits: 180, minerals: 120 }, { credits: 320, minerals: 220 }],
-    desc: 'Expands drydock bays (Lv.2 unlocks Dreadnoughts/Carriers, Lv.3 unlocks Apex Flagships).',
+    desc: 'Expands drydock bays (Lv.2 unlocks Dreadnoughts/Carriers, Lv.3 unlocks Apex Flagships & Super Carriers).',
   },
   agri: {
     id: 'agri', name: 'Agri-Domes', maxLevel: 3, icon: '🌾',
@@ -361,8 +1076,8 @@ export const TECH_TREE = [
   {
     id: 'kai_hull_refit', tier: 1, branch: 'capital', col: 0, row: 0, icon: '⚓',
     name: 'Kai Hull Refits', cost: 100, req: [], requiresRuess: false,
-    effectText: 'Unlocks Azoras Kai Dreadnought & Selene Kai Fleet Carrier.',
-    unlocksShips: ['azoras_kai', 'selene_kai', 'athena_kai'],
+    effectText: 'Unlocks Nodens Kai, Asura Kai, Selene/Iris/Hastur Carriers, Corvus/Palmyra Cruisers, Cyclops DD & Athena/Pallas Kai wings.',
+    unlocksShips: ['nodens_kai', 'asura_kai', 'selene_kai', 'iris_kai', 'hastur_kai', 'corvus_kai', 'palmyra_kai', 'cyclops_kai', 'athena_kai', 'pallas_kai'],
   },
   {
     id: 'particle_capacitors', tier: 1, branch: 'capital', col: 0, row: 1, icon: '⚡',
@@ -387,8 +1102,8 @@ export const TECH_TREE = [
   {
     id: 'dreadnought_keels', tier: 2, branch: 'capital', col: 1, row: 0, icon: '♛',
     name: 'Heavy Dreadnought Keels', cost: 170, req: ['kai_hull_refit'], requiresRuess: false,
-    effectText: 'Unlocks Asura Kai Flagship, Nineveh Siege Ship & Ascendant Strike Carrier.',
-    unlocksShips: ['asura_kai', 'nineveh', 'eden_carrier'],
+    effectText: 'Unlocks Azoras & Azoras Kai Dreadnoughts, Siren Kai, Ascendant & Artemis Kai Super Carrier.',
+    unlocksShips: ['azoras', 'azoras_kai', 'siren_kai', 'eden_carrier', 'artemis_kai'],
   },
   {
     id: 'aegis_grid_array', tier: 2, branch: 'capital', col: 1, row: 1, icon: '◈',
@@ -425,8 +1140,9 @@ export const TECH_TREE = [
   {
     id: 'resonance_lances', tier: 3, branch: 'apex', col: 3, row: 0, icon: '☄',
     name: 'Vane Resonance Breakers', cost: 240, req: ['dreadnought_keels', 'particle_capacitors'], requiresRuess: true,
-    effectText: '+25% damage vs Chimera bio-hulls & fortresses.',
+    effectText: '+25% damage vs Chimera bio-hulls & fortresses; unlocks Nineveh Siege Dreadnought.',
     antiChimeraBonus: 0.25,
+    unlocksShips: ['nineveh'],
   },
   {
     id: 'sovereign_celestial_kai', tier: 3, branch: 'apex', col: 3, row: 2, icon: '✦',
@@ -490,7 +1206,6 @@ export const LOCAL_SIM_MODULES = {
 
 // 18-Sector Star Graph (coordinates on 1000 x 620 strategic canvas; includes Rebuilding Planet Earth)
 export const SECTORS = [
-  // Eden Coalition (6 sectors, West — including Rebuilding Planet Earth)
   {
     id: 'planet_earth', name: 'Planet Earth', x: 92, y: 455, startOwner: 'eden', isEarth: true,
     shipyardLevel: 1, agriYield: 55, creditsYield: 80, mineralsYield: 95,
@@ -521,16 +1236,12 @@ export const SECTORS = [
     shipyardLevel: 2, agriYield: 40, creditsYield: 90, mineralsYield: 80,
     desc: 'Forward naval staging platform facing the Titan Gate Corridor.',
   },
-
-  // Main Corridor Chokepoint (1 sector, Center)
   {
     id: 'titan_gate_fortress', name: 'Titan Gate Fortress', x: 520, y: 220, startOwner: 'chimera',
     isFortress: true, fortification: 1.45,
     shipyardLevel: 1, agriYield: 20, creditsYield: 110, mineralsYield: 95,
     desc: 'Iserlohn-class fortress guarding the only direct corridor between Eden and Arcadia.',
   },
-
-  // Flank Corridor & Free Belt Syndicate (5 sectors, South Arc)
   {
     id: 'dust_nebula', name: 'Dust Nebula', x: 360, y: 470, startOwner: 'syndicate',
     shipyardLevel: 1, agriYield: 30, creditsYield: 80, mineralsYield: 90,
@@ -556,8 +1267,6 @@ export const SECTORS = [
     shipyardLevel: 1, agriYield: 45, creditsYield: 85, mineralsYield: 85,
     desc: 'Contested crossroads linking Freeport-7 to Chimera’s Arcadia Approach.',
   },
-
-  // Chimera Armada (6 sectors, East)
   {
     id: 'arcadia_approach', name: 'Arcadia Approach', x: 660, y: 200, startOwner: 'chimera',
     shipyardLevel: 2, agriYield: 50, creditsYield: 110, mineralsYield: 95,
@@ -596,7 +1305,6 @@ export const SECTORS = [
 export const SECTOR_MAP = Object.fromEntries(SECTORS.map((s) => [s.id, s]));
 
 export const WARP_LANES = [
-  // Eden Core & Rebuilding Planet Earth
   ['eden_prime', 'willowfall_orbital'],
   ['eden_prime', 'vesper_watch'],
   ['eden_prime', 'ceres_belt_mine'],
@@ -605,13 +1313,9 @@ export const WARP_LANES = [
   ['willowfall_orbital', 'lancer_station'],
   ['ceres_belt_mine', 'lancer_station'],
   ['ceres_belt_mine', 'vesper_watch'],
-
-  // Main Corridor (strictly through Titan Gate Fortress)
   ['lancer_station', 'titan_gate_fortress'],
   ['titan_gate_fortress', 'arcadia_approach'],
   ['arcadia_approach', 'new_arcadia'],
-
-  // Flank Corridor (bypasses Fortress via South)
   ['vesper_watch', 'dust_nebula'],
   ['dust_nebula', 'freeport_7'],
   ['freeport_7', 'iron_graveyard'],
@@ -620,8 +1324,6 @@ export const WARP_LANES = [
   ['shadow_rift', 'red_horizon'],
   ['red_horizon', 'freeport_7'],
   ['red_horizon', 'arcadia_approach'],
-
-  // Chimera Core
   ['arcadia_approach', 'scarlet_march'],
   ['scarlet_march', 'brood_nursery'],
   ['scarlet_march', 'new_arcadia'],
@@ -754,7 +1456,6 @@ export const TALENT_POOL = [
     specialty: 'Long-range Nineveh bombardment & fortress siege.',
     skill: { id: 'siege_barrage', name: 'Siege Barrage', cost: 95, duration: 8, quote: 'Zero all siege lances on the bastion core!' },
   },
-  // Expanded Sato's Harvest & Space Colony Veterans
   {
     id: 'marrow', name: 'Warden Ilse Marrow', rankId: 'rear_admiral', rank: 'Rear Admiral', maxFleets: 2,
     title: 'Warden of Willowfall · Fortress Defender', portrait: 'art/farm/people/marrow_front.webp',
@@ -1070,7 +1771,7 @@ export function makeCoreEdenAdmirals(playerGender = 'male') {
       portrait: 'art/farm/people/moth_front.webp',
       faction: 'eden',
       stats: { cmd: 86, tac: 92, log: 78, ace: 99 },
-      specialty: '+35% Destroyer & Strike Wing firepower/speed; deadly detached flanking raids.',
+      specialty: '+35% Destroyer & Fighter/HU firepower; deadly carrier-wing flanking raids.',
       skill: {
         id: 'valkyrie_wolfpack',
         name: 'Valkyrie Wolfpack',
@@ -1099,7 +1800,7 @@ export function makeCoreEdenAdmirals(playerGender = 'male') {
         name: 'Harvest Supply Line',
         cost: 85,
         duration: 10,
-        quote: 'No fleet starves under my watch. Hephaestus carriers, patch hulls and top off power cells!',
+        quote: 'No fleet starves under my watch. Willowfall Ark & Hephaestus carriers, patch hulls now!',
       },
     },
     retired_general: {
@@ -1137,7 +1838,6 @@ export const OFFICER_TEMPLATES = {
   ...SYNDICATE_ADMIRALS,
 };
 
-// Admirals (Player selectable Male/Female, General Rell, Commander Moth, Commander Sato, Retired General, Talent Pool, Researchers, Chimera & Syndicate)
 export function makeAdmirals(playerGender = 'male') {
   const core = makeCoreEdenAdmirals(playerGender);
   const talents = {};
@@ -1163,86 +1863,246 @@ export const SCENARIOS = [
     id: 'corridor',
     name: 'Battle of the Corridor Chokepoint',
     tag: 'CLASSIC LoGH 4v3',
-    desc: 'Queen Vespera pushes down the Main Corridor toward Eden. Command your Flagship, General Rell’s heavy line, Moth’s fast destroyers, and Sato’s Hephaestus supply fleet.',
+    desc: 'Queen Vespera pushes down the Main Corridor toward Eden. Command Elysium Dawn, Rell\'s Vanguard Sovereign, Moth\'s Zephyr Valkyrie, and Sato\'s Willowfall Ark with embarked fighter sorties.',
     arena: { w: 2200, h: 1360 },
     edenFleets: [
-      { admiral: 'player', callsign: 'Eden Flag Fleet', x: 500, y: 660, yaw: 0, formation: 'crescent',
-        divs: ['azoras_kai', 'selene_kai', 'selene_kai', 'naga', 'hyperion'] },
-      { admiral: 'rell', callsign: 'Rell 1st Heavy Fleet', x: 640, y: 420, yaw: 0.08, formation: 'spindle',
-        divs: ['asura_kai', 'azoras', 'azoras', 'fenrir_kai', 'mars_kai'] },
-      { admiral: 'moth', callsign: 'Moth Wolfpack', x: 560, y: 940, yaw: -0.15, formation: 'echelon',
-        divs: ['hyperion_kai', 'athena_kai', 'naga', 'naga', 'mars_kai'] },
-      { admiral: 'sato', callsign: 'Sato Logistics Wing', x: 320, y: 680, yaw: 0, formation: 'ring',
-        divs: ['hephaestus', 'hephaestus', 'nineveh', 'pallas'] },
+      {
+        admiral: 'player', callsign: 'Eden Flag Fleet', x: 500, y: 660, yaw: 0, formation: 'crescent',
+        divs: [
+          { typeId: 'flagship_magician', embarkedWings: ['pallas', 'athena_kai', 'lobster_kai', 'crane_kai'] },
+          { typeId: 'azoras', embarkedWings: ['mars_kai'] },
+          { typeId: 'iris_kai', embarkedWings: ['pallas', 'mars_kai', 'lobster_kai'] },
+          'regulus_kai',
+          'hannibal_kai',
+        ],
+      },
+      {
+        admiral: 'rell', callsign: 'Rell 1st Heavy Fleet', x: 640, y: 420, yaw: 0.08, formation: 'spindle',
+        divs: [
+          { typeId: 'flagship_rell', embarkedWings: ['mars_kai', 'titan_kai'] },
+          { typeId: 'azoras_kai', embarkedWings: ['pallas', 'lobster_kai'] },
+          'asura_kai',
+          'nodens_kai',
+          'fenrir_kai',
+        ],
+      },
+      {
+        admiral: 'moth', callsign: 'Moth Wolfpack', x: 560, y: 940, yaw: -0.15, formation: 'echelon',
+        divs: [
+          { typeId: 'flagship_moth', embarkedWings: ['pallas_kai', 'athena_kai', 'hyperion', 'lobster_kai', 'crane_kai'] },
+          { typeId: 'siren_kai', embarkedWings: ['athena_kai', 'pallas', 'crane_kai'] },
+          'naga',
+          'cerberus_kai',
+          'gulon_kai',
+        ],
+      },
+      {
+        admiral: 'sato', callsign: 'Sato Logistics Wing', x: 320, y: 680, yaw: 0, formation: 'ring',
+        divs: [
+          { typeId: 'flagship_sato', embarkedWings: ['mars_kai', 'lobster_kai', 'crane_kai', 'titan_kai'] },
+          { typeId: 'hephaestus', embarkedWings: ['mars_kai'] },
+          'regulus_kai',
+          'tiamat_kai',
+        ],
+      },
     ],
     enemyFleets: [
-      { admiral: 'vespera', callsign: 'Vespera Sovereign Armada', x: 1680, y: 680, yaw: Math.PI, formation: 'crescent',
-        divs: ['vespera_flagship', 'acid_leviathan', 'hive_carrier', 'dir_medusa', 'dir_talos'] },
-      { admiral: 'kraven', callsign: 'Kraven Siege Brood', x: 1540, y: 420, yaw: Math.PI - 0.1, formation: 'spindle',
-        divs: ['acid_leviathan', 'acid_leviathan', 'hive_carrier', 'spore_destroyer', 'dir_medusa'] },
-      { admiral: 'nyx', callsign: 'Nyx Flank Swarm', x: 1600, y: 950, yaw: Math.PI + 0.14, formation: 'echelon',
-        divs: ['hive_carrier', 'dir_talos', 'dir_talos', 'dir_medusa', 'spore_destroyer'] },
+      {
+        admiral: 'vespera', callsign: 'Vespera Sovereign Armada', x: 1680, y: 680, yaw: Math.PI, formation: 'crescent',
+        divs: [
+          { typeId: 'vespera_flagship', embarkedWings: ['dir_talos', 'dir_medusa', 'dir_talos', 'dir_medusa', 'dir_talos'] },
+          'acid_leviathan',
+          { typeId: 'hive_carrier', embarkedWings: ['dir_talos', 'dir_medusa', 'dir_talos'] },
+          'dir_medusa',
+          'dir_talos',
+        ],
+      },
+      {
+        admiral: 'kraven', callsign: 'Kraven Siege Brood', x: 1540, y: 420, yaw: Math.PI - 0.1, formation: 'spindle',
+        divs: [
+          'acid_leviathan',
+          'acid_leviathan',
+          { typeId: 'hive_carrier', embarkedWings: ['dir_talos', 'dir_medusa', 'dir_talos'] },
+          'spore_destroyer',
+          'dir_medusa',
+        ],
+      },
+      {
+        admiral: 'nyx', callsign: 'Nyx Flank Swarm', x: 1600, y: 950, yaw: Math.PI + 0.14, formation: 'echelon',
+        divs: [
+          { typeId: 'hive_carrier', embarkedWings: ['dir_talos', 'dir_medusa', 'dir_talos'] },
+          'dir_talos',
+          'dir_talos',
+          'dir_medusa',
+          'spore_destroyer',
+        ],
+      },
     ],
   },
   {
     id: 'wolfpack',
-    name: "Moth's Destroyer Flanking Raid",
+    name: "Moth's Destroyer & Carrier Raid",
     tag: 'HIGH-SPEED FLANK',
-    desc: 'Vespera’s heavy Siege Brood advances in tight Line formation. Use Rell to pin their front while Moth detaches Hyperion Kai & Naga wings to shred their exposed rear.',
+    desc: 'Vespera’s heavy Siege Brood advances in Line formation. Pin their front with Vanguard Sovereign while Zephyr Valkyrie and Siren Kai flood their stern with sorties and flanking destroyers.',
     arena: { w: 2000, h: 1260 },
     edenFleets: [
-      { admiral: 'moth', callsign: 'Moth Strike Wing', x: 540, y: 920, yaw: -0.35, formation: 'echelon',
-        divs: ['hyperion_kai', 'hyperion_kai', 'athena_kai', 'naga', 'mars_kai'] },
-      { admiral: 'rell', callsign: 'Rell Anvil Fleet', x: 480, y: 540, yaw: 0, formation: 'ring',
-        divs: ['azoras_kai', 'azoras', 'nineveh', 'hephaestus'] },
+      {
+        admiral: 'moth', callsign: 'Moth Strike Wing', x: 540, y: 920, yaw: -0.35, formation: 'echelon',
+        divs: [
+          { typeId: 'flagship_moth', embarkedWings: ['pallas_kai', 'athena_kai', 'hyperion', 'lobster_kai', 'crane_kai'] },
+          { typeId: 'siren_kai', embarkedWings: ['pallas_kai', 'athena_kai', 'crane_kai'] },
+          'cyclops_kai',
+          'fenrir_kai',
+          'gulon_kai',
+        ],
+      },
+      {
+        admiral: 'rell', callsign: 'Rell Anvil Fleet', x: 480, y: 540, yaw: 0, formation: 'ring',
+        divs: [
+          { typeId: 'flagship_rell', embarkedWings: ['mars_kai', 'titan_kai'] },
+          { typeId: 'azoras_kai', embarkedWings: ['pallas', 'lobster_kai'] },
+          'regulus_kai',
+          { typeId: 'hephaestus', embarkedWings: ['mars_kai'] },
+        ],
+      },
     ],
     enemyFleets: [
-      { admiral: 'kraven', callsign: 'Kraven Heavy Wall', x: 1420, y: 560, yaw: Math.PI, formation: 'line',
-        divs: ['acid_leviathan', 'acid_leviathan', 'acid_leviathan', 'hive_carrier', 'dir_medusa'] },
-      { admiral: 'nyx', callsign: 'Nyx Escort Screen', x: 1520, y: 840, yaw: Math.PI + 0.2, formation: 'spindle',
-        divs: ['dir_talos', 'dir_medusa', 'spore_destroyer', 'spore_destroyer'] },
+      {
+        admiral: 'kraven', callsign: 'Kraven Heavy Wall', x: 1420, y: 560, yaw: Math.PI, formation: 'line',
+        divs: [
+          'acid_leviathan',
+          'acid_leviathan',
+          'acid_leviathan',
+          { typeId: 'hive_carrier', embarkedWings: ['dir_talos', 'dir_medusa', 'dir_talos'] },
+          'dir_medusa',
+        ],
+      },
+      {
+        admiral: 'nyx', callsign: 'Nyx Escort Screen', x: 1520, y: 840, yaw: Math.PI + 0.2, formation: 'spindle',
+        divs: ['dir_talos', 'dir_medusa', 'spore_destroyer', 'spore_destroyer'],
+      },
     ],
   },
   {
     id: 'apex',
     name: 'Apex Showcase: Sovereign Celestial',
     tag: 'ENDGAME TECH',
-    desc: 'Full late-game clash featuring Azoras Kai, Asura Kai, Nineveh, Hephaestus, and Hyperion Kai with hexagonal Aegis shields & particle sword slashes against Vespera’s elite armada.',
+    desc: 'Endgame armada clash starring Elysium Dawn, Artemis Kai 6-bay Super Carrier, Azoras Kai, Nineveh, and embarked Hyperion Kai sorties against Queen Vespera\'s Sovereign Chrysalis.',
     arena: { w: 2200, h: 1360 },
     edenFleets: [
-      { admiral: 'player', callsign: 'Grand Marshal Armada', x: 520, y: 660, yaw: 0, formation: 'crescent',
-        divs: ['asura_kai', 'azoras_kai', 'nineveh', 'hyperion_kai', 'hephaestus'] },
-      { admiral: 'rell', callsign: 'Rell Dreadnoughts', x: 640, y: 400, yaw: 0.08, formation: 'spindle',
-        divs: ['azoras_kai', 'asura_kai', 'selene_kai', 'fenrir_kai', 'hyperion'] },
-      { admiral: 'moth', callsign: 'Sovereign Ace Wing', x: 600, y: 940, yaw: -0.15, formation: 'echelon',
-        divs: ['hyperion_kai', 'hyperion_kai', 'athena_kai', 'naga', 'mars_kai'] },
+      {
+        admiral: 'player', callsign: 'Grand Marshal Armada', x: 520, y: 660, yaw: 0, formation: 'crescent',
+        divs: [
+          { typeId: 'flagship_magician', embarkedWings: ['hyperion_kai', 'pallas_kai', 'athena_kai', 'lobster_kai'] },
+          { typeId: 'artemis_kai', embarkedWings: ['hyperion_kai', 'pallas_kai', 'athena_kai', 'hyperion', 'lobster_kai', 'crane_kai'] },
+          { typeId: 'azoras_kai', embarkedWings: ['pallas_kai', 'lobster_kai', 'crane_kai'] },
+          { typeId: 'nineveh', embarkedWings: ['hyperion', 'mars_kai'] },
+          'regulus_kai',
+        ],
+      },
+      {
+        admiral: 'rell', callsign: 'Rell Dreadnoughts', x: 640, y: 400, yaw: 0.08, formation: 'spindle',
+        divs: [
+          { typeId: 'flagship_rell', embarkedWings: ['pallas_kai', 'titan_kai'] },
+          { typeId: 'azoras_kai', embarkedWings: ['pallas_kai', 'lobster_kai'] },
+          { typeId: 'azoras_kai', embarkedWings: ['athena_kai', 'lobster_kai'] },
+          'hannibal_kai',
+          'regulus_kai',
+        ],
+      },
+      {
+        admiral: 'moth', callsign: 'Sovereign Ace Wing', x: 600, y: 940, yaw: -0.15, formation: 'echelon',
+        divs: [
+          { typeId: 'flagship_moth', embarkedWings: ['hyperion_kai', 'pallas_kai', 'athena_kai', 'lobster_kai', 'crane_kai'] },
+          { typeId: 'siren_kai', embarkedWings: ['hyperion_kai', 'pallas_kai', 'athena_kai', 'crane_kai'] },
+          'hyperion_kai',
+          'cyclops_kai',
+          'fenrir_kai',
+        ],
+      },
     ],
     enemyFleets: [
-      { admiral: 'vespera', callsign: 'Queen Vespera Prime', x: 1660, y: 650, yaw: Math.PI, formation: 'crescent',
-        divs: ['vespera_flagship', 'vespera_flagship', 'acid_leviathan', 'hive_carrier', 'dir_talos'] },
-      { admiral: 'kraven', callsign: 'Kraven Apex Brood', x: 1560, y: 390, yaw: Math.PI - 0.1, formation: 'spindle',
-        divs: ['vespera_flagship', 'acid_leviathan', 'acid_leviathan', 'dir_medusa', 'spore_destroyer'] },
-      { admiral: 'nyx', callsign: 'Nyx Phantom Swarm', x: 1580, y: 950, yaw: Math.PI + 0.15, formation: 'echelon',
-        divs: ['hive_carrier', 'hive_carrier', 'dir_talos', 'dir_talos', 'dir_medusa'] },
+      {
+        admiral: 'vespera', callsign: 'Queen Vespera Prime', x: 1660, y: 650, yaw: Math.PI, formation: 'crescent',
+        divs: [
+          { typeId: 'vespera_flagship', embarkedWings: ['dir_talos', 'dir_medusa', 'dir_talos', 'dir_medusa', 'dir_talos'] },
+          'acid_leviathan',
+          { typeId: 'hive_carrier', embarkedWings: ['dir_talos', 'dir_medusa', 'dir_talos'] },
+          'acid_leviathan',
+          'dir_talos',
+        ],
+      },
+      {
+        admiral: 'kraven', callsign: 'Kraven Apex Brood', x: 1560, y: 390, yaw: Math.PI - 0.1, formation: 'spindle',
+        divs: [
+          'acid_leviathan',
+          'acid_leviathan',
+          { typeId: 'hive_carrier', embarkedWings: ['dir_talos', 'dir_medusa', 'dir_talos'] },
+          'dir_medusa',
+          'spore_destroyer',
+        ],
+      },
+      {
+        admiral: 'nyx', callsign: 'Nyx Phantom Swarm', x: 1580, y: 950, yaw: Math.PI + 0.15, formation: 'echelon',
+        divs: [
+          { typeId: 'hive_carrier', embarkedWings: ['dir_talos', 'dir_medusa', 'dir_talos'] },
+          { typeId: 'hive_carrier', embarkedWings: ['dir_talos', 'dir_medusa', 'dir_talos'] },
+          'dir_talos',
+          'dir_talos',
+          'dir_medusa',
+        ],
+      },
     ],
   },
   {
     id: 'retired_general_test',
     name: "Retired General's Vanguard",
     tag: 'BETA GENERAL TEST',
-    desc: 'Field-test the legendary Retired General commanding an Apex Eden flagship line alongside Sato’s Hephaestus wing against Queen Vespera’s heavy Chimera line.',
+    desc: 'Field-test Imperial Bastion under the legendary Retired General alongside Artemis Kai, Azoras Kai, and Willowfall Ark against Queen Vespera\'s Sovereign Guard.',
     arena: { w: 2200, h: 1360 },
     edenFleets: [
-      { admiral: 'retired_general', callsign: 'Old Marshal Vanguard', x: 540, y: 660, yaw: 0, formation: 'spindle',
-        divs: ['asura_kai', 'azoras_kai', 'eden_carrier', 'nineveh', 'hyperion_kai'] },
-      { admiral: 'sato', callsign: 'Sato Field Support', x: 340, y: 680, yaw: 0, formation: 'ring',
-        divs: ['hephaestus', 'selene_kai', 'fenrir_kai', 'naga'] },
+      {
+        admiral: 'retired_general', callsign: 'Old Marshal Vanguard', x: 540, y: 660, yaw: 0, formation: 'spindle',
+        divs: [
+          { typeId: 'flagship_general', embarkedWings: ['hyperion_kai', 'pallas_kai', 'athena_kai', 'lobster_kai', 'crane_kai'] },
+          { typeId: 'azoras_kai', embarkedWings: ['pallas_kai', 'lobster_kai', 'crane_kai'] },
+          { typeId: 'artemis_kai', embarkedWings: ['hyperion', 'pallas_kai', 'athena_kai', 'lobster_kai', 'crane_kai'] },
+          { typeId: 'nineveh', embarkedWings: ['mars_kai', 'lobster_kai'] },
+          'regulus_kai',
+          'hyperion_kai',
+        ],
+      },
+      {
+        admiral: 'sato', callsign: 'Sato Field Support', x: 340, y: 680, yaw: 0, formation: 'ring',
+        divs: [
+          { typeId: 'flagship_sato', embarkedWings: ['mars_kai', 'lobster_kai', 'crane_kai', 'titan_kai'] },
+          { typeId: 'hephaestus', embarkedWings: ['mars_kai'] },
+          'hannibal_kai',
+          'regulus_kai',
+        ],
+      },
     ],
     enemyFleets: [
-      { admiral: 'vespera', callsign: 'Vespera Sovereign Guard', x: 1660, y: 560, yaw: Math.PI, formation: 'crescent',
-        divs: ['vespera_flagship', 'acid_leviathan', 'hive_carrier', 'dir_medusa', 'dir_talos'] },
-      { admiral: 'kraven', callsign: 'Kraven Iron Brood', x: 1560, y: 860, yaw: Math.PI - 0.08, formation: 'spindle',
-        divs: ['acid_leviathan', 'acid_leviathan', 'hive_carrier', 'spore_destroyer', 'dir_talos'] },
+      {
+        admiral: 'vespera', callsign: 'Vespera Sovereign Guard', x: 1660, y: 560, yaw: Math.PI, formation: 'crescent',
+        divs: [
+          { typeId: 'vespera_flagship', embarkedWings: ['dir_talos', 'dir_medusa', 'dir_talos', 'dir_medusa', 'dir_talos'] },
+          'acid_leviathan',
+          { typeId: 'hive_carrier', embarkedWings: ['dir_talos', 'dir_medusa', 'dir_talos'] },
+          'dir_medusa',
+          'dir_talos',
+        ],
+      },
+      {
+        admiral: 'kraven', callsign: 'Kraven Iron Brood', x: 1560, y: 860, yaw: Math.PI - 0.08, formation: 'spindle',
+        divs: [
+          'acid_leviathan',
+          'acid_leviathan',
+          { typeId: 'hive_carrier', embarkedWings: ['dir_talos', 'dir_medusa', 'dir_talos'] },
+          'spore_destroyer',
+          'dir_talos',
+        ],
+      },
     ],
   },
 ];

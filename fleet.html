@@ -20,7 +20,10 @@
   <!-- Title / Mode Launcher Overlay -->
   <div id="launcher" class="overlay">
     <div class="launcher-card">
-      <div class="eyebrow">SATO'S HARVEST SPIN-OFF · ROM-FREE DE NOVO ENGINE · 3-POWER GALACTIC EDITION</div>
+      <div class="launcher-top-bar">
+        <div class="eyebrow">SATO'S HARVEST SPIN-OFF · ROM-FREE DE NOVO ENGINE · 3-POWER GALACTIC EDITION</div>
+        <button id="btnLauncherCodex" class="mini-btn codex-top-btn" title="Open Field Guide &amp; Ship Encyclopedia (H)">📘 Field Guide &amp; Ships</button>
+      </div>
       <h1>EARTHLIGHT: GALACTIC CHRONICLES</h1>
       <p class="subtitle">
         After escaping Earth, Dr. Vane created <strong>Vespera</strong> from his specimens in deep space.
@@ -148,6 +151,7 @@
       <div id="floatDeltaLayer" class="float-delta-layer"></div>
 
       <div class="camp-actions">
+        <button id="btnCampCodex" class="mini-btn codex-top-btn" title="Open Field Guide &amp; Ship Encyclopedia (H)">📘 Guide &amp; Ships</button>
         <button id="btnOpenStory" class="mini-btn story-top-btn" title="Open Interactive Storyline Chapters">📖 Story <span id="storyUnreadBadge" class="story-badge">1</span></button>
         <button id="btnEngageBattle" class="battle-alert-btn hidden">⚔ ENGAGE BATTLE (<span id="pendingBattleCount">0</span>)</button>
         <button id="btnNextTurn" class="primary-btn compact-btn">NEXT TURN ▸</button>
@@ -159,6 +163,9 @@
     </header>
 
     <div id="campBanner" class="camp-banner hidden"></div>
+
+    <!-- Collapsible First-Turn Guided Commander Checklist -->
+    <div id="onboardingGuide" class="onboarding-guide hidden"></div>
 
     <div class="camp-workspace">
       <!-- Left: 18-Sector Star Map (includes Rebuilding Planet Earth) -->
@@ -233,6 +240,7 @@
         <button class="spd-btn" data-spd="2">2×</button>
         <button class="spd-btn" data-spd="4">4×</button>
       </div>
+      <button id="btnBattleCodex" class="mini-btn codex-top-btn" title="Open Field Guide &amp; Ship Encyclopedia (H)">📘 Guide</button>
       <button id="btnSound" class="mini-btn" title="Toggle Audio">🔊</button>
     </div>
   </header>
@@ -321,6 +329,9 @@
 
   <!-- Full-Screen Visual Branching Tech Tree Modal -->
   <div id="techTreeModal" class="overlay tech-tree-overlay hidden"></div>
+
+  <!-- Field Guide & Big Visual Ship/Flagship Encyclopedia Modal -->
+  <div id="codexModal" class="overlay codex-overlay hidden"></div>
 
   <!-- 7-Chapter Visual-Novel Storyline Overlay -->
   <div id="storyModal" class="overlay story-overlay hidden"></div>

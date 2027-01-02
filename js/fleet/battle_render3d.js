@@ -234,6 +234,64 @@ export class FleetBattleRenderer3D {
     this.lastBoomCount = 0;
     this.battleGroupVisible = true;
 
+    // Pooled InstancedMesh & contrail buffers for live Carrier Sortie fighter/HU squadrons (60+ fps!)
+    this.maxSorties = 128;
+    const sortieGeo = new THREE.ConeGeometry(3.2, 11.5, 4);
+    sortieGeo.rotateZ(-Math.PI / 2);
+    sortieGeo.scale(1.0, 0.36, 1.35);
+    this.sortieBodies = new THREE.InstancedMesh(
+      sortieGeo,
+      new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.45, roughness: 0.25, emissive: 0x1a283c, emissiveIntensity: 0.35 }),
+      this.maxSorties,
+    );
+    this.sortieBodies.count = 0;
+    this.sortieBodies.frustumCulled = false;
+    this.sortieBodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.vfxGroup.add(this.sortieBodies);
+
+    this.sortieEngines = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(1.75, 6, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.92, depthWrite: false }),
+      this.maxSorties,
+    );
+    this.sortieEngines.count = 0;
+    this.sortieEngines.frustumCulled = false;
+    this.sortieEngines.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.vfxGroup.add(this.sortieEngines);
+
+    // Luminous contrail LineSegments (up to 6 segments per sortie = 12 vertices * maxSorties)
+    this.sortieTrailSegs = 6;
+    const maxTrailVerts = this.maxSorties * this.sortieTrailSegs * 2;
+    const trailPos = new Float32Array(maxTrailVerts * 3);
+    const trailCol = new Float32Array(maxTrailVerts * 3);
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3).setUsage(THREE.DynamicDrawUsage));
+    trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3).setUsage(THREE.DynamicDrawUsage));
+    trailGeo.setDrawRange(0, 0);
+    this.sortieTrails = new THREE.LineSegments(
+      trailGeo,
+      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    this.sortieTrails.frustumCulled = false;
+    this.vfxGroup.add(this.sortieTrails);
+
+    // Micro-weapon flash LineSegments for active sortie strafing runs
+    const maxShotVerts = this.maxSorties * 2;
+    const shotGeo = new THREE.BufferGeometry();
+    shotGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(maxShotVerts * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    shotGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(maxShotVerts * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    shotGeo.setDrawRange(0, 0);
+    this.sortieShots = new THREE.LineSegments(
+      shotGeo,
+      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    this.sortieShots.frustumCulled = false;
+    this.vfxGroup.add(this.sortieShots);
+
+    this.sortieTrailHistory = new Map(); // sortieId -> Array<{x,y,z}>
+    this._dummyObj = new THREE.Object3D();
+    this._tmpColor = new THREE.Color();
+
     // Dynamic explosion PointLight pool (3 lights illuminate nearby 3D hulls!)
     this.blastLights = [];
     for (let i = 0; i < 3; i++) {
@@ -256,12 +314,14 @@ export class FleetBattleRenderer3D {
 
   buildTitleShowcase() {
     const lineUp = [
-      { id: 'asura_kai', pos: [-95, 10, 45], yaw: -0.18, sc: 2.3 },
-      { id: 'azoras_kai', pos: [-165, -8, -40], yaw: -0.12, sc: 2.1 },
-      { id: 'eden_carrier', pos: [-210, 22, 125], yaw: -0.22, sc: 1.9 },
-      { id: 'hyperion_kai', pos: [-20, 4, -5], yaw: -0.15, sc: 2.1 },
-      { id: 'vespera_flagship', pos: [145, 16, -28], yaw: Math.PI - 0.16, sc: 2.35 },
-      { id: 'acid_leviathan', pos: [210, -12, 75], yaw: Math.PI + 0.14, sc: 2.0 },
+      { id: 'flagship_magician', pos: [-92, 12, 32], yaw: -0.18, sc: 1.95 },
+      { id: 'flagship_rell', pos: [-175, -8, -46], yaw: -0.14, sc: 1.9 },
+      { id: 'flagship_moth', pos: [-148, 28, 124], yaw: -0.22, sc: 1.85 },
+      { id: 'flagship_sato', pos: [-238, 10, 48], yaw: -0.12, sc: 1.75 },
+      { id: 'azoras_kai', pos: [-35, -6, -68], yaw: -0.16, sc: 1.7 },
+      { id: 'hyperion_kai', pos: [-12, 10, 8], yaw: -0.15, sc: 1.95 },
+      { id: 'vespera_flagship', pos: [148, 16, -24], yaw: Math.PI - 0.16, sc: 2.05 },
+      { id: 'flagship_moraine', pos: [215, -10, 88], yaw: Math.PI + 0.12, sc: 1.72 },
     ];
     for (const s of lineUp) {
       const m = buildShipModel3D(s.id, this.envMap);
@@ -879,6 +939,9 @@ export class FleetBattleRenderer3D {
       this.missilePool[i].head.visible = false;
     }
 
+    // 4b. Pooled InstancedMesh 3D Carrier Sortie Squadrons (fighters/HUs) + luminous contrails + micro-weapon flashes!
+    this.renderSorties(sim, t);
+
     // 5. 3D Hyperion Kai Super Particle Sword Slashes
     const activeSlashes = new Set(sim.slashes);
     for (const s of sim.slashes) {
@@ -991,14 +1054,11 @@ export class FleetBattleRenderer3D {
     // Render WebGL2 3D Scene
     this.renderer.render(this.scene, this.camera);
 
-    // 7. Crisp 2D HUD Overlay Layer (transparent background!)
+    // 7. Crisp 2D HUD Overlay Layer (transparent background!) with screen-space vertical de-confliction
     const g = this.ctx;
     g.clearRect(0, 0, this.w, this.h);
 
-    for (const f of sim.fleets) {
-      if (!sim.fleetAlive(f)) continue;
-      this.drawFleetBanner(g, sim, f, uiState.selectedIds.includes(f.id));
-    }
+    this.drawDeconflictedBanners(g, sim, uiState);
 
     // Floating tactical callouts
     g.textAlign = 'center';
@@ -1036,22 +1096,224 @@ export class FleetBattleRenderer3D {
     this.drawMinimap(sim, uiState);
   }
 
-  drawFleetBanner(g, sim, f, selected) {
-    const pal = getFactionPalette(sim, f.faction);
-    const sp = this.worldToScreen(f.x, f.y, 38);
-    if (sp.x < -120 || sp.x > this.w + 120 || sp.y < -80 || sp.y > this.h + 80) return;
+  renderSorties(sim, t) {
+    const sorties = Array.isArray(sim.sorties) ? sim.sorties : [];
+    const n = Math.min(sorties.length, this.maxSorties);
+    if (n === 0) {
+      this.sortieBodies.count = 0;
+      this.sortieEngines.count = 0;
+      this.sortieTrails.geometry.setDrawRange(0, 0);
+      this.sortieShots.geometry.setDrawRange(0, 0);
+      if (this.sortieTrailHistory.size > 0) this.sortieTrailHistory.clear();
+      return;
+    }
 
-    const ships = sim.fleetShips(f);
-    const formName = FORMATIONS[f.formation]?.short || f.formation;
-    const label = `${f.admiral.name} · ${ships} [${formName}]`;
+    // Quick lookup for sortie target positions so micro-weapon flashes hit exact targets
+    const divPosById = new Map();
+    for (const f of sim.fleets) {
+      for (const d of f.divisions) {
+        if (d.alive) divPosById.set(d.id, d);
+      }
+    }
 
+    const activeIds = new Set();
+    const trailPosAttr = this.sortieTrails.geometry.attributes.position;
+    const trailColAttr = this.sortieTrails.geometry.attributes.color;
+    const shotPosAttr = this.sortieShots.geometry.attributes.position;
+    const shotColAttr = this.sortieShots.geometry.attributes.color;
+    let trailVert = 0;
+    let shotVert = 0;
+
+    for (let i = 0; i < n; i++) {
+      const s = sorties[i];
+      activeIds.add(s.id);
+      const yaw = Number.isFinite(s.yaw) ? s.yaw : Math.atan2(s.vy || 0, s.vx || 1);
+      const alt = 14 + (i % 5) * 3.8 + Math.sin(t * 4.5 + i * 1.7) * 2.6;
+      const bank = Math.sin(t * 3.2 + i * 2.3) * 0.35;
+      const isKai = s.wingTypeId === 'hyperion_kai' || s.wingTypeId === 'pallas_kai';
+      const sc = isKai ? 1.18 : 0.92;
+
+      this._dummyObj.position.set(s.x, alt, s.y);
+      this._dummyObj.rotation.set(bank, -yaw, 0);
+      this._dummyObj.scale.setScalar(sc);
+      this._dummyObj.updateMatrix();
+      this.sortieBodies.setMatrixAt(i, this._dummyObj.matrix);
+
+      this._tmpColor.set(s.color || (s.faction === 'eden' ? '#78f5ff' : (s.faction === 'syndicate' ? '#ffd068' : '#ff58a6')));
+      this.sortieBodies.setColorAt(i, this._tmpColor);
+
+      // Engine flare sphere slightly behind tail
+      this._dummyObj.position.set(s.x - Math.cos(yaw) * 5.8 * sc, alt, s.y - Math.sin(yaw) * 5.8 * sc);
+      this._dummyObj.rotation.set(0, 0, 0);
+      this._dummyObj.scale.setScalar((0.8 + 0.25 * Math.sin(t * 24 + i)) * sc);
+      this._dummyObj.updateMatrix();
+      this.sortieEngines.setMatrixAt(i, this._dummyObj.matrix);
+      this.sortieEngines.setColorAt(i, this._tmpColor);
+
+      // Update rolling contrail history
+      let hist = this.sortieTrailHistory.get(s.id);
+      if (!hist) {
+        hist = [];
+        this.sortieTrailHistory.set(s.id, hist);
+      }
+      const tailX = s.x - Math.cos(yaw) * 4.5 * sc;
+      const tailZ = s.y - Math.sin(yaw) * 4.5 * sc;
+      const last = hist[hist.length - 1];
+      if (!last || Math.hypot(tailX - last.x, tailZ - last.z) > 4.2) {
+        hist.push({ x: tailX, y: alt, z: tailZ });
+        if (hist.length > this.sortieTrailSegs + 1) hist.shift();
+      }
+      for (let k = 1; k < hist.length; k++) {
+        const p0 = hist[k - 1];
+        const p1 = hist[k];
+        const f0 = (k - 1) / Math.max(1, hist.length - 1);
+        const f1 = k / Math.max(1, hist.length - 1);
+        trailPosAttr.setXYZ(trailVert, p0.x, p0.y, p0.z);
+        trailColAttr.setXYZ(trailVert, this._tmpColor.r * f0 * 0.85, this._tmpColor.g * f0 * 0.85, this._tmpColor.b * f0 * 0.85);
+        trailVert++;
+        trailPosAttr.setXYZ(trailVert, p1.x, p1.y, p1.z);
+        trailColAttr.setXYZ(trailVert, this._tmpColor.r * f1, this._tmpColor.g * f1, this._tmpColor.b * f1);
+        trailVert++;
+      }
+
+      // Micro-weapon flash toward target when actively engaging
+      const target = s.targetId ? divPosById.get(s.targetId) : null;
+      const firing = target && (s.fireCd !== undefined ? s.fireCd > 0 && s.fireCd < 0.22 : (s.phase === 'strike' || s.phase === 'attack'));
+      if (firing) {
+        const d = Math.hypot(target.x - s.x, target.y - s.y);
+        if (d < 220) {
+          shotPosAttr.setXYZ(shotVert, s.x, alt, s.y);
+          shotColAttr.setXYZ(shotVert, 1.0, 0.98, 0.9);
+          shotVert++;
+          shotPosAttr.setXYZ(shotVert, target.x, 4, target.y);
+          shotColAttr.setXYZ(shotVert, this._tmpColor.r, this._tmpColor.g, this._tmpColor.b);
+          shotVert++;
+        }
+      }
+    }
+
+    // Prune ended sortie trail histories
+    for (const id of this.sortieTrailHistory.keys()) {
+      if (!activeIds.has(id)) this.sortieTrailHistory.delete(id);
+    }
+
+    this.sortieBodies.count = n;
+    this.sortieBodies.instanceMatrix.needsUpdate = true;
+    if (this.sortieBodies.instanceColor) this.sortieBodies.instanceColor.needsUpdate = true;
+    this.sortieEngines.count = n;
+    this.sortieEngines.instanceMatrix.needsUpdate = true;
+    if (this.sortieEngines.instanceColor) this.sortieEngines.instanceColor.needsUpdate = true;
+
+    trailPosAttr.needsUpdate = true;
+    trailColAttr.needsUpdate = true;
+    this.sortieTrails.geometry.setDrawRange(0, trailVert);
+
+    shotPosAttr.needsUpdate = true;
+    shotColAttr.needsUpdate = true;
+    this.sortieShots.geometry.setDrawRange(0, shotVert);
+  }
+
+  drawDeconflictedBanners(g, sim, uiState) {
+    // Measure live left #fleetRoster panel so projected banners never clip behind it
+    let rosterRight = 236;
+    let rosterTop = 58;
+    let rosterBottom = this.h - 170;
+    if (typeof document !== 'undefined') {
+      const rEl = document.getElementById('fleetRoster');
+      if (rEl && rEl.offsetParent !== null) {
+        const rect = rEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          rosterRight = rect.right + 12;
+          rosterTop = rect.top - 10;
+          rosterBottom = rect.bottom + 14;
+        }
+      }
+    }
+
+    const items = [];
     g.save();
     g.font = '700 11px Inter, system-ui, sans-serif';
-    const tw = Math.max(134, g.measureText(label).width + 18);
-    // Keep banners clear of the left Fleet Roster panel & viewport edges
-    const minX = sp.y < 340 ? 228 + tw / 2 : tw / 2 + 12;
-    const bx = clamp(sp.x, minX, this.w - tw / 2 - 12);
-    const by = clamp(sp.y - 16, 76, this.h - 155);
+    for (const f of sim.fleets) {
+      if (!sim.fleetAlive(f)) continue;
+      const pal = getFactionPalette(sim, f.faction);
+      const sp = this.worldToScreen(f.x, f.y, 38);
+      if (sp.x < -120 || sp.x > this.w + 120 || sp.y < -80 || sp.y > this.h + 80) continue;
+
+      const ships = sim.fleetShips(f);
+      const formName = FORMATIONS[f.formation]?.short || f.formation;
+      const label = `${f.admiral.name} · ${ships} [${formName}]`;
+      const tw = Math.max(134, g.measureText(label).width + 18);
+      const by = clamp(sp.y - 16, 76, this.h - 165);
+      const overlapsRosterY = by + 16 > rosterTop && by - 20 < rosterBottom;
+      const minX = (overlapsRosterY ? rosterRight : 12) + tw / 2;
+      const bx = clamp(sp.x, minX, this.w - tw / 2 - 12);
+      items.push({ f, pal, label, tw, bx, by, anchorX: sp.x, anchorY: sp.y, selected: uiState.selectedIds.includes(f.id) });
+    }
+    g.restore();
+
+    // Multi-pass vertical + horizontal overlap de-confliction so nearby fleets never collide or clip behind #fleetRoster
+    const minSepY = 36;
+    const minBy = 76;
+    const maxBy = Math.max(minBy, this.h - 165);
+    const getMinX = (item) => {
+      const overlapsRosterY = item.by + 16 > rosterTop && item.by - 20 < rosterBottom;
+      return (overlapsRosterY ? rosterRight : 12) + item.tw / 2;
+    };
+
+    items.sort((a, b) => a.by - b.by || a.bx - b.bx);
+    for (let pass = 0; pass < 10; pass++) {
+      let moved = false;
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const a = items[i];
+          const b = items[j];
+          const reqX = (a.tw + b.tw) * 0.5 + 10;
+          if (Math.abs(a.bx - b.bx) >= reqX) continue;
+          const dy = b.by - a.by;
+          if (Math.abs(dy) < minSepY) {
+            const push = (minSepY - Math.abs(dy)) * 0.55;
+            a.by = clamp(a.by - push, minBy, maxBy);
+            b.by = clamp(b.by + push, minBy, maxBy);
+            if (b.by - a.by < minSepY) {
+              if (b.by >= maxBy - 1) a.by = clamp(b.by - minSepY, minBy, maxBy);
+              else b.by = clamp(a.by + minSepY, minBy, maxBy);
+            }
+            // Re-clamp horizontal bounds after vertical shift (in case one entered/exited #fleetRoster Y band)
+            a.bx = clamp(a.bx, getMinX(a), this.w - a.tw / 2 - 12);
+            b.bx = clamp(b.bx, getMinX(b), this.w - b.tw / 2 - 12);
+            // If still colliding vertically at viewport edge, nudge horizontally apart
+            if (Math.abs(b.by - a.by) < minSepY && Math.abs(a.bx - b.bx) < reqX) {
+              const hx = (reqX - Math.abs(a.bx - b.bx)) * 0.55;
+              const dir = a.bx <= b.bx ? -1 : 1;
+              a.bx = clamp(a.bx + dir * hx, getMinX(a), this.w - a.tw / 2 - 12);
+              b.bx = clamp(b.bx - dir * hx, getMinX(b), this.w - b.tw / 2 - 12);
+            }
+            moved = true;
+          }
+        }
+      }
+      if (!moved) break;
+    }
+
+    for (const item of items) {
+      this.drawFleetBannerAt(g, sim, item);
+    }
+  }
+
+  drawFleetBannerAt(g, sim, { f, pal, label, tw, bx, by, anchorX, anchorY, selected }) {
+    g.save();
+    g.font = '700 11px Inter, system-ui, sans-serif';
+
+    // Subtle leader tick connecting displaced banner to its true fleet position
+    const shift = Math.hypot(bx - anchorX, by + 12 - anchorY);
+    if (shift > 28) {
+      g.strokeStyle = pal.border;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(anchorX, anchorY);
+      g.lineTo(bx, by + (by < anchorY ? 12 : -16));
+      g.stroke();
+    }
 
     g.fillStyle = selected ? 'rgba(14, 34, 68, 0.92)' : pal.bg;
     g.strokeStyle = f.skillTimer > 0 ? '#f5cc6c' : (selected ? '#f5cc6c' : pal.border);

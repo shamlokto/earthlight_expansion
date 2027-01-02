@@ -2,7 +2,7 @@
 // Renders a Stellaris / RTK8-style doctrinal tech graph with glowing SVG Bezier conduits
 // and an inspector panel featuring a live rotating 3D Ship Turntable Preview.
 import { SHIP_TYPES, TECH_MAP, TECH_TREE } from './roster.js';
-import { getPortraitUrl, getTechArtUrl } from './art_bridge.js';
+import { getPortraitUrl, getShipCardArtUrl, getTechArtUrl } from './art_bridge.js';
 import { mountShipTurntable, stopShipTurntable } from './ship_models3d.js';
 
 function escapeHtml(str) {
@@ -40,6 +40,7 @@ export class TechTreeView {
     this.selectedShipId = null;
     this.isOpen = false;
     this.lastState = null;
+    this.turntableMount = null;
   }
 
   open(state, focusTechId = null) {
@@ -59,7 +60,10 @@ export class TechTreeView {
     if (!this.isOpen) return;
     this.isOpen = false;
     this.modal.classList.add('hidden');
-    stopShipTurntable();
+    if (this.turntableMount) {
+      stopShipTurntable(this.turntableMount);
+      this.turntableMount = null;
+    }
     this.handlers.onClose?.();
   }
 
@@ -165,9 +169,13 @@ export class TechTreeView {
         <div class="tt-turntable-box">
           <div id="ttTurntableMount" class="tt-turntable-mount"></div>
           <div class="tt-turntable-caption">
-            <strong>${escapeHtml(previewShip?.name || '')}</strong>
-            <span>${escapeHtml((previewShip?.class || '').toUpperCase())} · HP ${previewShip?.hp || 0} · ATK ${previewShip?.atk || 0} · RNG ${previewShip?.range || 0}</span>
+            <img class="tt-caption-art" src="${getShipCardArtUrl(previewShip?.id)}" alt="${escapeHtml(previewShip?.name || '')}">
+            <div>
+              <strong>${escapeHtml(previewShip?.name || '')}</strong>
+              <span>${escapeHtml((previewShip?.class || '').toUpperCase())} · HP ${previewShip?.hp || 0} · ATK ${previewShip?.atk || 0} · RNG ${previewShip?.range || 0}</span>
+            </div>
           </div>
+          <button id="btnTtInspectDossier" class="mini-btn tt-dossier-btn" data-tt-dossier="${escapeHtml(previewShip?.id || '')}">📖 Inspect Dossier</button>
         </div>
       `
       : `
@@ -272,13 +280,20 @@ export class TechTreeView {
     this.modal.querySelector('#btnTtStartResearch')?.addEventListener('click', () => {
       this.handlers.onStartResearch?.(sel.id);
     });
+    this.modal.querySelector('#btnTtInspectDossier')?.addEventListener('click', () => {
+      if (previewShip) this.handlers.onInspectShip?.(previewShip.id);
+    });
 
     // Mount live 3D Ship Turntable Preview if tech unlocks a ship
     if (previewShip) {
       const mount = this.modal.querySelector('#ttTurntableMount');
-      if (mount) mountShipTurntable(mount, previewShip.id, previewShip.artKey);
-    } else {
-      stopShipTurntable();
+      if (mount) {
+        this.turntableMount = mount;
+        mountShipTurntable(mount, previewShip.id, previewShip.artKey, { interactive: true, zoom: true });
+      }
+    } else if (this.turntableMount) {
+      stopShipTurntable(this.turntableMount);
+      this.turntableMount = null;
     }
   }
 }

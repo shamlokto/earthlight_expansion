@@ -230,6 +230,12 @@ check('All SHIP_TYPES artKeys and all officer/researcher/admiral portraits resol
     'proc_hyperion', 'proc_hyperion_kai', 'proc_eden_carrier',
     'proc_corsair_carrier', 'proc_syndicate_bb', 'proc_corsair_ca',
     'proc_fortress_bastion', 'proc_vespera_flag', 'proc_hive_carrier', 'proc_spore_dd',
+    'proc_flagship_magician', 'proc_flagship_rell', 'proc_flagship_moth',
+    'proc_flagship_sato', 'proc_flagship_general', 'proc_flagship_moraine',
+    'proc_iris_kai', 'proc_hastur_kai', 'proc_siren_kai', 'proc_artemis_kai',
+    'proc_tiamat_kai', 'proc_nodens_kai',
+    'proc_hannibal_kai', 'proc_regulus_kai', 'proc_corvus_kai', 'proc_palmyra_kai',
+    'proc_cerberus_kai', 'proc_gulon_kai', 'proc_cyclops_kai', 'proc_pallas_kai',
   ]);
   for (const [id, st] of Object.entries(SHIP_TYPES)) {
     assert(st.artKey, `Missing artKey for ${id}`);
@@ -261,9 +267,10 @@ check('All SHIP_TYPES artKeys and all officer/researcher/admiral portraits resol
 
 // Bug 1: Detached wing divisions lost/revived in applyTacticalResult
 check('REGRESSION BUG-1: applyTacticalResult syncs detached wing losses and survival back to parent campaign fleet', () => {
-  // Case A: Detached wing destroyed while parent survives -> destroyed wing divisions must NOT revive
+  // Case A: Disbanding/destroying detached wing while parent survives -> destroyed wing divisions must NOT revive
   const stA = createCampaignState({ seed: 7 });
-  const pfA = stA.fleets.find((f) => f.admiralId === 'player');
+  const pfA = stA.fleets.find((f) => f.admiralId === 'moth');
+  pfA.sectorId = 'lancer_station';
   const origCount = pfA.divisions.length;
   const moveA = moveFleet(stA, pfA.id, 'titan_gate_fortress');
   const simA = new FleetBattleSim(buildBattleConfigFromCampaign(stA, moveA.battle.id));
@@ -287,7 +294,8 @@ check('REGRESSION BUG-1: applyTacticalResult syncs detached wing losses and surv
 
   // Case B: Parent destroyed while detached wing survives and wins -> surviving wing divisions must remain in campaign fleet
   const stB = createCampaignState({ seed: 8 });
-  const pfB = stB.fleets.find((f) => f.admiralId === 'player');
+  const pfB = stB.fleets.find((f) => f.admiralId === 'moth');
+  pfB.sectorId = 'lancer_station';
   const moveB = moveFleet(stB, pfB.id, 'titan_gate_fortress');
   const simB = new FleetBattleSim(buildBattleConfigFromCampaign(stB, moveB.battle.id));
   const simParentB = simB.fleets.find((f) => f.campaignFleetId === pfB.id);

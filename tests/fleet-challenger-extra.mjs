@@ -4,9 +4,12 @@ import {
   applyTacticalResult,
   buildBattleConfigFromCampaign,
   buildShip,
+  commissionFlagship,
   createCampaignState,
   createFleet,
   disbandFleet,
+  exportSaveJson,
+  importSaveJson,
   moveFleet,
   stepTurn,
 } from '../js/fleet/campaign_sim.js';
@@ -166,6 +169,16 @@ check('REGRESSION BUG-10: hydroponic_convoys grants +15 supply resilience during
     techSupply >= baseSupply + 15,
     `Expected hydroponic_convoys (+15 supplyBonus) to raise shortage supplyStock (${techSupply}) by >=15 over baseline (${baseSupply})`,
   );
+});
+
+// BUG-11: Unique flagship max-1 enforcement survives save/load roundtrip
+check('REGRESSION BUG-11: unique flagship max-1 invariant holds across save/load', () => {
+  const st = createCampaignState({ seed: 33 });
+  assert.equal(commissionFlagship(st, 'retired_general', 'reserve').ok, true);
+  const loaded = importSaveJson(exportSaveJson(st));
+  assert.equal(loaded.ok, true);
+  assert.equal(commissionFlagship(loaded.state, 'retired_general', 'reserve').ok, false);
+  assert.equal(commissionFlagship(loaded.state, 'player', 'reserve').ok, false);
 });
 
 console.log(`\nfleet-challenger-extra: ${passed} passed, ${failed} failed`);

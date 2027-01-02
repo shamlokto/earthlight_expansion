@@ -5,9 +5,12 @@ import { readFileSync } from 'node:fs';
 import {
   ACE_PROFILES,
   CHIMERA_ADMIRALS,
+  FLAGSHIP_BY_ADMIRAL,
   RANKS,
   SECTORS,
   SECTOR_MAP,
+  SHIP_CLASS_META,
+  SHIP_CLASS_ORDER,
   SHIP_TYPES,
   SYNDICATE_ADMIRALS,
   TALENT_POOL,
@@ -25,6 +28,7 @@ import {
   buildBattleConfigFromCampaign,
   buildLocalSimModule,
   buildShip,
+  commissionFlagship,
   completeStoryChapter,
   createCampaignState,
   createFleet,
@@ -36,6 +40,7 @@ import {
   exportSaveJson,
   harvestSectorFarm,
   importSaveJson,
+  loadCarrierWing,
   moveFleet,
   promoteOfficer,
   rebuildEarthProject,
@@ -48,6 +53,7 @@ import {
   stepTurn,
   talkToOfficer,
   trainPilots,
+  unloadCarrierWing,
   upgradeFleetDoctrine,
   upgradeSector,
 } from '../js/fleet/campaign_sim.js';
@@ -203,22 +209,27 @@ test('shipbuilding (Carrier, Battleship, Cruiser, Destroyer), crew recruitment, 
   assert.equal(buildShip(state, 'freeport_7', 'naga').ok, false);
   assert.equal(buildShip(state, 'eden_prime', 'selene_kai').ok, false, 'selene_kai requires kai_hull_refit');
 
-  // Unlock kai_hull_refit for selene_kai carrier
-  state.research.unlocked.push('kai_hull_refit');
+  // Unlock kai_hull_refit & dreadnought_keels
+  state.research.unlocked.push('kai_hull_refit', 'dreadnought_keels');
 
-  // Build Carrier (selene_kai + hephaestus), Battleship (azoras), Cruiser (fenrir_kai), Destroyer (naga)
+  // Build Carrier (selene_kai + hephaestus), Battleship (azoras + azoras_kai), Cruiser (hannibal_kai), Destroyer (fenrir_kai)
   const bCarrier = buildShip(state, 'eden_prime', 'selene_kai');
   const bSupport = buildShip(state, 'eden_prime', 'hephaestus');
   const bBB = buildShip(state, 'eden_prime', 'azoras');
-  const bCA = buildShip(state, 'eden_prime', 'fenrir_kai');
-  const bDD = buildShip(state, 'eden_prime', 'naga');
+  const bBBKai = buildShip(state, 'eden_prime', 'azoras_kai');
+  const bCA = buildShip(state, 'eden_prime', 'hannibal_kai');
+  const bDD = buildShip(state, 'eden_prime', 'fenrir_kai');
 
-  assert.ok(bCarrier.ok && bSupport.ok && bBB.ok && bCA.ok && bDD.ok);
+  assert.ok(bCarrier.ok && bSupport.ok && bBB.ok && bBBKai.ok && bCA.ok && bDD.ok);
   assert.equal(SHIP_TYPES[bCarrier.division.typeId].class, 'carrier');
   assert.equal(SHIP_TYPES[bBB.division.typeId].class, 'battleship');
+  assert.equal(SHIP_TYPES[bBBKai.division.typeId].class, 'battleship');
   assert.equal(SHIP_TYPES[bCA.division.typeId].class, 'cruiser');
   assert.equal(SHIP_TYPES[bDD.division.typeId].class, 'destroyer');
-  assert.equal(state.reserveDivisions.length, 5);
+  assert.equal(state.reserveDivisions.length, 6);
+
+  // Mass-producible azoras_kai (can build a second one!)
+  assert.equal(buildShip(state, 'eden_prime', 'azoras_kai').ok, true, 'azoras_kai must be mass-producible');
 
   // Check crew recruitment and pilot training
   const prevCrew = state.crewPool;
@@ -249,6 +260,103 @@ test('shipbuilding (Carrier, Battleship, Cruiser, Destroyer), crew recruitment, 
   const disb = disbandFleet(state, cf.fleet.id);
   assert.equal(disb.ok, true);
   assert.equal(disb.returnedDivisions, 3);
+});
+
+// 3b. Canonical 6-Class Taxonomy, 7 Unique Flagships, Carrier Hangar Wing API & Save Backfill
+test('6-class taxonomy, canon battleship order, 7 unique flagships max-1 & load/unloadCarrierWing API', () => {
+  assert.deepEqual(SHIP_CLASS_ORDER, ['flagship', 'carrier', 'battleship', 'cruiser', 'destroyer', 'fighter']);
+  for (const cls of SHIP_CLASS_ORDER) assert.ok(SHIP_CLASS_META[cls]?.label);
+
+  // Every unit must carry canonical lore & encyclopedia fields
+  for (const [id, st] of Object.entries(SHIP_TYPES)) {
+    assert.equal(st.id, id);
+    assert.ok(SHIP_CLASS_ORDER.includes(st.class), `invalid class ${st.class} on ${id}`);
+    assert.ok(st.code && st.cardArt && st.summary && st.lore && st.tactics, `missing codex metadata on ${id}`);
+    assert.ok(Array.isArray(st.armament) && st.armament.length >= 1, `missing armament on ${id}`);
+    assert.equal(typeof st.hangarSlots, 'number', `missing hangarSlots on ${id}`);
+    assert.equal(typeof st.unique, 'boolean', `missing unique boolean on ${id}`);
+  }
+
+  // Strictly fighters (never destroyers)
+  for (const fid of ['mars_kai', 'titan_kai', 'lobster_kai', 'crane_kai', 'athena_kai', 'pallas', 'pallas_kai', 'hyperion', 'hyperion_kai', 'dir_talos', 'dir_medusa']) {
+    assert.equal(SHIP_TYPES[fid].class, 'fighter', `${fid} must be class fighter`);
+    assert.equal(SHIP_TYPES[fid].isFighterWing, true, `${fid} must set isFighterWing=true`);
+  }
+  for (const did of ['fenrir_kai', 'naga', 'cerberus_kai', 'gulon_kai', 'cyclops_kai', 'spore_destroyer']) {
+    assert.equal(SHIP_TYPES[did].class, 'destroyer', `${did} must be class destroyer`);
+  }
+
+  // Strict battleship power ordering: tiamat_kai < nodens_kai ~ asura_kai < azoras < azoras_kai < nineveh
+  const bbPower = (id) => {
+    const s = SHIP_TYPES[id];
+    return s.atk * 2.0 + s.hp * 0.14 + s.shield * 0.22 + (s.hangarSlots || 0) * 18;
+  };
+  assert.ok(bbPower('tiamat_kai') < bbPower('nodens_kai'), 'tiamat_kai < nodens_kai');
+  assert.ok(bbPower('tiamat_kai') < bbPower('asura_kai'), 'tiamat_kai < asura_kai');
+  assert.ok(bbPower('asura_kai') < bbPower('azoras'), 'asura_kai < azoras');
+  assert.ok(bbPower('azoras') < bbPower('azoras_kai'), 'azoras < azoras_kai');
+  assert.ok(bbPower('azoras_kai') < bbPower('nineveh'), 'azoras_kai < nineveh');
+  assert.equal(SHIP_TYPES.azoras.unique, false);
+  assert.equal(SHIP_TYPES.azoras_kai.unique, false);
+  assert.equal(SHIP_TYPES.regulus_kai.antiAirBonus, 1.65);
+  assert.equal(SHIP_TYPES.lobster_kai.antiAirBonus, 1.45);
+  assert.equal(SHIP_TYPES.vespera_flagship.cardArt, 'art/fleet/ships/flagship_vespera.webp');
+
+  // Exactly 7 unique flagships
+  const uniqueFlagships = Object.values(SHIP_TYPES).filter((s) => s.unique);
+  assert.equal(uniqueFlagships.length, 7, 'must have exactly 7 unique flagships');
+  for (const flg of uniqueFlagships) {
+    assert.equal(flg.class, 'flagship');
+    assert.ok(flg.uniqueAdmiralId);
+  }
+  assert.equal(Object.keys(FLAGSHIP_BY_ADMIRAL).length, 7);
+
+  // Campaign max-1 flagship enforcement & buildShip guard
+  const st = createCampaignState({ seed: 222 });
+  st.credits = 5000; st.minerals = 5000; st.crewPool = 500;
+  for (const flg of uniqueFlagships) {
+    assert.equal(buildShip(st, 'eden_prime', flg.id).ok, false, `buildShip must reject unique flagship ${flg.id}`);
+  }
+  // Core 4 + Vespera + Moraine are already commissioned at campaign start
+  assert.equal(commissionFlagship(st, 'player', 'reserve').ok, false, 'player flagship max-1');
+  assert.equal(commissionFlagship(st, 'vespera', 'reserve').ok, false, 'vespera flagship max-1');
+  assert.equal(commissionFlagship(st, 'moraine', 'reserve').ok, false, 'moraine flagship max-1');
+  // Retired General's flagship is NOT yet present -> commission succeeds once, fails twice
+  assert.equal(commissionFlagship(st, 'retired_general', 'reserve').ok, true, 'first commission of flagship_general succeeds');
+  assert.equal(commissionFlagship(st, 'retired_general', 'reserve').ok, false, 'second commission of flagship_general must fail');
+
+  // Carrier hangar load/unload API
+  const pf = st.fleets.find((f) => f.admiralId === 'player');
+  const selene = pf.divisions.find((d) => d.typeId === 'selene_kai');
+  assert.ok(selene && selene.embarkedWings.length === 2, 'selene_kai starts with 2 embarked wings');
+  // Reject loading a destroyer into a fighter bay
+  assert.equal(loadCarrierWing(st, pf.id, selene.id, 'naga').ok, false, 'cannot embark destroyer in hangar');
+  // Pull free wing from reserveWings into 3rd bay of selene_kai
+  const reserveBefore = st.reserveWings.length;
+  const loadRes = loadCarrierWing(st, pf.id, selene.id, 'titan_kai');
+  assert.equal(loadRes.ok, true);
+  assert.equal(loadRes.source, 'reserve');
+  assert.equal(selene.embarkedWings.length, 3);
+  assert.equal(st.reserveWings.length, reserveBefore - 1);
+  // 4th bay exceeds hangarSlots (3)
+  assert.equal(loadCarrierWing(st, pf.id, selene.id, 'mars_kai').ok, false, 'cannot exceed hangarSlots');
+  // Unload back into reserveWings
+  const unloadRes = unloadCarrierWing(st, pf.id, selene.id, 0);
+  assert.equal(unloadRes.ok, true);
+  assert.equal(selene.embarkedWings.length, 2);
+  assert.equal(st.reserveWings.length, reserveBefore);
+
+  // Older save lacking reserveWings & embarkedWings backfills cleanly on importSaveJson
+  const legacyRaw = JSON.parse(exportSaveJson(st));
+  delete legacyRaw.state.reserveWings;
+  for (const f of legacyRaw.state.fleets) {
+    for (const d of f.divisions) delete d.embarkedWings;
+  }
+  const migrated = importSaveJson(JSON.stringify(legacyRaw));
+  assert.equal(migrated.ok, true);
+  assert.ok(Array.isArray(migrated.state.reserveWings));
+  const mSelene = migrated.state.fleets.find((f) => f.admiralId === 'player').divisions.find((d) => d.typeId === 'selene_kai');
+  assert.ok(Array.isArray(mSelene.embarkedWings) && mSelene.embarkedWings.length > 0);
 });
 
 // 4. R&D Tech Tree (Tika Brandt -> Hidden Prof. Hal Ruess -> Tier-3 Apex)
@@ -376,7 +484,7 @@ test('balanced officer defection preserves Eden ships and turns defector into ac
   assert.equal(recruitTalent(state, 'thorne').ok, true);
 
   // Build and assign Thorne to a fleet so we verify Eden ships are NOT deleted on defection
-  const s1 = buildShip(state, 'eden_prime', 'azoras').division;
+  const s1 = buildShip(state, 'eden_prime', 'tiamat_kai').division;
   const s2 = buildShip(state, 'eden_prime', 'naga').division;
   const thorneFleet = createFleet(state, 'eden_prime', 'thorne', [s1.id, s2.id]).fleet;
   const fleetCountBefore = state.fleets.filter((f) => f.faction === 'eden').length;
@@ -635,7 +743,7 @@ test('upgradeSector, upgradeFleetDoctrine, orbital_shipyard_prefab discount & sa
   assert.equal(loaded.state.fleetUpgrades.battery_coils, 1);
 
   // Prefab discount (orbital_shipyard_prefab) lowers build cost by 15%
-  state.research.unlocked.push('orbital_shipyard_prefab');
+  state.research.unlocked.push('orbital_shipyard_prefab', 'dreadnought_keels');
   const crBefore = state.credits;
   assert.equal(buildShip(state, 'eden_prime', 'azoras').ok, true);
   assert.equal(crBefore - state.credits, Math.round(SHIP_TYPES.azoras.cost.credits * 0.85));

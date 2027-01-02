@@ -2,12 +2,34 @@
 // Pure simulation module: zero DOM/browser globals and zero ROM dependencies.
 import {
   ACE_PROFILES,
+  DEFAULT_EMBARKED_WINGS,
   FORMATIONS,
   SHIP_TYPES,
   computeCarrierCapability,
   getRankInfo,
   makeAdmirals,
 } from './roster.js';
+
+export function computeDivisionAirWingStrength(div, admiral = null) {
+  const st = div?.spec || SHIP_TYPES[div?.typeId];
+  if (!st || (st.hangarSlots || 0) <= 0) return 0;
+  const wings = Array.isArray(div.embarkedWings) ? div.embarkedWings : [];
+  if (wings.length === 0) return 0;
+  const ace = div.equippedAceId ? ACE_PROFILES[div.equippedAceId] : null;
+  const cap = computeCarrierCapability({
+    pilotMode: div.pilotMode || 'human',
+    trainingLevel: div.trainingLevel ?? 42,
+    aceBonus: ace ? ace.aceBonus : 0,
+  });
+  const admAce = admiral?.stats?.ace || 80;
+  const wingLeadership = 1 + Math.max(0, admAce - 80) * 0.0125;
+  const hullPower = st.airWingPower || 1.0;
+  let totalWing = 0;
+  for (const wid of wings) {
+    totalWing += SHIP_TYPES[wid]?.wingPower || 1.0;
+  }
+  return +(totalWing * hullPower * cap * wingLeadership).toFixed(3);
+}
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const TACTICAL_HP_SCALE = 2.65;
@@ -54,6 +76,7 @@ export class FleetBattleSim {
     this.aftermath = null;
 
     this.fleets = [];
+    this.sorties = [];
     this.beams = [];
     this.missiles = [];
     this.slashes = [];
@@ -200,7 +223,13 @@ export class FleetBattleSim {
         ? Math.round(baseShield * (1 + aceProfile.evasionBonus))
         : baseShield;
 
-      fleet.divisions.push({
+      const slots = st.hangarSlots || 0;
+      const embarkedWings = slots > 0
+        ? (isObj && Array.isArray(divSpec.embarkedWings)
+          ? divSpec.embarkedWings.filter((w) => SHIP_TYPES[w]?.class === 'fighter').slice(0, slots)
+          : (DEFAULT_EMBARKED_WINGS[typeId] || []).slice(0, slots))
+        : [];
+      const divObj = {
         id: 'dv_' + (nextId++),
         campaignDivId: isObj ? (divSpec.id || null) : null,
         typeId,
@@ -214,13 +243,19 @@ export class FleetBattleSim {
         aegisHit: 0,
         cd: Math.random() * st.rof,
         slashCd: 0,
+        aaCd: Math.random() * 0.9,
+        sortieCd: 0.35 + Math.random() * 1.1,
         alive: true,
         pilotMode: (isObj && divSpec.pilotMode) || 'human',
         trainingLevel: (isObj && divSpec.trainingLevel !== undefined)
           ? divSpec.trainingLevel
           : this.defaultPilotTraining,
         equippedAceId,
-      });
+        embarkedWings,
+        airWingStrikePower: 0,
+      };
+      divObj.airWingStrikePower = computeDivisionAirWingStrength(divObj, adm);
+      fleet.divisions.push(divObj);
     });
 
     this.fleets.push(fleet);
@@ -575,8 +610,9 @@ export class FleetBattleSim {
       }
     }
 
-    // 2. Combat firing
+    // 2. Combat firing & live carrier air-wing sorties
     this.updateCombat(dt);
+    this.updateSorties(dt);
 
     // 3. Update projectiles & VFX
     this.updateEffects(dt);
@@ -739,6 +775,8 @@ export class FleetBattleSim {
     const ace = attDiv.equippedAceId ? ACE_PROFILES[attDiv.equippedAceId] : null;
 
     // Carrier Air Wing Scaling (strictly ONLY combat carriers with airWingPower > 0)
+    // Battleships with auxiliary hangars (azoras, azoras_kai, nineveh) & flagships fire their main batteries
+    // independently of pilotMode; their launched sim.sorties scale with embarked wingPower * computeCarrierCapability.
     if (attDiv.spec.class === 'carrier' && (attDiv.spec.airWingPower || 0) > 0) {
       const cap = computeCarrierCapability({
         pilotMode: attDiv.pilotMode || 'human',
@@ -750,7 +788,7 @@ export class FleetBattleSim {
       const wingLeadership = 1 + Math.max(0, admAce - 80) * 0.0125;
       dmg *= cap * wingLeadership * attDiv.spec.airWingPower;
     } else if (ace) {
-      // Ace equipped directly on a detachable strike wing
+      // Ace equipped directly on a flagship or detachable strike wing
       dmg *= (1 + ace.aceBonus);
     }
 
@@ -761,10 +799,10 @@ export class FleetBattleSim {
     }
 
     // Admiral Specialties
-    if (attFleet.admiral.id === 'moth' && (attDiv.spec.role === 'destroyer' || attDiv.spec.role === 'strike')) {
+    if (attFleet.admiral.id === 'moth' && (attDiv.spec.class === 'destroyer' || attDiv.spec.class === 'fighter' || attDiv.spec.role === 'destroyer' || attDiv.spec.role === 'strike')) {
       dmg *= 1.35;
     }
-    if (attFleet.admiral.id === 'rell' && attDiv.spec.class === 'battleship') {
+    if (attFleet.admiral.id === 'rell' && (attDiv.spec.class === 'battleship' || attDiv.spec.class === 'flagship')) {
       dmg *= 1.25;
     }
     if (attFleet.admiral.id === 'player' && arc !== 'front') {
@@ -865,6 +903,235 @@ export class FleetBattleSim {
         );
       }
     }
+  }
+
+  updateSorties(dt) {
+    // 1. Launch sorties from alive hangar-capable carriers, flagships, and hybrid battleships
+    for (const f of this.fleets) {
+      if (!this.fleetAlive(f)) continue;
+      const hostile = this.closestEnemy(f);
+      if (!hostile) continue;
+      const distToEnemy = dist(f.x, f.y, hostile.x, hostile.y);
+
+      for (const div of f.divisions) {
+        if (!div.alive) continue;
+        const wings = div.embarkedWings || [];
+        if ((div.spec.hangarSlots || 0) <= 0 || wings.length === 0) continue;
+
+        div.airWingStrikePower = computeDivisionAirWingStrength(div, f.admiral);
+        div.sortieCd = Math.max(0, (div.sortieCd || 0) - dt);
+        if (div.sortieCd > 0 || distToEnemy > 900) continue;
+
+        const maxActive = Math.min(wings.length, 5);
+        let activeCount = 0;
+        for (const s of this.sorties) {
+          if (s.ownerDivId === div.id) activeCount++;
+        }
+        if (activeCount >= maxActive) continue;
+
+        // Cycle through embarked wings
+        const wingTypeId = wings[(Math.floor(this.time * 2) + activeCount) % wings.length];
+        const wSpec = SHIP_TYPES[wingTypeId];
+        if (!wSpec) continue;
+
+        const ace = div.equippedAceId ? ACE_PROFILES[div.equippedAceId] : null;
+        const cap = computeCarrierCapability({
+          pilotMode: div.pilotMode || 'human',
+          trainingLevel: div.trainingLevel ?? this.defaultPilotTraining,
+          aceBonus: ace ? ace.aceBonus : 0,
+        });
+        const admAce = f.admiral.stats?.ace || 80;
+        const wingLeadership = 1 + Math.max(0, admAce - 80) * 0.0125;
+        const wingPower = wSpec.wingPower || 1.0;
+        const targetDiv = hostile.divisions.find((d) => d.alive);
+        if (!targetDiv) continue;
+
+        const launchYaw = div.yaw + (Math.random() - 0.5) * 0.9;
+        const speed = 155 + (wSpec.speed || 90) * 0.95;
+        const maxHp = Math.round(wSpec.hp * 0.42 * TACTICAL_HP_SCALE);
+        const dmg = wSpec.atk * 0.55 * wingPower * cap * wingLeadership * (div.spec.airWingPower || 1.0) * TACTICAL_DAMAGE_SCALE;
+
+        this.sorties.push({
+          id: 'st_' + (nextId++),
+          faction: f.faction,
+          ownerFleetId: f.id,
+          ownerDivId: div.id,
+          wingTypeId,
+          x: div.x + Math.cos(div.yaw) * (div.spec.size * 0.55),
+          y: div.y + Math.sin(div.yaw) * (div.spec.size * 0.55),
+          vx: Math.cos(launchYaw) * speed,
+          vy: Math.sin(launchYaw) * speed,
+          yaw: launchYaw,
+          targetFleetId: hostile.id,
+          targetId: targetDiv.id,
+          hp: maxHp,
+          maxHp,
+          color: wSpec.color || '#78f5ff',
+          life: 11.5,
+          maxLife: 11.5,
+          phase: 'outbound',
+          fireCd: 0.35 + Math.random() * 0.3,
+          strikesLeft: 4,
+          dmg,
+          weapon: wSpec.weapon || 'rail',
+          range: Math.min(220, Math.max(95, (wSpec.range || 190) * 0.72)),
+          speed,
+          aaBonus: wSpec.antiAirBonus || 1.0,
+        });
+        div.sortieCd = 1.65;
+      }
+    }
+
+    // 2. AA flak defense from ships against hostile sorties (scaled by target antiAirBonus!)
+    for (const f of this.fleets) {
+      if (!this.fleetAlive(f)) continue;
+      for (const div of f.divisions) {
+        if (!div.alive) continue;
+        div.aaCd = Math.max(0, (div.aaCd || 0) - dt);
+        if (div.aaCd > 0) continue;
+
+        const aaBonus = div.spec.antiAirBonus || 1.0;
+        const aaRange = aaBonus > 1.2 ? 300 : 210;
+        let tgtSortie = null;
+        let bestD = aaRange;
+        for (const s of this.sorties) {
+          if (s.hp <= 0 || !this.isHostile(f, { faction: s.faction })) continue;
+          const d = dist(div.x, div.y, s.x, s.y);
+          if (d < bestD) { bestD = d; tgtSortie = s; }
+        }
+        if (!tgtSortie) continue;
+
+        const flakDmg = Math.max(12, div.spec.atk * 0.38) * aaBonus * (aaBonus > 1.2 ? 1.2 : 0.85);
+        tgtSortie.hp -= flakDmg;
+        div.aaCd = aaBonus > 1.2 ? 0.55 : 0.95;
+
+        this.beams.push({
+          x1: div.x, y1: div.y, x2: tgtSortie.x, y2: tgtSortie.y,
+          color: aaBonus > 1.2 ? '#78f5d8' : '#ffd988',
+          width: aaBonus > 1.2 ? 1.8 : 1.1,
+          life: 0.14, maxLife: 0.14,
+          heavy: false,
+        });
+      }
+    }
+
+    // 3. Advance sorties: outbound -> attack -> return (and interceptor dogfights!)
+    const nextSorties = [];
+    for (const s of this.sorties) {
+      if (s.hp <= 0) {
+        this.explosions.push({
+          x: s.x, y: s.y, r: 3, maxR: 18,
+          color: s.color, life: 0.28, maxLife: 0.28,
+        });
+        continue;
+      }
+
+      s.life -= dt;
+      if (s.fireCd > 0) s.fireCd -= dt;
+      if (s.life <= 0 || s.strikesLeft <= 0) s.phase = 'return';
+
+      const ownerFleet = this.fleets.find((f) => f.id === s.ownerFleetId);
+      const ownerDiv = ownerFleet?.divisions.find((d) => d.id === s.ownerDivId && d.alive);
+
+      if (s.phase === 'return') {
+        if (!ownerDiv) continue;
+        const dx = ownerDiv.x - s.x;
+        const dy = ownerDiv.y - s.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 28) continue; // docked & rearmed!
+        const ang = Math.atan2(dy, dx);
+        s.yaw = wrapAngle(s.yaw + clamp(wrapAngle(ang - s.yaw), -5.0 * dt, 5.0 * dt));
+        s.vx = Math.cos(s.yaw) * s.speed * 1.1;
+        s.vy = Math.sin(s.yaw) * s.speed * 1.1;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        nextSorties.push(s);
+        continue;
+      }
+
+      // Interceptor sorties prioritize enemy sorties if nearby
+      if (s.aaBonus > 1.2 && s.fireCd <= 0) {
+        const enemySortie = this.sorties.find(
+          (o) => o.hp > 0 && o.faction !== s.faction
+            && this.isHostile({ faction: s.faction }, { faction: o.faction })
+            && dist(s.x, s.y, o.x, o.y) < 165,
+        );
+        if (enemySortie) {
+          enemySortie.hp -= Math.max(20, s.dmg * 2.2) * s.aaBonus;
+          s.fireCd = 0.65;
+          this.beams.push({
+            x1: s.x, y1: s.y, x2: enemySortie.x, y2: enemySortie.y,
+            color: s.color, width: 1.5, life: 0.16, maxLife: 0.16, heavy: false,
+          });
+        }
+      }
+
+      // Find hostile ship target
+      let tf = this.fleets.find((f) => f.id === s.targetFleetId && this.fleetAlive(f));
+      let td = tf?.divisions.find((d) => d.id === s.targetId && d.alive) || tf?.divisions.find((d) => d.alive);
+      if (!tf || !td) {
+        tf = ownerFleet ? this.closestEnemy(ownerFleet) : this.fleets.find((f) => this.fleetAlive(f) && this.isHostile({ faction: s.faction }, f));
+        td = tf?.divisions.find((d) => d.alive);
+        if (!tf || !td) {
+          s.phase = 'return';
+          nextSorties.push(s);
+          continue;
+        }
+        s.targetFleetId = tf.id;
+        s.targetId = td.id;
+      }
+
+      const d = dist(s.x, s.y, td.x, td.y);
+      const desiredAng = Math.atan2(td.y - s.y, td.x - s.x);
+      if (d <= s.range) {
+        s.phase = 'attack';
+        // Orbit slightly around target during strafing run
+        const orbitAng = desiredAng + Math.PI * 0.36;
+        s.yaw = wrapAngle(s.yaw + clamp(wrapAngle(orbitAng - s.yaw), -4.5 * dt, 4.5 * dt));
+        if (s.fireCd <= 0) {
+          s.fireCd = 0.85;
+          s.strikesLeft -= 1;
+          if (s.weapon === 'kai_omni' && d < 115) {
+            this.slashes.push({ x: s.x, y: s.y, ang: desiredAng, r: 34, life: 0.24, maxLife: 0.24 });
+            this.applyHit(tf, td, s.dmg * 1.4, 'flank', s.faction);
+          } else if (s.weapon === 'missile' || s.weapon === 'bio_missile') {
+            this.missiles.push({
+              x: s.x, y: s.y,
+              vx: Math.cos(desiredAng) * 190,
+              vy: Math.sin(desiredAng) * 190,
+              targetFleetId: tf.id,
+              targetDivId: td.id,
+              dmg: s.dmg,
+              arc: 'flank',
+              faction: s.faction,
+              color: s.color,
+              cluster: false,
+              life: 1.8,
+              trail: [],
+            });
+          } else {
+            this.beams.push({
+              x1: s.x, y1: s.y, x2: td.x, y2: td.y,
+              color: s.color,
+              width: s.weapon === 'sniper' ? 2.4 : 1.4,
+              life: 0.18, maxLife: 0.18,
+              heavy: s.weapon === 'sniper',
+            });
+            this.applyHit(tf, td, s.dmg, 'flank', s.faction);
+          }
+        }
+      } else {
+        s.phase = 'outbound';
+        s.yaw = wrapAngle(s.yaw + clamp(wrapAngle(desiredAng - s.yaw), -4.8 * dt, 4.8 * dt));
+      }
+
+      s.vx = Math.cos(s.yaw) * s.speed;
+      s.vy = Math.sin(s.yaw) * s.speed;
+      s.x = clamp(s.x + s.vx * dt, 40, this.arena.w - 40);
+      s.y = clamp(s.y + s.vy * dt, 40, this.arena.h - 40);
+      nextSorties.push(s);
+    }
+    this.sorties = nextSorties;
   }
 
   updateEffects(dt) {

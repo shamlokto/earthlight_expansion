@@ -8,6 +8,8 @@ import {
   FORMATION_ORDER,
   RANKS,
   SECTORS,
+  SHIP_CLASS_META,
+  SHIP_CLASS_ORDER,
   SHIP_TYPES,
   TECH_MAP,
   TECH_TREE,
@@ -30,11 +32,13 @@ import {
   getPortraitUrl,
   getScenarioArtUrl,
   getShipCardArtUrl,
+  getShipPreviewDataUrl,
   getUpgradeArtUrl,
 } from './art_bridge.js';
 import { mountShipTurntable } from './ship_models3d.js';
 
 export const CAMPAIGN_STORAGE_KEY = 'earthlight_fleet_campaign_v1';
+export const ONBOARDING_DISMISS_KEY = 'earthlight_onboarding_dismissed_v1';
 
 const FACTION_COLORS = {
   eden: { stroke: '#52d6ff', fill: 'rgba(24, 72, 118, 0.85)', glow: 'rgba(82, 214, 255, 0.45)', label: 'Eden Coalition' },
@@ -43,22 +47,61 @@ const FACTION_COLORS = {
   neutral: { stroke: '#8fa6c9', fill: 'rgba(30, 42, 68, 0.85)', glow: 'rgba(143, 166, 201, 0.35)', label: 'Neutral' },
 };
 
-const BUILDABLE_SHIP_IDS = [
-  'selene_kai',
-  'eden_carrier',
-  'hephaestus',
-  'azoras',
-  'azoras_kai',
-  'asura_kai',
-  'nineveh',
-  'fenrir_kai',
-  'naga',
-  'mars_kai',
-  'pallas',
-  'athena_kai',
-  'hyperion',
-  'hyperion_kai',
-];
+const SHIPYARD_FILTER_ORDER = ['all', 'flagship', 'carrier', 'battleship', 'cruiser', 'destroyer', 'fighter'];
+
+const FLAGSHIP_ADMIRAL_LABELS = {
+  player: 'Commander-in-Chief',
+  rell: 'General Rell',
+  moth: 'Cmdr. Moth',
+  sato: 'Cmdr. Sato',
+  retired_general: 'Retired General',
+  vespera: 'Queen Vespera',
+  moraine: 'Archon Moraine',
+};
+
+function getShipyardShipsForFilter(filter) {
+  const all = Object.values(SHIP_TYPES).filter((s) => s && s.id && s.name);
+  if (filter === 'flagship') {
+    return all.filter((s) => s.class === 'flagship' || s.unique);
+  }
+  const buildable = all.filter((s) => !s.unique && !s.isFortressEntity && s.cost && s.reqShipyard != null);
+  if (filter === 'all') {
+    return buildable.sort((a, b) => {
+      const ca = SHIP_CLASS_ORDER.indexOf(a.class);
+      const cb = SHIP_CLASS_ORDER.indexOf(b.class);
+      if (ca !== cb) return ca - cb;
+      return (a.reqShipyard || 1) - (b.reqShipyard || 1) || (a.hp || 0) - (b.hp || 0);
+    });
+  }
+  return buildable
+    .filter((s) => s.class === filter)
+    .sort((a, b) => (a.reqShipyard || 1) - (b.reqShipyard || 1) || (a.hp || 0) - (b.hp || 0));
+}
+
+function getFighterWingTypes() {
+  return Object.values(SHIP_TYPES)
+    .filter((s) => s && s.class === 'fighter' && s.cost && !s.unique)
+    .sort((a, b) => (a.wingPower || 1) - (b.wingPower || 1));
+}
+
+function countReserveWings(reserveWings = []) {
+  const map = {};
+  for (const wid of reserveWings) {
+    map[wid] = (map[wid] || 0) + 1;
+  }
+  return map;
+}
+
+function isOnboardingDismissed() {
+  try { return localStorage.getItem(ONBOARDING_DISMISS_KEY) === '1'; } catch { return false; }
+}
+
+function setOnboardingDismissed(val) {
+  try {
+    if (val) localStorage.setItem(ONBOARDING_DISMISS_KEY, '1');
+    else localStorage.removeItem(ONBOARDING_DISMISS_KEY);
+  } catch {}
+}
 
 const FLANK_CORRIDOR_KEYS = new Set([
   'vesper_watch|dust_nebula',
@@ -134,8 +177,17 @@ export class CampaignView {
     this.newFleetFormation = 'spindle';
     this.espioTargetSectorId = 'titan_gate_fortress';
     this.espioOfficerId = '';
-    this.previewShipId = 'azoras';
+    this.previewShipId = 'azoras_kai';
+    this.shipyardClassFilter = 'all';
+    this.wingSelectionByDiv = new Map();
     this.bannerMsg = null;
+    this.progressFlags = {
+      upgradedSector: false,
+      loadedOrDrilled: false,
+      movedFleet: false,
+      battled: false,
+    };
+    this.onboardingDismissed = isOnboardingDismissed();
 
     this.portraitImgCache = new Map();
     this.stars = Array.from({ length: 140 }, (_, i) => ({
@@ -237,6 +289,20 @@ export class CampaignView {
     this.newFleetFormation = 'spindle';
     this.espioTargetSectorId = 'titan_gate_fortress';
     this.espioOfficerId = '';
+    this.shipyardClassFilter = 'all';
+    this.wingSelectionByDiv.clear();
+    this.progressFlags = {
+      upgradedSector: false,
+      loadedOrDrilled: false,
+      movedFleet: false,
+      battled: false,
+    };
+  }
+
+  markProgress(flag) {
+    if (flag && flag in this.progressFlags) {
+      this.progressFlags[flag] = true;
+    }
   }
 
   clientToMap(clientX, clientY) {
@@ -288,9 +354,90 @@ export class CampaignView {
     }
 
     this.renderTopBar(state);
+    this.renderOnboardingGuide(state);
     this.renderStarMap(state, pulseTime);
     this.renderFooterSummary(state);
     this.renderActiveTab(state);
+  }
+
+  renderOnboardingGuide(state) {
+    const el = this.ui.onboardingGuide;
+    if (!el || !state) return;
+
+    const anyUpgraded = this.progressFlags.upgradedSector || Object.values(state.sectors).some(
+      (s) => s.owner === 'eden' && Object.values(s.upgrades || {}).some((lv) => lv > 0),
+    );
+    const anyDrilledOrWing = this.progressFlags.loadedOrDrilled || state.pilotTraining > 30;
+    const anyMoved = this.progressFlags.movedFleet || state.fleets.some((f) => f.faction === 'eden' && f.movedThisTurn);
+    const anyTurnOrBattle = this.progressFlags.battled || state.turn >= 2 || (state.pendingBattles?.length || 0) > 0;
+
+    const steps = [
+      { id: 'upgrade', done: anyUpgraded, num: 1, label: 'Inspect a sector & upgrade infrastructure' },
+      { id: 'hangar', done: anyDrilledOrWing, num: 2, label: 'Equip Carrier Hangar wing & drill pilots' },
+      { id: 'march', done: anyMoved, num: 3, label: 'Select a fleet & march to adjacent sector' },
+      { id: 'turn', done: anyTurnOrBattle, num: 4, label: 'Advance Turn or Engage Tactical Battle' },
+    ];
+    const doneCount = steps.filter((s) => s.done).length;
+
+    if (this.onboardingDismissed) {
+      el.classList.add('is-collapsed');
+      el.classList.remove('hidden');
+      el.innerHTML = `
+        <div class="ob-collapsed-row">
+          <span>Commander Checklist (${doneCount}/4 complete)</span>
+          <div class="ob-actions">
+            <button id="btnGuideFromChecklist" class="mini-btn codex-top-btn">📘 Open Field Guide</button>
+            <button id="btnShowOnboarding" class="mini-btn">Show Checklist</button>
+          </div>
+        </div>
+      `;
+      el.querySelector('#btnGuideFromChecklist')?.addEventListener('click', () => this.handlers.onOpenCodex?.('quickstart'));
+      el.querySelector('#btnShowOnboarding')?.addEventListener('click', () => {
+        this.onboardingDismissed = false;
+        setOnboardingDismissed(false);
+        this.renderOnboardingGuide(state);
+      });
+      return;
+    }
+
+    el.classList.remove('hidden', 'is-collapsed');
+    el.innerHTML = `
+      <div class="ob-header">
+        <span class="ob-title">✦ First-Turn Commander Checklist <strong>(${doneCount}/4)</strong></span>
+        <div class="ob-actions">
+          <button id="btnGuideFromChecklist" class="mini-btn codex-top-btn">📘 Open Field Guide</button>
+          <button id="btnDismissOnboarding" class="mini-btn">Hide</button>
+        </div>
+      </div>
+      <div class="ob-steps">
+        ${steps.map((s) => `
+          <button class="ob-step ${s.done ? 'done' : ''}" data-ob-step="${s.id}">
+            <span class="ob-chk">${s.done ? '✓' : s.num}</span>
+            <span>${escapeHtml(s.label)}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+
+    el.querySelector('#btnGuideFromChecklist')?.addEventListener('click', () => this.handlers.onOpenCodex?.('quickstart'));
+    el.querySelector('#btnDismissOnboarding')?.addEventListener('click', () => {
+      this.onboardingDismissed = true;
+      setOnboardingDismissed(true);
+      this.renderOnboardingGuide(state);
+    });
+    el.querySelectorAll('[data-ob-step]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.obStep;
+        if (this.activeTab !== 'ops') {
+          this.activeTab = 'ops';
+          this.renderActiveTab(state);
+        }
+        const targetSel = id === 'upgrade' ? '#sectorUpgradesGrid'
+          : (id === 'hangar' ? '#campTrainingCard'
+            : (id === 'march' ? '#campFleetList' : '#campTopBar'));
+        document.querySelector(targetSel)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    });
   }
 
   renderTopBar(state) {
@@ -897,29 +1044,90 @@ export class CampaignView {
           </div>
 
           <div class="fleet-divs-list">
-            ${f.divisions.map((d, idx) => {
+            ${f.divisions.map((d) => {
               const st = SHIP_TYPES[d.typeId];
-              const isCombatCarrier = st?.class === 'carrier' && (st.airWingPower || 0) > 0;
+              const isCombatCarrier = (st?.class === 'carrier' || st?.class === 'flagship' || (st?.hangarSlots || 0) > 0) && (st?.airWingPower || 0) > 0;
               const canAce = st && (st.canEquipAce || st.class === 'carrier') && st.id !== 'hephaestus';
               const aceOpts = Object.values(ACE_PROFILES).filter((ap) => state.officers[ap.id]);
+              const hangarSlots = st?.hangarSlots || 0;
+              const embarked = Array.isArray(d.embarkedWings) ? d.embarkedWings : [];
+              const reserveWingCounts = countReserveWings(state.reserveWings || []);
+              const wingTypes = getFighterWingTypes();
+              const defaultWing = this.wingSelectionByDiv.get(d.id)
+                || wingTypes.find((wt) => (reserveWingCounts[wt.id] || 0) > 0)?.id
+                || wingTypes[0]?.id
+                || 'mars_kai';
+              const hangarHtml = hangarSlots > 0
+                ? `
+                  <div class="hangar-bay-box" data-hangar-div="${escapeHtml(d.id)}">
+                    <div class="hangar-bay-head">
+                      <span>✈ Hangar Bays <strong>${embarked.length}/${hangarSlots}</strong></span>
+                      <span class="hangar-res-count">Reserve Wings: <strong>${(state.reserveWings || []).length}</strong></span>
+                    </div>
+                    <div class="hangar-slots-row">
+                      ${Array.from({ length: hangarSlots }, (_, slotIdx) => {
+                        const wid = embarked[slotIdx];
+                        if (!wid) {
+                          return '<span class="hangar-slot empty">+ Empty Bay</span>';
+                        }
+                        const wst = SHIP_TYPES[wid];
+                        return `
+                          <button class="hangar-slot filled" data-unload-wing="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}" data-wing-idx="${slotIdx}" title="Unload ${escapeHtml(wst?.name || wid)} to Reserve Wings">
+                            <img src="${getShipCardArtUrl(wid)}" alt="" onerror="this.onerror=null;this.src='${getShipPreviewDataUrl(wst?.artKey)}'">
+                            <span>${escapeHtml(wst?.name || wid)}</span>
+                            <b>×</b>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                    ${embarked.length < hangarSlots ? `
+                      <div class="hangar-load-row">
+                        <select data-load-wing-select="${escapeHtml(d.id)}">
+                          ${wingTypes.map((wt) => {
+                            const inRes = reserveWingCounts[wt.id] || 0;
+                            const techOk = !wt.reqTech || state.research.unlocked.includes(wt.reqTech);
+                            const maxEdenSy = Math.max(0, ...Object.values(state.sectors).filter((s) => s.owner === 'eden').map((s) => s.shipyardLevel || 1));
+                            const yardOk = maxEdenSy >= (wt.reqShipyard || 1);
+                            const tag = inRes > 0
+                              ? `IN RESERVE (${inRes}) · FREE`
+                              : (!techOk ? `Locked: ${TECH_MAP[wt.reqTech]?.name || wt.reqTech}` : (!yardOk ? `SY Lv.${wt.reqShipyard}` : `${wt.cost.credits}Cr/${wt.cost.minerals}Min`));
+                            const canPick = inRes > 0 || (techOk && yardOk);
+                            return `<option value="${escapeHtml(wt.id)}" ${wt.id === defaultWing ? 'selected' : ''} ${canPick ? '' : 'disabled'}>${escapeHtml(wt.name)} — ${escapeHtml(tag)}</option>`;
+                          }).join('')}
+                        </select>
+                        <button class="mini-btn hangar-load-btn" data-load-wing-btn="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}">+ Load Wing</button>
+                      </div>
+                    ` : ''}
+                  </div>
+                `
+                : '';
+
               return `
-                <div class="div-row">
-                  <div class="div-row-info">
-                    <strong>${escapeHtml(st?.name || d.typeId)}</strong>
-                    <small>HP ${Math.round(d.hp)}/${Math.round(d.maxHp)}</small>
+                <div class="div-row-wrap">
+                  <div class="div-row">
+                    <div class="div-row-info">
+                      <strong>
+                        <img class="div-row-art" src="${getShipCardArtUrl(d.typeId)}" alt="" onerror="this.onerror=null;this.src='${getShipPreviewDataUrl(st?.artKey)}'">
+                        ${escapeHtml(st?.name || d.typeId)}
+                        ${st?.unique ? '<span class="unique-mini-star" title="Unique Flagship">★</span>' : ''}
+                      </strong>
+                      <small>HP ${Math.round(d.hp)}/${Math.round(d.maxHp)}${hangarSlots > 0 ? ` · ${embarked.length}/${hangarSlots} Wings` : ''}</small>
+                    </div>
+                    <div class="div-row-controls">
+                      <button class="mini-btn dossier-mini-btn" data-inspect-dossier="${escapeHtml(d.typeId)}" title="Open Full Dossier">📖</button>
+                      ${isCombatCarrier ? `
+                        <button class="mini-btn" data-toggle-pilot="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}" title="Toggle Human vs AI Carrier Air Wing">
+                          ${d.pilotMode === 'ai' ? 'AI Wing (50%)' : 'Human Pilots'}
+                        </button>` : ''}
+                      ${canAce ? `
+                        <select data-assign-ace="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}" title="Assign Fighter Ace">
+                          <option value="">No Ace</option>
+                          ${aceOpts.map((ap) => `<option value="${escapeHtml(ap.id)}" ${d.equippedAceId === ap.id ? 'selected' : ''}>Ace: ${escapeHtml(ap.name)}</option>`).join('')}
+                        </select>` : ''}
+                      ${f.divisions.length > 1 ? `<button class="mini-btn" data-to-reserve="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}" title="Move division to Reserve">→ Res</button>` : ''}
+                    </div>
                   </div>
-                  <div class="div-row-controls">
-                    ${isCombatCarrier ? `
-                      <button class="mini-btn" data-toggle-pilot="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}" title="Toggle Human vs AI Carrier Air Wing">
-                        ${d.pilotMode === 'ai' ? 'AI Wing (50%)' : 'Human Pilots'}
-                      </button>` : ''}
-                    ${canAce ? `
-                      <select data-assign-ace="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}" title="Assign Fighter Ace">
-                        <option value="">No Ace</option>
-                        ${aceOpts.map((ap) => `<option value="${escapeHtml(ap.id)}" ${d.equippedAceId === ap.id ? 'selected' : ''}>Ace: ${escapeHtml(ap.name)}</option>`).join('')}
-                      </select>` : ''}
-                    ${f.divisions.length > 1 ? `<button class="mini-btn" data-to-reserve="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}" title="Move division to Reserve">→ Res</button>` : ''}
-                  </div>
+                  ${hangarHtml}
                 </div>
               `;
             }).join('')}
@@ -928,10 +1136,26 @@ export class CampaignView {
       `;
     }).join('');
 
-    // Reserve Divisions & Commission New Fleet
+    // Reserve Divisions, Reserve Wings & Commission New Fleet
+    const reserveWingCounts = countReserveWings(state.reserveWings || []);
+    const reserveWingEntries = Object.entries(reserveWingCounts);
+    const reserveWingsHtml = reserveWingEntries.length > 0
+      ? `
+        <div class="reserve-wings-strip" id="reserveWingsPool">
+          <span class="rw-label">Reserve Air-Wings (${(state.reserveWings || []).length}):</span>
+          ${reserveWingEntries.map(([wid, cnt]) => `
+            <span class="rw-chip" data-inspect-dossier="${escapeHtml(wid)}" title="Load free into any Carrier Hangar Bay">
+              ✈ ${escapeHtml(SHIP_TYPES[wid]?.name || wid)} ×${cnt}
+            </span>
+          `).join('')}
+        </div>
+      `
+      : `<div class="reserve-wings-strip muted-txt" id="reserveWingsPool">Reserve Air-Wings: 0 (Unload from any Carrier Hangar Bay or build Fighters/HUs)</div>`;
+
     const reserveHtml = `
       <div class="camp-card" id="campReserveCard">
         <div class="card-title">Reserve Divisions (${state.reserveDivisions.length}) &amp; Commission Fleet</div>
+        ${reserveWingsHtml}
         ${state.reserveDivisions.length === 0
           ? '<div class="muted-txt">No divisions in reserve. Build ships below or disband/detach from a fleet.</div>'
           : `
@@ -986,9 +1210,65 @@ export class CampaignView {
       </div>
     `;
 
-    // Shipbuilding in Selected Sector
-    const shipCardsHtml = BUILDABLE_SHIP_IDS.map((sid) => {
-      const st = SHIP_TYPES[sid];
+    // Shipbuilding in Selected Sector (with Class Filter Tabs, Big Drydock Inspector & Unique Flagships tab)
+    const shipyardList = getShipyardShipsForFilter(this.shipyardClassFilter);
+    if (shipyardList.length > 0 && !shipyardList.some((s) => s.id === this.previewShipId)) {
+      this.previewShipId = shipyardList[0].id;
+    }
+
+    const filterTabsHtml = SHIPYARD_FILTER_ORDER.map((fid) => {
+      const lbl = fid === 'all' ? 'All Buildable'
+        : (fid === 'flagship' ? 'Flagships'
+          : (SHIP_CLASS_META[fid]?.label || fid));
+      const cnt = getShipyardShipsForFilter(fid).length;
+      return `<button class="sy-filter-tab ${this.shipyardClassFilter === fid ? 'active' : ''}" data-sy-filter="${fid}">${escapeHtml(lbl)} <small>${cnt}</small></button>`;
+    }).join('');
+
+    const isFlagshipActive = (sid) => state.fleets.some((fl) => fl.divisions.some((d) => d.typeId === sid))
+      || (state.reserveDivisions || []).some((d) => d.typeId === sid);
+
+    const shipCardsHtml = shipyardList.map((st) => {
+      const sid = st.id;
+      const thumb = getShipCardArtUrl(sid);
+      const fallbackThumb = getShipPreviewDataUrl(st.artKey);
+
+      if (st.unique || st.class === 'flagship') {
+        const admId = st.uniqueAdmiralId;
+        const admLabel = state.officers?.[admId]?.name || FLAGSHIP_ADMIRAL_LABELS[admId] || admId || 'Unique Admiral';
+        const isEdenAdm = admId === 'player' || Boolean(state.officers?.[admId]);
+        const isEnemyAdm = admId === 'vespera' || admId === 'moraine';
+        const activeInCampaign = isFlagshipActive(sid);
+        const canCommission = isEdenAdm && !activeInCampaign;
+        const eligibleFleet = edenFleets.find((fl) => fl.id === this.buildTargetFleetId && fl.divisions.length < 6)
+          || edenFleets.find((fl) => fl.id === this.selectedFleetId && fl.divisions.length < 6)
+          || edenFleets.find((fl) => fl.divisions.length < 6);
+        const targetFleetId = eligibleFleet?.id || 'reserve';
+        const statusText = activeInCampaign
+          ? (isEnemyAdm ? 'HOSTILE FLAGSHIP' : 'COMMISSIONED (MAX 1)')
+          : (isEdenAdm ? `READY · ${admLabel}` : (isEnemyAdm ? `ENEMY · ${admLabel}` : `UNLOCK ${admLabel}`));
+
+        return `
+          <div class="ship-build-row flagship-row ${canCommission ? '' : 'locked'}" data-ship-row="${escapeHtml(sid)}">
+            <img class="ship-thumb ship-thumb-art" src="${thumb}" alt="${escapeHtml(st.name)}" onerror="this.onerror=null;this.src='${fallbackThumb}'">
+            <div class="ship-build-info">
+              <div class="sb-top">
+                <strong>${escapeHtml(st.name)}</strong>
+                <span class="unique-gold-pill">★ UNIQUE</span>
+                ${(st.hangarSlots || 0) > 0 ? `<span class="class-tag">${st.hangarSlots}✈</span>` : ''}
+              </div>
+              <div class="sb-cost">${escapeHtml(admLabel)} · HP ${st.hp} · SHD ${st.shield || 0} · ATK ${st.atk}</div>
+              <div class="${canCommission ? 'sb-ready' : 'sb-lock'}">${escapeHtml(statusText)}</div>
+            </div>
+            <div class="sb-actions">
+              <button class="mini-btn dossier-mini-btn" data-inspect-dossier="${escapeHtml(sid)}" title="Open Full Dossier">📖</button>
+              <button class="mini-btn commission-btn" data-commission-flagship="${escapeHtml(admId || '')}" data-target-fleet="${escapeHtml(targetFleetId)}" ${canCommission ? '' : 'disabled'}>
+                ${activeInCampaign ? 'Fielded' : 'Commission'}
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
       const techOk = !st.reqTech || state.research.unlocked.includes(st.reqTech);
       const yardOk = isEdenOwned && sec.shipyardLevel >= (st.reqShipyard || 1);
       const resOk = state.credits >= st.cost.credits && state.minerals >= st.cost.minerals && state.crewPool >= st.cost.crew;
@@ -999,21 +1279,31 @@ export class CampaignView {
       else if (!techOk) lockReason = `Needs ${TECH_MAP[st.reqTech]?.name || st.reqTech}`;
       else if (!resOk) lockReason = 'Low Cr/Min/Crew';
 
-      const thumb = getShipCardArtUrl(st.id);
       return `
-        <div class="ship-build-row ${canBuild ? '' : 'locked'}">
-          <img class="ship-thumb ship-thumb-art" src="${thumb}" alt="${escapeHtml(st.name)}">
+        <div class="ship-build-row ${canBuild ? '' : 'locked'}" data-ship-row="${escapeHtml(sid)}">
+          <img class="ship-thumb ship-thumb-art" src="${thumb}" alt="${escapeHtml(st.name)}" onerror="this.onerror=null;this.src='${fallbackThumb}'">
           <div class="ship-build-info">
-            <div class="sb-top"><strong>${escapeHtml(st.name)}</strong> <span class="class-tag">${escapeHtml(st.class.toUpperCase())}</span></div>
+            <div class="sb-top">
+              <strong>${escapeHtml(st.name)}</strong>
+              <span class="class-tag">${escapeHtml(st.class.toUpperCase())}</span>
+              ${(st.hangarSlots || 0) > 0 ? `<span class="class-tag hangar-tag">${st.hangarSlots}✈</span>` : ''}
+            </div>
             <div class="sb-cost">${st.cost.credits} Cr · ${st.cost.minerals} Min · ${st.cost.crew} Crew</div>
             ${lockReason ? `<div class="sb-lock">${escapeHtml(lockReason)}</div>` : ''}
           </div>
-          <button class="mini-btn" data-build-ship="${escapeHtml(sid)}" ${canBuild ? '' : 'disabled'}>Build</button>
+          <div class="sb-actions">
+            <button class="mini-btn dossier-mini-btn" data-inspect-dossier="${escapeHtml(sid)}" title="Open Full Dossier">📖</button>
+            <button class="mini-btn" data-build-ship="${escapeHtml(sid)}" ${canBuild ? '' : 'disabled'}>Build</button>
+          </div>
         </div>
       `;
     }).join('');
 
-    const previewShip = SHIP_TYPES[this.previewShipId] || SHIP_TYPES.azoras;
+    const previewShip = SHIP_TYPES[this.previewShipId] || shipyardList[0] || SHIP_TYPES.azoras;
+    const previewArmament = Array.isArray(previewShip.armament) && previewShip.armament.length > 0
+      ? previewShip.armament.slice(0, 3).map((w) => `${w.name} (${w.mode})`).join(' · ')
+      : `${(previewShip.weapon || 'beam').toUpperCase()} · ATK ${previewShip.atk}`;
+
     const shipyardHtml = `
       <div class="camp-card" id="shipBuildList">
         <div class="card-head">
@@ -1023,14 +1313,34 @@ export class CampaignView {
             ${edenFleets.filter((f) => f.divisions.length < 6).map((f) => `<option value="${escapeHtml(f.id)}" ${this.buildTargetFleetId === f.id ? 'selected' : ''}>Add to ${escapeHtml(f.callsign)}</option>`).join('')}
           </select>
         </div>
-        <div class="shipyard-preview-box">
-          <div id="shipyardTurntable" class="tt-turntable-mount"></div>
-          <div class="shipyard-preview-meta">
-            <strong id="shipyardPreviewName">${escapeHtml(previewShip.name)}</strong>
-            <small id="shipyardPreviewStats">${escapeHtml(previewShip.class.toUpperCase())} · HP ${previewShip.hp} · ATK ${previewShip.atk} · RNG ${previewShip.range}</small>
-            <small id="shipyardPreviewRole" style="color:#f5cc6c;margin-top:4px;">Hover any hull below to inspect in 3D</small>
+
+        <div class="sy-filter-tabs" id="shipyardClassTabs">${filterTabsHtml}</div>
+
+        <div class="drydock-inspector" id="shipyardInspector">
+          <div class="drydock-visuals">
+            <div class="drydock-art-box ${previewShip.unique ? 'is-unique' : ''}">
+              <img id="shipyardHeroArt" src="${getShipCardArtUrl(previewShip.id)}" alt="${escapeHtml(previewShip.name)}" onerror="this.onerror=null;this.src='${getShipPreviewDataUrl(previewShip.artKey)}'">
+            </div>
+            <div id="shipyardTurntable" class="tt-turntable-mount drydock-3d-box"></div>
+          </div>
+          <div class="drydock-meta">
+            <div class="drydock-title-row">
+              <div>
+                <strong id="shipyardPreviewName">${escapeHtml(previewShip.name)}</strong>
+                <div class="drydock-badges" id="shipyardPreviewBadges">
+                  <span class="class-tag">${escapeHtml((previewShip.class || '').toUpperCase())}</span>
+                  ${previewShip.unique ? '<span class="unique-gold-pill">★ UNIQUE FLAGSHIP</span>' : ''}
+                  ${(previewShip.hangarSlots || 0) > 0 ? `<span class="class-tag hangar-tag">✈ ${previewShip.hangarSlots} Bays</span>` : ''}
+                </div>
+              </div>
+              <button class="mini-btn dossier-open-btn" id="btnShipyardFullDossier" data-inspect-dossier="${escapeHtml(previewShip.id)}">📖 Full Dossier</button>
+            </div>
+            <p class="drydock-summary" id="shipyardPreviewSummary">${escapeHtml(previewShip.summary || previewShip.role || '')}</p>
+            <div class="drydock-stats" id="shipyardPreviewStats">HP ${previewShip.hp} · SHD ${previewShip.shield || 0} · ATK ${previewShip.atk} · RNG ${previewShip.range} · SPD ${previewShip.speed}</div>
+            <div class="drydock-arms" id="shipyardPreviewArms">Armament: ${escapeHtml(previewArmament)}</div>
           </div>
         </div>
+
         <div class="ship-build-grid">${shipCardsHtml}</div>
       </div>
     `;
@@ -1038,7 +1348,45 @@ export class CampaignView {
     container.innerHTML = pendingHtml + earthCardHtml + sectorHtml + trainingHtml + fleetRefitsHtml + `<div id="campFleetList">${fleetCardsHtml}</div>` + reserveHtml + shipyardHtml;
     this.wireOpsHandlers(state, sec);
     const ttMount = container.querySelector('#shipyardTurntable');
-    if (ttMount) mountShipTurntable(ttMount, previewShip.id, previewShip.artKey);
+    if (ttMount) mountShipTurntable(ttMount, previewShip.id, previewShip.artKey, { interactive: true, zoom: true });
+  }
+
+  updateDrydockPreview(root, sid) {
+    const st = SHIP_TYPES[sid];
+    if (!st) return;
+    this.previewShipId = sid;
+    const heroArt = root.querySelector('#shipyardHeroArt');
+    if (heroArt) {
+      heroArt.onerror = () => { heroArt.onerror = null; heroArt.src = getShipPreviewDataUrl(st.artKey); };
+      heroArt.src = getShipCardArtUrl(st.id);
+      heroArt.alt = st.name;
+      heroArt.parentElement?.classList.toggle('is-unique', Boolean(st.unique));
+    }
+    const nm = root.querySelector('#shipyardPreviewName');
+    if (nm) nm.textContent = st.name;
+    const badges = root.querySelector('#shipyardPreviewBadges');
+    if (badges) {
+      badges.innerHTML = `
+        <span class="class-tag">${escapeHtml((st.class || '').toUpperCase())}</span>
+        ${st.unique ? '<span class="unique-gold-pill">★ UNIQUE FLAGSHIP</span>' : ''}
+        ${(st.hangarSlots || 0) > 0 ? `<span class="class-tag hangar-tag">✈ ${st.hangarSlots} Bays</span>` : ''}
+      `;
+    }
+    const sum = root.querySelector('#shipyardPreviewSummary');
+    if (sum) sum.textContent = st.summary || st.role || '';
+    const stats = root.querySelector('#shipyardPreviewStats');
+    if (stats) stats.textContent = `HP ${st.hp} · SHD ${st.shield || 0} · ATK ${st.atk} · RNG ${st.range} · SPD ${st.speed}`;
+    const arms = root.querySelector('#shipyardPreviewArms');
+    if (arms) {
+      const armTxt = Array.isArray(st.armament) && st.armament.length > 0
+        ? st.armament.slice(0, 3).map((w) => `${w.name} (${w.mode})`).join(' · ')
+        : `${(st.weapon || 'beam').toUpperCase()} · ATK ${st.atk}`;
+      arms.textContent = `Armament: ${armTxt}`;
+    }
+    const btn = root.querySelector('#btnShipyardFullDossier');
+    if (btn) btn.dataset.inspectDossier = st.id;
+    const mount = root.querySelector('#shipyardTurntable');
+    if (mount) mountShipTurntable(mount, st.id, st.artKey, { interactive: true, zoom: true });
   }
 
   wireOpsHandlers(state, sec) {
@@ -1150,6 +1498,45 @@ export class CampaignView {
     root.querySelectorAll('[data-upgrade-doctrine]').forEach((btn) => {
       btn.onclick = () => this.handlers.onUpgradeDoctrine?.(btn.dataset.upgradeDoctrine);
     });
+    root.querySelectorAll('[data-sy-filter]').forEach((btn) => {
+      btn.onclick = () => {
+        this.shipyardClassFilter = btn.dataset.syFilter;
+        this.render(state);
+      };
+    });
+    root.querySelectorAll('[data-inspect-dossier]').forEach((el) => {
+      el.onclick = (ev) => {
+        ev.stopPropagation();
+        this.handlers.onOpenCodex?.('ships', el.dataset.inspectDossier);
+      };
+    });
+    root.querySelectorAll('[data-unload-wing]').forEach((btn) => {
+      btn.onclick = () => this.handlers.onUnloadWing?.(btn.dataset.unloadWing, btn.dataset.divId, Number(btn.dataset.wingIdx));
+    });
+    root.querySelectorAll('[data-load-wing-select]').forEach((sel) => {
+      sel.onchange = () => this.wingSelectionByDiv.set(sel.dataset.loadWingSelect, sel.value);
+    });
+    root.querySelectorAll('[data-load-wing-btn]').forEach((btn) => {
+      btn.onclick = () => {
+        const divId = btn.dataset.divId;
+        const sel = root.querySelector(`[data-load-wing-select="${divId}"]`);
+        const wingId = sel?.value || this.wingSelectionByDiv.get(divId);
+        if (wingId) this.handlers.onLoadWing?.(btn.dataset.loadWingBtn, divId, wingId);
+      };
+    });
+    root.querySelectorAll('[data-commission-flagship]').forEach((btn) => {
+      btn.onclick = () => {
+        const admId = btn.dataset.commissionFlagship;
+        const tgt = tgtSel?.value || btn.dataset.targetFleet || 'reserve';
+        if (admId) this.handlers.onCommissionFlagship?.(admId, tgt);
+      };
+    });
+    root.querySelectorAll('[data-ship-row]').forEach((row) => {
+      const sid = row.dataset.shipRow;
+      row.onmouseenter = () => {
+        if (this.previewShipId !== sid) this.updateDrydockPreview(root, sid);
+      };
+    });
     root.querySelectorAll('[data-build-ship]').forEach((btn) => {
       const sid = btn.dataset.buildShip;
       btn.onclick = () => {
@@ -1157,20 +1544,6 @@ export class CampaignView {
         this.buildTargetFleetId = targetFleetId || '';
         this.handlers.onBuildShip(sec.id, sid, targetFleetId);
       };
-      const row = btn.closest('.ship-build-row');
-      if (row) {
-        row.onmouseenter = () => {
-          const st = SHIP_TYPES[sid];
-          if (!st || this.previewShipId === sid) return;
-          this.previewShipId = sid;
-          const nm = root.querySelector('#shipyardPreviewName');
-          const stats = root.querySelector('#shipyardPreviewStats');
-          if (nm) nm.textContent = st.name;
-          if (stats) stats.textContent = `${st.class.toUpperCase()} · HP ${st.hp} · ATK ${st.atk} · RNG ${st.range}`;
-          const mount = root.querySelector('#shipyardTurntable');
-          if (mount) mountShipTurntable(mount, st.id, st.artKey);
-        };
-      }
     });
   }
 

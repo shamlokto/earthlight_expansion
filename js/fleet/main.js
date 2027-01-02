@@ -6,6 +6,7 @@ import {
   getPortraitUrl,
   getScenarioArtUrl,
   getShipCardArtUrl,
+  getShipPreviewDataUrl,
   getTechArtUrl,
 } from './art_bridge.js';
 
@@ -18,6 +19,7 @@ const SCENARIO_ART_MAP = {
 import { FleetBattleSim } from './battle_sim.js';
 import { FleetBattleRenderer3D } from './battle_render3d.js';
 import { TechTreeView } from './tech_tree_view.js';
+import { CodexView } from './codex_view.js';
 import { StoryModalView } from './story_campaign.js';
 import { SectorExploreView } from './sector_explore.js';
 import { stopShipTurntable } from './ship_models3d.js';
@@ -29,6 +31,7 @@ import {
   buildBattleConfigFromCampaign,
   buildLocalSimModule,
   buildShip,
+  commissionFlagship,
   completeStoryChapter,
   createCampaignState,
   createFleet,
@@ -40,6 +43,7 @@ import {
   grantStipend,
   harvestSectorFarm,
   importSaveJson,
+  loadCarrierWing,
   moveFleet,
   promoteOfficer,
   rebuildEarthProject,
@@ -52,6 +56,7 @@ import {
   stepTurn,
   talkToOfficer,
   trainPilots,
+  unloadCarrierWing,
   upgradeFleetDoctrine,
   upgradeSector,
 } from './campaign_sim.js';
@@ -76,6 +81,12 @@ const canvas3d = $('battleCanvas3d');
 const canvas = $('battleCanvas');
 const minimap = $('minimap');
 const renderer = new FleetBattleRenderer3D(canvas3d, canvas, minimap);
+const codexView = new CodexView($('codexModal'), {
+  onClose() {
+    if (appMode === 'campaign' && campaignState) campaignView.render(campaignState);
+  },
+});
+
 const techTreeView = new TechTreeView($('techTreeModal'), {
   onStartResearch(techId) {
     if (!campaignState) return;
@@ -88,6 +99,9 @@ const techTreeView = new TechTreeView($('techTreeModal'), {
     saveCampaignToStorage(campaignState);
     campaignView.render(campaignState);
     techTreeView.render(campaignState);
+  },
+  onInspectShip(shipId) {
+    codexView.open(campaignState, 'ships', shipId);
   },
   onClose() {
     if (appMode === 'campaign' && campaignState) campaignView.render(campaignState);
@@ -169,6 +183,15 @@ const exploreView = new SectorExploreView($('exploreModal'), {
 
 $('btnOpenStory')?.addEventListener('click', () => {
   if (campaignState) storyView.open(campaignState);
+});
+$('btnLauncherCodex')?.addEventListener('click', () => {
+  codexView.open(campaignState, 'quickstart');
+});
+$('btnCampCodex')?.addEventListener('click', () => {
+  codexView.open(campaignState, 'ships');
+});
+$('btnBattleCodex')?.addEventListener('click', () => {
+  codexView.open(campaignState, 'combat');
 });
 
 let turnBannerTimer = null;
@@ -353,11 +376,15 @@ const campaignView = new CampaignView(
     pendingBattleCount: $('pendingBattleCount'),
     btnEngageBattle: $('btnEngageBattle'),
     campBanner: $('campBanner'),
+    onboardingGuide: $('onboardingGuide'),
     campMapFooter: $('campMapFooter'),
     campDeckTabs: $('campDeckTabs'),
     campTabContent: $('campTabContent'),
   },
   {
+    onOpenCodex(tab = 'ships', focusShipId = null) {
+      codexView.open(campaignState, tab, focusShipId);
+    },
     onMoveFleet(fleetId, destSectorId) {
       if (!campaignState) return;
       const res = moveFleet(campaignState, fleetId, destSectorId);
@@ -365,6 +392,7 @@ const campaignView = new CampaignView(
         campaignView.setBanner(res.error, 'warn');
         return;
       }
+      campaignView.markProgress('movedFleet');
       if (res.battleQueued && res.battle) {
         campaignView.setBanner(`⚔ Contact at ${res.battle.sectorName}! Click "Engage Battle" to command the fleet action.`, 'warn');
       } else if (res.captured) {
@@ -372,6 +400,46 @@ const campaignView = new CampaignView(
       } else {
         campaignView.setBanner(`Fleet moved to ${campaignState.sectors[destSectorId]?.name}.`, 'info');
       }
+      saveCampaignToStorage(campaignState);
+      campaignView.render(campaignState);
+    },
+    onLoadWing(fleetId, divId, wingTypeId) {
+      if (!campaignState) return;
+      const res = loadCarrierWing(campaignState, fleetId, divId, wingTypeId);
+      if (!res.ok) {
+        campaignView.setBanner(res.error, 'warn');
+        return;
+      }
+      campaignView.markProgress('loadedOrDrilled');
+      const wst = SHIP_TYPES[wingTypeId];
+      campaignView.setBanner(`Loaded ${wst?.name || wingTypeId} wing into Hangar Bay${res.source === 'reserve' ? ' (from Reserve Wings)' : ''}!`, 'good');
+      playSfx('skill');
+      saveCampaignToStorage(campaignState);
+      campaignView.render(campaignState);
+    },
+    onUnloadWing(fleetId, divId, wingIdx) {
+      if (!campaignState) return;
+      const res = unloadCarrierWing(campaignState, fleetId, divId, wingIdx);
+      if (!res.ok) {
+        campaignView.setBanner(res.error, 'warn');
+        return;
+      }
+      const wst = SHIP_TYPES[res.wingTypeId];
+      campaignView.setBanner(`Unloaded ${wst?.name || res.wingTypeId || 'wing'} to Reserve Wings.`, 'info');
+      saveCampaignToStorage(campaignState);
+      campaignView.render(campaignState);
+    },
+    onCommissionFlagship(admiralId, fleetId) {
+      if (!campaignState) return;
+      const res = commissionFlagship(campaignState, admiralId, fleetId);
+      if (!res.ok) {
+        campaignView.setBanner(res.error, 'warn');
+        return;
+      }
+      campaignView.markProgress('loadedOrDrilled');
+      const fsName = SHIP_TYPES[res.flagshipId]?.name || res.flagshipId || 'Flagship';
+      campaignView.setBanner(`★ Commissioned Unique Flagship ${fsName} into ${res.fleetId === 'reserve' ? 'Reserve' : 'fleet'}!`, 'good');
+      playSfx('skill');
       saveCampaignToStorage(campaignState);
       campaignView.render(campaignState);
     },
@@ -394,6 +462,7 @@ const campaignView = new CampaignView(
         campaignView.setBanner(res.error, 'warn');
         return;
       }
+      campaignView.markProgress('upgradedSector');
       campaignView.setBanner(`${res.sector.name}: upgraded ${kind} to Lv.${res.level}!`, 'good');
       playSfx('skill');
       saveCampaignToStorage(campaignState);
@@ -512,6 +581,7 @@ const campaignView = new CampaignView(
         campaignView.setBanner(res.error, 'warn');
         return;
       }
+      campaignView.markProgress('loadedOrDrilled');
       campaignView.setBanner(`Carrier pilot drills complete (+${res.gain}%, now ${res.pilotTraining}%).`, 'good');
       saveCampaignToStorage(campaignState);
       campaignView.render(campaignState);
@@ -618,6 +688,7 @@ function showLauncher() {
   appMode = 'launcher';
   sim = null;
   techTreeView.close();
+  codexView.close();
   storyView.close();
   exploreView.close();
   stopShipTurntable();
@@ -942,6 +1013,7 @@ function launchBattleSim(scenarioConfig, source = 'skirmish') {
   $('launcher').classList.add('hidden');
   $('campaignScreen').classList.add('hidden');
   techTreeView.close();
+  codexView.close();
   storyView.close();
   exploreView.close();
   stopShipTurntable();
@@ -1117,7 +1189,7 @@ function refreshCommandDeck() {
     chip.className = 'div-chip' + (!d.alive ? ' destroyed' : '');
     chip.innerHTML = `
       <div class="d-top-flex">
-        <img class="d-ship-art" src="${getShipCardArtUrl(d.typeId)}" alt="">
+        <img class="d-ship-art" src="${getShipCardArtUrl(d.typeId)}" alt="" onerror="this.onerror=null;this.src='${getShipPreviewDataUrl(d.spec?.artKey)}'">
         <div class="d-top-meta">
           <div class="d-role">${d.spec.role}${d.spec.aegis ? ' · AEGIS' : ''}${d.equippedAceId ? ' · ACE' : ''}</div>
           <div class="d-name">${d.spec.name}</div>
@@ -1176,6 +1248,7 @@ $('btnReturnCampaign').onclick = () => {
     return;
   }
   const outcome = applyTacticalResult(campaignState, activeCampaignBattleId, pendingAftermath || { winner: sim?.winner || 'eden' });
+  campaignView.markProgress('battled');
   activeCampaignBattleId = null;
   pendingAftermath = null;
   saveCampaignToStorage(campaignState);
@@ -1390,6 +1463,16 @@ function isTypingTarget(target) {
 
 window.addEventListener('keydown', (e) => {
   if (isTypingTarget(e.target) || isTypingTarget(document.activeElement)) return;
+  if (e.code === 'KeyH') {
+    if (codexView.isOpen) codexView.close();
+    else codexView.open(campaignState, appMode === 'battle' ? 'combat' : (appMode === 'launcher' ? 'quickstart' : 'ships'));
+    return;
+  }
+  if (e.code === 'Escape' && codexView.isOpen) {
+    codexView.close();
+    return;
+  }
+  if (codexView.isOpen) return;
   if (appMode === 'campaign' && campaignState) {
     if (e.code === 'KeyT') {
       if (techTreeView.isOpen) techTreeView.close();

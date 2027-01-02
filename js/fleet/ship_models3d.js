@@ -1,10 +1,12 @@
-// Earthlight: Galactic Chronicles — Bespoke 3D PBR Ship Models, WebGL2 Shaders & Live 3D Turntable
-// Zero ROM dependencies: pure procedural Three.js r170 geometry & GLSL shaders.
-// Convention: Nose points strictly along +X, Y is up, Z maps to 2D simulation +Y.
+// Earthlight: Galactic Chronicles — Bespoke 3D PBR Ship Models, WebGL2 Shaders & Interactive 360° Turntable
+// Zero ROM dependencies: pure procedural Three.js geometry, cached 256×256 canvas PBR textures & GLSL shaders.
+// Convention: Nose points strictly along +X, Y is up, Z is starboard/port (maps to 2D simulation +Y).
 import * as THREE from 'three';
 import { getShipPreviewDataUrl } from './art_bridge.js';
 
 const envCache = new WeakMap();
+const hullMatCache = new Map();
+const deckMatCache = new Map();
 
 /**
  * Generates a lightweight cached studio PMREM environment map per WebGLRenderer
@@ -20,11 +22,12 @@ export function getStudioEnv(renderer) {
     room.background = new THREE.Color(0x0b162c);
 
     const panels = [
-      { pos: [0, 12, 0], size: [26, 1, 26], color: 0x99dcff, intensity: 2.2 },
-      { pos: [14, 4, 8], size: [1, 14, 18], color: 0xffd292, intensity: 1.9 },
-      { pos: [-14, 3, -8], size: [1, 14, 18], color: 0x4ca8ff, intensity: 1.5 },
-      { pos: [0, -10, 0], size: [26, 1, 26], color: 0x26143a, intensity: 0.9 },
-      { pos: [0, 5, -14], size: [22, 10, 1], color: 0xff5a9d, intensity: 0.7 },
+      { pos: [0, 13, 0], size: [28, 1, 28], color: 0xa6e2ff, intensity: 2.35 },
+      { pos: [14, 5, 9], size: [1, 14, 18], color: 0xffd699, intensity: 2.0 },
+      { pos: [-14, 3, -9], size: [1, 14, 18], color: 0x4cb0ff, intensity: 1.65 },
+      { pos: [0, -10, 0], size: [28, 1, 28], color: 0x26143a, intensity: 0.95 },
+      { pos: [0, 6, -15], size: [24, 10, 1], color: 0xff62a8, intensity: 0.85 },
+      { pos: [0, 4, 15], size: [18, 6, 1], color: 0x7ef0ff, intensity: 1.1 },
     ];
     const disposables = [];
     for (const p of panels) {
@@ -92,7 +95,6 @@ export function makeAegisHexMaterial(colorHex = 0x5ae8ff, accentHex = 0xf5cc6c) 
         vec3 V = normalize(vViewPos);
         float fresnel = pow(1.0 - max(0.0, abs(dot(N, V))), 2.3);
 
-        // Tri-planar-like spherical hex lattice
         vec2 uv = vec2(atan(vLocalPos.z, vLocalPos.x) * 2.55, asin(clamp(vLocalPos.y, -1.0, 1.0)) * 3.18);
         vec2 r = vec2(1.0, 1.73205);
         vec2 h = r * 0.5;
@@ -171,9 +173,10 @@ export function makeEnginePlumeMaterial(colorHex = 0x62dcff) {
       varying vec2 vUv;
       void main() {
         float tip = 1.0 - smoothstep(0.0, 1.0, vUv.y);
-        float flicker = 0.78 + 0.22 * sin(uTime * 28.0 + vUv.y * 16.0);
-        vec3 col = mix(vec3(1.0), uColor, smoothstep(0.0, 0.65, vUv.y));
-        gl_FragColor = vec4(col * 1.35 * flicker, tip * 0.85);
+        float shock = 0.85 + 0.15 * sin(vUv.y * 28.0 - uTime * 36.0);
+        float flicker = 0.80 + 0.20 * sin(uTime * 28.0 + vUv.y * 14.0);
+        vec3 col = mix(vec3(1.0, 0.98, 0.94), uColor, smoothstep(0.0, 0.62, vUv.y));
+        gl_FragColor = vec4(col * 1.45 * flicker * shock, tip * 0.88);
       }
     `,
     transparent: true,
@@ -187,9 +190,7 @@ export function makeParticleSwordSlashMesh(radius = 52) {
   const geo = new THREE.RingGeometry(radius * 0.58, radius, 28, 1, -0.95, 1.9);
   geo.rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
-    uniforms: {
-      uLife: { value: 1.0 },
-    },
+    uniforms: { uLife: { value: 1.0 } },
     vertexShader: /* glsl */`
       varying vec2 vUv;
       varying vec3 vPos;
@@ -223,8 +224,250 @@ export function makeParticleSwordSlashMesh(radius = 52) {
   return mesh;
 }
 
-// === Material & Geometry Helpers ===
-function pbr(color, { metalness = 0.55, roughness = 0.34, emissive = 0x000000, emissiveIntensity = 0, envMap = null } = {}) {
+// === Procedural 256×256 PBR Hull Texture Engine ===
+
+function hexToCss(hex) {
+  return `#${new THREE.Color(hex).getHexString()}`;
+}
+
+function shiftHex(hex, amt) {
+  const c = new THREE.Color(hex);
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  c.setHSL(hsl.h, Math.max(0, Math.min(1, hsl.s)), Math.max(0, Math.min(1, hsl.l + amt)));
+  return `#${c.getHexString()}`;
+}
+
+function hash2d(x, y) {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function makeCanvas(size = 256) {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  return c;
+}
+
+function configureTex(canvas, isColor = true, repeat = 1.6) {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat, repeat);
+  if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildHullTextures(palette) {
+  const S = 256;
+  const cMap = makeCanvas(S);
+  if (!cMap) return null;
+  const cBump = makeCanvas(S);
+  const cRough = makeCanvas(S);
+  const cEmis = makeCanvas(S);
+
+  const gM = cMap.getContext('2d');
+  const gB = cBump.getContext('2d');
+  const gR = cRough.getContext('2d');
+  const gE = cEmis.getContext('2d');
+
+  const baseCss = hexToCss(palette.baseHex);
+  const lightCss = shiftHex(palette.baseHex, 0.06);
+  const darkCss = shiftHex(palette.baseHex, -0.09);
+  const seamCss = shiftHex(palette.baseHex, -0.22);
+  const accentCss = hexToCss(palette.accentHex ?? palette.trimHex ?? 0xf5cc6c);
+  const winCss = hexToCss(palette.windowHex ?? palette.glowHex ?? 0x88e8ff);
+
+  gM.fillStyle = baseCss;
+  gM.fillRect(0, 0, S, S);
+  gB.fillStyle = '#808080';
+  gB.fillRect(0, 0, S, S);
+  gR.fillStyle = palette.bio ? '#6e6e6e' : '#969696';
+  gR.fillRect(0, 0, S, S);
+  gE.fillStyle = '#000000';
+  gE.fillRect(0, 0, S, S);
+
+  if (palette.bio) {
+    // Organic striated chitin plates & glowing bio-veins
+    for (let i = 0; i < 16; i++) {
+      const y = i * 16;
+      const tone = hash2d(i, 3) > 0.5 ? lightCss : darkCss;
+      gM.fillStyle = tone;
+      gM.fillRect(0, y, S, 13);
+      gB.fillStyle = i % 2 === 0 ? '#a8a8a8' : '#646464';
+      gB.fillRect(0, y + 1, S, 11);
+      gR.fillStyle = i % 2 === 0 ? '#444444' : '#787878';
+      gR.fillRect(0, y + 1, S, 11);
+      gM.strokeStyle = seamCss;
+      gM.lineWidth = 2;
+      gM.beginPath();
+      gM.moveTo(0, y);
+      for (let x = 0; x <= S; x += 32) {
+        gM.lineTo(x, y + Math.sin(x * 0.05 + i) * 3);
+      }
+      gM.stroke();
+      if (i % 4 === 2) {
+        gE.strokeStyle = winCss;
+        gE.lineWidth = 1.6;
+        gE.globalAlpha = 0.72;
+        gE.beginPath();
+        gE.moveTo(0, y + 7);
+        for (let x = 0; x <= S; x += 32) {
+          gE.lineTo(x, y + 7 + Math.sin(x * 0.07 + i * 2) * 2.5);
+        }
+        gE.stroke();
+        gE.globalAlpha = 1.0;
+      }
+    }
+    // Ribbed cross-veins
+    for (let k = 0; k < 6; k++) {
+      const x = k * 44 + 12;
+      gM.strokeStyle = accentCss;
+      gM.globalAlpha = 0.42;
+      gM.lineWidth = 2;
+      gM.beginPath();
+      gM.moveTo(x, 0);
+      gM.quadraticCurveTo(x + 14, S * 0.5, x, S);
+      gM.stroke();
+      gM.globalAlpha = 1.0;
+    }
+  } else {
+    // Crisp staggered naval armor plate seams, bevels, rivets & specular strips
+    const rows = 8;
+    const rh = S / rows;
+    for (let r = 0; r < rows; r++) {
+      const y = r * rh;
+      const cols = r % 2 === 0 ? 4 : 5;
+      const cw = S / cols;
+      const offset = (r % 2) * (cw * 0.5);
+      for (let c = -1; c <= cols; c++) {
+        const x = c * cw + offset;
+        const n = hash2d(c + 10, r + 3);
+        // Plate tonal variation
+        gM.fillStyle = n > 0.66 ? lightCss : (n < 0.28 ? darkCss : baseCss);
+        gM.fillRect(x + 1.5, y + 1.5, cw - 3, rh - 3);
+        // Subtle bevel highlight top/left
+        gM.fillStyle = 'rgba(255,255,255,0.08)';
+        gM.fillRect(x + 2, y + 2, cw - 4, 2);
+        // Recessed seam border
+        gM.strokeStyle = seamCss;
+        gM.lineWidth = 1.8;
+        gM.strokeRect(x + 0.5, y + 0.5, cw - 1, rh - 1);
+
+        // Bump plate face & groove
+        gB.fillStyle = n > 0.55 ? '#969696' : '#7a7a7a';
+        gB.fillRect(x + 2, y + 2, cw - 4, rh - 4);
+        gB.strokeStyle = '#323232';
+        gB.lineWidth = 2;
+        gB.strokeRect(x + 0.5, y + 0.5, cw - 1, rh - 1);
+
+        // Corner rivets in bump & albedo
+        gB.fillStyle = '#cfcfcf';
+        gM.fillStyle = 'rgba(255,255,255,0.16)';
+        const inset = 5;
+        for (const [rx, ry] of [[x + inset, y + inset], [x + cw - inset, y + inset], [x + inset, y + rh - inset], [x + cw - inset, y + rh - inset]]) {
+          gB.fillRect(rx - 1, ry - 1, 2, 2);
+          gM.fillRect(rx - 0.7, ry - 0.7, 1.4, 1.4);
+        }
+
+        // Roughness contrast: some brushed glossy panels, mostly matte tactical armor
+        gR.fillStyle = n > 0.78 ? '#3e3e3e' : (n < 0.3 ? '#b8b8b8' : '#888888');
+        gR.fillRect(x + 2, y + 2, cw - 4, rh - 4);
+      }
+
+      // Hull window deck rows (emissive!)
+      if (r === 2 || r === 5) {
+        for (let wx = 8; wx < S - 8; wx += 11) {
+          const lit = hash2d(wx, r * 17);
+          if (lit > 0.34) {
+            gE.fillStyle = lit > 0.88 ? '#ffffff' : winCss;
+            gE.fillRect(wx, y + rh * 0.44, 5, 2.6);
+            gM.fillStyle = winCss;
+            gM.globalAlpha = 0.35;
+            gM.fillRect(wx, y + rh * 0.44, 5, 2.6);
+            gM.globalAlpha = 1;
+          }
+        }
+      }
+    }
+
+    // Command accent racing/hull identification stripe
+    gM.fillStyle = accentCss;
+    gM.globalAlpha = 0.78;
+    gM.fillRect(0, 114, S, 7);
+    gM.fillRect(0, 126, S, 3);
+    gM.globalAlpha = 1;
+    // Glossy stripe roughness
+    gR.fillStyle = '#2c2c2c';
+    gR.fillRect(0, 114, S, 7);
+    gR.fillRect(0, 126, S, 3);
+    // Subtle micro-greeble vents
+    gM.fillStyle = seamCss;
+    for (let v = 0; v < 6; v++) {
+      gM.fillRect(20 + v * 38, 198, 16, 4);
+      gB.fillStyle = '#282828';
+      gB.fillRect(20 + v * 38, 198, 16, 4);
+    }
+  }
+
+  return {
+    map: configureTex(cMap, true, palette.repeat ?? 0.08),
+    bumpMap: configureTex(cBump, false, palette.repeat ?? 0.08),
+    roughnessMap: configureTex(cRough, false, palette.repeat ?? 0.08),
+    emissiveMap: configureTex(cEmis, true, palette.repeat ?? 0.08),
+  };
+}
+
+function buildDeckTexture(runwayHex = 0x78f5ff) {
+  const S = 256;
+  const c = makeCanvas(S);
+  if (!c) return null;
+  const g = c.getContext('2d');
+  g.fillStyle = '#181f2c';
+  g.fillRect(0, 0, S, S);
+  // Subtle deck grating
+  g.strokeStyle = 'rgba(255,255,255,0.06)';
+  g.lineWidth = 1;
+  for (let x = 0; x < S; x += 16) {
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, S); g.stroke();
+  }
+  const glowCss = hexToCss(runwayHex);
+  // Side deck safety stripes
+  g.fillStyle = '#e8ecf4';
+  g.fillRect(0, 18, S, 4);
+  g.fillRect(0, S - 22, S, 4);
+  // Center illuminated catapult track
+  g.fillStyle = glowCss;
+  g.fillRect(0, S / 2 - 4, S, 8);
+  // Launch directional chevrons pointing +X (right)
+  g.strokeStyle = glowCss;
+  g.lineWidth = 5;
+  for (let x = 24; x < S; x += 64) {
+    g.beginPath();
+    g.moveTo(x - 16, 52);
+    g.lineTo(x + 14, S / 2);
+    g.lineTo(x - 16, S - 52);
+    g.stroke();
+  }
+  // Guide lights along edges
+  g.fillStyle = glowCss;
+  for (let x = 12; x < S; x += 32) {
+    g.fillRect(x, 30, 10, 4);
+    g.fillRect(x, S - 34, 10, 4);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function pbr(color, { metalness = 0.55, roughness = 0.34, emissive = 0x000000, emissiveIntensity = 0, envMap = null, transparent = false, opacity = 1 } = {}) {
   return new THREE.MeshStandardMaterial({
     color,
     metalness,
@@ -232,8 +475,159 @@ function pbr(color, { metalness = 0.55, roughness = 0.34, emissive = 0x000000, e
     emissive,
     emissiveIntensity,
     envMap,
-    envMapIntensity: envMap ? 1.15 : 0,
+    envMapIntensity: envMap ? 1.2 : 0,
+    transparent,
+    opacity,
   });
+}
+
+export function createDeckMaterial(runwayHex = 0x78f5ff, envMap = null) {
+  const key = `${runwayHex}_${envMap ? envMap.uuid : '0'}`;
+  if (deckMatCache.has(key)) return deckMatCache.get(key);
+  const tex = buildDeckTexture(runwayHex);
+  const opts = {
+    color: tex ? 0xffffff : 0x181f2c,
+    emissive: runwayHex,
+    emissiveIntensity: tex ? 0.55 : 0.25,
+    metalness: 0.42,
+    roughness: 0.58,
+    envMap,
+    envMapIntensity: envMap ? 0.65 : 0,
+  };
+  if (tex) {
+    opts.map = tex;
+    opts.emissiveMap = tex;
+  }
+  const mat = new THREE.MeshStandardMaterial(opts);
+  deckMatCache.set(key, mat);
+  return mat;
+}
+
+/**
+ * Procedural PBR Hull Material Set generator with 256×256 cached CanvasTextures.
+ * Produces armor plate map, bumpMap, roughnessMap (matte armor vs glossy trim), and emissiveMap windows.
+ */
+export function createHullMaterialSet(palette, envMap = null) {
+  const key = `${palette.key}_${envMap ? envMap.uuid : '0'}`;
+  if (hullMatCache.has(key)) return hullMatCache.get(key);
+
+  const tex = buildHullTextures(palette);
+  const darkTex = buildHullTextures({
+    key: `${palette.key}_dark`,
+    baseHex: palette.darkHex ?? 0x1a2538,
+    accentHex: palette.trimHex ?? 0xf5cc6c,
+    windowHex: palette.windowHex ?? palette.glowHex ?? 0x7ce8ff,
+    bio: palette.bio,
+    repeat: palette.repeat ?? 0.08,
+  });
+
+  const hullOpts = {
+    color: tex ? 0xffffff : (palette.baseHex ?? 0x8899bb),
+    roughness: tex?.roughnessMap ? 0.86 : (palette.roughness ?? 0.34),
+    metalness: palette.metalness ?? 0.48,
+    emissive: palette.windowHex ?? palette.glowHex ?? 0x78e8ff,
+    emissiveIntensity: tex?.emissiveMap ? 0.78 : 0,
+    envMap,
+    envMapIntensity: envMap ? 1.15 : 0,
+  };
+  if (tex) {
+    hullOpts.map = tex.map;
+    hullOpts.bumpMap = tex.bumpMap;
+    hullOpts.bumpScale = palette.bio ? 0.16 : 0.10;
+    hullOpts.roughnessMap = tex.roughnessMap;
+    hullOpts.emissiveMap = tex.emissiveMap;
+  }
+  const hull = new THREE.MeshStandardMaterial(hullOpts);
+
+  const darkOpts = {
+    color: darkTex ? 0xffffff : (palette.darkHex ?? 0x1a2538),
+    roughness: darkTex?.roughnessMap ? 0.82 : 0.36,
+    metalness: 0.68,
+    emissive: palette.windowHex ?? palette.glowHex ?? 0x78e8ff,
+    emissiveIntensity: darkTex?.emissiveMap ? 0.52 : 0,
+    envMap,
+    envMapIntensity: envMap ? 1.1 : 0,
+  };
+  if (darkTex) {
+    darkOpts.map = darkTex.map;
+    darkOpts.bumpMap = darkTex.bumpMap;
+    darkOpts.bumpScale = 0.10;
+    darkOpts.roughnessMap = darkTex.roughnessMap;
+    darkOpts.emissiveMap = darkTex.emissiveMap;
+  }
+  const dark = new THREE.MeshStandardMaterial(darkOpts);
+
+  const trim = pbr(palette.trimHex ?? 0xf5cc6c, {
+    metalness: 0.88,
+    roughness: 0.22,
+    emissive: palette.trimHex ?? 0x5c3e08,
+    emissiveIntensity: 0.16,
+    envMap,
+  });
+  const accent = pbr(palette.accentHex ?? 0x264b8c, {
+    metalness: 0.58,
+    roughness: 0.30,
+    envMap,
+  });
+  const glow = pbr(palette.glowHex ?? 0x78f5ff, {
+    metalness: 0.15,
+    roughness: 0.12,
+    emissive: palette.glowHex ?? 0x52dcff,
+    emissiveIntensity: 1.55,
+  });
+  const nozzle = pbr(0x161c28, { metalness: 0.84, roughness: 0.30, envMap });
+  const deck = createDeckMaterial(palette.runwayHex ?? palette.glowHex ?? 0x78f5ff, envMap);
+  const glass = pbr(palette.glassHex ?? 0x9ef5ff, {
+    metalness: 0.25,
+    roughness: 0.08,
+    emissive: palette.glassHex ?? 0x52e0a8,
+    emissiveIntensity: 0.48,
+    envMap,
+    transparent: true,
+    opacity: 0.62,
+  });
+
+  const set = { hull, dark, trim, accent, glow, nozzle, deck, glass, textures: tex };
+  hullMatCache.set(key, set);
+  return set;
+}
+
+// === Sculpted Geometry Helpers (All oriented strictly Nose = +X, Y = Up, Z = Starboard/Port) ===
+
+function makeBeveledHull(pointsXZ, height = 3.0, bevelSize = 0.28, bevelThickness = 0.28) {
+  const shape = new THREE.Shape();
+  pointsXZ.forEach(([x, z], idx) => {
+    if (idx === 0) shape.moveTo(x, z);
+    else shape.lineTo(x, z);
+  });
+  shape.closePath();
+
+  const bThick = Math.min(bevelThickness, height * 0.35);
+  const depth = Math.max(0.18, height - bThick * 2);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: bevelSize > 0.01,
+    bevelThickness: bThick,
+    bevelSize,
+    bevelSegments: 2,
+    curveSegments: 8,
+  });
+  geo.translate(0, 0, -depth * 0.5);
+  geo.rotateX(Math.PI / 2); // (x, y_shape, z_ext) -> (x, -z_ext, y_shape) so +X nose stays +X!
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function addHull(parent, pointsXZ, height, mat, x = 0, y = 0, z = 0, bevelSize = 0.28, bevelThickness = 0.28) {
+  const m = new THREE.Mesh(makeBeveledHull(pointsXZ, height, bevelSize, bevelThickness), mat);
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+
+function addSideHull(parent, pointsXZ, height, mat, side = 1, x = 0, y = 0, z = 0, bevelSize = 0.28, bevelThickness = 0.28) {
+  const pts = side === 1 ? pointsXZ : pointsXZ.map(([px, pz]) => [px, -pz]).reverse();
+  return addHull(parent, pts, height, mat, x, y, z, bevelSize, bevelThickness);
 }
 
 function addBox(parent, w, h, d, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
@@ -244,285 +638,750 @@ function addBox(parent, w, h, d, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 
   return m;
 }
 
-function addCyl(parent, rTop, rBot, len, segs, mat, x = 0, y = 0, z = 0, rz = Math.PI / 2) {
+function addCyl(parent, rTop, rBot, len, segs, mat, x = 0, y = 0, z = 0, rz = Math.PI / 2, rx = 0) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, segs), mat);
   m.position.set(x, y, z);
-  m.rotation.z = rz;
+  m.rotation.set(rx, 0, rz);
   parent.add(m);
   return m;
 }
 
-function addTurret(parent, matBase, matBarrel, x, y, z, scale = 1, twin = true) {
+function addWing(parent, pointsXZ, thickness, mat, x = 0, y = 0, z = 0, side = 1, dihedral = 0, sweepTwist = 0) {
+  const pts = side === 1 ? pointsXZ : pointsXZ.map(([px, pz]) => [px, -pz]).reverse();
+  const m = addHull(parent, pts, thickness, mat, x, y, z, 0.14, Math.min(0.12, thickness * 0.28));
+  m.rotation.x = side * dihedral;
+  m.rotation.z = sweepTwist;
+  return m;
+}
+
+function addMultiTurret(parent, matBase, matBarrel, x, y, z, scale = 1, barrels = 2, glowMat = null) {
   const t = new THREE.Group();
   t.position.set(x, y, z);
-  addCyl(t, 1.6 * scale, 1.9 * scale, 1.1 * scale, 8, matBase, 0, 0, 0, 0);
-  if (twin) {
-    addCyl(t, 0.22 * scale, 0.26 * scale, 3.6 * scale, 6, matBarrel, 2.0 * scale, 0.1 * scale, -0.5 * scale, Math.PI / 2);
-    addCyl(t, 0.22 * scale, 0.26 * scale, 3.6 * scale, 6, matBarrel, 2.0 * scale, 0.1 * scale, 0.5 * scale, Math.PI / 2);
-  } else {
-    addCyl(t, 0.30 * scale, 0.34 * scale, 4.0 * scale, 6, matBarrel, 2.1 * scale, 0.1 * scale, 0, Math.PI / 2);
+  // Barbette collar + armored octagonal turret house
+  addCyl(t, 1.35 * scale, 1.75 * scale, 0.72 * scale, 8, matBase, 0, -0.25 * scale, 0, 0);
+  addHull(t, [
+    [1.4 * scale, -0.75 * scale], [1.4 * scale, 0.75 * scale],
+    [-0.9 * scale, 1.35 * scale], [-1.75 * scale, 0.85 * scale],
+    [-1.75 * scale, -0.85 * scale], [-0.9 * scale, -1.35 * scale],
+  ], 1.15 * scale, matBase, 0, 0.45 * scale, 0, 0.12 * scale, 0.14 * scale);
+
+  const offsets = barrels === 1 ? [0]
+    : barrels === 2 ? [-0.42, 0.42]
+    : barrels === 3 ? [-0.62, 0, 0.62]
+    : [-0.78, -0.26, 0.26, 0.78];
+
+  for (const zo of offsets) {
+    addCyl(t, 0.17 * scale, 0.23 * scale, 3.8 * scale, 7, matBarrel, 2.15 * scale, 0.42 * scale, zo * scale, Math.PI / 2);
+    // Muzzle brake collar
+    addCyl(t, 0.22 * scale, 0.22 * scale, 0.42 * scale, 7, glowMat || matBase, 3.95 * scale, 0.42 * scale, zo * scale, Math.PI / 2);
+  }
+  if (glowMat) {
+    addBox(t, 1.4 * scale, 0.18 * scale, 0.35 * scale, glowMat, 0.2 * scale, 1.05 * scale, 0);
   }
   parent.add(t);
   return t;
 }
 
-function addThruster(parent, plumeMat, matNozzle, x, y, z, radius = 1.6, len = 6.5, plumes = null) {
-  addCyl(parent, radius * 0.85, radius * 1.1, radius * 1.4, 10, matNozzle, x, y, z, Math.PI / 2);
-  const coneGeo = new THREE.ConeGeometry(radius * 0.82, len, 10, 1, true);
-  // Orient apex to -X (trailing behind stern) and wide base at nozzle x
+function addFlightDeck(parent, deckMat, railMat, glowMat, x, y, z, length, width, yaw = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.rotation.y = yaw;
+  addBox(g, length, 0.22, width, deckMat, 0, 0, 0);
+  // Coaming side rails with tiny glowing guidance strips
+  for (const s of [-1, 1]) {
+    addBox(g, length + 0.4, 0.48, 0.42, railMat, 0, 0.18, s * (width * 0.5 + 0.16));
+    addBox(g, length * 0.92, 0.16, 0.16, glowMat, 0, 0.44, s * (width * 0.5 + 0.16));
+  }
+  // Launch threshold bar at bow (+X)
+  addBox(g, 0.42, 0.28, width * 0.92, glowMat, length * 0.48, 0.08, 0);
+  parent.add(g);
+  return g;
+}
+
+function addThruster(parent, plumeMat, matNozzle, glowMat, x, y, z, radius = 1.6, len = 7.5, plumes = null) {
+  // Flared armored engine bell housing
+  addCyl(parent, radius * 0.78, radius * 1.14, radius * 1.55, 12, matNozzle, x, y, z, Math.PI / 2);
+  // Glowing internal plasma collar
+  const coreRing = new THREE.Mesh(
+    new THREE.TorusGeometry(radius * 0.72, radius * 0.14, 8, 14),
+    glowMat,
+  );
+  coreRing.position.set(x - radius * 0.74, y, z);
+  coreRing.rotation.y = Math.PI / 2;
+  parent.add(coreRing);
+
+  const coneGeo = new THREE.ConeGeometry(radius * 0.80, len, 12, 1, true);
   coneGeo.translate(0, len * 0.5, 0);
-  coneGeo.rotateZ(Math.PI / 2);
+  coneGeo.rotateZ(Math.PI / 2); // Base at nozzle, apex trails toward -X
   const plume = new THREE.Mesh(coneGeo, plumeMat);
-  plume.position.set(x - radius * 0.5, y, z);
+  plume.position.set(x - radius * 0.65, y, z);
   plume.renderOrder = 3;
   parent.add(plume);
   if (plumes) plumes.push(plume);
   return plume;
 }
 
+function addBridgeTower(parent, mats, x, y, z, scale = 1, tiers = 3) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  for (let i = 0; i < tiers; i++) {
+    const f = 1 - i * 0.22;
+    addHull(g, [
+      [2.8 * f * scale, -1.6 * f * scale],
+      [2.8 * f * scale, 1.6 * f * scale],
+      [-2.2 * f * scale, 2.3 * f * scale],
+      [-3.4 * f * scale, 1.5 * f * scale],
+      [-3.4 * f * scale, -1.5 * f * scale],
+      [-2.2 * f * scale, -2.3 * f * scale],
+    ], 1.75 * scale, i % 2 === 0 ? mats.hull : mats.dark, -i * 0.55 * scale, (i * 1.65 + 0.8) * scale, 0, 0.14 * scale, 0.14 * scale);
+  }
+  // Wide admiral command bridge wing & glowing visor slit
+  const topY = tiers * 1.65 * scale;
+  addBox(g, 1.9 * scale, 0.9 * scale, 4.8 * scale, mats.trim, -0.5 * (tiers - 1) * scale, topY + 0.25 * scale, 0);
+  addBox(g, 0.45 * scale, 0.42 * scale, 3.8 * scale, mats.glow, 0.42 * scale - 0.5 * (tiers - 1) * scale, topY + 0.28 * scale, 0);
+  // Sensor mast + cross-bar + beacon
+  addAntennaMast(g, mats.trim, mats.glow, -1.3 * scale, topY + 0.5 * scale, 0, 4.2 * scale, scale);
+  parent.add(g);
+  return g;
+}
+
+function addAntennaMast(parent, mat, glowMat, x, y, z, height = 4.6, scale = 1) {
+  addCyl(parent, 0.08 * scale, 0.22 * scale, height, 6, mat, x, y + height * 0.5, z, 0);
+  addBox(parent, 0.22 * scale, 0.18 * scale, 2.2 * scale, mat, x, y + height * 0.58, z);
+  addBox(parent, 0.18 * scale, 0.16 * scale, 1.4 * scale, mat, x, y + height * 0.82, z);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.24 * scale, 8, 8), glowMat);
+  tip.position.set(x, y + height + 0.1 * scale, z);
+  parent.add(tip);
+}
+
+function addBroadsideSponson(parent, mats, x, y, z, side, len = 10, w = 2.6, h = 1.8) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  addHull(g, [
+    [len * 0.5, -w * 0.42], [len * 0.36, w * 0.5],
+    [-len * 0.42, w * 0.5], [-len * 0.5, -w * 0.42],
+  ], h, mats.dark, 0, 0, 0, 0.16, 0.16);
+  // Recessed glowing broadside casemate ports
+  for (let i = 0; i < 4; i++) {
+    const px = -len * 0.32 + i * (len * 0.21);
+    addBox(g, 0.9, 0.35, 0.32, mats.glow, px, 0.05, side * (w * 0.5 + 0.06));
+  }
+  parent.add(g);
+  return g;
+}
+
 function makeOrbitFighter(bodyColor, accentColor, engineColor) {
   const g = new THREE.Group();
-  const body = pbr(bodyColor, { metalness: 0.45, roughness: 0.35 });
-  const trim = pbr(accentColor, { metalness: 0.72, roughness: 0.25, emissive: accentColor, emissiveIntensity: 0.35 });
-  const geo = new THREE.ConeGeometry(0.95, 3.8, 4);
-  geo.rotateZ(-Math.PI / 2);
-  const fuse = new THREE.Mesh(geo, body);
-  fuse.scale.set(1, 0.45, 1.35);
+  const body = pbr(bodyColor, { metalness: 0.48, roughness: 0.30 });
+  const trim = pbr(accentColor, { metalness: 0.82, roughness: 0.22, emissive: accentColor, emissiveIntensity: 0.32 });
+  const fuse = new THREE.Mesh(new THREE.ConeGeometry(0.85, 3.6, 4), body);
+  fuse.rotation.z = -Math.PI / 2;
+  fuse.scale.set(1, 0.42, 1.3);
   g.add(fuse);
-  addBox(g, 1.6, 0.18, 4.2, body, -0.5, 0, 0);
-  addBox(g, 0.9, 0.2, 2.2, trim, -0.8, 0.08, 0);
-  const eng = new THREE.Mesh(
-    new THREE.SphereGeometry(0.38, 6, 6),
-    new THREE.MeshBasicMaterial({ color: engineColor }),
-  );
-  eng.position.set(-2.0, 0, 0);
+  addWing(g, [[0.8, 0.2], [-1.4, 2.3], [-2.0, 2.0], [-1.2, 0.2]], 0.22, body, 0, 0, 0, 1);
+  addWing(g, [[0.8, 0.2], [-1.4, 2.3], [-2.0, 2.0], [-1.2, 0.2]], 0.22, body, 0, 0, 0, -1);
+  addBox(g, 0.9, 0.24, 1.4, trim, -0.8, 0.12, 0);
+  const eng = new THREE.Mesh(new THREE.SphereGeometry(0.32, 6, 6), new THREE.MeshBasicMaterial({ color: engineColor }));
+  eng.position.set(-1.9, 0, 0);
   g.add(eng);
   return g;
 }
 
-// === INDIVIDUAL BESPOKE SHIP BUILDERS ===
+// === SHARED FACTION PALETTES ===
+const PALETTES = {
+  elysium: { key: 'elysium', baseHex: 0xf2f6ff, darkHex: 0x16264a, accentHex: 0x204080, trimHex: 0xf5cc6c, glowHex: 0x72f4ff, windowHex: 0x8ef7ff, runwayHex: 0x72f4ff, metalness: 0.46 },
+  vanguard: { key: 'vanguard', baseHex: 0x264b8c, darkHex: 0x14223a, accentHex: 0x1b325c, trimHex: 0xf5cc6c, glowHex: 0x5ccfff, windowHex: 0xffd97a, runwayHex: 0x5ccfff, metalness: 0.62 },
+  zephyr: { key: 'zephyr', baseHex: 0xf6f4f0, darkHex: 0x1c283d, accentHex: 0xd92f4d, trimHex: 0x62e8ff, glowHex: 0x66f0ff, windowHex: 0x8ff5ff, runwayHex: 0xff5470, metalness: 0.42 },
+  willowfall: { key: 'willowfall', baseHex: 0xf2f7f4, darkHex: 0x1c4a3e, accentHex: 0x38a878, trimHex: 0xf2cb6b, glowHex: 0x66f5aa, windowHex: 0xffe49c, runwayHex: 0x66f5aa, glassHex: 0x9effd0, metalness: 0.38 },
+  imperial: { key: 'imperial', baseHex: 0x2c3648, darkHex: 0x141a26, accentHex: 0xdbe2ee, trimHex: 0xf7ce68, glowHex: 0xffb84a, windowHex: 0xffe096, runwayHex: 0xffc65c, metalness: 0.68 },
+  chimera: { key: 'chimera', baseHex: 0x260c2e, darkHex: 0x15061c, accentHex: 0xff3b8d, trimHex: 0xff62a8, glowHex: 0xff4896, windowHex: 0xff70b8, runwayHex: 0xff4896, bio: true, metalness: 0.54 },
+  syndicate: { key: 'syndicate', baseHex: 0x6e2432, darkHex: 0x2a1a1c, accentHex: 0xb87e34, trimHex: 0xf5c058, glowHex: 0xffd068, windowHex: 0xffde88, runwayHex: 0xffb844, metalness: 0.66 },
+  edenNaval: { key: 'edenNaval', baseHex: 0xe3eaf7, darkHex: 0x182640, accentHex: 0x2c569e, trimHex: 0xf5cc6c, glowHex: 0x6ce8ff, windowHex: 0x96f0ff, runwayHex: 0x6ce8ff, metalness: 0.52 },
+  edenSteel: { key: 'edenSteel', baseHex: 0x566c85, darkHex: 0x1a2636, accentHex: 0x355070, trimHex: 0xf2c864, glowHex: 0x72e6ff, windowHex: 0xffe194, runwayHex: 0x72e6ff, metalness: 0.64 },
+  edenViolet: { key: 'edenViolet', baseHex: 0xdcd6f4, darkHex: 0x221b40, accentHex: 0x7d58d8, trimHex: 0xf0cc74, glowHex: 0xc28cff, windowHex: 0xdbc0ff, runwayHex: 0xc28cff, metalness: 0.48 },
+  edenTeal: { key: 'edenTeal', baseHex: 0xd8f2f0, darkHex: 0x18343a, accentHex: 0x2c9c9a, trimHex: 0xf2cc6a, glowHex: 0x5cf5d4, windowHex: 0x90ffe4, runwayHex: 0x5cf5d4, metalness: 0.48 },
+  edenAmber: { key: 'edenAmber', baseHex: 0x2c3040, darkHex: 0x181b26, accentHex: 0xd96b2c, trimHex: 0xf5be5c, glowHex: 0xff9d52, windowHex: 0xffca7a, runwayHex: 0xffa652, metalness: 0.62 },
+  edenCrimson: { key: 'edenCrimson', baseHex: 0x8f222c, darkHex: 0x1a1f30, accentHex: 0xb83a34, trimHex: 0xf5cc6c, glowHex: 0xff7844, windowHex: 0xffb878, runwayHex: 0xff7d44, metalness: 0.58 },
+  chimeraBio: { key: 'chimeraBio', baseHex: 0x31103d, darkHex: 0x18071f, accentHex: 0xc838ff, trimHex: 0xe668ff, glowHex: 0xd958ff, windowHex: 0xee94ff, runwayHex: 0xd958ff, bio: true, metalness: 0.52 },
+  corsair: { key: 'corsair', baseHex: 0x42382f, darkHex: 0x201c1a, accentHex: 0xc48b34, trimHex: 0xf5c45c, glowHex: 0xffd068, windowHex: 0xffe096, runwayHex: 0xffb844, metalness: 0.62 },
+};
 
-function buildAzoras(env, isKai = false) {
+// =====================================================================
+// 1. SEVEN BESPOKE UNIQUE ADMIRAL FLAGSHIPS (40–80+ sculpted meshes each)
+// =====================================================================
+
+function buildFlagshipMagician(env) {
+  // Elysium Dawn (FLG-01): pearlescent alabaster/royal-navy/gold asymmetrical command dreadnought,
+  // dual forward launch bays, twin glowing cyan ring-halo emitters, tall spire bridge.
   const root = new THREE.Group();
-  const hull = pbr(isKai ? 0xf2f5fc : 0xdde4f2, { metalness: 0.52, roughness: 0.30, envMap: env });
-  const navy = pbr(isKai ? 0x162442 : 0x1b2b4a, { metalness: 0.62, roughness: 0.34, envMap: env });
-  const gold = pbr(0xf5cc6c, { metalness: 0.85, roughness: 0.22, emissive: 0x5c3e08, emissiveIntensity: 0.22, envMap: env });
-  const glow = pbr(isKai ? 0x78f5ff : 0xffd268, { metalness: 0.2, roughness: 0.15, emissive: isKai ? 0x45d8ff : 0xffbb44, emissiveIntensity: 1.4 });
-  const nozzle = pbr(0x1b2234, { metalness: 0.78, roughness: 0.35, envMap: env });
-  const plumeMat = makeEnginePlumeMaterial(isKai ? 0x6ce8ff : 0x52c8ff);
-  const plumes = [];
+  const mats = createHullMaterialSet(PALETTES.elysium, env);
+  const plumeMat = makeEnginePlumeMaterial(0x72f4ff);
   const turrets = [];
 
-  const wScale = isKai ? 1.24 : 1.0;
-  // Twin-prow armored keel
-  addBox(root, 26, 4.0, 7.6 * wScale, navy, -1, 0, 0);
-  addBox(root, 18, 2.8, 11.2 * wScale, hull, -2, 0.2, 0);
-  // Twin forward armored prows (+X)
-  addBox(root, 11, 3.0, 3.0 * wScale, hull, 13, 0.2, -2.8 * wScale);
-  addBox(root, 11, 3.0, 3.0 * wScale, hull, 13, 0.2, 2.8 * wScale);
-  // Golden ramming prows & recessed spinal trench
-  addBox(root, 15, 0.8, 1.0, glow, 9, 0.1, 0);
-  addBox(root, 3.5, 2.0, 2.2 * wScale, gold, 18, 0.2, -2.8 * wScale);
-  addBox(root, 3.5, 2.0, 2.2 * wScale, gold, 18, 0.2, 2.8 * wScale);
+  // Tapered grand alabaster core hull
+  addHull(root, [
+    [25, -2.2], [25, 2.2], [17, 6.2], [2, 8.2], [-16, 7.6], [-23, 5.2], [-23, -5.2], [-16, -7.6], [2, -8.2], [17, -6.2],
+  ], 4.2, mats.hull, 0, 0, 0, 0.45, 0.45);
+  // Lower royal-navy armored keel
+  addHull(root, [
+    [22, -1.8], [22, 1.8], [14, 5.2], [-18, 6.0], [-22, 3.6], [-22, -3.6], [-18, -6.0], [14, -5.2],
+  ], 2.4, mats.dark, 0, -2.4, 0, 0.3, 0.3);
+  // Golden prow crest & keel trim blade
+  addHull(root, [[28.5, 0], [23.5, 2.8], [21, 1.4], [21, -1.4], [23.5, -2.8]], 2.2, mats.trim, 0, 0.2, 0, 0.2, 0.2);
+  addBox(root, 44, 0.45, 0.65, mats.trim, 1, 2.25, 0);
 
-  // Dorsal spine & bridge tower
-  addBox(root, 11, 2.4, 5.2, hull, -5, 2.8, 0);
-  addBox(root, 5.5, 3.6, 3.4, navy, -7, 5.4, 0);
-  addBox(root, 2.2, 0.9, 6.2, gold, -6.5, 6.8, 0);
-  addBox(root, 0.8, 0.6, 4.6, glow, -5.2, 6.8, 0);
+  // Dual forward recessed launch bays (asymmetrical subtle length offset!)
+  addHull(root, [[24, -1.6], [24, 2.6], [4, 2.8], [4, -1.8]], 2.8, mats.dark, 0, 0.9, -6.6, 0.24, 0.24);
+  addFlightDeck(root, mats.deck, mats.trim, mats.glow, 13.5, 2.45, -6.2, 18.5, 3.4);
+  addHull(root, [[22, -2.6], [22, 1.6], [2, 1.8], [2, -2.8]], 2.6, mats.dark, 0, 0.7, 6.5, 0.24, 0.24);
+  addFlightDeck(root, mats.deck, mats.trim, mats.glow, 11.5, 2.15, 6.2, 17.5, 3.2);
 
-  // Side armored wing sponsons (Kai gets wider swept gold fins & shield pylons)
-  addBox(root, 14, 1.4, 4.2 * wScale, navy, -2, -0.4, -7.2 * wScale, 0, -0.18, 0.08);
-  addBox(root, 14, 1.4, 4.2 * wScale, navy, -2, -0.4, 7.2 * wScale, 0, 0.18, -0.08);
-  if (isKai) {
-    addBox(root, 10, 0.7, 9.5, gold, -5, 1.2, -10.2, 0, -0.35, 0.28);
-    addBox(root, 10, 0.7, 9.5, gold, -5, 1.2, 10.2, 0, 0.35, -0.28);
-    addCyl(root, 0.9, 0.9, 4.6, 8, glow, -2, 1.8, -8.8, Math.PI / 2);
-    addCyl(root, 0.9, 0.9, 4.6, 8, glow, -2, 1.8, 8.8, Math.PI / 2);
+  // Port-offset asymmetrical heavy royal-navy wing fin + starboard sensor boom
+  addWing(root, [[4, 7.6], [-8, 16.5], [-19, 14.5], [-17, 7.0]], 1.25, mats.accent, 0, 0.6, 0, -1, -0.14);
+  addWing(root, [[1, 7.6], [-7, 13.2], [-15, 11.8], [-15, 7.2]], 0.95, mats.hull, 0, -0.2, 0, 1, 0.08);
+  addBox(root, 14, 0.4, 0.45, mats.trim, -9, 1.35, -12.5, 0, 0.22, 0);
+  addBox(root, 11, 0.35, 0.4, mats.trim, -7, 0.4, 10.5, 0, -0.18, 0);
+
+  // Twin glowing cyan ring-halo tactical emitters (spinning counter-clockwise!)
+  const haloRings = [];
+  for (const [hx, hy, hz, rad] of [[-4, 2.5, -11.2, 3.9], [-2, 1.8, 10.0, 3.3]]) {
+    const outer = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.32, 10, 28), mats.trim);
+    outer.position.set(hx, hy, hz);
+    outer.rotation.x = Math.PI / 2;
+    root.add(outer);
+    const inner = new THREE.Mesh(new THREE.TorusGeometry(rad - 0.55, 0.22, 10, 28), mats.glow);
+    inner.position.set(hx, hy, hz);
+    inner.rotation.x = Math.PI / 2;
+    root.add(inner);
+    haloRings.push(outer, inner);
+    addCyl(root, 0.65, 0.85, 2.2, 8, mats.dark, hx, hy - 1.1, hz, 0);
   }
 
-  // Rotating dorsal twin-barrel turrets
-  turrets.push(addTurret(root, gold, navy, 8.5, 2.0, 0, isKai ? 1.15 : 0.95));
-  turrets.push(addTurret(root, gold, navy, 2.5, 2.6, 0, isKai ? 1.15 : 0.95));
-  turrets.push(addTurret(root, navy, gold, -1.5, 2.1, -5.2 * wScale, 0.8));
-  turrets.push(addTurret(root, navy, gold, -1.5, 2.1, 5.2 * wScale, 0.8));
+  // Tall radiant asymmetrical command spire bridge (slightly port-offset!)
+  addBridgeTower(root, mats, -9.5, 2.0, -1.2, 1.32, 4);
+  addAntennaMast(root, mats.trim, mats.glow, -13.5, 2.4, 2.2, 8.2, 1.0);
+  addAntennaMast(root, mats.trim, mats.glow, -6.5, 2.2, 3.8, 5.4, 0.85);
 
-  // Quad thruster bank + glowing hull viewport / running-light strips
-  for (const s of [-1, 1]) {
-    addBox(root, 12, 0.35, 0.25, glow, -1, 0.6, s * 5.7 * wScale);
-    addBox(root, 8, 0.28, 0.25, glow, 11, 0.5, s * 4.35 * wScale);
-  }
-  for (const [z, y, r] of [[-4.2 * wScale, 0.2, 1.9], [4.2 * wScale, 0.2, 1.9], [-1.8, 0.9, 1.6], [1.8, 0.9, 1.6]]) {
-    addThruster(root, plumeMat, nozzle, -14.5, y, z, r, isKai ? 10 : 7.5, plumes);
+  // Dorsal & flank broadside batteries + turrets
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, 14.5, 2.6, 0, 1.05, 3, mats.glow));
+  turrets.push(addMultiTurret(root, mats.hull, mats.dark, 6.5, 2.8, 0, 0.95, 2, mats.glow));
+  turrets.push(addMultiTurret(root, mats.hull, mats.dark, -15.5, 2.8, 3.2, 0.82, 2, mats.glow));
+  turrets.push(addMultiTurret(root, mats.hull, mats.dark, -15.5, 2.8, -4.4, 0.82, 2, mats.glow));
+  addBroadsideSponson(root, mats, -3, -0.4, -8.5, -1, 13, 2.4, 1.8);
+  addBroadsideSponson(root, mats, -3, -0.4, 8.5, 1, 13, 2.4, 1.8);
+
+  // Upper ventral fin & quad+center engine bank
+  addBox(root, 12, 3.4, 0.65, mats.accent, -14, -4.2, 0);
+  addBox(root, 9, 0.35, 0.8, mats.glow, -14, -5.8, 0);
+  for (const [y, z, r, l] of [[0.6, 0, 2.3, 12.5], [0.2, -4.6, 1.9, 10.5], [0.2, 4.6, 1.9, 10.5], [-1.6, -2.5, 1.45, 8.5], [-1.6, 2.5, 1.45, 8.5]]) {
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -23.2, y, z, r, l);
   }
 
-  root.userData.plumeMats = [plumeMat];
   root.userData.onUpdate = (dt, t) => {
     plumeMat.uniforms.uTime.value = t;
-    turrets.forEach((tr, i) => { tr.rotation.y = Math.sin(t * 0.7 + i * 1.4) * 0.22; });
+    turrets.forEach((tr, i) => { tr.rotation.y = Math.sin(t * 0.65 + i * 1.1) * 0.18; });
+    haloRings.forEach((r, i) => { r.rotation.z = t * (i % 2 === 0 ? 0.6 : -1.1); });
   };
   return root;
 }
 
-function buildAsuraKai(env) {
+function buildFlagshipRell(env) {
+  // Vanguard Sovereign (FLG-02): massive armored sapphire-blue/gunmetal/gold siege-vanguard battleship,
+  // triple heavy quad-barrel dorsal turrets, heavy armored prow ram, broadside lance sponsons.
   const root = new THREE.Group();
-  const crimson = pbr(0x9e242a, { metalness: 0.56, roughness: 0.30, envMap: env });
-  const armor = pbr(0x1e2230, { metalness: 0.68, roughness: 0.32, envMap: env });
-  const gold = pbr(0xf5cc6c, { metalness: 0.88, roughness: 0.20, emissive: 0x5c3608, emissiveIntensity: 0.24, envMap: env });
-  const plasma = pbr(0xff8844, { metalness: 0.2, roughness: 0.1, emissive: 0xff5522, emissiveIntensity: 1.55 });
-  const nozzle = pbr(0x161922, { metalness: 0.8, roughness: 0.3, envMap: env });
-  const plumeMat = makeEnginePlumeMaterial(0xff7d44);
+  const mats = createHullMaterialSet(PALETTES.vanguard, env);
+  const plumeMat = makeEnginePlumeMaterial(0x5ccfff);
+  const turrets = [];
 
-  // Massive cathedral flagship hull
-  addBox(root, 30, 4.8, 10.5, armor, -2, 0, 0);
-  addBox(root, 20, 3.0, 15.2, crimson, -3, 0.2, 0);
+  // Heavy slab-sided dreadnought armor deck
+  addHull(root, [
+    [25, -3.5], [25, 3.5], [16, 8.8], [-12, 10.6], [-23, 8.2], [-25, 4.5], [-25, -4.5], [-23, -8.2], [-12, -10.6], [16, -8.8],
+  ], 5.6, mats.hull, 0, 0, 0, 0.5, 0.5);
+  // Lower gunmetal armored citadel belly
+  addHull(root, [
+    [22, -2.6], [22, 2.6], [13, 7.6], [-19, 8.4], [-22, 5.2], [-22, -5.2], [-19, -8.4], [13, -7.6],
+  ], 3.2, mats.dark, 0, -3.4, 0, 0.35, 0.35);
 
-  // Split forward railgun mandibles
-  addBox(root, 15, 2.8, 3.0, crimson, 15, 0.4, -4.4);
-  addBox(root, 15, 2.8, 3.0, crimson, 15, 0.4, 4.4);
-  addBox(root, 14, 0.9, 1.4, plasma, 13, 0.4, 0);
-  addBox(root, 4, 2.0, 1.2, gold, 22, 0.4, -4.4);
-  addBox(root, 4, 2.0, 1.2, gold, 22, 0.4, 4.4);
-
-  // Towering cathedral bridge
-  addBox(root, 10, 4.2, 5.6, armor, -7, 4.2, 0);
-  addBox(root, 5.0, 4.5, 3.6, crimson, -9, 7.6, 0);
-  addBox(root, 1.8, 3.2, 8.2, gold, -8.5, 8.8, 0);
-  addBox(root, 1.0, 0.8, 6.2, plasma, -7.2, 9.0, 0);
-
-  // Broadside sponsons, hull window strips & turrets
+  // Heavy golden siege prow ram + twin reinforced plow cheeks
+  addHull(root, [[30.5, 0], [24.5, 4.4], [22, 3.2], [22, -3.2], [24.5, -4.4]], 4.0, mats.trim, 0, -0.3, 0, 0.28, 0.32);
+  addBox(root, 9, 1.4, 1.8, mats.dark, 25, -0.2, 0);
+  addBox(root, 5.5, 0.55, 0.9, mats.glow, 26.8, 1.85, 0);
   for (const s of [-1, 1]) {
-    addBox(root, 16, 2.0, 4.0, armor, -1, 0.0, s * 9.0);
-    addBox(root, 14, 0.7, 1.2, gold, 0, 1.2, s * 9.6);
-    addBox(root, 13, 0.32, 0.26, plasma, -1, 0.2, s * 11.1);
-    addBox(root, 9, 0.28, 0.24, plasma, 13, 0.4, s * 5.95);
-    addTurret(root, gold, armor, 6, 2.8, s * 4.5, 1.05);
-    addTurret(root, gold, armor, -4, 1.4, s * 9.0, 1.0);
-  }
-  addTurret(root, gold, armor, 1.5, 3.6, 0, 1.25);
-
-  for (const [z, r] of [[-5.6, 2.4], [0, 2.9], [5.6, 2.4]]) {
-    addThruster(root, plumeMat, nozzle, -17.5, 0.2, z, r, 11.5);
-  }
-  root.userData.onUpdate = (dt, t) => { plumeMat.uniforms.uTime.value = t; };
-  return root;
-}
-
-function buildNineveh(env) {
-  const root = new THREE.Group();
-  const steel = pbr(0x5d728a, { metalness: 0.65, roughness: 0.36, envMap: env });
-  const dark = pbr(0x182536, { metalness: 0.72, roughness: 0.35, envMap: env });
-  const ringGlow = pbr(0x7ce8ff, { metalness: 0.25, roughness: 0.15, emissive: 0x3ad4ff, emissiveIntensity: 1.5 });
-  const plumeMat = makeEnginePlumeMaterial(0x7ce8ff);
-
-  // Long industrial spinal siege rail cannon
-  addBox(root, 34, 1.6, 2.2, steel, 2, 0.6, -2.6);
-  addBox(root, 34, 1.6, 2.2, steel, 2, 0.6, 2.6);
-  addBox(root, 32, 0.9, 1.0, ringGlow, 3, 0.6, 0);
-
-  // 5 glowing cyan accelerator rings
-  const rings = [];
-  for (let i = 0; i < 5; i++) {
-    const rm = new THREE.Mesh(new THREE.TorusGeometry(3.5, 0.42, 8, 16), i % 2 === 0 ? ringGlow : dark);
-    rm.position.set(14 - i * 6.0, 0.6, 0);
-    rm.rotation.y = Math.PI / 2;
-    root.add(rm);
-    rings.push(rm);
+    addSideHull(root, [[24, 3.8], [15, 9.6], [9, 9.8], [18, 4.0]], 3.2, mats.trim, s, 0, 0.2, 0, 0.18, 0.18);
+    // Broadside armored lance sponsons with recessed emitter barrels
+    addBroadsideSponson(root, mats, -2, 0.0, s * 11.4, s, 21, 3.4, 2.8);
+    addCyl(root, 0.35, 0.45, 9.5, 8, mats.trim, 7.5, 0.2, s * 11.8, Math.PI / 2);
+    addCyl(root, 0.24, 0.24, 8.5, 8, mats.glow, 10.5, 0.2, s * 11.8, Math.PI / 2);
+    // Flanking secondary triple turrets
+    turrets.push(addMultiTurret(root, mats.dark, mats.trim, -5, 2.9, s * 7.8, 0.78, 3, mats.glow));
+    // Shoulder launch deck strips (small 2-slot hangar!)
+    addFlightDeck(root, mats.deck, mats.trim, mats.glow, -13, 3.0, s * 6.8, 11.5, 2.2);
   }
 
-  // Aft reactor & heavy engine block
-  addBox(root, 11, 5.4, 9.8, dark, -13, 0.2, 0);
-  addBox(root, 4.5, 3.2, 4.2, steel, -11, 4.2, 0);
-  addTurret(root, steel, dark, -8, 3.4, 0, 0.85);
-  addThruster(root, plumeMat, dark, -18.5, 0.2, -3.2, 2.0, 8.5);
-  addThruster(root, plumeMat, dark, -18.5, 0.2, 3.2, 2.0, 8.5);
+  // Stepped armored dorsal deck & TRIPLE heavy quad-barrel main turrets
+  addHull(root, [[16, -4.6], [16, 4.6], [-8, 5.4], [-8, -5.4]], 1.9, mats.dark, 0, 3.4, 0, 0.24, 0.24);
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, 14.5, 3.8, 0, 1.42, 4, mats.glow));
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, 6.2, 4.6, 0, 1.48, 4, mats.glow));
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, -18.5, 3.6, 0, 1.38, 4, mats.glow));
+
+  // Heavy citadel conning tower + dual rangefinder arms
+  addBridgeTower(root, mats, -9.5, 3.2, 0, 1.42, 3);
+  addBox(root, 1.6, 1.0, 9.2, mats.trim, -10.5, 7.8, 0);
+  addBox(root, 0.6, 0.5, 8.2, mats.glow, -9.6, 7.8, 0);
+
+  // Massive sextuple thruster stern array
+  for (const [y, z, r, l] of [
+    [0.8, -5.8, 2.1, 11.5], [0.8, 5.8, 2.1, 11.5],
+    [1.0, -2.1, 2.4, 13.0], [1.0, 2.1, 2.4, 13.0],
+    [-2.0, -3.9, 1.7, 9.5], [-2.0, 3.9, 1.7, 9.5],
+  ]) {
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -25.4, y, z, r, l);
+  }
 
   root.userData.onUpdate = (dt, t) => {
     plumeMat.uniforms.uTime.value = t;
-    rings.forEach((rm, i) => { rm.rotation.x = t * (i % 2 === 0 ? 1.2 : -1.0); });
+    turrets.forEach((tr, i) => { tr.rotation.y = Math.sin(t * 0.52 + i * 0.9) * 0.16; });
   };
   return root;
 }
 
-function buildCarrier(env, { hullHex, trimHex, runwayHex, engineHex, fighterBody, fighterTrim, fighterCount = 3, isSuper = false }) {
+function buildFlagshipMoth(env) {
+  // Zephyr Valkyrie (FLG-03): ultra-sleek swept-wing ivory/cyan/crimson fast battle-carrier,
+  // angled starboard/port launch runways, twin forward canards, high-thrust quad racing engines.
   const root = new THREE.Group();
-  const hull = pbr(hullHex, { metalness: 0.50, roughness: 0.34, envMap: env });
-  const trim = pbr(trimHex, { metalness: 0.78, roughness: 0.24, envMap: env });
-  const runway = pbr(runwayHex, { metalness: 0.2, roughness: 0.15, emissive: runwayHex, emissiveIntensity: 1.35 });
-  const dark = pbr(0x161d2e, { metalness: 0.72, roughness: 0.35, envMap: env });
-  const plumeMat = makeEnginePlumeMaterial(engineHex);
-  const scale = isSuper ? 1.22 : 1.0;
+  const mats = createHullMaterialSet(PALETTES.zephyr, env);
+  const plumeMat = makeEnginePlumeMaterial(0x66f0ff);
 
-  // Catamaran / multi-deck carrier hulls
-  addBox(root, 24 * scale, 2.8, 5.0 * scale, hull, 0, 0, -4.6 * scale);
-  addBox(root, 24 * scale, 2.8, 5.0 * scale, hull, 0, 0, 4.6 * scale);
-  addBox(root, 20 * scale, 2.2, 6.4 * scale, dark, -2, -0.4, 0);
-  if (isSuper) {
-    addBox(root, 22 * scale, 1.5, 4.2 * scale, trim, 1, 1.4, 0);
-    addBox(root, 20 * scale, 0.25, 1.1, runway, 1, 2.25, 0);
+  // Sleek needle-like catamaran battle-carrier fuselage
+  addHull(root, [
+    [27, -0.8], [27, 0.8], [16, 4.2], [-2, 6.2], [-18, 5.8], [-22, 3.2], [-22, -3.2], [-18, -5.8], [-2, -6.2], [16, -4.2],
+  ], 3.1, mats.hull, 0, 0, 0, 0.34, 0.34);
+  // Crimson racing dorsal spine ridge
+  addHull(root, [[24, -0.5], [24, 0.5], [8, 2.0], [-19, 2.2], [-19, -2.2], [8, -2.0]], 1.45, mats.accent, 0, 1.85, 0, 0.18, 0.18);
+
+  // Twin swept forward canard wings
+  for (const s of [-1, 1]) {
+    addWing(root, [[21, 1.8], [13.5, 8.8], [10.0, 8.0], [14.5, 1.8]], 0.58, mats.accent, 0, 0.25, 0, s, 0.06);
+    addBox(root, 4.8, 0.35, 0.45, mats.trim, 12.2, 0.4, s * 7.8, 0, s * -0.45, 0);
   }
-  // Glowing flight deck runway strips
-  addBox(root, 22 * scale, 0.25, 1.2, runway, 0.5, 1.5, -4.6 * scale);
-  addBox(root, 22 * scale, 0.25, 1.2, runway, 0.5, 1.5, 4.6 * scale);
 
-  // Command island bridge
-  addBox(root, 6.5, 4.6, 2.8, hull, -5, 3.4, -4.8 * scale);
-  addBox(root, 3.2, 1.4, 3.4, trim, -4.5, 5.8, -4.8 * scale);
-  addBox(root, 0.8, 0.6, 2.6, runway, -2.8, 5.8, -4.8 * scale);
+  // Swept delta main carrier wings with angled launch runways!
+  for (const s of [-1, 1]) {
+    addWing(root, [[11, 5.2], [-6, 19.5], [-17, 17.5], [-16, 5.2]], 1.0, mats.hull, 0, 0.0, 0, s, -0.05);
+    addWing(root, [[3, 10.5], [-6.5, 19.8], [-15.5, 18.2], [-11.5, 10.0]], 0.42, mats.accent, 0, 0.55, 0, s, -0.05);
+    // Angled catapult runway decks on port and starboard!
+    addFlightDeck(root, mats.deck, mats.dark, mats.glow, -2.5, 0.72, s * 10.6, 19.5, 3.6, s * -0.24);
+    // Wingtip high-speed racing booster pods
+    addCyl(root, 0.82, 1.28, 12.5, 10, mats.dark, -10.5, 0.1, s * 18.6, Math.PI / 2);
+    addCyl(root, 0.42, 0.56, 2.2, 8, mats.glow, -4.6, 0.1, s * 18.6, Math.PI / 2);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -17.0, 0.1, s * 18.6, 1.15, 10.5);
+  }
 
-  addThruster(root, plumeMat, dark, -12.5 * scale, 0, -4.6 * scale, 1.8 * scale, 8.0, null);
-  addThruster(root, plumeMat, dark, -12.5 * scale, 0, 4.6 * scale, 1.8 * scale, 8.0, null);
+  // Sleek swept vertical tail fins
+  for (const s of [-1, 1]) {
+    const fin = addHull(root, [[-7, 0], [-18, 6.2], [-21, 5.6], [-18, 0]], 0.55, mats.accent, -1, 1.8, s * 4.5, 0.12, 0.12);
+    fin.rotation.x = Math.PI * 0.5 + s * 0.34;
+  }
 
-  // Orbiting 3D micro-fighters around the carrier deck!
-  const fighters = [];
-  for (let i = 0; i < fighterCount; i++) {
-    const f = makeOrbitFighter(fighterBody, fighterTrim, engineHex);
+  // Low-profile aerodynamic fighter-carrier bridge island
+  addBridgeTower(root, mats, -7.5, 2.2, 0, 0.96, 2);
+  addMultiTurret(root, mats.dark, mats.trim, 6.5, 2.6, 0, 0.82, 2, mats.glow);
+
+  // Quad oversized afterburning racing engines
+  for (const [y, z, r] of [[0.65, -3.0, 1.9], [0.65, 3.0, 1.9], [-0.95, -1.6, 1.65], [-0.95, 1.6, 1.65]]) {
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -22.2, y, z, r, 14.0);
+  }
+
+  // Orbiting interceptor escort craft
+  const escort = [];
+  for (let i = 0; i < 3; i++) {
+    const f = makeOrbitFighter(0xf4f8ff, 0xd92f4d, 0x66f0ff);
     root.add(f);
-    fighters.push(f);
+    escort.push(f);
   }
-
   root.userData.onUpdate = (dt, t) => {
     plumeMat.uniforms.uTime.value = t;
-    fighters.forEach((f, i) => {
-      const ang = t * 1.45 + (i / fighterCount) * Math.PI * 2;
-      const rx = 18 * scale + (i % 2) * 3;
-      const rz = 13 * scale + (i % 2) * 2.5;
-      f.position.set(Math.cos(ang) * rx, 4.6 + Math.sin(t * 2.4 + i * 2) * 1.8, Math.sin(ang) * rz);
-      f.rotation.y = -ang - Math.PI / 2;
-      f.rotation.x = 0.28;
+    escort.forEach((f, i) => {
+      const a = t * 1.9 + (i * Math.PI * 2) / 3;
+      f.position.set(Math.cos(a) * 24, 5.4 + Math.sin(t * 3 + i) * 1.4, Math.sin(a) * 17);
+      f.rotation.y = -a - Math.PI / 2;
+      f.rotation.x = 0.25;
     });
   };
   return root;
 }
 
+function buildFlagshipSato(env) {
+  // Willowfall Ark (FLG-04): benevolent emerald-white/warm-gold sanctuary carrier,
+  // central luminous glass greenhouse bio-dome spine, twin repair gantry cranes, wide cargo-hangar decks.
+  const root = new THREE.Group();
+  const mats = createHullMaterialSet(PALETTES.willowfall, env);
+  const plumeMat = makeEnginePlumeMaterial(0x66f5aa);
+  const greeneryMat = pbr(0x36b872, { metalness: 0.08, roughness: 0.72, emissive: 0x165e36, emissiveIntensity: 0.35 });
+
+  // Broad benevolent catamaran ark hull
+  addHull(root, [
+    [22, -4.8], [22, 4.8], [15, 11.2], [-17, 11.6], [-23, 8.2], [-23, -8.2], [-17, -11.6], [15, -11.2],
+  ], 4.2, mats.hull, 0, -0.4, 0, 0.45, 0.45);
+  addHull(root, [
+    [19, -3.5], [19, 3.5], [-19, 8.2], [-19, -8.2],
+  ], 2.2, mats.dark, 0, -2.8, 0, 0.3, 0.3);
+
+  // Central luminous glass greenhouse bio-dome spine with living emerald park inside!
+  addHull(root, [[12, -3.4], [12, 3.4], [-10, 3.8], [-10, -3.8]], 1.2, mats.trim, 0, 1.85, 0, 0.22, 0.22);
+  addHull(root, [[11, -2.8], [11, 2.8], [-9, 3.2], [-9, -3.2]], 0.55, greeneryMat, 0, 2.55, 0, 0.1, 0.1);
+  // Stylized miniature willow trees inside the bio-dome
+  for (const [tx, tz, tr] of [[6.5, -1.0, 1.1], [2.5, 1.2, 1.3], [-1.8, -0.8, 1.4], [-5.5, 1.1, 1.0]]) {
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(tr, 10, 8), greeneryMat);
+    crown.position.set(tx, 3.5, tz);
+    crown.scale.set(1.1, 0.72, 1.0);
+    root.add(crown);
+  }
+  const dome = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.8, 22, 16, 1, false, 0, Math.PI), mats.glass);
+  dome.rotation.z = Math.PI / 2;
+  dome.rotation.x = Math.PI / 2;
+  dome.position.set(1, 2.4, 0);
+  dome.scale.set(1, 1, 1.15);
+  root.add(dome);
+  // Golden bio-dome structural arch ribs
+  for (let i = 0; i < 5; i++) {
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.24, 8, 20, Math.PI), mats.trim);
+    arch.position.set(-7.5 + i * 4.2, 2.4, 0);
+    arch.rotation.y = Math.PI / 2;
+    root.add(arch);
+  }
+
+  // Wide port & starboard cargo-hangar flight decks + twin repair gantry cranes!
+  for (const s of [-1, 1]) {
+    addFlightDeck(root, mats.deck, mats.trim, mats.glow, 3.5, 1.88, s * 8.4, 24.5, 4.2);
+    // Repair gantry crane towers arching slightly forward
+    addBox(root, 2.4, 6.2, 1.8, mats.trim, 14.5, 2.6, s * 10.6);
+    addBox(root, 9.2, 1.0, 1.2, mats.hull, 18.2, 5.2, s * 9.0, 0, s * 0.22, 0);
+    addBox(root, 1.4, 1.4, 1.4, mats.glow, 22.0, 4.6, s * 8.0);
+    // Cylindrical grain/medical supply silo pods underneath
+    addCyl(root, 2.0, 2.0, 13.5, 12, mats.hull, -2, -1.6, s * 11.4, Math.PI / 2);
+    addCyl(root, 2.15, 2.15, 1.2, 12, mats.glow, 2, -1.6, s * 11.4, Math.PI / 2);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -23.2, 0, s * 7.8, 2.1, 9.5);
+  }
+
+  // Gentle glowing sanctuary repair ring orbiting aft arch
+  const repairRing = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.28, 8, 28), mats.glow);
+  repairRing.position.set(16, 1.6, 0);
+  repairRing.rotation.y = Math.PI / 2;
+  root.add(repairRing);
+
+  addBridgeTower(root, mats, -15.5, 1.8, 0, 1.28, 3);
+  addMultiTurret(root, mats.trim, mats.dark, 15.5, 1.9, 0, 0.85, 2, mats.glow);
+  addThruster(root, plumeMat, mats.nozzle, mats.glow, -23.4, 0.2, 0, 2.4, 10.5);
+
+  root.userData.onUpdate = (dt, t) => {
+    plumeMat.uniforms.uTime.value = t;
+    repairRing.rotation.x = t * 0.8;
+    repairRing.scale.setScalar(0.95 + 0.05 * Math.sin(t * 2.6));
+  };
+  return root;
+}
+
+function buildFlagshipGeneral(env) {
+  // Imperial Bastion (FLG-00): monumental dark-slate/platinum/gold ancient grand-marshal super-dreadnought,
+  // massive stepped fortress citadel tower, twin spinal cannon barrels, dual recessed launch trenches.
+  const root = new THREE.Group();
+  const mats = createHullMaterialSet(PALETTES.imperial, env);
+  const plumeMat = makeEnginePlumeMaterial(0xffc65c);
+  const turrets = [];
+
+  // Colossal multi-tiered armored hull
+  addHull(root, [
+    [28, -3.2], [28, 3.2], [20, 9.2], [-10, 12.2], [-25, 10.2], [-27, 5.5], [-27, -5.5], [-25, -10.2], [-10, -12.2], [20, -9.2],
+  ], 6.4, mats.hull, 0, 0, 0, 0.55, 0.55);
+  addHull(root, [
+    [24, -2.5], [24, 2.5], [16, 7.6], [-21, 9.4], [-25, 6.2], [-25, -6.2], [-21, -9.4], [16, -7.6],
+  ], 3.8, mats.dark, 0, -3.8, 0, 0.4, 0.4);
+  // Platinum upper armor deck plate
+  addHull(root, [[21, -5.2], [21, 5.2], [-18, 7.2], [-22, 4.0], [-22, -4.0], [-18, -7.2]], 1.4, mats.accent, 0, 3.4, 0, 0.28, 0.28);
+
+  // Twin colossal forward spinal cannon barrels extending past prow!
+  for (const s of [-1, 1]) {
+    addBox(root, 28, 2.4, 2.2, mats.dark, 18.5, 0.4, s * 2.1);
+    addBox(root, 24, 0.65, 2.5, mats.trim, 18.0, 1.5, s * 2.1);
+    addCyl(root, 0.62, 0.72, 18.0, 10, mats.trim, 23.0, 0.4, s * 2.1, Math.PI / 2);
+    addBox(root, 18, 0.45, 0.45, mats.glow, 22.0, 0.4, s * 0.9);
+    // Dual recessed launch trenches along flank wings
+    addSideHull(root, [[16, 9.6], [10, 13.8], [-19, 13.8], [-22, 10.2]], 3.6, mats.dark, s, 0, 0.2, 0, 0.28, 0.28);
+    addFlightDeck(root, mats.deck, mats.trim, mats.glow, -3.5, 2.22, s * 11.4, 27.5, 3.8);
+    // Flanking heavy quad batteries
+    turrets.push(addMultiTurret(root, mats.trim, mats.dark, 11.0, 4.1, s * 4.8, 1.05, 3, mats.glow));
+    turrets.push(addMultiTurret(root, mats.trim, mats.dark, -1.5, 4.1, s * 6.0, 0.98, 3, mats.glow));
+  }
+  // Golden prow crest crown
+  addBox(root, 1.8, 5.2, 8.6, mats.trim, 26.8, 1.2, 0);
+  addBox(root, 0.6, 3.6, 6.2, mats.glow, 27.8, 1.2, 0);
+
+  // Monumental stepped Grand Marshal fortress citadel tower
+  addBridgeTower(root, mats, -11.5, 3.8, 0, 1.68, 4);
+  addBox(root, 2.8, 2.2, 11.4, mats.trim, -13.0, 10.2, 0);
+  addBox(root, 0.7, 0.85, 9.6, mats.glow, -11.4, 10.2, 0);
+  addAntennaMast(root, mats.trim, mats.glow, -14.5, 11.0, -3.5, 6.5, 1.0);
+  addAntennaMast(root, mats.trim, mats.glow, -14.5, 11.0, 3.5, 6.5, 1.0);
+
+  // Heavy stern octuple engine fortress wall
+  for (const [y, z, r, l] of [
+    [1.6, -7.2, 2.1, 11.5], [1.6, 7.2, 2.1, 11.5],
+    [1.6, -2.6, 2.6, 13.5], [1.6, 2.6, 2.6, 13.5],
+    [-1.8, -5.2, 1.9, 10.5], [-1.8, 5.2, 1.9, 10.5],
+    [-2.0, 0, 2.3, 12.0],
+  ]) {
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -27.4, y, z, r, l);
+  }
+
+  root.userData.onUpdate = (dt, t) => {
+    plumeMat.uniforms.uTime.value = t;
+    turrets.forEach((tr, i) => { tr.rotation.y = Math.sin(t * 0.45 + i * 1.2) * 0.14; });
+  };
+  return root;
+}
+
+function buildVesperaFlagship(env) {
+  // Sovereign Chrysalis (CHM-00): terrifying obsidian-violet/hot-magenta bio-mechanical alien super-dreadnought,
+  // sweeping chitin dorsal fins, pulsing rose-crimson spinal maw cannon, glowing brood bay ribs.
+  const root = new THREE.Group();
+  const mats = createHullMaterialSet(PALETTES.chimera, env);
+  const coreMat = pbr(0xff9ee0, { metalness: 0.1, roughness: 0.1, emissive: 0xff2882, emissiveIntensity: 1.9 });
+  const bladeMat = pbr(0xff3e92, { metalness: 0.48, roughness: 0.22, emissive: 0xb81058, emissiveIntensity: 0.65, envMap: env });
+  const plumeMat = makeEnginePlumeMaterial(0xff4292);
+
+  // Obsidian-violet sculpted organic carapace body
+  addHull(root, [
+    [24, -1.8], [24, 1.8], [16, 7.2], [4, 9.6], [-12, 8.8], [-22, 6.2], [-25, 2.8], [-25, -2.8], [-22, -6.2], [-12, -8.8], [4, -9.6], [16, -7.2],
+  ], 5.0, mats.hull, 0, 0, 0, 0.48, 0.48);
+
+  // Pulsing luminous rose-crimson brood core inside ribcage
+  const core = new THREE.Mesh(new THREE.SphereGeometry(5.6, 20, 16), coreMat);
+  core.scale.set(2.3, 0.88, 1.15);
+  core.position.set(1.5, 1.0, 0);
+  root.add(core);
+
+  // Curved chitin brood-bay rib arches wrapping the core
+  const ribs = [];
+  for (let i = 0; i < 6; i++) {
+    const rad = 6.2 - i * 0.48;
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.72, 10, 22, Math.PI * 1.38), i % 2 === 0 ? mats.dark : mats.hull);
+    rib.position.set(13 - i * 5.2, 0.9, 0);
+    rib.rotation.set(0, Math.PI / 2, Math.PI * 0.81);
+    root.add(rib);
+    ribs.push(rib);
+    // Glowing bio-pore beneath each rib
+    const node = new THREE.Mesh(new THREE.SphereGeometry(0.65, 8, 8), mats.glow);
+    node.position.set(13 - i * 5.2, 5.2, 0);
+    root.add(node);
+  }
+
+  // Forward pulsing rose-crimson spinal maw cannon mandibles
+  for (const s of [-1, 1]) {
+    addSideHull(root, [[32, 2.0], [22, 6.8], [16, 4.8], [21, 1.2]], 2.8, mats.hull, s, 0, 0.2, 0, 0.26, 0.26);
+    addBox(root, 12, 0.55, 1.0, bladeMat, 25.5, 0.8, s * 3.1, 0, s * -0.22, 0);
+    // Sweeping outer chitin warship wing-fins (layered pairs!)
+    addWing(root, [[12, 7.6], [-2, 19.5], [-19, 21.0], [-24, 15.2], [-15, 7.6]], 1.35, mats.dark, 0, 0.3, 0, s, -0.18);
+    addWing(root, [[8, 9.6], [-4, 21.8], [-18, 22.8], [-22, 18.0]], 0.52, bladeMat, 0, 1.15, 0, s, -0.18);
+    // Glowing brood launch bay rib channels
+    addFlightDeck(root, mats.deck, mats.dark, mats.glow, -4, 1.25, s * 10.6, 17.5, 3.2, s * -0.16);
+    addThruster(root, plumeMat, mats.dark, mats.glow, -23.0, 0.2, s * 7.2, 2.2, 12.0);
+  }
+
+  // Sweeping vertical dorsal chitin crest fins
+  for (let i = 0; i < 3; i++) {
+    const fin = addHull(root, [[-4 - i * 5.2, 0], [-9 - i * 5.2, 7.5 - i * 1.4], [-13 - i * 5.2, 5.2 - i], [-11 - i * 5.2, 0]], 0.72, i === 0 ? bladeMat : mats.dark, 0, 4.4, 0, 0.14, 0.14);
+    fin.rotation.x = Math.PI / 2;
+  }
+
+  // Maw core emitter orb
+  const maw = new THREE.Mesh(new THREE.SphereGeometry(2.3, 14, 12), coreMat);
+  maw.position.set(22.5, 0.2, 0);
+  root.add(maw);
+  addThruster(root, plumeMat, mats.dark, mats.glow, -25.2, 0.4, 0, 3.0, 15.0);
+
+  root.userData.onUpdate = (dt, t) => {
+    plumeMat.uniforms.uTime.value = t;
+    const p = 1 + 0.08 * Math.sin(t * 3.8);
+    core.scale.set(2.3 * p, 0.88 * p, 1.15 * p);
+    maw.scale.setScalar(0.92 + 0.14 * Math.sin(t * 5.2));
+  };
+  return root;
+}
+
+function buildFlagshipMoraine(env) {
+  // Gilded Horizon (SYN-00): opulent burnished-bronze/burgundy/amber-gold syndicate super-carrier flagship,
+  // triple outrigger amber launch decks, offset armored bridge tower, broadside turret batteries.
+  const root = new THREE.Group();
+  const mats = createHullMaterialSet(PALETTES.syndicate, env);
+  const plumeMat = makeEnginePlumeMaterial(0xffb844);
+  const turrets = [];
+
+  // Heavy opulent bronze-and-burgundy flagship core hull
+  addHull(root, [
+    [24, -3.4], [24, 3.4], [14, 8.2], [-18, 9.2], [-24, 5.6], [-24, -5.6], [-18, -9.2], [14, -8.2],
+  ], 4.6, mats.hull, 0, 0, 0, 0.42, 0.42);
+  addHull(root, [[21, -2.5], [21, 2.5], [-19, 6.8], [-19, -6.8]], 2.2, mats.dark, 0, -2.8, 0, 0.3, 0.3);
+
+  // TRIPLE outrigger amber launch decks (Center + Port + Starboard!)
+  addFlightDeck(root, mats.deck, mats.trim, mats.glow, 4.0, 2.48, 0, 28.0, 4.2);
+  for (const s of [-1, 1]) {
+    // Structural bronze truss struts connecting outriggers
+    addBox(root, 4.2, 1.8, 6.4, mats.trim, 6.5, -0.2, s * 10.6);
+    addBox(root, 4.2, 1.8, 6.4, mats.trim, -8.5, -0.2, s * 10.6);
+    // Outrigger launch hull pod
+    addHull(root, [[19, -2.4], [19, 2.4], [-17, 2.8], [-17, -2.8]], 2.8, mats.accent, 0, 0.3, s * 13.8, 0.25, 0.25);
+    addFlightDeck(root, mats.deck, mats.trim, mats.glow, 1.0, 1.86, s * 13.8, 30.0, 3.6);
+    // Cylindrical golden wealth/reactor drums flanking main hull
+    addCyl(root, 2.1, 2.1, 16, 12, mats.trim, -2, -1.6, s * 8.8, Math.PI / 2);
+    addCyl(root, 2.24, 2.24, 1.2, 12, mats.glow, 3.5, -1.6, s * 8.8, Math.PI / 2);
+    // Broadside heavy turret batteries on both outriggers & flank hull
+    turrets.push(addMultiTurret(root, mats.trim, mats.dark, 11.5, 2.1, s * 6.0, 0.96, 3, mats.glow));
+    turrets.push(addMultiTurret(root, mats.trim, mats.dark, -10.5, 2.1, s * 6.0, 0.96, 3, mats.glow));
+    addBroadsideSponson(root, mats, -1, 0.4, s * 16.4, s, 16, 2.0, 1.9);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -17.5, 0.2, s * 13.8, 1.9, 10.0);
+  }
+
+  // Offset opulent armored bridge tower on starboard side
+  addBridgeTower(root, mats, -11.5, 2.4, 5.4, 1.38, 3);
+  addBox(root, 2.8, 0.9, 5.8, mats.trim, -11.5, 8.2, 5.4);
+  addAntennaMast(root, mats.trim, mats.glow, -12.0, 2.6, -5.2, 6.2, 0.95);
+
+  // Twin gilded prow ram horns
+  for (const s of [-1, 1]) {
+    addSideHull(root, [[27.5, 3.2], [22, 4.8], [21, 1.8]], 2.2, mats.trim, s, 0, 0.2, 0, 0.16, 0.16);
+  }
+
+  // Main stern engine cluster
+  for (const [z, r] of [[-4.8, 2.2], [0, 2.6], [4.8, 2.2]]) {
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -24.4, 0.2, z, r, 11.5);
+  }
+
+  root.userData.onUpdate = (dt, t) => {
+    plumeMat.uniforms.uTime.value = t;
+    turrets.forEach((tr, i) => { tr.rotation.y = Math.sin(t * 0.6 + i * 1.3) * 0.2; });
+  };
+  return root;
+}
+
+// =====================================================================
+// 2. CARRIERS (9 distinct sculpted silhouettes!)
+// =====================================================================
+
+function buildCarrierTwinHull(env, palette, { scale = 1.0, fighterCount = 3, tripleDeck = false, angledOutriggers = false, dorsalArcs = false, sidePods = false } = {}) {
+  const root = new THREE.Group();
+  const mats = createHullMaterialSet(palette, env);
+  const plumeMat = makeEnginePlumeMaterial(palette.glowHex);
+  const turrets = [];
+
+  // Twin catamaran hulls with beveled prow ramps
+  for (const s of [-1, 1]) {
+    const hz = s * (5.2 * scale);
+    addHull(root, [
+      [15.5 * scale, -2.1 * scale], [15.5 * scale, 2.1 * scale],
+      [-14.5 * scale, 2.6 * scale], [-16.0 * scale, 1.4 * scale], [-16.0 * scale, -1.4 * scale], [-14.5 * scale, -2.6 * scale],
+    ], 3.0 * scale, mats.hull, 0, 0, hz, 0.28, 0.28);
+    addFlightDeck(root, mats.deck, mats.trim, mats.glow, 0.4 * scale, 1.66 * scale, hz, 27.5 * scale, 3.6 * scale, angledOutriggers ? s * -0.14 : 0);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -16.2 * scale, 0, hz, 1.7 * scale, 8.8 * scale);
+    if (sidePods) {
+      addCyl(root, 1.6 * scale, 1.6 * scale, 14 * scale, 10, mats.accent, -1 * scale, -0.5 * scale, s * 8.8 * scale, Math.PI / 2);
+      addBox(root, 12 * scale, 0.35 * scale, 0.35 * scale, mats.glow, -1 * scale, 0.4 * scale, s * 10.3 * scale);
+    }
+  }
+  // Central connector deck spine
+  addHull(root, [[11 * scale, -4.6 * scale], [11 * scale, 4.6 * scale], [-13 * scale, 5.2 * scale], [-13 * scale, -5.2 * scale]], 2.2 * scale, mats.dark, 0, -0.6 * scale, 0, 0.24, 0.24);
+
+  if (tripleDeck) {
+    addHull(root, [[17 * scale, -2.8 * scale], [17 * scale, 2.8 * scale], [-12 * scale, 3.2 * scale], [-12 * scale, -3.2 * scale]], 2.0 * scale, mats.accent, 0, 1.9 * scale, 0, 0.24, 0.24);
+    addFlightDeck(root, mats.deck, mats.trim, mats.glow, 2.5 * scale, 3.06 * scale, 0, 26.5 * scale, 4.2 * scale);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -13.6 * scale, 0.8 * scale, 0, 1.9 * scale, 9.8 * scale);
+  }
+  if (dorsalArcs) {
+    for (let i = 0; i < 3; i++) {
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(6.2 * scale, 0.32 * scale, 8, 22, Math.PI), mats.trim);
+      arc.position.set(-4 * scale + i * 5.2 * scale, 1.6 * scale, 0);
+      arc.rotation.y = Math.PI / 2;
+      root.add(arc);
+    }
+  }
+
+  addBridgeTower(root, mats, -6.5 * scale, 1.6 * scale, -5.4 * scale, 1.0 * scale, 2);
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, 9.5 * scale, 0.8 * scale, 0, 0.78 * scale, 2, mats.glow));
+
+  const fighters = [];
+  for (let i = 0; i < fighterCount; i++) {
+    const f = makeOrbitFighter(palette.baseHex, palette.trimHex, palette.glowHex);
+    root.add(f);
+    fighters.push(f);
+  }
+  root.userData.onUpdate = (dt, t) => {
+    plumeMat.uniforms.uTime.value = t;
+    turrets.forEach((tr) => { tr.rotation.y = Math.sin(t * 0.8) * 0.2; });
+    fighters.forEach((f, i) => {
+      const ang = t * 1.48 + (i / fighterCount) * Math.PI * 2;
+      f.position.set(Math.cos(ang) * 19 * scale, 5.2 * scale + Math.sin(t * 2.5 + i * 2) * 1.6, Math.sin(ang) * 13 * scale);
+      f.rotation.y = -ang - Math.PI / 2;
+      f.rotation.x = 0.24;
+    });
+  };
+  return root;
+}
+
+function buildArtemisKai(env) {
+  // Massive dual-deck catapult fleet super-carrier!
+  const root = buildCarrierTwinHull(env, { ...PALETTES.edenNaval, key: 'artemis', baseHex: 0xedf4ff, accentHex: 0x1e4c9a, trimHex: 0xf7ce68, glowHex: 0x6ef5ff, runwayHex: 0x6ef5ff }, { scale: 1.24, fighterCount: 5, tripleDeck: true, dorsalArcs: false });
+  const mats = createHullMaterialSet(PALETTES.edenNaval, env);
+  // Signature twin forward magnetic catapult rails extending past bow!
+  for (const s of [-1, 1]) {
+    addBox(root, 12, 0.9, 1.35, mats.trim, 23.0, 1.5, s * 6.4);
+    addBox(root, 11, 0.42, 0.55, mats.glow, 23.5, 2.0, s * 6.4);
+  }
+  addBox(root, 2.2, 2.2, 16.5, mats.trim, 12.5, 3.2, 0);
+  addAntennaMast(root, mats.trim, mats.glow, -7.8, 5.5, 6.2, 6.8, 1.0);
+  return root;
+}
+
+function buildIrisKai(env) {
+  // Sleek cyan-trimmed twin-catapult light escort carrier with arched bridge visor
+  return buildCarrierTwinHull(env, { ...PALETTES.edenTeal, key: 'iris', baseHex: 0xdff5fc, accentHex: 0x1e7fa8, trimHex: 0x99ecff, glowHex: 0x4ce8ff, runwayHex: 0x4ce8ff }, { scale: 0.98, fighterCount: 4, angledOutriggers: true, sidePods: true });
+}
+
+function buildHasturKai(env) {
+  // Heavy amber-gold arched deck carrier with sensor gantries
+  return buildCarrierTwinHull(env, { ...PALETTES.edenAmber, key: 'hastur', baseHex: 0x3b4458, accentHex: 0xd98a2c, trimHex: 0xf5cc6c, glowHex: 0xffb84c, runwayHex: 0xffb84c }, { scale: 1.02, fighterCount: 3, dorsalArcs: true });
+}
+
+function buildSirenKai(env) {
+  // Crimson-ivory sleek strike carrier with wing-mounted launch pods
+  return buildCarrierTwinHull(env, { ...PALETTES.edenCrimson, key: 'siren', baseHex: 0xede6f0, accentHex: 0xb82852, trimHex: 0xf5cc6c, glowHex: 0xff62a8, runwayHex: 0xff62a8 }, { scale: 1.06, fighterCount: 4, angledOutriggers: true, tripleDeck: false });
+}
+
 function buildHephaestus(env) {
   const root = new THREE.Group();
-  const frame = pbr(0x3a4c5e, { metalness: 0.65, roughness: 0.36, envMap: env });
-  const green = pbr(0x64f5a8, { metalness: 0.2, roughness: 0.15, emissive: 0x26d87d, emissiveIntensity: 1.4 });
-  const hull = pbr(0xd6e6df, { metalness: 0.45, roughness: 0.38, envMap: env });
+  const mats = createHullMaterialSet(PALETTES.willowfall, env);
   const plumeMat = makeEnginePlumeMaterial(0x64f5a8);
 
-  // Central gantry spine & glowing emerald repair bay
-  addBox(root, 24, 2.2, 6.2, frame, -3, -1.6, 0);
-  addBox(root, 20, 0.8, 1.8, green, -1, 0.0, 0);
+  // Heavy industrial repair frame spine & emerald docking bay
+  addHull(root, [[12, -3.5], [12, 3.5], [-14, 4.2], [-14, -4.2]], 2.4, mats.dark, 0, -1.8, 0, 0.25, 0.25);
+  addFlightDeck(root, mats.deck, mats.trim, mats.glow, -1, -0.45, 0, 22, 4.2);
 
-  // Twin articulated forward repair arms
   for (const s of [-1, 1]) {
-    addBox(root, 22, 2.2, 2.6, frame, 4, 1.4, s * 6.8);
-    addBox(root, 3.0, 2.6, 2.6, green, 14.5, 1.4, s * 5.8);
-    // Cylindrical supply pods along flanks
-    addCyl(root, 2.0, 2.0, 8.0, 10, hull, -4, 0.8, s * 8.2, Math.PI / 2);
-    addCyl(root, 2.1, 2.1, 1.2, 10, green, -4, 0.8, s * 8.2, Math.PI / 2);
+    // Articulated forward drydock gantry arms
+    addHull(root, [[16, -1.2], [16, 1.2], [-12, 1.6], [-12, -1.6]], 2.4, mats.accent, 0, 1.5, s * 6.8, 0.2, 0.2);
+    addBox(root, 3.2, 2.8, 2.8, mats.glow, 15.2, 1.5, s * 5.8);
+    // Cylindrical supply canisters along flanks
+    addCyl(root, 2.1, 2.1, 10.5, 12, mats.hull, -3.5, 0.7, s * 9.0, Math.PI / 2);
+    addCyl(root, 2.25, 2.25, 1.2, 12, mats.trim, 0, 0.7, s * 9.0, Math.PI / 2);
+    addCyl(root, 2.25, 2.25, 1.2, 12, mats.glow, -5.5, 0.7, s * 9.0, Math.PI / 2);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -15.5, 0.2, s * 5.4, 2.0, 8.2);
   }
-  // Aft bridge arch
-  addBox(root, 5.5, 6.8, 16.0, frame, -12, 2.2, 0);
-  addBox(root, 1.0, 1.0, 12.0, green, -9.2, 5.0, 0);
-  addThruster(root, plumeMat, frame, -15.5, 0, -5.2, 2.0, 7.5);
-  addThruster(root, plumeMat, frame, -15.5, 0, 5.2, 2.0, 7.5);
+  addBox(root, 5.2, 7.2, 16.4, mats.dark, -12, 2.2, 0);
+  addBox(root, 1.0, 1.1, 12.2, mats.glow, -9.2, 5.0, 0);
+  addAntennaMast(root, mats.trim, mats.glow, -12, 5.8, -5.5, 5.2, 0.85);
+  addAntennaMast(root, mats.trim, mats.glow, -12, 5.8, 5.5, 5.2, 0.85);
 
-  // Pulsing repair core ring
-  const core = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.35, 8, 18), green);
-  core.position.set(5, 1.6, 0);
+  const core = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.35, 10, 24), mats.glow);
+  core.position.set(5.5, 1.8, 0);
   core.rotation.y = Math.PI / 2;
   root.add(core);
 
@@ -534,61 +1393,220 @@ function buildHephaestus(env) {
   return root;
 }
 
-function buildVesperaFlagship(env) {
+// =====================================================================
+// 3. BATTLESHIPS (9 distinct sculpted silhouettes!)
+// =====================================================================
+
+function buildAzoras(env, isKai = false) {
+  // Battlecruiser-carrier hybrid! Kai gets larger twin flight bays, heavy wing beams, gold crown & bigger turrets.
   const root = new THREE.Group();
-  const chitin = pbr(0x2d0d2c, { metalness: 0.62, roughness: 0.28, envMap: env });
-  const rim = pbr(0xff4f98, { metalness: 0.45, roughness: 0.22, emissive: 0xd91868, emissiveIntensity: 0.72, envMap: env });
-  const coreMat = pbr(0xff9ee0, { metalness: 0.1, roughness: 0.1, emissive: 0xff3b99, emissiveIntensity: 1.8 });
-  const plumeMat = makeEnginePlumeMaterial(0xff4896);
+  const mats = createHullMaterialSet(isKai ? { ...PALETTES.elysium, key: 'azoras_kai' } : PALETTES.edenNaval, env);
+  const plumeMat = makeEnginePlumeMaterial(isKai ? 0x72f4ff : 0x52c8ff);
+  const turrets = [];
+  const w = isKai ? 1.24 : 1.0;
 
-  // Pulsing translucent bio-core
-  const core = new THREE.Mesh(new THREE.SphereGeometry(5.8, 18, 14), coreMat);
-  core.scale.set(1.9, 0.85, 1.0);
-  core.position.set(2, 0.6, 0);
-  root.add(core);
-
-  // Curved chitinous rib-cage & outer wing blades
-  for (let i = 0; i < 4; i++) {
-    const rib = new THREE.Mesh(new THREE.TorusGeometry(5.2 - i * 0.6, 0.7, 8, 16, Math.PI * 1.4), chitin);
-    rib.position.set(10 - i * 5.2, 0.6, 0);
-    rib.rotation.set(0, Math.PI / 2, Math.PI * 0.8);
-    root.add(rib);
-  }
+  // Sleek tapered armored hull
+  addHull(root, [
+    [22, -1.8 * w], [22, 1.8 * w], [14, 5.4 * w], [-12, 6.4 * w], [-18, 4.4 * w], [-18, -4.4 * w], [-12, -6.4 * w], [14, -5.4 * w],
+  ], 3.8, mats.hull, 0, 0, 0, 0.36, 0.36);
+  addHull(root, [[19, -1.5 * w], [19, 1.5 * w], [-16, 4.8 * w], [-16, -4.8 * w]], 2.1, mats.dark, 0, -2.2, 0, 0.26, 0.26);
+  // Twin forward armored prows with glowing spinal trench
   for (const s of [-1, 1]) {
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(24, 1.2, 6.2), chitin);
-    wing.position.set(-2, 0.2, s * 10.5);
-    wing.rotation.set(s * -0.18, s * 0.42, 0);
-    root.add(wing);
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(22, 0.5, 1.2), rim);
-    blade.position.set(-1, 0.8, s * 13.0);
-    blade.rotation.set(s * -0.18, s * 0.42, 0);
-    root.add(blade);
-    addThruster(root, plumeMat, chitin, -15, 0.2, s * 5.5, 2.2, 11.0);
+    addSideHull(root, [[24, 1.4 * w], [24, 3.8 * w], [12, 4.2 * w], [12, 1.2 * w]], 2.8, mats.hull, s, 0, 0.3, 0, 0.2, 0.2);
+    addBox(root, 4.0, 1.8, 2.0 * w, mats.trim, 23, 0.3, s * 2.6 * w);
+    // Flight bays tucked along sides (larger on Kai!)
+    addFlightDeck(root, mats.deck, mats.trim, mats.glow, -1.5, 1.98, s * 4.8 * w, isKai ? 17.5 : 12.0, isKai ? 2.8 : 2.0);
   }
-  addThruster(root, plumeMat, chitin, -16, 0.4, 0, 2.8, 13.0);
+  addBox(root, 18, 0.65, 1.0, mats.glow, 11, 0.2, 0);
+
+  // Wing beams & Kai's signature golden crown fins!
+  for (const s of [-1, 1]) {
+    addWing(root, [[4, 6.0 * w], [-6, 10.6 * w], [-15, 9.6 * w], [-14, 5.8 * w]], 1.0, mats.dark, 0, -0.2, 0, s, -0.06);
+    if (isKai) {
+      // Heavy wing beam cannons + flared gold crown wings
+      addWing(root, [[3, 9.2], [-7, 15.8], [-15, 13.6], [-13, 8.8]], 0.85, mats.trim, 0, 1.15, 0, s, -0.24);
+      addCyl(root, 0.34, 0.42, 12.0, 8, mats.accent, 0.5, 1.2, s * 10.2, Math.PI / 2);
+      addCyl(root, 0.22, 0.22, 9.5, 8, mats.glow, 3.8, 1.2, s * 10.2, Math.PI / 2);
+    }
+  }
+  if (isKai) {
+    // Golden crown halo arch over bridge!
+    const crown = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.34, 8, 18, Math.PI), mats.trim);
+    crown.position.set(-7.5, 6.8, 0);
+    crown.rotation.y = Math.PI / 2;
+    root.add(crown);
+  }
+
+  addBridgeTower(root, mats, -7.8, 2.0, 0, isKai ? 1.22 : 1.0, 3);
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, 11.5, 2.2, 0, isKai ? 1.22 : 0.98, isKai ? 3 : 2, mats.glow));
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, 4.0, 2.4, 0, isKai ? 1.18 : 0.94, isKai ? 3 : 2, mats.glow));
+
+  for (const [z, y, r] of [[-4.4 * w, 0.2, 1.9], [4.4 * w, 0.2, 1.9], [-1.8, 1.0, 1.65], [1.8, 1.0, 1.65]]) {
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -18.2, y, z, r, isKai ? 11.0 : 8.2);
+  }
 
   root.userData.onUpdate = (dt, t) => {
     plumeMat.uniforms.uTime.value = t;
-    core.scale.set(1.9 + 0.08 * Math.sin(t * 3.8), 0.85 + 0.06 * Math.sin(t * 3.8), 1.0 + 0.06 * Math.sin(t * 3.8));
+    turrets.forEach((tr, i) => { tr.rotation.y = Math.sin(t * 0.72 + i * 1.4) * 0.22; });
+  };
+  return root;
+}
+
+function buildTiamatKai(env) {
+  // Heavy conventional line battleship: FOUR heavy triple-barrel turrets!
+  const root = new THREE.Group();
+  const mats = createHullMaterialSet({ ...PALETTES.edenSteel, key: 'tiamat', baseHex: 0x3a4f6e, accentHex: 0x22324c, trimHex: 0xf2c864, glowHex: 0x6ce8ff }, env);
+  const plumeMat = makeEnginePlumeMaterial(0x6ce8ff);
+  const turrets = [];
+
+  addHull(root, [
+    [22, -2.2], [22, 2.2], [14, 6.2], [-14, 6.6], [-20, 4.2], [-20, -4.2], [-14, -6.6], [14, -6.2],
+  ], 4.2, mats.hull, 0, 0, 0, 0.38, 0.38);
+  addHull(root, [[19, -1.6], [19, 1.6], [-18, 5.2], [-18, -5.2]], 2.2, mats.dark, 0, -2.5, 0, 0.25, 0.25);
+
+  // Super-firing quadruple triple-turret battery!
+  addBox(root, 18, 1.4, 5.4, mats.dark, 2.5, 2.4, 0);
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, 14.5, 2.4, 0, 1.15, 3, mats.glow));
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, 7.2, 3.4, 0, 1.18, 3, mats.glow));
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, -1.5, 3.4, 0, 1.18, 3, mats.glow));
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, -15.5, 2.5, 0, 1.12, 3, mats.glow));
+
+  addBridgeTower(root, mats, -9.2, 2.2, 0, 1.16, 3);
+  for (const s of [-1, 1]) {
+    addBroadsideSponson(root, mats, -1, 0.1, s * 7.2, s, 14, 2.0, 2.0);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -20.2, 0.2, s * 3.0, 1.85, 9.2);
+  }
+  addThruster(root, plumeMat, mats.nozzle, mats.glow, -20.2, 0.4, 0, 1.65, 8.6);
+
+  root.userData.onUpdate = (dt, t) => {
+    plumeMat.uniforms.uTime.value = t;
+    turrets.forEach((tr, i) => { tr.rotation.y = Math.sin(t * 0.58 + i * 0.8) * 0.2; });
+  };
+  return root;
+}
+
+function buildNodensKai(env) {
+  // Heavy fortified turretless missile carapace battleship! Dense VLS missile silos across armored back.
+  const root = new THREE.Group();
+  const mats = createHullMaterialSet({ ...PALETTES.edenSteel, key: 'nodens', baseHex: 0x364a4c, accentHex: 0x1e2c32, trimHex: 0xe8b85c, glowHex: 0xffaa4c }, env);
+  const plumeMat = makeEnginePlumeMaterial(0xffaa4c);
+
+  // Broad turtle-back fortified armor carapace
+  addHull(root, [
+    [19, -4.5], [19, 4.5], [12, 9.6], [-12, 10.2], [-19, 7.6], [-21, 3.8], [-21, -3.8], [-19, -7.6], [-12, -10.2], [12, -9.6],
+  ], 5.6, mats.hull, 0, 0, 0, 0.52, 0.52);
+  addHull(root, [[14, -6.2], [14, 6.2], [-12, 7.2], [-12, -7.2]], 2.2, mats.dark, 0, 3.1, 0, 0.35, 0.35);
+
+  // Dense VLS missile hatch grid (NO exposed turrets!)
+  for (let row = 0; row < 5; row++) {
+    for (let col = -2; col <= 2; col++) {
+      const mx = 10.5 - row * 4.4;
+      const mz = col * 2.4;
+      addBox(root, 2.2, 0.55, 1.5, mats.trim, mx, 4.25, mz);
+      addBox(root, 1.6, 0.24, 0.9, mats.glow, mx, 4.55, mz);
+    }
+  }
+  // Armored flush bridge bunker at aft edge
+  addHull(root, [[-11, -3.8], [-11, 3.8], [-17, 4.4], [-17, -4.4]], 2.8, mats.hull, 0, 3.6, 0, 0.25, 0.25);
+  addBox(root, 0.6, 0.5, 5.2, mats.glow, -10.9, 4.4, 0);
+  addAntennaMast(root, mats.trim, mats.glow, -15, 5.0, 0, 4.8, 0.9);
+
+  for (const [z, r] of [[-5.6, 2.0], [-1.9, 2.1], [1.9, 2.1], [5.6, 2.0]]) {
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -21.2, 0, z, r, 9.5);
+  }
+  root.userData.onUpdate = (dt, t) => { plumeMat.uniforms.uTime.value = t; };
+  return root;
+}
+
+function buildAsuraKai(env) {
+  // Dual quad railguns crimson cathedral dreadnought
+  const root = new THREE.Group();
+  const mats = createHullMaterialSet(PALETTES.edenCrimson, env);
+  const plumeMat = makeEnginePlumeMaterial(0xff7d44);
+  const turrets = [];
+
+  addHull(root, [
+    [18, -3.4], [18, 3.4], [10, 8.2], [-14, 8.8], [-20, 5.6], [-20, -5.6], [-14, -8.8], [10, -8.2],
+  ], 4.8, mats.dark, 0, 0, 0, 0.42, 0.42);
+  addHull(root, [[15, -2.6], [15, 2.6], [-16, 6.2], [-16, -6.2]], 2.6, mats.hull, 0, 2.2, 0, 0.3, 0.3);
+
+  // Split forward dual quad railgun mandibles!
+  for (const s of [-1, 1]) {
+    addSideHull(root, [[26, 2.4], [26, 5.4], [9, 6.2], [9, 2.4]], 3.2, mats.hull, s, 0, 0.4, 0, 0.22, 0.22);
+    // Four stacked railgun barrels inside each mandible!
+    for (const [ry, rz] of [[0.9, 3.2], [0.9, 4.4], [-0.2, 3.2], [-0.2, 4.4]]) {
+      addCyl(root, 0.22, 0.26, 12.5, 7, mats.trim, 23.0, ry, s * rz, Math.PI / 2);
+    }
+    addBroadsideSponson(root, mats, -2, 0.2, s * 9.8, s, 14, 2.4, 2.2);
+    turrets.push(addMultiTurret(root, mats.trim, mats.dark, 3.5, 3.6, s * 4.2, 1.0, 2, mats.glow));
+  }
+  addBox(root, 18, 0.85, 1.4, mats.glow, 14.5, 0.4, 0);
+
+  // Towering crimson cathedral bridge
+  addBridgeTower(root, mats, -9.5, 3.2, 0, 1.38, 3);
+  for (const [z, r] of [[-5.6, 2.2], [0, 2.7], [5.6, 2.2]]) {
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -20.2, 0.2, z, r, 11.8);
+  }
+  root.userData.onUpdate = (dt, t) => {
+    plumeMat.uniforms.uTime.value = t;
+    turrets.forEach((tr, i) => { tr.rotation.y = Math.sin(t * 0.68 + i) * 0.18; });
+  };
+  return root;
+}
+
+function buildNineveh(env) {
+  // Colossal fortress ship with central sweeping spinal accelerator cannon + twin hull towers!
+  const root = new THREE.Group();
+  const mats = createHullMaterialSet(PALETTES.edenSteel, env);
+  const plumeMat = makeEnginePlumeMaterial(0x72e6ff);
+
+  // Massive fortress twin flanks
+  for (const s of [-1, 1]) {
+    addSideHull(root, [[22, 3.6], [22, 8.8], [-16, 10.6], [-21, 7.2], [-21, 3.6]], 5.4, mats.hull, s, 0, 0, 0, 0.4, 0.4);
+    // Tall fortress hull towers rising port & starboard
+    addBridgeTower(root, mats, -7.5, 2.6, s * 6.8, 1.02, 3);
+    // Small recessed hangar bay on flank cheek
+    addFlightDeck(root, mats.deck, mats.trim, mats.glow, 7.5, 2.86, s * 6.2, 13.5, 2.4);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -21.2, 0.2, s * 6.6, 2.3, 10.5);
+  }
+  // Central sweeping spinal rail cannon core + 6 counter-rotating accelerator rings!
+  addBox(root, 40, 1.4, 2.0, mats.glow, 4, 0.4, 0);
+  addBox(root, 42, 1.2, 1.2, mats.trim, 4, 1.8, 0);
+  addBox(root, 42, 1.2, 1.2, mats.trim, 4, -1.0, 0);
+  const rings = [];
+  for (let i = 0; i < 6; i++) {
+    const rm = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.44, 10, 22), i % 2 === 0 ? mats.glow : mats.dark);
+    rm.position.set(19 - i * 6.2, 0.4, 0);
+    rm.rotation.y = Math.PI / 2;
+    root.add(rm);
+    rings.push(rm);
+  }
+  // Aft monolithic reactor bulkhead bridging both hulls
+  addHull(root, [[-11, -7.8], [-11, 7.8], [-22, 6.2], [-22, -6.2]], 6.8, mats.dark, 0, 0.4, 0, 0.35, 0.35);
+  addThruster(root, plumeMat, mats.nozzle, mats.glow, -22.2, 0.4, 0, 2.8, 12.5);
+
+  root.userData.onUpdate = (dt, t) => {
+    plumeMat.uniforms.uTime.value = t;
+    rings.forEach((rm, i) => { rm.rotation.x = t * (i % 2 === 0 ? 1.25 : -0.95); });
   };
   return root;
 }
 
 function buildAcidLeviathan(env) {
   const root = new THREE.Group();
-  const shell = pbr(0x30143d, { metalness: 0.55, roughness: 0.34, envMap: env });
-  const gill = pbr(0xe655ff, { metalness: 0.2, roughness: 0.15, emissive: 0xc032ff, emissiveIntensity: 1.35 });
-  const plumeMat = makeEnginePlumeMaterial(0xc45cff);
+  const mats = createHullMaterialSet(PALETTES.chimeraBio, env);
+  const plumeMat = makeEnginePlumeMaterial(0xd958ff);
 
-  // Heavy segmented bio-carapace
-  addBox(root, 24, 4.4, 10.2, shell, -1, 0, 0);
-  addBox(root, 12, 3.2, 7.6, shell, 10, -0.2, 0);
+  addHull(root, [
+    [18, -2.5], [18, 2.5], [10, 7.2], [-12, 7.8], [-18, 5.2], [-18, -5.2], [-12, -7.8], [10, -7.2],
+  ], 4.6, mats.hull, 0, 0, 0, 0.46, 0.46);
   for (const s of [-1, 1]) {
-    addBox(root, 9, 1.8, 2.2, gill, 14, 0.2, s * 3.2, 0, s * -0.25, 0);
-    for (let i = 0; i < 4; i++) {
-      addBox(root, 2.2, 1.8, 1.2, gill, 4 - i * 4.5, 0.6, s * 5.5);
+    addSideHull(root, [[23, 2.2], [17, 5.4], [14, 2.8]], 2.8, mats.glow, s, 0, 0.2, 0, 0.2, 0.2);
+    // Glowing acid gill vents along carapace flanks
+    for (let i = 0; i < 5; i++) {
+      addBox(root, 1.8, 1.9, 1.1, mats.glow, 8 - i * 4.5, 0.6, s * 7.6, 0, s * 0.2, 0);
     }
-    addThruster(root, plumeMat, shell, -13.5, 0, s * 3.5, 1.9, 8.5);
+    addThruster(root, plumeMat, mats.dark, mats.glow, -18.2, 0, s * 3.8, 2.0, 9.5);
   }
   root.userData.onUpdate = (dt, t) => { plumeMat.uniforms.uTime.value = t; };
   return root;
@@ -596,54 +1614,64 @@ function buildAcidLeviathan(env) {
 
 function buildSyndicateDreadnought(env) {
   const root = new THREE.Group();
-  const brass = pbr(0xb58638, { metalness: 0.72, roughness: 0.32, envMap: env });
-  const slate = pbr(0x282d3a, { metalness: 0.65, roughness: 0.38, envMap: env });
-  const glow = pbr(0xffd066, { metalness: 0.2, roughness: 0.15, emissive: 0xf5a623, emissiveIntensity: 1.3 });
-  const plumeMat = makeEnginePlumeMaterial(0xf5b84c);
+  const mats = createHullMaterialSet(PALETTES.corsair, env);
+  const plumeMat = makeEnginePlumeMaterial(0xffb844);
+  const turrets = [];
 
-  addBox(root, 25, 4.6, 8.8, slate, -1, 0, 0);
-  addBox(root, 10, 3.8, 6.2, brass, -6, 3.8, 0);
-  addBox(root, 1.2, 0.8, 4.8, glow, -0.8, 4.8, 0);
+  addHull(root, [
+    [20, -2.8], [20, 2.8], [12, 6.2], [-14, 6.8], [-19, 4.4], [-19, -4.4], [-14, -6.8], [12, -6.2],
+  ], 4.4, mats.hull, 0, 0, 0, 0.36, 0.36);
+  addBridgeTower(root, mats, -8.5, 2.2, 0, 1.15, 3);
   for (const s of [-1, 1]) {
-    // Cylindrical flank reactor drums
-    addCyl(root, 2.6, 2.6, 18, 10, brass, -1, -0.2, s * 6.8, Math.PI / 2);
-    addCyl(root, 2.75, 2.75, 1.5, 10, glow, 3, -0.2, s * 6.8, Math.PI / 2);
-    addThruster(root, plumeMat, slate, -14, 0, s * 3.6, 2.1, 8.5);
+    addCyl(root, 2.6, 2.6, 18.5, 12, mats.trim, -1, -0.2, s * 7.6, Math.PI / 2);
+    addCyl(root, 2.75, 2.75, 1.4, 12, mats.glow, 3.8, -0.2, s * 7.6, Math.PI / 2);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -19.2, 0, s * 3.8, 2.1, 9.5);
   }
-  addTurret(root, brass, slate, 8, 2.8, 0, 1.05);
-  addTurret(root, brass, slate, 2, 2.8, 0, 1.05);
-  root.userData.onUpdate = (dt, t) => { plumeMat.uniforms.uTime.value = t; };
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, 11.5, 2.4, 0, 1.12, 3, mats.glow));
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, 4.0, 2.6, 0, 1.12, 3, mats.glow));
+  root.userData.onUpdate = (dt, t) => {
+    plumeMat.uniforms.uTime.value = t;
+    turrets.forEach((tr, i) => { tr.rotation.y = Math.sin(t * 0.7 + i) * 0.2; });
+  };
   return root;
 }
 
 function buildFortressBastion(env) {
   const root = new THREE.Group();
-  const metal = pbr(0x526074, { metalness: 0.72, roughness: 0.30, envMap: env });
-  const gold = pbr(0xf5cc6c, { metalness: 0.85, roughness: 0.22, emissive: 0x5c3608, emissiveIntensity: 0.25, envMap: env });
+  const mats = createHullMaterialSet(PALETTES.imperial, env);
   const hammer = pbr(0xffaa44, { metalness: 0.2, roughness: 0.1, emissive: 0xff6222, emissiveIntensity: 1.9 });
 
-  // Colossal Iserlohn-class metallic sphere
-  const sphere = new THREE.Mesh(new THREE.SphereGeometry(26, 28, 22), metal);
+  const sphere = new THREE.Mesh(new THREE.SphereGeometry(26, 32, 24), mats.hull);
   root.add(sphere);
-
-  // Equatorial firing rings (counter-rotating)
-  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(32, 2.2, 10, 36), gold);
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(32, 2.2, 12, 42), mats.trim);
   ring1.rotation.x = Math.PI / 2;
   root.add(ring1);
-  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(36, 1.1, 8, 36), hammer);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(36.5, 1.1, 10, 42), hammer);
   ring2.rotation.x = Math.PI / 2;
   root.add(ring2);
+  // Polar antenna spires + equatorial armored bastion armor bands & turret batteries
+  addCyl(root, 0.5, 2.2, 26, 8, mats.dark, 0, 34, 0, 0);
+  addCyl(root, 2.2, 0.5, 26, 8, mats.dark, 0, -34, 0, 0);
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2;
+    if (Math.abs(ang) < 0.35 || Math.abs(ang - Math.PI * 2) < 0.35) continue;
+    const px = Math.cos(ang) * 26.8;
+    const pz = Math.sin(ang) * 26.8;
+    addBox(root, 4.2, 4.6, 4.2, mats.dark, px, 0, pz, 0, -ang, 0);
+    addBox(root, 1.2, 1.2, 2.4, mats.glow, Math.cos(ang) * 28.8, 0, Math.sin(ang) * 28.8, 0, -ang, 0);
+  }
+  for (const sy of [-1, 1]) {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(23.5, 1.0, 8, 32), mats.dark);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = sy * 11.5;
+    root.add(band);
+  }
 
-  // Polar antenna spires
-  addCyl(root, 0.5, 2.0, 26, 8, metal, 0, 34, 0, 0);
-  addCyl(root, 2.0, 0.5, 26, 8, metal, 0, -34, 0, 0);
-
-  // Thor-Hammer forward cannon aperture (+X)
-  const ap = new THREE.Mesh(new THREE.TorusGeometry(6.5, 1.4, 10, 24), hammer);
+  const ap = new THREE.Mesh(new THREE.TorusGeometry(6.8, 1.4, 12, 28), hammer);
   ap.position.set(24.5, 0, 0);
   ap.rotation.y = Math.PI / 2;
   root.add(ap);
-  const core = new THREE.Mesh(new THREE.CircleGeometry(5.6, 20), new THREE.MeshBasicMaterial({ color: 0xffeed2 }));
+  const core = new THREE.Mesh(new THREE.CircleGeometry(5.8, 22), new THREE.MeshBasicMaterial({ color: 0xffeed2 }));
   core.position.set(24.8, 0, 0);
   core.rotation.y = Math.PI / 2;
   root.add(core);
@@ -656,89 +1684,246 @@ function buildFortressBastion(env) {
   return root;
 }
 
-function buildCompactShip(env, { hullHex, trimHex, glowHex, length = 18, width = 8, wings = true, twinProng = false }) {
+// =====================================================================
+// 4. CRUISERS (5 distinct sculpted silhouettes!)
+// =====================================================================
+
+function buildHannibalKai(env) {
+  // Balanced armored heavy cruiser with triple twin turrets & flared armored prow
   const root = new THREE.Group();
-  const hull = pbr(hullHex, { metalness: 0.56, roughness: 0.32, envMap: env });
-  const trim = pbr(trimHex, { metalness: 0.72, roughness: 0.26, envMap: env });
-  const glow = pbr(glowHex, { metalness: 0.2, roughness: 0.15, emissive: glowHex, emissiveIntensity: 1.4 });
-  const plumeMat = makeEnginePlumeMaterial(glowHex);
+  const mats = createHullMaterialSet({ ...PALETTES.edenNaval, key: 'hannibal', baseHex: 0x3b5882, accentHex: 0xdce6f5, trimHex: 0xf5cc6c, glowHex: 0x72dcff }, env);
+  const plumeMat = makeEnginePlumeMaterial(0x72dcff);
+  const turrets = [];
 
-  const noseGeo = new THREE.ConeGeometry(width * 0.42, length * 0.58, 4);
-  noseGeo.rotateZ(-Math.PI / 2);
-  const nose = new THREE.Mesh(noseGeo, hull);
-  nose.scale.set(1, 0.5, 1.15);
-  nose.position.set(length * 0.32, 0, 0);
-  root.add(nose);
+  addHull(root, [
+    [16.5, -1.5], [16.5, 1.5], [10, 4.4], [-11, 4.8], [-15, 3.0], [-15, -3.0], [-11, -4.8], [10, -4.4],
+  ], 3.0, mats.hull, 0, 0, 0, 0.28, 0.28);
+  addBridgeTower(root, mats, -6.5, 1.6, 0, 0.9, 2);
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, 9.5, 1.7, 0, 0.85, 2, mats.glow));
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, 3.2, 1.9, 0, 0.85, 2, mats.glow));
+  turrets.push(addMultiTurret(root, mats.trim, mats.dark, -11.5, 1.7, 0, 0.80, 2, mats.glow));
+  for (const s of [-1, 1]) {
+    addWing(root, [[2, 4.2], [-5, 7.6], [-11, 6.8], [-10, 4.2]], 0.72, mats.accent, 0, -0.2, 0, s);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -15.2, 0, s * 2.1, 1.35, 7.5);
+  }
+  root.userData.onUpdate = (dt, t) => {
+    plumeMat.uniforms.uTime.value = t;
+    turrets.forEach((tr, i) => { tr.rotation.y = Math.sin(t * 0.9 + i) * 0.24; });
+  };
+  return root;
+}
 
-  addBox(root, length * 0.65, width * 0.32, width * 0.68, hull, -length * 0.14, 0, 0);
-  addBox(root, length * 0.32, width * 0.32, width * 0.35, trim, -length * 0.22, width * 0.24, 0);
-  addBox(root, length * 0.28, 0.5, width * 0.18, glow, length * 0.1, width * 0.18, 0);
+function buildRegulusKai(env) {
+  // Dense anti-air cruiser bristling with 8 compact AA twin turret arrays & radar domes!
+  const root = new THREE.Group();
+  const mats = createHullMaterialSet({ ...PALETTES.edenTeal, key: 'regulus', baseHex: 0x2c4b6e, accentHex: 0x4cc4d4, trimHex: 0xf5cc6c, glowHex: 0x72f4ff }, env);
+  const plumeMat = makeEnginePlumeMaterial(0x72f4ff);
+  const turrets = [];
 
-  if (wings) {
+  addHull(root, [
+    [15.5, -1.8], [15.5, 1.8], [9, 5.2], [-10, 5.6], [-14.5, 3.2], [-14.5, -3.2], [-10, -5.6], [9, -5.2],
+  ], 2.9, mats.hull, 0, 0, 0, 0.28, 0.28);
+  // Wide twin-wing AA firing decks + 8 rapid AA turrets!
+  for (const s of [-1, 1]) {
+    addWing(root, [[8, 4.8], [1, 8.8], [-10, 8.2], [-11, 4.8]], 0.75, mats.dark, 0, 0.1, 0, s);
+    for (const [tx, tz] of [[8.5, 3.0], [3.0, 5.8], [-3.0, 6.2], [-9.2, 4.6]]) {
+      turrets.push(addMultiTurret(root, mats.trim, mats.dark, tx, 1.55, s * tz, 0.56, 2, mats.glow));
+    }
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -14.8, 0, s * 2.2, 1.25, 7.2);
+  }
+  // Dual rotating spherical fire-control radar domes!
+  const dish = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.7, 5.2), mats.glow);
+  dish.position.set(-2.5, 4.6, 0);
+  root.add(dish);
+  addBridgeTower(root, mats, -5.5, 1.5, 0, 0.85, 2);
+
+  root.userData.onUpdate = (dt, t) => {
+    plumeMat.uniforms.uTime.value = t;
+    dish.rotation.y = t * 2.4;
+    turrets.forEach((tr, i) => { tr.rotation.y = Math.sin(t * 2.2 + i * 0.9) * 0.45; });
+  };
+  return root;
+}
+
+function buildCorvusKai(env) {
+  // Boarding / disruptor cruiser with dramatic extended forward grappling claws!
+  const root = new THREE.Group();
+  const mats = createHullMaterialSet({ ...PALETTES.edenViolet, key: 'corvus', baseHex: 0x3b3656, accentHex: 0x8060c8, trimHex: 0xf5cc6c, glowHex: 0xc892ff }, env);
+  const plumeMat = makeEnginePlumeMaterial(0xc892ff);
+
+  addHull(root, [
+    [13, -2.2], [13, 2.2], [6, 5.0], [-11, 4.6], [-14.5, 2.8], [-14.5, -2.8], [-11, -4.6], [6, -5.0],
+  ], 3.0, mats.hull, 0, 0, 0, 0.28, 0.28);
+  // Signature twin articulated grappling claw mandibles extending far forward (+X)!
+  for (const s of [-1, 1]) {
+    addSideHull(root, [[21.5, 1.4], [19.5, 4.8], [10.0, 5.4], [10.0, 3.2], [16.5, 3.0], [18.5, 1.0]], 1.4, mats.trim, s, 0, 0.1, 0, 0.16, 0.16);
+    addBox(root, 5.2, 0.35, 0.42, mats.glow, 17.5, 0.1, s * 2.2, 0, s * -0.45, 0);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -14.8, 0, s * 2.0, 1.28, 7.5);
+  }
+  addBridgeTower(root, mats, -6.0, 1.6, 0, 0.88, 2);
+  addMultiTurret(root, mats.trim, mats.dark, 5.5, 1.8, 0, 0.8, 2, mats.glow);
+  root.userData.onUpdate = (dt, t) => { plumeMat.uniforms.uTime.value = t; };
+  return root;
+}
+
+function buildPalmyraKai(env) {
+  // Missile barrage cruiser with elevated angled box missile racks port & starboard!
+  const root = new THREE.Group();
+  const mats = createHullMaterialSet({ ...PALETTES.edenAmber, key: 'palmyra', baseHex: 0x3b4450, accentHex: 0xd97d32, trimHex: 0xf5c864, glowHex: 0xffa852 }, env);
+  const plumeMat = makeEnginePlumeMaterial(0xffa852);
+
+  addHull(root, [
+    [15, -1.8], [15, 1.8], [8, 4.6], [-12, 5.0], [-15, 3.0], [-15, -3.0], [-12, -5.0], [8, -4.6],
+  ], 2.9, mats.hull, 0, 0, 0, 0.28, 0.28);
+  // Elevated twin angled missile battery pods
+  for (const s of [-1, 1]) {
+    const rack = new THREE.Group();
+    rack.position.set(1.5, 1.5, s * 6.0);
+    addBox(rack, 11.5, 2.2, 2.8, mats.dark, 0, 0, 0);
+    addBox(rack, 11.0, 0.55, 3.0, mats.accent, 0, 1.15, 0);
+    // Glowing missile tube apertures facing +X
+    for (const [ry, rz] of [[0.45, -0.7], [0.45, 0.7], [-0.45, -0.7], [-0.45, 0.7]]) {
+      addBox(rack, 0.4, 0.52, 0.52, mats.glow, 5.8, ry, rz);
+    }
+    root.add(rack);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -15.2, 0, s * 2.2, 1.35, 7.6);
+  }
+  addBridgeTower(root, mats, -7.2, 1.6, 0, 0.9, 2);
+  root.userData.onUpdate = (dt, t) => { plumeMat.uniforms.uTime.value = t; };
+  return root;
+}
+
+// =====================================================================
+// 5. DESTROYERS & COMPACT ESCORTS (6 distinct sculpted silhouettes!)
+// =====================================================================
+
+function buildDestroyer(env, palette, { len = 21, w = 6.2, style = 'sleek' } = {}) {
+  const root = new THREE.Group();
+  const mats = createHullMaterialSet(palette, env);
+  const plumeMat = makeEnginePlumeMaterial(palette.glowHex);
+  const hl = len * 0.5;
+  const hw = w * 0.5;
+
+  if (style === 'cerberus') {
+    // Triple-prow aggressive gun-destroyer!
+    addHull(root, [[hl * 0.6, -hw * 0.9], [hl * 0.6, hw * 0.9], [-hl * 0.85, hw], [-hl, hw * 0.6], [-hl, -hw * 0.6], [-hl * 0.85, -hw]], 2.2, mats.hull, 0, 0, 0, 0.22, 0.22);
+    for (const pz of [-hw * 0.72, 0, hw * 0.72]) {
+      addBox(root, hl * 0.7, 0.9, 0.85, mats.trim, hl * 0.68, 0.1, pz);
+      addBox(root, 0.4, 0.4, 0.5, mats.glow, hl * 1.03, 0.1, pz);
+    }
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -hl - 0.2, 0, -hw * 0.45, 0.95, 6.2);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -hl - 0.2, 0, hw * 0.45, 0.95, 6.2);
+  } else if (style === 'cyclops') {
+    // Central glowing eye-lens siege cannon destroyer!
+    addHull(root, [[hl * 0.85, -hw * 0.7], [hl * 0.85, hw * 0.7], [-hl * 0.8, hw * 1.15], [-hl, hw * 0.65], [-hl, -hw * 0.65], [-hl * 0.8, -hw * 1.15]], 2.5, mats.hull, 0, 0, 0, 0.25, 0.25);
+    const lens = new THREE.Mesh(new THREE.SphereGeometry(hw * 0.45, 14, 12), mats.glow);
+    lens.position.set(hl * 0.72, 0.1, 0);
+    lens.scale.set(0.6, 0.9, 1.1);
+    root.add(lens);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(hw * 0.52, 0.24, 8, 18), mats.trim);
+    collar.position.set(hl * 0.78, 0.1, 0);
+    collar.rotation.y = Math.PI / 2;
+    root.add(collar);
+    addThruster(root, plumeMat, mats.nozzle, mats.glow, -hl - 0.2, 0, 0, 1.25, 6.8);
+  } else if (style === 'gulon') {
+    // Heavy twin-hammerhead torpedo destroyer
+    addHull(root, [[hl * 0.92, -hw * 0.5], [hl * 0.92, hw * 0.5], [0, hw * 0.85], [-hl * 0.85, hw * 0.95], [-hl, hw * 0.5], [-hl, -hw * 0.5], [-hl * 0.85, -hw * 0.95], [0, -hw * 0.85]], 2.4, mats.hull, 0, 0, 0, 0.22, 0.22);
     for (const s of [-1, 1]) {
-      addBox(root, length * 0.45, 0.65, width * 0.9, trim, -length * 0.16, -0.2, s * width * 0.68, 0, s * 0.32, 0);
+      addCyl(root, 0.72, 0.72, hl * 0.85, 8, mats.dark, 2.5, 0.1, s * hw * 1.15, Math.PI / 2);
+      addCyl(root, 0.76, 0.76, 0.6, 8, mats.glow, hl * 0.58, 0.1, s * hw * 1.15, Math.PI / 2);
+      addThruster(root, plumeMat, mats.nozzle, mats.glow, -hl - 0.2, 0, s * hw * 0.45, 0.92, 6.0);
+    }
+  } else {
+    // Sleek lance-nose destroyer (fenrir_kai, naga, spore_destroyer, corsair_cruiser)
+    addHull(root, [[hl, 0], [hl * 0.3, hw * 0.78], [-hl * 0.82, hw * 0.92], [-hl, hw * 0.52], [-hl, -hw * 0.52], [-hl * 0.82, -hw * 0.92], [hl * 0.3, -hw * 0.78]], 2.3, mats.hull, 0, 0, 0, 0.24, 0.24);
+    for (const s of [-1, 1]) {
+      addWing(root, [[hl * 0.1, hw * 0.65], [-hl * 0.55, hw * 1.9], [-hl * 0.88, hw * 1.5], [-hl * 0.75, hw * 0.65]], 0.45, mats.accent, 0, -0.1, 0, s);
+      addThruster(root, plumeMat, mats.nozzle, mats.glow, -hl - 0.1, 0, s * hw * 0.38, 0.88, 6.2);
+    }
+    if (style === 'fenrir') {
+      addMultiTurret(root, mats.trim, mats.dark, 2.8, 1.35, 0, 0.68, 2, mats.glow);
     }
   }
-  if (twinProng) {
-    for (const s of [-1, 1]) {
-      addBox(root, length * 0.45, 1.0, 1.1, trim, length * 0.35, 0, s * width * 0.35);
-    }
-  }
-  addThruster(root, plumeMat, trim, -length * 0.5, 0, 0, width * 0.18, length * 0.36);
+
+  addHull(root, [[-1.5, -1.2], [-1.5, 1.2], [-5.2, 1.5], [-5.2, -1.5]], 1.4, mats.dark, 0, 1.6, 0, 0.12, 0.12);
+  addBox(root, 0.45, 0.36, 1.9, mats.glow, -1.4, 1.75, 0);
+  addAntennaMast(root, mats.trim, mats.glow, -3.5, 2.2, 0, 2.6, 0.65);
 
   root.userData.onUpdate = (dt, t) => { plumeMat.uniforms.uTime.value = t; };
   return root;
 }
 
+// =====================================================================
+// 6. FIGHTERS & HUs (11 distinct sculpted strike squadron silhouettes!)
+// =====================================================================
+
 function buildStrikeSquadron(env, typeId) {
   const root = new THREE.Group();
-  const isKai = typeId === 'hyperion_kai';
-  const isHyp = typeId === 'hyperion';
-  const isAthena = typeId === 'athena_kai';
-  const isTalos = typeId === 'dir_talos';
+  const cfg = {
+    mars_kai: { body: 0x3b3545, navy: 0x1a1a28, trim: 0xffb347, glow: 0xffcf70, sweep: 0.45, twinGun: false, rifle: false, halo: false, canard: false, count: 3, scale: 0.92 },
+    titan_kai: { body: 0xd8e0ec, navy: 0x2a364c, trim: 0xf5cc6c, glow: 0x72dcff, sweep: 0.25, twinGun: true, rifle: false, halo: false, canard: false, count: 3, scale: 1.04 },
+    lobster_kai: { body: 0xe62e4d, navy: 0x261224, trim: 0xf5cc6c, glow: 0xff92a8, sweep: 0.72, twinGun: false, rifle: false, halo: false, canard: true, count: 3, scale: 0.96 },
+    crane_kai: { body: 0xf2f6fa, navy: 0x243b5c, trim: 0x52e0c8, glow: 0x72ffe8, sweep: 0.15, twinGun: false, rifle: false, halo: false, canard: false, count: 3, scale: 1.02 },
+    athena_kai: { body: 0xfceef8, navy: 0x3b1e38, trim: 0xff85d8, glow: 0xffa6e8, sweep: 0.52, twinGun: false, rifle: false, halo: false, canard: true, count: 3, scale: 1.0 },
+    pallas: { body: 0xdfefff, navy: 0x1e385c, trim: 0x52c8ff, glow: 0x78e8ff, sweep: 0.42, twinGun: false, rifle: false, halo: false, canard: false, count: 3, scale: 0.96 },
+    pallas_kai: { body: 0xf4f8ff, navy: 0x162b52, trim: 0xf5cc6c, glow: 0x6ef2ff, sweep: 0.58, twinGun: true, rifle: false, halo: false, canard: true, count: 3, scale: 1.08 },
+    hyperion: { body: 0x243e36, navy: 0x10221c, trim: 0x3ee092, glow: 0x6effb8, sweep: 0.36, twinGun: false, rifle: true, halo: false, canard: false, count: 3, scale: 1.04 },
+    hyperion_kai: { body: 0xf4f8ff, navy: 0x16223f, trim: 0xf5cc6c, glow: 0x78f5ff, sweep: 0.48, twinGun: true, rifle: true, halo: true, canard: true, count: 3, scale: 1.16 },
+    dir_talos: { body: 0x3b121c, navy: 0x1e0810, trim: 0xff4868, glow: 0xff627c, sweep: 0.60, twinGun: false, rifle: false, halo: false, canard: false, count: 3, scale: 0.96 },
+    dir_medusa: { body: 0x30142a, navy: 0x180a18, trim: 0xff5c8a, glow: 0xff7aa8, sweep: 0.32, twinGun: true, rifle: false, halo: false, canard: true, count: 3, scale: 1.02 },
+  }[typeId] || { body: 0xeaf4ff, navy: 0x1c2c48, trim: 0x52c8ff, glow: 0x62d8ff, sweep: 0.42, count: 3, scale: 0.96 };
 
-  const bodyHex = isKai ? 0xf0f6ff : (isHyp ? 0x263834 : (isAthena ? 0xfceef8 : (isTalos ? 0x3b121c : 0xeaf4ff)));
-  const trimHex = isKai ? 0xf5cc6c : (isHyp ? 0x3ce08e : (isAthena ? 0xff85d8 : (isTalos ? 0xff4868 : 0x52c8ff)));
-  const glowHex = isKai ? 0x78f5ff : (isHyp ? 0x6effb8 : (isAthena ? 0xffa6e8 : (isTalos ? 0xff5570 : 0x62d8ff)));
-  const navyHex = isKai ? 0x16223f : bodyHex;
+  const hull = pbr(cfg.body, { metalness: 0.48, roughness: 0.24, envMap: env });
+  const navy = pbr(cfg.navy, { metalness: 0.68, roughness: 0.30, envMap: env });
+  const trim = pbr(cfg.trim, { metalness: 0.86, roughness: 0.20, emissive: cfg.trim, emissiveIntensity: 0.28, envMap: env });
+  const glow = pbr(cfg.glow, { metalness: 0.15, roughness: 0.1, emissive: cfg.glow, emissiveIntensity: 1.65 });
+  const plumeMat = makeEnginePlumeMaterial(cfg.glow);
 
-  const hull = pbr(bodyHex, { metalness: isKai ? 0.48 : 0.45, roughness: isKai ? 0.24 : 0.32, envMap: env });
-  const navy = pbr(navyHex, { metalness: 0.65, roughness: 0.3, envMap: env });
-  const trim = pbr(trimHex, { metalness: 0.85, roughness: 0.22, emissive: trimHex, emissiveIntensity: isKai ? 0.45 : 0.35, envMap: env });
-  const glow = pbr(glowHex, { metalness: 0.2, roughness: 0.12, emissive: glowHex, emissiveIntensity: 1.6 });
-  const plumeMat = makeEnginePlumeMaterial(glowHex);
-
-  const offsets = isKai
-    ? [[4, 0.8, 0], [-5.5, -0.4, -7.8], [-5.5, -0.4, 7.8]]
-    : [[3.5, 0.4, 0], [-4.5, 0, -6.2], [-4.5, 0, 6.2]];
+  const offsets = cfg.scale > 1.1
+    ? [[5.0, 1.0, 0], [-6.2, -0.5, -8.8], [-6.2, -0.5, 8.8]]
+    : [[4.0, 0.5, 0], [-5.2, 0, -7.0], [-5.2, 0, 7.0]];
 
   const crafts = [];
   for (const [ox, oy, oz] of offsets) {
     const c = new THREE.Group();
     c.position.set(ox, oy, oz);
+    const sc = cfg.scale;
 
-    const fuseGeo = new THREE.ConeGeometry(isKai ? 2.1 : 1.7, isKai ? 10.5 : 8.2, 4);
-    fuseGeo.rotateZ(-Math.PI / 2);
-    const fuse = new THREE.Mesh(fuseGeo, hull);
-    fuse.scale.set(1, 0.42, 1.15);
-    c.add(fuse);
+    // Sculpted beveled fighter/HU fuselage
+    addHull(c, [
+      [5.4 * sc, 0], [1.6 * sc, 1.45 * sc], [-3.8 * sc, 1.65 * sc], [-4.8 * sc, 0.85 * sc], [-4.8 * sc, -0.85 * sc], [-3.8 * sc, -1.65 * sc], [1.6 * sc, -1.45 * sc],
+    ], 1.15 * sc, hull, 0, 0, 0, 0.12 * sc, 0.12 * sc);
 
-    // Swept delta wings
+    // Swept variable wing silhouette per class!
     for (const s of [-1, 1]) {
-      addBox(c, isKai ? 5.6 : 4.4, 0.38, isKai ? 4.8 : 3.8, isKai ? navy : hull, -1.6, -0.05, s * (isKai ? 3.2 : 2.5), 0, s * 0.42, 0);
-      addBox(c, isKai ? 5.2 : 3.8, 0.22, 0.55, trim, -1.2, 0.18, s * (isKai ? 3.4 : 2.6), 0, s * 0.42, 0);
-      if (isKai) {
-        // Forward delta canards + twin superlong railguns
-        addBox(c, 2.2, 0.22, 1.8, trim, 2.2, 0, s * 1.4, 0, s * 0.3, 0);
-        addCyl(c, 0.18, 0.22, 6.8, 6, glow, 3.8, 0.1, s * 1.2, Math.PI / 2);
+      const tipX = -1.2 * sc - cfg.sweep * 4.5 * sc;
+      const tipZ = (typeId === 'crane_kai' ? 6.2 : (typeId === 'lobster_kai' ? 5.6 : 4.8)) * sc;
+      addWing(c, [[1.4 * sc, 1.2 * sc], [tipX + 1.2 * sc, tipZ], [tipX - 1.4 * sc, tipZ * 0.92], [-3.4 * sc, 1.3 * sc]], 0.34 * sc, cfg.halo ? navy : hull, 0, 0, 0, s, typeId === 'lobster_kai' ? 0.12 : -0.04);
+      addBox(c, 3.6 * sc, 0.2 * sc, 0.42 * sc, trim, tipX * 0.5, 0.16 * sc, s * tipZ * 0.65, 0, s * -cfg.sweep * 0.7, 0);
+
+      if (cfg.canard) {
+        addWing(c, [[3.8 * sc, 0.7 * sc], [2.0 * sc, 2.4 * sc], [1.2 * sc, 2.0 * sc], [2.2 * sc, 0.7 * sc]], 0.22 * sc, trim, 0, 0.05 * sc, 0, s);
+      }
+      if (cfg.twinGun) {
+        addCyl(c, 0.16 * sc, 0.20 * sc, 6.4 * sc, 6, glow, 3.8 * sc, 0.12 * sc, s * 1.15 * sc, Math.PI / 2);
+      }
+      if (typeId === 'lobster_kai') {
+        // Signature twin forward swept claw pincers!
+        addSideHull(c, [[6.8 * sc, 0.8 * sc], [4.2 * sc, 2.4 * sc], [2.2 * sc, 1.5 * sc]], 0.42 * sc, trim, s, 0, -0.05, 0, 0.06, 0.06);
       }
     }
-    if (isHyp) {
-      addCyl(c, 0.2, 0.24, 7.6, 6, glow, 4.2, 0.1, 0, Math.PI / 2);
+    if (cfg.rifle) {
+      // Iconic long emerald/cyan particle sniper rifle!
+      addCyl(c, 0.18 * sc, 0.26 * sc, 9.2 * sc, 7, navy, 4.6 * sc, 0.15 * sc, 0, Math.PI / 2);
+      addCyl(c, 0.11 * sc, 0.11 * sc, 9.8 * sc, 6, glow, 5.1 * sc, 0.15 * sc, 0, Math.PI / 2);
     }
-    // Glowing canopy
-    addBox(c, 2.4, 0.48, 0.95, glow, 0.8, 0.45, 0);
-    addThruster(c, plumeMat, navy, -4.6, 0, 0, isKai ? 0.9 : 0.72, isKai ? 5.6 : 4.2);
+
+    // Glowing cockpit canopy + twin vertical fins
+    addBox(c, 2.3 * sc, 0.48 * sc, 0.9 * sc, glow, 0.8 * sc, 0.52 * sc, 0);
+    for (const s of [-1, 1]) {
+      addBox(c, 2.0 * sc, 1.4 * sc, 0.18 * sc, navy, -3.2 * sc, 0.82 * sc, s * 1.1 * sc, s * 0.26, 0, 0.2);
+    }
+    addThruster(c, plumeMat, navy, glow, -4.9 * sc, 0, 0, 0.72 * sc, 4.8 * sc);
 
     root.add(c);
     crafts.push(c);
@@ -747,97 +1932,118 @@ function buildStrikeSquadron(env, typeId) {
   root.userData.onUpdate = (dt, t) => {
     plumeMat.uniforms.uTime.value = t;
     crafts.forEach((c, i) => {
-      c.position.y = offsets[i][1] + Math.sin(t * 3.0 + i * 2.1) * 0.65;
+      c.position.y = offsets[i][1] + Math.sin(t * 3.1 + i * 2.1) * 0.65;
     });
   };
   return root;
 }
 
+// =====================================================================
+// 7. MAIN FACTORY — All 47 Ships!
+// =====================================================================
+
 /**
- * Main factory: builds a bespoke 3D PBR model group for any ship typeId in SHIP_TYPES.
- * Always includes optional Aegis Hex Dome or Fresnel shield bubble for shielded ships.
+ * Builds a bespoke 3D PBR model group for any ship ID in SHIP_TYPES.
+ * Accepts both buildShipModel3D(shipId, envMap) and buildShipModel3D(shipId, faction, envMap).
  */
-export function buildShipModel3D(typeId, envMap = null) {
+export function buildShipModel3D(typeId, factionOrEnv = null, maybeEnvMap = null) {
+  let envMap = null;
+  if (typeof factionOrEnv === 'string' || factionOrEnv === undefined) {
+    envMap = maybeEnvMap || null;
+  } else {
+    envMap = factionOrEnv || maybeEnvMap || null;
+  }
+
   let model;
   switch (typeId) {
+    // --- 7 Unique Admiral Flagships ---
+    case 'flagship_magician': model = buildFlagshipMagician(envMap); break;
+    case 'flagship_rell': model = buildFlagshipRell(envMap); break;
+    case 'flagship_moth': model = buildFlagshipMoth(envMap); break;
+    case 'flagship_sato': model = buildFlagshipSato(envMap); break;
+    case 'flagship_general': model = buildFlagshipGeneral(envMap); break;
+    case 'vespera_flagship': model = buildVesperaFlagship(envMap); break;
+    case 'flagship_moraine': model = buildFlagshipMoraine(envMap); break;
+
+    // --- 9 Carriers ---
+    case 'selene_kai': model = buildCarrierTwinHull(envMap, PALETTES.edenViolet, { scale: 1.0, fighterCount: 3 }); break;
+    case 'iris_kai': model = buildIrisKai(envMap); break;
+    case 'hastur_kai': model = buildHasturKai(envMap); break;
+    case 'siren_kai': model = buildSirenKai(envMap); break;
+    case 'artemis_kai': model = buildArtemisKai(envMap); break;
+    case 'eden_carrier': model = buildCarrierTwinHull(envMap, PALETTES.elysium, { scale: 1.18, fighterCount: 4, tripleDeck: true, sidePods: true }); break;
+    case 'hephaestus': model = buildHephaestus(envMap); break;
+    case 'hive_carrier': model = buildCarrierTwinHull(envMap, PALETTES.chimera, { scale: 1.04, fighterCount: 3, dorsalArcs: true }); break;
+    case 'corsair_carrier': model = buildCarrierTwinHull(envMap, PALETTES.corsair, { scale: 1.0, fighterCount: 3, angledOutriggers: true }); break;
+
+    // --- 9 Battleships ---
+    case 'tiamat_kai': model = buildTiamatKai(envMap); break;
+    case 'nodens_kai': model = buildNodensKai(envMap); break;
+    case 'asura_kai': model = buildAsuraKai(envMap); break;
     case 'azoras': model = buildAzoras(envMap, false); break;
     case 'azoras_kai': model = buildAzoras(envMap, true); break;
-    case 'asura_kai': model = buildAsuraKai(envMap); break;
     case 'nineveh': model = buildNineveh(envMap); break;
-    case 'selene_kai':
-      model = buildCarrier(envMap, {
-        hullHex: 0xd9d2ef, trimHex: 0x9966ff, runwayHex: 0xc48bff, engineHex: 0xc48bff,
-        fighterBody: 0xe6e0ff, fighterTrim: 0xc48bff, fighterCount: 3,
-      });
-      break;
-    case 'eden_carrier':
-      model = buildCarrier(envMap, {
-        hullHex: 0xf0f6ff, trimHex: 0xf5cc6c, runwayHex: 0x78f5ff, engineHex: 0x78f5ff,
-        fighterBody: 0xf4f8ff, fighterTrim: 0xf5cc6c, fighterCount: 4, isSuper: true,
-      });
-      break;
-    case 'hephaestus': model = buildHephaestus(envMap); break;
-    case 'hive_carrier':
-      model = buildCarrier(envMap, {
-        hullHex: 0x2d1033, trimHex: 0xff4f98, runwayHex: 0xff63a8, engineHex: 0xe655ff,
-        fighterBody: 0x3b1238, fighterTrim: 0xff58a6, fighterCount: 3,
-      });
-      break;
-    case 'corsair_carrier':
-      model = buildCarrier(envMap, {
-        hullHex: 0x3d352d, trimHex: 0xf0a838, runwayHex: 0xffd068, engineHex: 0xf5b84c,
-        fighterBody: 0xc99c4c, fighterTrim: 0xffe08a, fighterCount: 3,
-      });
-      break;
-    case 'vespera_flagship': model = buildVesperaFlagship(envMap); break;
     case 'acid_leviathan': model = buildAcidLeviathan(envMap); break;
     case 'syndicate_dreadnought': model = buildSyndicateDreadnought(envMap); break;
     case 'fortress_bastion': model = buildFortressBastion(envMap); break;
-    case 'fenrir_kai':
-      model = buildCompactShip(envMap, { hullHex: 0x262938, trimHex: 0xff944d, glowHex: 0xffb366, length: 21, width: 9.5, wings: true });
-      break;
-    case 'corsair_cruiser':
-      model = buildCompactShip(envMap, { hullHex: 0x343844, trimHex: 0xf5b84c, glowHex: 0xffd97a, length: 20, width: 8.5, wings: true });
-      break;
-    case 'naga':
-      model = buildCompactShip(envMap, { hullHex: 0xd9f5ee, trimHex: 0x2cd4a6, glowHex: 0x55ffd0, length: 18, width: 5.8, wings: true });
-      break;
+
+    // --- 5 Cruisers ---
+    case 'hannibal_kai': model = buildHannibalKai(envMap); break;
+    case 'regulus_kai': model = buildRegulusKai(envMap); break;
+    case 'corvus_kai': model = buildCorvusKai(envMap); break;
+    case 'palmyra_kai': model = buildPalmyraKai(envMap); break;
+    case 'corsair_cruiser': model = buildDestroyer(envMap, PALETTES.corsair, { len: 26, w: 7.4, style: 'fenrir' }); break;
+
+    // --- 6 Destroyers ---
+    case 'fenrir_kai': model = buildDestroyer(envMap, PALETTES.edenAmber, { len: 23, w: 7.0, style: 'fenrir' }); break;
+    case 'naga': model = buildDestroyer(envMap, PALETTES.edenTeal, { len: 21, w: 5.6, style: 'sleek' }); break;
+    case 'cerberus_kai': model = buildDestroyer(envMap, PALETTES.edenCrimson, { len: 22, w: 7.2, style: 'cerberus' }); break;
+    case 'gulon_kai': model = buildDestroyer(envMap, PALETTES.edenSteel, { len: 22, w: 6.8, style: 'gulon' }); break;
+    case 'cyclops_kai': model = buildDestroyer(envMap, PALETTES.edenViolet, { len: 22, w: 6.6, style: 'cyclops' }); break;
+    case 'spore_destroyer': model = buildDestroyer(envMap, PALETTES.chimeraBio, { len: 20, w: 6.2, style: 'sleek' }); break;
+
+    // --- 11 Fighters & HUs ---
     case 'mars_kai':
-      model = buildCompactShip(envMap, { hullHex: 0x2c2833, trimHex: 0xffb347, glowHex: 0xffc864, length: 18, width: 7.5, wings: true });
-      break;
-    case 'dir_medusa':
-      model = buildCompactShip(envMap, { hullHex: 0x331424, trimHex: 0xff5c8a, glowHex: 0xff6e9c, length: 19, width: 8.2, wings: true, twinProng: true });
-      break;
-    case 'spore_destroyer':
-      model = buildCompactShip(envMap, { hullHex: 0x2c1030, trimHex: 0xc45cff, glowHex: 0xdf78ff, length: 17, width: 7.2, wings: true });
-      break;
-    case 'pallas':
+    case 'titan_kai':
+    case 'lobster_kai':
+    case 'crane_kai':
     case 'athena_kai':
-    case 'dir_talos':
+    case 'pallas':
+    case 'pallas_kai':
     case 'hyperion':
     case 'hyperion_kai':
+    case 'dir_talos':
+    case 'dir_medusa':
       model = buildStrikeSquadron(envMap, typeId);
       break;
+
     default:
       model = buildAzoras(envMap, false);
       break;
   }
 
-  // Attach Aegis Hex Dome for Hyperion Kai or Fresnel Shield Bubble for other major shielded ships
+  // Attach Aegis Hex Dome for Hyperion Kai or Fresnel Shield Bubble for flagships & heavy shielded hulls
   if (typeId === 'hyperion_kai') {
     const aegisMat = makeAegisHexMaterial(0x5eeeff, 0xf5cc6c);
-    const dome = new THREE.Mesh(new THREE.IcosahedronGeometry(14.5, 2), aegisMat);
-    dome.scale.set(1.15, 0.72, 1.05);
+    const dome = new THREE.Mesh(new THREE.IcosahedronGeometry(15.5, 2), aegisMat);
+    dome.scale.set(1.18, 0.72, 1.08);
     dome.renderOrder = 4;
     model.add(dome);
     model.userData.shieldMesh = dome;
     model.userData.shieldMat = aegisMat;
-  } else if (['azoras_kai', 'asura_kai', 'vespera_flagship', 'eden_carrier', 'selene_kai', 'fortress_bastion'].includes(typeId)) {
-    const col = typeId === 'vespera_flagship' ? 0xff4f98 : (typeId === 'fortress_bastion' ? 0xff9d4a : 0x52d6ff);
-    const rad = typeId === 'fortress_bastion' ? 30.5 : (typeId === 'vespera_flagship' ? 19.5 : 17.5);
+  } else if ([
+    'flagship_magician', 'flagship_rell', 'flagship_moth', 'flagship_sato', 'flagship_general', 'flagship_moraine',
+    'vespera_flagship', 'azoras_kai', 'asura_kai', 'nineveh', 'eden_carrier', 'artemis_kai', 'selene_kai', 'fortress_bastion',
+  ].includes(typeId)) {
+    const col = typeId === 'vespera_flagship' ? 0xff4f98
+      : (typeId === 'flagship_sato' ? 0x66f5aa
+      : (typeId === 'flagship_moraine' ? 0xffc052
+      : (typeId === 'flagship_general' || typeId === 'fortress_bastion' ? 0xffb852 : 0x52d6ff)));
+    const isFlag = typeId.startsWith('flagship_') || typeId === 'vespera_flagship';
+    const rad = typeId === 'fortress_bastion' ? 31.0 : (isFlag ? 27.5 : 19.5);
     const sMat = makeFresnelBubbleMaterial(col);
     const bubble = new THREE.Mesh(new THREE.SphereGeometry(rad, 18, 12), sMat);
-    bubble.scale.set(typeId === 'fortress_bastion' ? 1.0 : 1.25, typeId === 'fortress_bastion' ? 1.0 : 0.62, 0.9);
+    bubble.scale.set(typeId === 'fortress_bastion' ? 1.0 : 1.25, typeId === 'fortress_bastion' ? 1.0 : 0.56, 0.88);
     bubble.visible = false;
     bubble.renderOrder = 4;
     model.add(bubble);
@@ -848,12 +2054,18 @@ export function buildShipModel3D(typeId, envMap = null) {
   return model;
 }
 
-// === Reusable Shared Live 3D Ship Turntable Preview ===
-let sharedTurntable = null;
+// =====================================================================
+// 8. INTERACTIVE 360° ORBIT & ZOOM MULTI-CONTAINER 3D TURNTABLE POOL
+// =====================================================================
+
+const MAX_TURNTABLE_SLOTS = 3;
+const turntableSlots = [];
+const containerToSlot = new WeakMap();
 let webglUnavailable = false;
 
 export function isWebGLAvailable() {
   if (webglUnavailable) return false;
+  if (typeof document === 'undefined') return false;
   try {
     const c = document.createElement('canvas');
     const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: false })
@@ -869,108 +2081,291 @@ export function isWebGLAvailable() {
   }
 }
 
-function getSharedTurntable() {
-  if (sharedTurntable) return sharedTurntable;
+function createTurntableSlot() {
   if (!isWebGLAvailable()) return null;
   try {
     const canvas = document.createElement('canvas');
+    canvas.style.display = 'block';
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.touchAction = 'none';
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.22;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     const env = getStudioEnv(renderer);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1.6, 0.5, 400);
-    camera.position.set(36, 20, 38);
-    camera.lookAt(0, 0, 0);
 
-    scene.add(new THREE.HemisphereLight(0x88ccff, 0x1a102b, 1.2));
-    const key = new THREE.DirectionalLight(0xfff2dc, 2.2);
-    key.position.set(30, 45, 25);
+    scene.add(new THREE.HemisphereLight(0x9ad8ff, 0x1a102b, 1.35));
+    const key = new THREE.DirectionalLight(0xfff4e0, 2.4);
+    key.position.set(34, 48, 28);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0x4cb8ff, 1.4);
-    rim.position.set(-28, 12, -28);
+    const rim = new THREE.DirectionalLight(0x4cb8ff, 1.55);
+    rim.position.set(-30, 14, -30);
     scene.add(rim);
+    const accentRim = new THREE.DirectionalLight(0xff72b4, 0.65);
+    accentRim.position.set(0, -14, -32);
+    scene.add(accentRim);
 
-    // Holographic pedestal ring
+    // Dual concentric holographic pedestal rings
     const ped = new THREE.Mesh(
-      new THREE.RingGeometry(15.5, 16.6, 48),
-      new THREE.MeshBasicMaterial({ color: 0x52d6ff, transparent: true, opacity: 0.45, side: THREE.DoubleSide }),
+      new THREE.RingGeometry(15.2, 16.2, 56),
+      new THREE.MeshBasicMaterial({ color: 0x52d6ff, transparent: true, opacity: 0.48, side: THREE.DoubleSide }),
     );
     ped.rotation.x = -Math.PI / 2;
-    ped.position.y = -7.5;
+    ped.position.y = -7.8;
     scene.add(ped);
+    const pedInner = new THREE.Mesh(
+      new THREE.RingGeometry(11.4, 11.75, 48),
+      new THREE.MeshBasicMaterial({ color: 0xf5cc6c, transparent: true, opacity: 0.25, side: THREE.DoubleSide }),
+    );
+    pedInner.rotation.x = -Math.PI / 2;
+    pedInner.position.y = -7.8;
+    scene.add(pedInner);
 
-    sharedTurntable = { renderer, env, scene, camera, ped, activeModel: null, activeType: null, rafId: null, mount: null };
-    return sharedTurntable;
+    const slot = {
+      renderer, env, scene, camera, ped, canvas,
+      activeModel: null, activeType: null,
+      mount: null, rafId: null, resizeObserver: null,
+      cleanupListeners: null, lastUsed: performance.now(),
+      yaw: 0.58, pitch: 0.34, zoom: 1.0,
+      targetYaw: 0.58, targetPitch: 0.34, targetZoom: 1.0,
+      autoRotate: true, interactive: true, allowZoom: true,
+      minZoom: 0.55, maxZoom: 2.4,
+      dragging: false, dragResumeAt: 0,
+    };
+    turntableSlots.push(slot);
+    return slot;
   } catch {
     webglUnavailable = true;
     return null;
   }
 }
 
-export function mountShipTurntable(container, typeId, artKeyFallback = null) {
-  if (!container) return;
-  const tt = getSharedTurntable();
-  if (!tt) {
-    // Graceful 2D fallback when WebGL is unavailable (e.g., headless --disable-gpu)
+function cleanupSlot(slot) {
+  if (!slot) return;
+  if (slot.rafId) {
+    cancelAnimationFrame(slot.rafId);
+    slot.rafId = null;
+  }
+  if (slot.resizeObserver) {
+    slot.resizeObserver.disconnect();
+    slot.resizeObserver = null;
+  }
+  if (slot.cleanupListeners) {
+    slot.cleanupListeners();
+    slot.cleanupListeners = null;
+  }
+  if (slot.mount) {
+    containerToSlot.delete(slot.mount);
+    slot.mount = null;
+  }
+}
+
+function acquireSlotFor(container) {
+  const existing = containerToSlot.get(container);
+  if (existing) return existing;
+
+  // Prefer reclaiming any disconnected slot
+  const dead = turntableSlots.find((s) => !s.mount || !document.body.contains(s.mount));
+  if (dead) {
+    cleanupSlot(dead);
+    return dead;
+  }
+  if (turntableSlots.length < MAX_TURNTABLE_SLOTS) {
+    return createTurntableSlot();
+  }
+  // Recycle oldest slot
+  turntableSlots.sort((a, b) => a.lastUsed - b.lastUsed);
+  const oldest = turntableSlots[0];
+  cleanupSlot(oldest);
+  return oldest;
+}
+
+function resizeSlot(slot) {
+  if (!slot.mount) return;
+  const w = Math.max(160, Math.round(slot.mount.clientWidth || 240));
+  const h = Math.max(100, Math.round(slot.mount.clientHeight || 150));
+  slot.renderer.setSize(w, h, false);
+  slot.camera.aspect = w / h;
+  slot.camera.updateProjectionMatrix();
+}
+
+function setSlotShip(slot, typeId) {
+  if (slot.activeType === typeId && slot.activeModel) return;
+  if (slot.activeModel) slot.scene.remove(slot.activeModel);
+  slot.activeModel = buildShipModel3D(typeId, slot.env);
+  slot.activeType = typeId;
+  const box = new THREE.Box3().setFromObject(slot.activeModel);
+  const size = box.getSize(new THREE.Vector3());
+  const maxDim = Math.max(1, size.x, size.y, size.z);
+  const norm = 26.5 / maxDim;
+  slot.activeModel.scale.setScalar(norm);
+  const center = box.getCenter(new THREE.Vector3()).multiplyScalar(norm);
+  slot.activeModel.position.set(-center.x, -center.y + 0.6, -center.z);
+  slot.scene.add(slot.activeModel);
+}
+
+/**
+ * Interactive 360° Orbit & Zoom 3D PBR Ship Turntable.
+ * opts: { interactive = true, zoom = true, autoRotate = true, initialYaw = 0.58, initialPitch = 0.34, minZoom = 0.55, maxZoom = 2.4 }
+ */
+export function mountShipTurntable(container, typeId, artKeyFallback = null, opts = {}) {
+  if (!container) return null;
+  const slot = acquireSlotFor(container);
+  if (!slot) {
     const imgUrl = artKeyFallback ? getShipPreviewDataUrl(artKeyFallback) : '';
     container.innerHTML = imgUrl
       ? `<img class="tt-fallback-img" src="${imgUrl}" alt="${typeId}">`
       : '';
-    return;
+    return { stop() {}, setShip() {}, resetView() {} };
   }
 
-  const w = Math.max(180, container.clientWidth || 240);
-  const h = Math.max(110, container.clientHeight || 145);
-  tt.renderer.setSize(w, h, false);
-  tt.renderer.domElement.style.width = '100%';
-  tt.renderer.domElement.style.height = '100%';
-  tt.camera.aspect = w / h;
-  tt.camera.updateProjectionMatrix();
+  cleanupSlot(slot);
+  slot.mount = container;
+  slot.lastUsed = performance.now();
+  containerToSlot.set(container, slot);
 
-  if (tt.mount !== container || !container.contains(tt.renderer.domElement)) {
+  slot.interactive = opts.interactive !== false;
+  slot.allowZoom = opts.zoom !== false;
+  slot.autoRotate = opts.autoRotate !== false;
+  slot.minZoom = opts.minZoom ?? 0.55;
+  slot.maxZoom = opts.maxZoom ?? 2.4;
+  slot.yaw = slot.targetYaw = opts.initialYaw ?? 0.58;
+  slot.pitch = slot.targetPitch = opts.initialPitch ?? 0.34;
+  slot.zoom = slot.targetZoom = 1.0;
+  slot.dragging = false;
+  slot.dragResumeAt = 0;
+
+  if (!container.contains(slot.canvas)) {
     container.innerHTML = '';
-    container.appendChild(tt.renderer.domElement);
-    tt.mount = container;
+    container.appendChild(slot.canvas);
+  }
+  slot.canvas.style.cursor = slot.interactive ? 'grab' : 'default';
+  resizeSlot(slot);
+  setSlotShip(slot, typeId);
+
+  // ResizeObserver keeps high-DPI sizing crisp across modal open/close & layout changes
+  if (typeof ResizeObserver !== 'undefined') {
+    slot.resizeObserver = new ResizeObserver(() => resizeSlot(slot));
+    slot.resizeObserver.observe(container);
   }
 
-  if (tt.activeType !== typeId) {
-    if (tt.activeModel) tt.scene.remove(tt.activeModel);
-    tt.activeModel = buildShipModel3D(typeId, tt.env);
-    tt.activeType = typeId;
-    const box = new THREE.Box3().setFromObject(tt.activeModel);
-    const size = box.getSize(new THREE.Vector3());
-    const maxDim = Math.max(1, size.x, size.y, size.z);
-    const norm = 26 / maxDim;
-    tt.activeModel.scale.setScalar(norm);
-    tt.activeModel.position.set(0, 0.8, 0);
-    tt.scene.add(tt.activeModel);
-  }
-
-  if (!tt.rafId) {
-    const start = performance.now();
-    const tick = (now) => {
-      if (!tt.mount || !document.body.contains(tt.mount)) {
-        tt.rafId = null;
-        return;
-      }
-      const t = (now - start) / 1000;
-      if (tt.activeModel) {
-        tt.activeModel.rotation.y = t * 0.55 + 0.55;
-        tt.activeModel.userData.onUpdate?.(0.016, t);
-      }
-      tt.renderer.render(tt.scene, tt.camera);
-      tt.rafId = requestAnimationFrame(tick);
+  // Interactive mouse/trackpad orbit drag + wheel/pinch zoom
+  if (slot.interactive) {
+    let lastX = 0;
+    let lastY = 0;
+    const onPointerDown = (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      slot.dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      slot.canvas.style.cursor = 'grabbing';
+      try { slot.canvas.setPointerCapture(e.pointerId); } catch {}
     };
-    tt.rafId = requestAnimationFrame(tick);
+    const onPointerMove = (e) => {
+      if (!slot.dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      slot.targetYaw -= dx * 0.011;
+      slot.targetPitch = Math.max(-0.55, Math.min(1.22, slot.targetPitch + dy * 0.009));
+      slot.dragResumeAt = performance.now() + 2600;
+    };
+    const onPointerUp = (e) => {
+      if (!slot.dragging) return;
+      slot.dragging = false;
+      slot.canvas.style.cursor = 'grab';
+      slot.dragResumeAt = performance.now() + 2600;
+      try { slot.canvas.releasePointerCapture(e.pointerId); } catch {}
+    };
+    const onWheel = (e) => {
+      if (!slot.allowZoom) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const factor = Math.exp(e.deltaY * 0.0014);
+      slot.targetZoom = Math.max(slot.minZoom, Math.min(slot.maxZoom, slot.targetZoom * factor));
+      slot.dragResumeAt = performance.now() + 2000;
+    };
+    const onDblClick = () => {
+      slot.targetYaw = opts.initialYaw ?? 0.58;
+      slot.targetPitch = opts.initialPitch ?? 0.34;
+      slot.targetZoom = 1.0;
+    };
+
+    slot.canvas.addEventListener('pointerdown', onPointerDown);
+    slot.canvas.addEventListener('pointermove', onPointerMove);
+    slot.canvas.addEventListener('pointerup', onPointerUp);
+    slot.canvas.addEventListener('pointercancel', onPointerUp);
+    slot.canvas.addEventListener('wheel', onWheel, { passive: false });
+    slot.canvas.addEventListener('dblclick', onDblClick);
+    slot.cleanupListeners = () => {
+      slot.canvas.removeEventListener('pointerdown', onPointerDown);
+      slot.canvas.removeEventListener('pointermove', onPointerMove);
+      slot.canvas.removeEventListener('pointerup', onPointerUp);
+      slot.canvas.removeEventListener('pointercancel', onPointerUp);
+      slot.canvas.removeEventListener('wheel', onWheel);
+      slot.canvas.removeEventListener('dblclick', onDblClick);
+    };
   }
+
+  let prev = performance.now();
+  const start = prev;
+  const tick = (now) => {
+    if (!slot.mount || !document.body.contains(slot.mount)) {
+      cleanupSlot(slot);
+      return;
+    }
+    const dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
+    prev = now;
+    const t = (now - start) / 1000;
+    slot.lastUsed = now;
+
+    if (slot.autoRotate && !slot.dragging && now >= slot.dragResumeAt) {
+      slot.targetYaw += dt * 0.42;
+    }
+    const ease = Math.min(1, dt * 10);
+    slot.yaw += (slot.targetYaw - slot.yaw) * ease;
+    slot.pitch += (slot.targetPitch - slot.pitch) * ease;
+    slot.zoom += (slot.targetZoom - slot.zoom) * ease;
+
+    const dist = 48.0 * slot.zoom;
+    const cp = Math.cos(slot.pitch);
+    slot.camera.position.set(
+      Math.sin(slot.yaw) * cp * dist,
+      Math.sin(slot.pitch) * dist + 1.2,
+      Math.cos(slot.yaw) * cp * dist,
+    );
+    slot.camera.lookAt(0, 0.2, 0);
+
+    if (slot.activeModel) {
+      slot.activeModel.userData.onUpdate?.(dt, t);
+    }
+    slot.renderer.render(slot.scene, slot.camera);
+    slot.rafId = requestAnimationFrame(tick);
+  };
+  slot.rafId = requestAnimationFrame(tick);
+
+  return {
+    stop() { cleanupSlot(slot); },
+    setShip(newId) { setSlotShip(slot, newId); },
+    resetView() {
+      slot.targetYaw = opts.initialYaw ?? 0.58;
+      slot.targetPitch = opts.initialPitch ?? 0.34;
+      slot.targetZoom = 1.0;
+    },
+  };
 }
 
-export function stopShipTurntable() {
-  if (sharedTurntable?.rafId) {
-    cancelAnimationFrame(sharedTurntable.rafId);
-    sharedTurntable.rafId = null;
+export function stopShipTurntable(container = null) {
+  if (container) {
+    const slot = containerToSlot.get(container);
+    if (slot) cleanupSlot(slot);
+    return;
   }
+  for (const slot of turntableSlots) cleanupSlot(slot);
 }
