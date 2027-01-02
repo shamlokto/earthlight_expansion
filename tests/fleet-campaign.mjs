@@ -1,0 +1,639 @@
+// Earthlight: Galactic Chronicles — Headless Black-Box Campaign & Strategic Acceptance Suite
+// Pure Node ESM (zero DOM, zero ROM). Run: node tests/fleet-campaign.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  ACE_PROFILES,
+  CHIMERA_ADMIRALS,
+  RANKS,
+  SECTORS,
+  SECTOR_MAP,
+  SHIP_TYPES,
+  SYNDICATE_ADMIRALS,
+  TALENT_POOL,
+  TECH_TREE,
+  WARP_LANES,
+  areSectorsAdjacent,
+  getNeighbors,
+  getRankInfo,
+} from '../js/fleet/roster.js';
+import {
+  applyTacticalResult,
+  assignAce,
+  assignAdmiral,
+  assignDivisionToFleet,
+  buildBattleConfigFromCampaign,
+  buildShip,
+  createCampaignState,
+  createFleet,
+  diplomacyAction,
+  disbandFleet,
+  espionageAction,
+  evaluateDefections,
+  exportSaveJson,
+  importSaveJson,
+  moveFleet,
+  promoteOfficer,
+  recruitCrew,
+  recruitPrisoner,
+  recruitTalent,
+  setDivisionPilotMode,
+  setSatoLogistics,
+  startResearch,
+  stepTurn,
+  trainPilots,
+  upgradeFleetDoctrine,
+  upgradeSector,
+} from '../js/fleet/campaign_sim.js';
+import { FleetBattleSim } from '../js/fleet/battle_sim.js';
+
+let passed = 0;
+let failed = 0;
+
+function test(name, fn) {
+  try {
+    fn();
+    passed++;
+    console.log(`PASS: ${name}`);
+  } catch (err) {
+    failed++;
+    console.error(`FAIL: ${name}\n  ${err.stack || err.message}`);
+  }
+}
+
+function bfsReachable(startId, blocked = new Set(), allowedOwners = null) {
+  if (blocked.has(startId)) return new Set();
+  const seen = new Set([startId]);
+  const q = [startId];
+  while (q.length > 0) {
+    const cur = q.shift();
+    for (const nb of getNeighbors(cur)) {
+      if (seen.has(nb) || blocked.has(nb)) continue;
+      if (allowedOwners && !allowedOwners.has(SECTOR_MAP[nb].startOwner)) continue;
+      seen.add(nb);
+      q.push(nb);
+    }
+  }
+  return seen;
+}
+
+// 1. Zero DOM/Browser Globals & Zero ROM Reads
+test('pure simulation modules have zero DOM globals and zero ROM dependencies', () => {
+  assert.equal(globalThis.window, undefined, 'window must be undefined in Node');
+  assert.equal(globalThis.document, undefined, 'document must be undefined in Node');
+  assert.equal(globalThis.localStorage, undefined, 'localStorage must be undefined in Node');
+  assert.equal(globalThis.ImageData, undefined, 'ImageData must be undefined in Node');
+
+  const files = ['roster.js', 'campaign_sim.js', 'battle_sim.js'];
+  const forbiddenRom = /(?:rom\.js|js\/game\/rom|js\/expansion\/rom|romBytes)/i;
+  const forbiddenDom = /\b(?:window|document|localStorage|sessionStorage|ImageData|HTMLElement|navigator|requestAnimationFrame)\b/;
+
+  for (const f of files) {
+    const src = readFileSync(new URL(`../js/fleet/${f}`, import.meta.url), 'utf8');
+    // Strip single-line comments and string literals before checking DOM globals
+    const stripped = src
+      .replace(/\/\/.*$/gm, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.equal(forbiddenRom.test(src), false, `${f} must not reference ROM files`);
+    assert.equal(forbiddenDom.test(stripped), false, `${f} must not reference DOM/browser globals`);
+  }
+});
+
+// 2. 17-Sector 3-Power Map, Connectivity, Fortress Chokepoint & Southern Flank Bypass
+test('17-sector 3-power star graph connectivity, main corridor chokepoint & syndicate flank', () => {
+  assert.equal(SECTORS.length, 17, 'must have exactly 17 sectors');
+  const owners = new Set(SECTORS.map((s) => s.startOwner));
+  assert.deepEqual([...owners].sort(), ['chimera', 'eden', 'syndicate']);
+
+  const byOwner = { eden: 0, chimera: 0, syndicate: 0 };
+  for (const s of SECTORS) byOwner[s.startOwner]++;
+  assert.equal(byOwner.eden, 5);
+  assert.equal(byOwner.syndicate, 5);
+  assert.equal(byOwner.chimera, 7);
+
+  for (const [a, b] of WARP_LANES) {
+    assert.ok(SECTOR_MAP[a], `warp lane endpoint ${a} exists`);
+    assert.ok(SECTOR_MAP[b], `warp lane endpoint ${b} exists`);
+    assert.ok(areSectorsAdjacent(a, b));
+  }
+
+  // Full undirected connectivity across all 17 sectors
+  const allReachable = bfsReachable('eden_prime');
+  assert.equal(allReachable.size, 17, 'all 17 sectors must be connected');
+
+  // Titan Gate Fortress is the sole main-corridor chokepoint between Eden and Arcadia Approach
+  const fortNeighbors = getNeighbors('titan_gate_fortress').sort();
+  assert.deepEqual(fortNeighbors, ['arcadia_approach', 'lancer_station']);
+  assert.equal(SECTOR_MAP.titan_gate_fortress.isFortress, true);
+  assert.ok(SECTOR_MAP.titan_gate_fortress.fortification > 1.2);
+
+  // Without Titan Gate Fortress, Eden cannot reach Chimera using only Eden+Chimera sectors
+  const directWithoutFort = bfsReachable('eden_prime', new Set(['titan_gate_fortress']), new Set(['eden', 'chimera']));
+  assert.equal(directWithoutFort.has('arcadia_approach'), false);
+  assert.equal(directWithoutFort.has('new_arcadia'), false);
+
+  // Southern flank corridor bypasses Titan Gate Fortress via Syndicate sectors
+  const flankReachable = bfsReachable('eden_prime', new Set(['titan_gate_fortress']));
+  assert.equal(flankReachable.has('freeport_7'), true);
+  assert.equal(flankReachable.has('red_horizon'), true);
+  assert.equal(flankReachable.has('shadow_rift'), true);
+  assert.equal(flankReachable.has('new_arcadia'), true);
+  assert.equal(flankReachable.has('vespera_citadel'), true);
+});
+
+// 3. Turn Progression: Economy, Sato Agriculture/Supply Bonus, Shipbuilding, Crew & Pilots
+test('turn progression updates economy, Sato +35%/+50% agri bonus, and supply resilience', () => {
+  // Compare foodProduced with Sato stationed (50%), Sato commanding fleet (35%), and without Sato (0%)
+  const sStationed = createCampaignState({ seed: 101 });
+  setSatoLogistics(sStationed, true);
+  const res50 = stepTurn(sStationed, { rng: () => 0.99 });
+
+  const sCommanding = createCampaignState({ seed: 101 });
+  // Ensure Sato is commanding a fleet away from willowfall_orbital and satoLogisticsAssigned=false
+  setSatoLogistics(sCommanding, false);
+  const satoFleet = sCommanding.fleets.find((f) => f.admiralId === 'sato');
+  satoFleet.sectorId = 'eden_prime';
+  const res35 = stepTurn(sCommanding, { rng: () => 0.99 });
+
+  const sNoSato = createCampaignState({ seed: 101 });
+  setSatoLogistics(sNoSato, false);
+  const fSato = sNoSato.fleets.find((f) => f.admiralId === 'sato');
+  fSato.admiralId = null;
+  delete sNoSato.officers.sato;
+  const res0 = stepTurn(sNoSato, { rng: () => 0.99 });
+
+  assert.ok(res50.ok && res35.ok && res0.ok);
+  assert.equal(sStationed.turn, 2);
+  // Base Eden agri = 80+110+55+35+40 = 320
+  assert.equal(res0.economy.foodProduced, 320);
+  assert.equal(res35.economy.foodProduced, Math.round(320 * 1.35));
+  assert.equal(res50.economy.foodProduced, Math.round(320 * 1.50));
+  assert.ok(sStationed.credits > 900);
+  assert.ok(sStationed.minerals > 560);
+
+  // Food shortage scales down fleet supply and harms morale
+  const sStarve = createCampaignState({ seed: 102 });
+  sStarve.food = 0;
+  delete sStarve.officers.sato;
+  for (const sid of ['willowfall_orbital', 'vesper_watch', 'ceres_belt_mine', 'lancer_station']) {
+    sStarve.sectors[sid].owner = 'syndicate';
+  }
+  // Remaining eden_prime agriYield=80; lots of divisions -> foodUpkeep > 80
+  const starveRes = stepTurn(sStarve, { rng: () => 0.99 });
+  assert.ok(starveRes.ok);
+  assert.ok(sStarve.supplyStock < 100, `expected supplyStock < 100 on shortage, got ${sStarve.supplyStock}`);
+  const starvedFleet = sStarve.fleets.find((f) => f.faction === 'eden');
+  assert.ok(starvedFleet.supply < 100);
+  assert.ok(starvedFleet.morale < 100);
+});
+
+test('shipbuilding (Carrier, Battleship, Cruiser, Destroyer), crew recruitment, pilot training & customization', () => {
+  const state = createCampaignState({ seed: 202 });
+  state.credits = 5000;
+  state.minerals = 5000;
+  state.crewPool = 500;
+
+  // Reject building on enemy sector or before tech unlocked
+  assert.equal(buildShip(state, 'freeport_7', 'naga').ok, false);
+  assert.equal(buildShip(state, 'eden_prime', 'selene_kai').ok, false, 'selene_kai requires kai_hull_refit');
+
+  // Unlock kai_hull_refit for selene_kai carrier
+  state.research.unlocked.push('kai_hull_refit');
+
+  // Build Carrier (selene_kai + hephaestus), Battleship (azoras), Cruiser (fenrir_kai), Destroyer (naga)
+  const bCarrier = buildShip(state, 'eden_prime', 'selene_kai');
+  const bSupport = buildShip(state, 'eden_prime', 'hephaestus');
+  const bBB = buildShip(state, 'eden_prime', 'azoras');
+  const bCA = buildShip(state, 'eden_prime', 'fenrir_kai');
+  const bDD = buildShip(state, 'eden_prime', 'naga');
+
+  assert.ok(bCarrier.ok && bSupport.ok && bBB.ok && bCA.ok && bDD.ok);
+  assert.equal(SHIP_TYPES[bCarrier.division.typeId].class, 'carrier');
+  assert.equal(SHIP_TYPES[bBB.division.typeId].class, 'battleship');
+  assert.equal(SHIP_TYPES[bCA.division.typeId].class, 'cruiser');
+  assert.equal(SHIP_TYPES[bDD.division.typeId].class, 'destroyer');
+  assert.equal(state.reserveDivisions.length, 5);
+
+  // Check crew recruitment and pilot training
+  const prevCrew = state.crewPool;
+  const rc = recruitCrew(state, 80);
+  assert.equal(rc.ok, true);
+  assert.equal(state.crewPool, prevCrew + 80);
+
+  const prevTrain = state.pilotTraining;
+  const tp = trainPilots(state, 2);
+  assert.equal(tp.ok, true);
+  assert.ok(state.pilotTraining > prevTrain);
+
+  // Fleet customization: create fleet, move division, toggle pilotMode, disband
+  const playerFleet = state.fleets.find((f) => f.admiralId === 'player');
+  const rAssign = assignDivisionToFleet(state, 'reserve', bCarrier.division.id, playerFleet.id);
+  assert.equal(rAssign.ok, true);
+  assert.equal(playerFleet.divisions.length, 6);
+  // 7th division should be rejected
+  assert.equal(assignDivisionToFleet(state, 'reserve', bBB.division.id, playerFleet.id).ok, false);
+
+  const rPilot = setDivisionPilotMode(state, playerFleet.id, bCarrier.division.id, 'ai');
+  assert.equal(rPilot.ok, true);
+  assert.equal(bCarrier.division.pilotMode, 'ai');
+
+  const cf = createFleet(state, 'eden_prime', 'sato', [bBB.division.id, bCA.division.id, bDD.division.id]);
+  assert.equal(cf.ok, true);
+  assert.equal(cf.fleet.divisions.length, 3);
+  const disb = disbandFleet(state, cf.fleet.id);
+  assert.equal(disb.ok, true);
+  assert.equal(disb.returnedDivisions, 3);
+});
+
+// 4. R&D Tech Tree (Tika Brandt -> Hidden Prof. Hal Ruess -> Tier-3 Apex)
+test('R&D tech tree led by Tika, hidden Ruess unlock at turn>=4 & Tier-3 Apex sovereign_celestial_kai / resonance_lances', () => {
+  const state = createCampaignState({ seed: 303 });
+  assert.ok(state.officers.tika && state.officers.tika.isResearcher, 'Tika Brandt leads R&D from Turn 1');
+  assert.equal(state.officers.ruess, undefined);
+  assert.equal(state.ruessUnlocked, false);
+
+  // Tier-3 blocked before Ruess even if prereqs manually met
+  state.research.unlocked.push('pilot_academy_mk1', 'hyperion_program', 'kai_hull_refit', 'dreadnought_keels', 'particle_capacitors');
+  assert.equal(startResearch(state, 'sovereign_celestial_kai').ok, false, 'Tier-3 requires Ruess');
+  assert.equal(startResearch(state, 'resonance_lances').ok, false, 'Tier-3 requires Ruess');
+
+  // Reset and run real R&D from Turn 1
+  const s2 = createCampaignState({ seed: 304 });
+  assert.equal(startResearch(s2, 'pilot_academy_mk1').ok, true);
+  const trainBefore = s2.pilotTraining;
+
+  // Turn 1 -> 2 -> 3: RP gain per turn = (28 + 5*4 + 10) * 1.0 = 58 -> finishes 90 RP in 2 turns
+  const t2 = stepTurn(s2, { rng: () => 0.99 });
+  assert.equal(t2.rpGain, 58);
+  assert.equal(s2.research.unlocked.includes('pilot_academy_mk1'), false);
+  stepTurn(s2, { rng: () => 0.99 });
+  assert.equal(s2.research.unlocked.includes('pilot_academy_mk1'), true);
+  assert.ok(s2.pilotTraining >= trainBefore + 12, 'pilot_academy_mk1 grants +12 immediate pilotTraining');
+
+  // Turn 3 -> 4 unlocks Prof. Hal Ruess (turn >= 4 and ceres_belt_mine + lancer_station held)
+  assert.equal(startResearch(s2, 'hyperion_program').ok, true);
+  const t4 = stepTurn(s2, { rng: () => 0.99 });
+  assert.equal(s2.turn, 4);
+  assert.equal(s2.ruessUnlocked, true, 'Prof. Hal Ruess unlocks at Turn 4');
+  assert.ok(s2.officers.ruess && s2.officers.ruess.isResearcher);
+
+  // Next turn RP gain boosted by 1.65x
+  const t5 = stepTurn(s2, { rng: () => 0.99 });
+  assert.ok(t5.rpGain >= Math.round(58 * 1.65) - 5, `expected ~1.65x RP gain, got ${t5.rpGain}`);
+
+  // Complete hyperion_program -> sovereign_celestial_kai (Tier 3) becomes researchable and unlocks hyperion_kai
+  while (!s2.research.unlocked.includes('hyperion_program')) stepTurn(s2, { rng: () => 0.99 });
+  const rApex = startResearch(s2, 'sovereign_celestial_kai');
+  assert.equal(rApex.ok, true, 'sovereign_celestial_kai unlocks once hyperion_program & Ruess ready');
+  while (!s2.research.unlocked.includes('sovereign_celestial_kai')) stepTurn(s2, { rng: () => 0.99 });
+
+  // Verify hyperion_kai can now be built at Lv.3 shipyard (eden_prime)
+  s2.credits = 2000; s2.minerals = 2000; s2.crewPool = 500;
+  const bKai = buildShip(s2, 'eden_prime', 'hyperion_kai');
+  assert.equal(bKai.ok, true, 'hyperion_kai buildable after Sovereign Celestial Kai research');
+
+  // Also verify resonance_lances unlock path
+  assert.ok(TECH_TREE.some((t) => t.id === 'resonance_lances' && t.tier === 3 && t.requiresRuess));
+  s2.research.unlocked.push('kai_hull_refit', 'dreadnought_keels', 'particle_capacitors');
+  assert.equal(startResearch(s2, 'resonance_lances').ok, true);
+});
+
+// 5. RANKS Command-Limit Enforcement & Admiral vs Fighter Ace Mutual Exclusivity
+test('RANKS command limits enforce maxFleets and promotion unlocks 2nd fleet; Admiral vs Ace mutual exclusivity', () => {
+  const state = createCampaignState({ seed: 404 });
+  state.credits = 5000;
+  state.minerals = 5000;
+  state.crewPool = 500;
+  state.research.unlocked.push('kai_hull_refit');
+
+  // Recruit a Captain (maxFleets = 1)
+  assert.equal(TALENT_POOL.find((t) => t.id === 'corran').rankId, 'captain');
+  const rec = recruitTalent(state, 'corran');
+  assert.equal(rec.ok, true);
+  assert.equal(getRankInfo(state.officers.corran.rankId).maxFleets, 1);
+
+  // Build 3 ships in reserve so we can form fleets
+  const s1 = buildShip(state, 'eden_prime', 'naga').division;
+  const s2 = buildShip(state, 'eden_prime', 'naga').division;
+  const s3 = buildShip(state, 'eden_prime', 'naga').division;
+  const c1 = buildShip(state, 'eden_prime', 'selene_kai').division;
+
+  // 1st fleet as Captain succeeds
+  const f1 = createFleet(state, 'eden_prime', 'corran', [s1.id]);
+  assert.equal(f1.ok, true);
+
+  // 2nd fleet as Captain is rejected
+  const f2Fail = createFleet(state, 'eden_prime', 'corran', [s2.id]);
+  assert.equal(f2Fail.ok, false, 'Captain must be rejected on 2nd fleet');
+
+  // Promotion fails without sufficient merit
+  assert.equal(promoteOfficer(state, 'corran').ok, false);
+
+  // Grant merit for Rear Admiral (>= 250) and promote twice: captain -> commodore -> rear_admiral
+  state.officers.corran.merit = RANKS.find((r) => r.id === 'rear_admiral').meritReq;
+  assert.equal(promoteOfficer(state, 'corran').ok, true); // commodore (maxFleets 1)
+  assert.equal(state.officers.corran.rankId, 'commodore');
+  assert.equal(createFleet(state, 'eden_prime', 'corran', [s2.id]).ok, false, 'Commodore still max 1 fleet');
+
+  assert.equal(promoteOfficer(state, 'corran').ok, true); // rear_admiral (maxFleets 2)
+  assert.equal(state.officers.corran.rankId, 'rear_admiral');
+  assert.equal(state.officers.corran.maxFleets, 2);
+
+  // Now 2nd fleet succeeds, 3rd fleet rejected
+  const f2Ok = createFleet(state, 'eden_prime', 'corran', [s2.id]);
+  assert.equal(f2Ok.ok, true, 'Rear Admiral must be allowed 2 fleets');
+  assert.equal(createFleet(state, 'eden_prime', 'corran', [s3.id]).ok, false, 'Rear Admiral rejected on 3rd fleet');
+
+  // Admiral vs Fighter Ace mutual exclusivity for Moth & Rell
+  const mothFleet = state.fleets.find((f) => f.admiralId === 'moth');
+  assert.ok(mothFleet);
+  const carrierFleet = createFleet(state, 'eden_prime', 'player', [c1.id]).fleet;
+
+  // Equipping Moth as Ace clears Moth's Admiral command
+  const eqMoth = assignAce(state, carrierFleet.id, c1.id, 'moth');
+  assert.equal(eqMoth.ok, true);
+  assert.equal(c1.equippedAceId, 'moth');
+  assert.equal(mothFleet.admiralId, null, 'Moth must vacate Admiral seat when equipped as Ace');
+  assert.equal(state.officers.moth.assignedFleetIds.length, 0);
+
+  // Re-assigning Moth as Admiral clears Moth's Ace equipment
+  const admMoth = assignAdmiral(state, mothFleet.id, 'moth');
+  assert.equal(admMoth.ok, true);
+  assert.equal(mothFleet.admiralId, 'moth');
+  assert.equal(c1.equippedAceId, null, 'Moth Ace slot must clear when assigned as Admiral');
+});
+
+// 6. Balanced Officer Defection (vacates Eden ships safely & spawns Chimera enemy admiral/fleet)
+test('balanced officer defection preserves Eden ships and turns defector into active Chimera admiral', () => {
+  const state = createCampaignState({ seed: 505 });
+  state.credits = 2000;
+  assert.equal(recruitTalent(state, 'thorne').ok, true);
+
+  // Build and assign Thorne to a fleet so we verify Eden ships are NOT deleted on defection
+  const s1 = buildShip(state, 'eden_prime', 'azoras').division;
+  const s2 = buildShip(state, 'eden_prime', 'naga').division;
+  const thorneFleet = createFleet(state, 'eden_prime', 'thorne', [s1.id, s2.id]).fleet;
+  const fleetCountBefore = state.fleets.filter((f) => f.faction === 'eden').length;
+
+  // Core loyalists never defect even with deterministic 0 roll
+  state.officers.thorne.loyalty = 35; // < 60 threshold
+  const defected = evaluateDefections(state, () => 0.001);
+
+  assert.deepEqual(defected, ['thorne']);
+  assert.equal(state.officers.thorne, undefined, 'defector removed from Eden officers');
+  assert.ok(state.officers.player && state.officers.sato && state.officers.rell && state.officers.moth, 'core loyalists never defect');
+
+  // Eden fleet still exists with all ships intact, admiralId vacated to null
+  assert.equal(state.fleets.filter((f) => f.faction === 'eden').length, fleetCountBefore);
+  assert.equal(thorneFleet.admiralId, null, 'Eden fleet admiralId must be vacated cleanly');
+  assert.equal(thorneFleet.divisions.length, 2, 'Eden ships must NOT be deleted on defection');
+
+  // Defector becomes active Chimera admiral commanding a Chimera fleet on an occupied human world
+  const chiAdm = state.chimeraAdmirals.thorne;
+  assert.ok(chiAdm && chiAdm.defectedFrom === 'eden');
+  assert.equal(chiAdm.faction, 'chimera');
+  const chiFleet = state.fleets.find((f) => f.faction === 'chimera' && f.admiralId === 'thorne');
+  assert.ok(chiFleet && chiFleet.divisions.length >= 3, 'defector commands an active Chimera fleet');
+});
+
+// 7. Capture & Recruitment of Evolved Mutant Admirals + Anti-Cloning Guard
+test('capture & recruitment of evolved mutant admirals and anti-cloning guard across turns', () => {
+  const state = createCampaignState({ seed: 606 });
+  state.credits = 2000;
+
+  // Move player fleet into titan_gate_fortress? Let's test direct Nyx encounter at arcadia_approach
+  const playerFleet = state.fleets.find((f) => f.admiralId === 'player');
+  state.sectors.titan_gate_fortress.owner = 'eden';
+  state.fleets = state.fleets.filter((f) => f.sectorId !== 'titan_gate_fortress');
+  playerFleet.sectorId = 'titan_gate_fortress';
+
+  const mv = moveFleet(state, playerFleet.id, 'arcadia_approach');
+  assert.equal(mv.ok, true);
+  assert.equal(mv.battleQueued, true);
+
+  const bat = state.pendingBattles[0];
+  assert.ok(bat && bat.enemyFaction === 'chimera');
+
+  // Persuade espionage action boosts capture chance
+  assert.equal(espionageAction(state, 'persuade').ok, true);
+
+  // Victory with deterministic capture
+  const res = applyTacticalResult(state, bat.id, {
+    winner: 'eden',
+    defeatedEnemyAdmiralIds: ['nyx'],
+    flankRatio: 0.5,
+    captureRng: () => 0.05,
+  });
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.capturedMutants, ['nyx']);
+  assert.ok(state.prisoners.nyx, 'Nyx must be in prisoners');
+  assert.ok(state.capturedOrRecruitedMutants.includes('nyx'));
+  assert.equal(state.fleets.some((f) => f.faction === 'chimera' && f.admiralId === 'nyx'), false);
+
+  // Step multiple even turns to trigger Chimera reinforcements: Nyx must NEVER respawn
+  for (let i = 0; i < 6; i++) {
+    stepTurn(state, { rng: () => 0.99 });
+    assert.equal(
+      state.fleets.some((f) => f.faction === 'chimera' && f.admiralId === 'nyx'),
+      false,
+      'anti-cloning guard must prevent captured mutant from respawning for Chimera',
+    );
+  }
+
+  // Recruit prisoner into Eden active roster
+  const rec = recruitPrisoner(state, 'nyx');
+  assert.equal(rec.ok, true);
+  assert.equal(state.prisoners.nyx, undefined);
+  assert.ok(state.officers.nyx);
+  assert.equal(state.officers.nyx.faction, 'eden');
+  assert.equal(state.officers.nyx.loyalty, 82);
+
+  // Assign Nyx to an Eden fleet and verify even more turns never clone Nyx for Chimera
+  const fNyx = state.fleets.find((f) => f.faction === 'eden' && !f.admiralId) || state.fleets.find((f) => f.admiralId === 'sato');
+  assert.equal(assignAdmiral(state, fNyx.id, 'nyx').ok, true);
+  for (let i = 0; i < 4; i++) {
+    stepTurn(state, { rng: () => 0.99 });
+    assert.equal(state.fleets.some((f) => f.faction === 'chimera' && f.admiralId === 'nyx'), false);
+  }
+});
+
+// 8. Retired General Hidden Campaign Unlock
+test('Retired General hidden campaign unlock requires turn>=5 and fortress/merit condition', () => {
+  const state = createCampaignState({ seed: 707 });
+  assert.equal(state.retiredGeneralUnlocked, false);
+  assert.equal(state.officers.retired_general, undefined);
+
+  // Step to turn 5 WITHOUT fortress battled or merit >= 300 -> stays locked
+  while (state.turn < 5) stepTurn(state, { rng: () => 0.99 });
+  assert.equal(state.turn, 5);
+  assert.equal(state.retiredGeneralUnlocked, false, 'must stay locked without fortress battle or merit >= 300');
+
+  // Trigger fortress battle/merit condition and step turn -> unlocks
+  state.titanGateBattled = true;
+  stepTurn(state, { rng: () => 0.99 });
+  assert.equal(state.retiredGeneralUnlocked, true);
+  assert.ok(state.officers.retired_general);
+  assert.equal(state.officers.retired_general.rankId, 'grand_marshal');
+  assert.equal(state.officers.retired_general.maxFleets, 5);
+  assert.equal(state.officers.retired_general.stats.cmd, 99);
+});
+
+// 9. Battle Queue, Real FleetBattleSim Execution, Retreat, Liberation & Campaign Victory/Defeat
+test('battle queue -> FleetBattleSim -> applyTacticalResult write-back, defeat retreat, New Arcadia liberation & victory', () => {
+  const state = createCampaignState({ seed: 808 });
+
+  // March Player fleet into Titan Gate Fortress
+  const playerFleet = state.fleets.find((f) => f.admiralId === 'player');
+  const mv1 = moveFleet(state, playerFleet.id, 'titan_gate_fortress');
+  assert.equal(mv1.ok, true);
+  assert.equal(mv1.battleQueued, true);
+
+  const bat1 = state.pendingBattles[0];
+  const simCfg = buildBattleConfigFromCampaign(state, bat1.id);
+  assert.equal(simCfg.isFortress, true);
+  assert.equal(simCfg.enemyFaction, 'chimera');
+
+  // Run headless FleetBattleSim briefly and test defeat retreat first
+  const sim = new FleetBattleSim(simCfg, state.playerGender);
+  for (let i = 0; i < 60; i++) sim.step(1 / 30);
+  const aftermath = sim.getAftermathSummary();
+  aftermath.winner = 'chimera'; // simulate tactical defeat
+  const resDefeat = applyTacticalResult(state, bat1.id, aftermath);
+  assert.equal(resDefeat.ok, true);
+  assert.equal(resDefeat.winner, 'chimera');
+  assert.equal(state.titanGateBattled, true);
+  assert.equal(playerFleet.sectorId, 'lancer_station', 'defeated Eden fleet must retreat to originSectorId');
+  assert.equal(state.sectors.titan_gate_fortress.owner, 'chimera');
+
+  // Now simulate New Arcadia liberation + Vespera Citadel capture -> Victory
+  playerFleet.movedThisTurn = false;
+  state.sectors.titan_gate_fortress.owner = 'eden';
+  state.sectors.arcadia_approach.owner = 'eden';
+  state.fleets = state.fleets.filter((f) => f.faction !== 'chimera' || f.sectorId === 'new_arcadia' || f.sectorId === 'vespera_citadel');
+  playerFleet.sectorId = 'arcadia_approach';
+
+  const mvArc = moveFleet(state, playerFleet.id, 'new_arcadia');
+  assert.equal(mvArc.battleQueued, true);
+  applyTacticalResult(state, mvArc.battle.id, { winner: 'eden', forceCapture: false, captureRng: () => 0.99 });
+  assert.equal(state.sectors.new_arcadia.owner, 'eden');
+  assert.ok(state.liberatedWorlds.includes('new_arcadia'), 'new_arcadia liberation recorded');
+  assert.equal(state.victory, false, 'victory requires both new_arcadia and vespera_citadel');
+
+  playerFleet.movedThisTurn = false;
+  const mvCit = moveFleet(state, playerFleet.id, 'vespera_citadel');
+  assert.equal(mvCit.battleQueued, true);
+  const winRes = applyTacticalResult(state, mvCit.battle.id, { winner: 'eden' });
+  assert.equal(winRes.victory, true);
+  assert.equal(state.victory, true);
+
+  // Also check defeat condition when eden_prime is lost
+  const loseState = createCampaignState({ seed: 809 });
+  loseState.sectors.eden_prime.owner = 'chimera';
+  const pf = loseState.fleets.find((f) => f.admiralId === 'player');
+  pf.sectorId = 'lancer_station';
+  // Trigger evaluateCampaignOutcome via stepTurn
+  stepTurn(loseState, { rng: () => 0.99 });
+  assert.equal(loseState.defeat, true);
+});
+
+// 10. Diplomacy + Save Export/Import Roundtrip & Sato's Harvest Rejection
+test('diplomacy treaties, exportSaveJson / importSaveJson roundtrip & rejection of invalid / farm saves', () => {
+  const state = createCampaignState({ playerGender: 'female', seed: 909 });
+  state.credits = 2000;
+
+  assert.equal(diplomacyAction(state, 'chimera', 'trade').ok, false);
+  assert.equal(diplomacyAction(state, 'syndicate', 'trade').ok, true);
+  assert.equal(diplomacyAction(state, 'syndicate', 'gift').ok, true);
+  assert.equal(diplomacyAction(state, 'syndicate', 'gift').ok, true);
+  assert.equal(diplomacyAction(state, 'syndicate', 'alliance').ok, true);
+  assert.equal(state.treaties.syndicate, 'alliance');
+
+  stepTurn(state, { rng: () => 0.99 });
+  const json = exportSaveJson(state);
+  const loaded = importSaveJson(json);
+  assert.equal(loaded.ok, true);
+  assert.equal(loaded.state.turn, state.turn);
+  assert.equal(loaded.state.playerGender, 'female');
+  assert.equal(loaded.state.treaties.syndicate, 'alliance');
+  assert.equal(Object.keys(loaded.state.sectors).length, 17);
+  assert.equal(loaded.state.fleets.length, state.fleets.length);
+
+  // Reject invalid JSON, wrong schema, and Sato's Harvest farm saves
+  assert.equal(importSaveJson('').ok, false);
+  assert.equal(importSaveJson('{bad json').ok, false);
+  assert.equal(importSaveJson(JSON.stringify({ version: 1, game: 'other-game', state: {} })).ok, false);
+
+  const farmSave = JSON.stringify({
+    v: 1,
+    cal: { year: 1, season: 'spring', day: 5 },
+    fields: [{ crop: 'turnip', stage: 2 }],
+    gold: 500,
+  });
+  const farmReject = importSaveJson(farmSave);
+  assert.equal(farmReject.ok, false);
+  assert.match(farmReject.error, /Sato's Harvest/i);
+});
+
+// 12. Colony Infrastructure Upgrades, Fleet Doctrine Refits Mk I-III & Expanded Tech Tree
+test('upgradeSector, upgradeFleetDoctrine, orbital_shipyard_prefab discount & save persistence', () => {
+  const state = createCampaignState({ playerGender: 'male', seed: 99 });
+  state.credits = 5000;
+  state.minerals = 5000;
+
+  // Verify expanded 12-node branching Tech Tree metadata
+  assert.equal(TECH_TREE.length, 12);
+  for (const t of TECH_TREE) {
+    assert.ok(['capital', 'carrier', 'logistics', 'apex'].includes(t.branch), `branch missing on ${t.id}`);
+    assert.ok(typeof t.col === 'number' && typeof t.row === 'number', `coords missing on ${t.id}`);
+  }
+  assert.ok(TECH_TREE.some((t) => t.id === 'flank_thrusters'));
+  assert.ok(TECH_TREE.some((t) => t.id === 'aegis_grid_array'));
+  assert.ok(TECH_TREE.some((t) => t.id === 'orbital_shipyard_prefab'));
+
+  // Colony Infrastructure Upgrades on Lancer Station (starts Shipyard Lv.2)
+  const lancer = state.sectors.lancer_station;
+  assert.equal(lancer.shipyardLevel, 2);
+  assert.equal(upgradeSector(state, 'lancer_station', 'shipyard').level, 3);
+  assert.equal(lancer.shipyardLevel, 3);
+  assert.equal(upgradeSector(state, 'lancer_station', 'shipyard').ok, false, 'capped at Lv.3');
+
+  const prevAgri = lancer.agriYield;
+  assert.equal(upgradeSector(state, 'lancer_station', 'agri').ok, true);
+  assert.equal(lancer.agriYield, prevAgri + 30);
+
+  const prevCr = lancer.creditsYield;
+  const prevMin = lancer.mineralsYield;
+  assert.equal(upgradeSector(state, 'lancer_station', 'economy').ok, true);
+  assert.equal(lancer.creditsYield, prevCr + 35);
+  assert.equal(lancer.mineralsYield, prevMin + 20);
+
+  assert.equal(upgradeSector(state, 'lancer_station', 'fortress').ok, true);
+  assert.ok(lancer.fortification > 1.1);
+  assert.equal(upgradeSector(state, 'new_arcadia', 'agri').ok, false, 'cannot upgrade enemy sector');
+
+  // Fleet Doctrine Refits Mk I -> Mk III & HP immediate scaling
+  const sampleDiv = state.fleets[0].divisions[0];
+  const baseMaxHp = sampleDiv.maxHp;
+  assert.equal(upgradeFleetDoctrine(state, 'hull_plating').level, 1);
+  assert.ok(sampleDiv.maxHp > baseMaxHp, 'hull_plating immediately increases maxHp');
+  assert.equal(upgradeFleetDoctrine(state, 'battery_coils').level, 1);
+  assert.equal(upgradeFleetDoctrine(state, 'shield_caps').level, 1);
+  assert.equal(upgradeFleetDoctrine(state, 'ion_thrusters').level, 1);
+
+  // Save/Load roundtrip preserves upgrades
+  const saved = exportSaveJson(state);
+  const loaded = importSaveJson(saved);
+  assert.equal(loaded.ok, true);
+  assert.equal(loaded.state.sectors.lancer_station.shipyardLevel, 3);
+  assert.equal(loaded.state.fleetUpgrades.hull_plating, 1);
+  assert.equal(loaded.state.fleetUpgrades.battery_coils, 1);
+
+  // Prefab discount (orbital_shipyard_prefab) lowers build cost by 15%
+  state.research.unlocked.push('orbital_shipyard_prefab');
+  const crBefore = state.credits;
+  assert.equal(buildShip(state, 'eden_prime', 'azoras').ok, true);
+  assert.equal(crBefore - state.credits, Math.round(SHIP_TYPES.azoras.cost.credits * 0.85));
+});
+
+console.log(`\nfleet-campaign: ${passed} passed, ${failed} failed`);
+process.exit(failed > 0 ? 1 : 0);

@@ -1,0 +1,1383 @@
+// Earthlight: Galactic Chronicles — Strategic 17-Sector Star Map & ROTK Command UI
+import {
+  ACE_PROFILES,
+  COLONY_UPGRADES,
+  FLEET_UPGRADES,
+  FORMATIONS,
+  FORMATION_ORDER,
+  RANKS,
+  SECTORS,
+  SHIP_TYPES,
+  TECH_MAP,
+  TECH_TREE,
+  WARP_LANES,
+  areSectorsAdjacent,
+  getNeighbors,
+  getNextRank,
+  getRankInfo,
+} from './roster.js';
+import {
+  computeFleetPower,
+  exportSaveJson,
+  getFleetUpgradeCost,
+  getSectorUpgradeCost,
+  importSaveJson,
+} from './campaign_sim.js';
+import { getPortraitUrl, getShipPreviewDataUrl } from './art_bridge.js';
+import { mountShipTurntable } from './ship_models3d.js';
+
+export const CAMPAIGN_STORAGE_KEY = 'earthlight_fleet_campaign_v1';
+
+const FACTION_COLORS = {
+  eden: { stroke: '#52d6ff', fill: 'rgba(24, 72, 118, 0.85)', glow: 'rgba(82, 214, 255, 0.45)', label: 'Eden Coalition' },
+  chimera: { stroke: '#ff4f86', fill: 'rgba(78, 16, 48, 0.88)', glow: 'rgba(255, 79, 134, 0.45)', label: 'Chimera Armada' },
+  syndicate: { stroke: '#f0a838', fill: 'rgba(68, 42, 14, 0.88)', glow: 'rgba(240, 168, 56, 0.45)', label: 'Free Belt Syndicate' },
+  neutral: { stroke: '#8fa6c9', fill: 'rgba(30, 42, 68, 0.85)', glow: 'rgba(143, 166, 201, 0.35)', label: 'Neutral' },
+};
+
+const BUILDABLE_SHIP_IDS = [
+  'selene_kai',
+  'eden_carrier',
+  'hephaestus',
+  'azoras',
+  'azoras_kai',
+  'asura_kai',
+  'nineveh',
+  'fenrir_kai',
+  'naga',
+  'mars_kai',
+  'pallas',
+  'athena_kai',
+  'hyperion',
+  'hyperion_kai',
+];
+
+const FLANK_CORRIDOR_KEYS = new Set([
+  'vesper_watch|dust_nebula',
+  'dust_nebula|freeport_7',
+  'freeport_7|iron_graveyard',
+  'iron_graveyard|shadow_rift',
+  'shadow_rift|ash_veil',
+  'shadow_rift|red_horizon',
+  'red_horizon|freeport_7',
+  'red_horizon|arcadia_approach',
+]);
+
+const MAIN_CORRIDOR_KEYS = new Set([
+  'lancer_station|titan_gate_fortress',
+  'titan_gate_fortress|arcadia_approach',
+  'arcadia_approach|new_arcadia',
+]);
+
+function laneKey(a, b) {
+  return `${a}|${b}`;
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export function saveCampaignToStorage(state) {
+  try {
+    localStorage.setItem(CAMPAIGN_STORAGE_KEY, exportSaveJson(state));
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+export function loadCampaignFromStorage() {
+  try {
+    const raw = localStorage.getItem(CAMPAIGN_STORAGE_KEY);
+    if (!raw) return { ok: false, error: 'No browser campaign save found.' };
+    return importSaveJson(raw);
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+export function hasCampaignSave() {
+  try {
+    const raw = localStorage.getItem(CAMPAIGN_STORAGE_KEY);
+    if (!raw) return false;
+    return importSaveJson(raw).ok;
+  } catch {
+    return false;
+  }
+}
+
+export class CampaignView {
+  constructor(canvas, uiRefs, handlers) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.ui = uiRefs;
+    this.handlers = handlers;
+
+    this.selectedSectorId = 'lancer_station';
+    this.selectedFleetId = null;
+    this.activeTab = 'ops';
+    this.selectedReserveIds = new Set();
+    this.buildTargetFleetId = '';
+    this.newFleetAdmiralId = '';
+    this.newFleetFormation = 'spindle';
+    this.espioTargetSectorId = 'titan_gate_fortress';
+    this.espioOfficerId = '';
+    this.previewShipId = 'azoras';
+    this.bannerMsg = null;
+
+    this.portraitImgCache = new Map();
+    this.stars = Array.from({ length: 140 }, (_, i) => ({
+      x: ((i * 197 + 43) % 1000),
+      y: ((i * 313 + 71) % 620),
+      r: (i % 7 === 0) ? 1.5 : 0.85,
+      a: 0.25 + ((i * 29) % 60) / 100,
+    }));
+
+    this.bindMapEvents();
+  }
+
+  getPortraitImg(key) {
+    const url = getPortraitUrl(key);
+    if (this.portraitImgCache.has(url)) return this.portraitImgCache.get(url);
+    const img = new Image();
+    img.src = url;
+    this.portraitImgCache.set(url, img);
+    return img;
+  }
+
+  setBanner(text, tone = 'info') {
+    this.bannerMsg = text ? { text, tone } : null;
+    const el = this.ui.campBanner;
+    if (!el) return;
+    if (!text) {
+      el.classList.add('hidden');
+      el.textContent = '';
+      return;
+    }
+    el.className = `camp-banner tone-${tone}`;
+    el.textContent = text;
+    el.classList.remove('hidden');
+  }
+
+  bindMapEvents() {
+    this.canvas.addEventListener('click', (ev) => {
+      if (!this.lastState) return;
+      const pt = this.clientToMap(ev.clientX, ev.clientY);
+      const state = this.lastState;
+
+      // 1. Check fleet token click first
+      const fleetPositions = this.computeFleetTokenPositions(state);
+      for (const fp of fleetPositions) {
+        if (Math.hypot(pt.x - fp.x, pt.y - fp.y) <= 16) {
+          this.selectedSectorId = fp.fleet.sectorId;
+          if (fp.fleet.faction === 'eden') {
+            this.selectedFleetId = fp.fleet.id;
+            this.setBanner(`Selected ${fp.fleet.callsign} at ${state.sectors[fp.fleet.sectorId]?.name}. Click an adjacent highlighted sector to march.`, 'info');
+          } else {
+            this.selectedFleetId = null;
+          }
+          this.render(state);
+          return;
+        }
+      }
+
+      // 2. Check sector node click
+      let clickedSector = null;
+      let bestDist = Infinity;
+      for (const sec of Object.values(state.sectors)) {
+        const d = Math.hypot(pt.x - sec.x, pt.y - sec.y);
+        if (d <= 28 && d < bestDist) {
+          bestDist = d;
+          clickedSector = sec;
+        }
+      }
+      if (!clickedSector) return;
+
+      // If an Eden fleet is currently selected & clicked sector is adjacent, march!
+      const selFleet = state.fleets.find((f) => f.id === this.selectedFleetId && f.faction === 'eden');
+      if (selFleet && !selFleet.movedThisTurn && areSectorsAdjacent(selFleet.sectorId, clickedSector.id)) {
+        this.handlers.onMoveFleet(selFleet.id, clickedSector.id);
+        this.selectedSectorId = clickedSector.id;
+        return;
+      }
+
+      this.selectedSectorId = clickedSector.id;
+      const edenHere = state.fleets.find((f) => f.faction === 'eden' && f.sectorId === clickedSector.id);
+      if (edenHere) this.selectedFleetId = edenHere.id;
+      this.render(state);
+    });
+  }
+
+  resetSelections() {
+    this.selectedSectorId = 'lancer_station';
+    this.selectedFleetId = null;
+    this.selectedReserveIds.clear();
+    this.buildTargetFleetId = '';
+    this.newFleetAdmiralId = '';
+    this.newFleetFormation = 'spindle';
+    this.espioTargetSectorId = 'titan_gate_fortress';
+    this.espioOfficerId = '';
+  }
+
+  clientToMap(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    const cw = this.canvas.width || 1000;
+    const ch = this.canvas.height || 620;
+    const w = Math.max(1, rect.width);
+    const h = Math.max(1, rect.height);
+    const scale = Math.min(w / cw, h / ch);
+    const offsetX = (w - cw * scale) / 2;
+    const offsetY = (h - ch * scale) / 2;
+    return {
+      x: (clientX - rect.left - offsetX) / scale,
+      y: (clientY - rect.top - offsetY) / scale,
+    };
+  }
+
+  computeFleetTokenPositions(state) {
+    const bySector = new Map();
+    for (const f of state.fleets) {
+      if (!bySector.has(f.sectorId)) bySector.set(f.sectorId, []);
+      bySector.get(f.sectorId).push(f);
+    }
+    const out = [];
+    for (const [sectorId, list] of bySector.entries()) {
+      const sec = state.sectors[sectorId];
+      if (!sec) continue;
+      list.forEach((fleet, idx) => {
+        const angle = -Math.PI * 0.78 + (idx * 0.56);
+        const radius = 31 + Math.floor(idx / 5) * 18;
+        out.push({
+          fleet,
+          x: Math.max(22, Math.min(978, sec.x + Math.cos(angle) * radius)),
+          y: Math.max(22, Math.min(598, sec.y + Math.sin(angle) * radius)),
+        });
+      });
+    }
+    return out;
+  }
+
+  render(state, pulseTime = performance.now() / 1000) {
+    this.lastState = state;
+
+    if (!state.sectors[this.selectedSectorId]) {
+      this.selectedSectorId = 'eden_prime';
+    }
+    if (this.selectedFleetId && !state.fleets.some((f) => f.id === this.selectedFleetId && f.faction === 'eden')) {
+      this.selectedFleetId = null;
+    }
+
+    this.renderTopBar(state);
+    this.renderStarMap(state, pulseTime);
+    this.renderFooterSummary(state);
+    this.renderActiveTab(state);
+  }
+
+  renderTopBar(state) {
+    const ui = this.ui;
+    ui.campTurn.textContent = String(state.turn);
+    ui.campCredits.textContent = String(Math.round(state.credits));
+    ui.campMinerals.textContent = String(Math.round(state.minerals));
+    ui.campFood.textContent = String(Math.round(state.food));
+    ui.campSupply.textContent = `${Math.round(state.supplyStock)}%`;
+    ui.campCrew.textContent = String(Math.round(state.crewPool));
+    ui.campPilotTraining.textContent = `${Math.round(state.pilotTraining)}%`;
+
+    // Net agriculture preview
+    const edenSectors = Object.values(state.sectors).filter((s) => s.owner === 'eden');
+    const techAgriBonus = state.research.unlocked.includes('hydroponic_convoys') ? 0.25 : 0;
+    const sato = state.officers.sato;
+    const satoStationed = state.satoLogisticsAssigned
+      || (sato && (sato.assignedFleetIds || []).length === 0)
+      || state.fleets.some((f) => f.faction === 'eden' && f.admiralId === 'sato' && f.sectorId === 'willowfall_orbital');
+    const satoAgriBonus = sato ? (satoStationed ? 0.50 : 0.35) : 0;
+    const foodProd = Math.round(edenSectors.reduce((s, x) => s + x.agriYield, 0) * (1 + satoAgriBonus + techAgriBonus));
+    const edenFleets = state.fleets.filter((f) => f.faction === 'eden');
+    const totalDivs = edenFleets.reduce((s, f) => s + f.divisions.length, 0);
+    const foodUpkeep = Math.round(totalDivs * 14 + edenFleets.length * 10);
+    const netFood = foodProd - foodUpkeep;
+    ui.campFoodBalance.textContent = `(${netFood >= 0 ? '+' : ''}${netFood}/t)`;
+    ui.campFoodBalance.style.color = netFood >= 0 ? '#4ce69e' : '#ff6b8b';
+
+    if (state.research.activeTechId) {
+      const tech = TECH_MAP[state.research.activeTechId];
+      ui.campResearchStatus.textContent = tech
+        ? `${tech.name} (${state.research.progress}/${tech.cost})`
+        : 'Researching';
+    } else {
+      ui.campResearchStatus.textContent = `${state.research.unlocked.length}/${TECH_TREE.length} Done`;
+    }
+
+    const pendingCount = state.pendingBattles.length;
+    ui.pendingBattleCount.textContent = String(pendingCount);
+    ui.btnEngageBattle.classList.toggle('hidden', pendingCount === 0);
+
+    if (state.victory) {
+      this.setBanner(`VICTORY! ${state.outcomeReason || 'Queen Vespera has fallen and New Arcadia is liberated!'}`, 'victory');
+    } else if (state.defeat) {
+      this.setBanner(`DEFEAT: ${state.outcomeReason || 'Eden Coalition collapsed.'}`, 'danger');
+    }
+  }
+
+  renderStarMap(state, pulseTime = performance.now() / 1000) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = 1000;
+    const H = 620;
+    if (this.canvas.width !== W * dpr || this.canvas.height !== H * dpr) {
+      this.canvas.width = W * dpr;
+      this.canvas.height = H * dpr;
+    }
+    const g = this.ctx;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    g.clearRect(0, 0, W, H);
+
+    // Space background + faction nebula regions
+    const bg = g.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#040814');
+    bg.addColorStop(0.5, '#070d1f');
+    bg.addColorStop(1, '#120718');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+
+    const westGlow = g.createRadialGradient(180, 290, 20, 180, 290, 270);
+    westGlow.addColorStop(0, 'rgba(42, 130, 215, 0.20)');
+    westGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = westGlow;
+    g.fillRect(0, 0, W, H);
+
+    const southGlow = g.createRadialGradient(540, 470, 20, 540, 470, 240);
+    southGlow.addColorStop(0, 'rgba(215, 145, 38, 0.16)');
+    southGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = southGlow;
+    g.fillRect(0, 0, W, H);
+
+    const eastGlow = g.createRadialGradient(840, 230, 20, 840, 230, 270);
+    eastGlow.addColorStop(0, 'rgba(205, 38, 108, 0.22)');
+    eastGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = eastGlow;
+    g.fillRect(0, 0, W, H);
+
+    // Soft faction territorial influence halos behind sectors
+    for (const sec of Object.values(state.sectors)) {
+      const pal = FACTION_COLORS[sec.owner] || FACTION_COLORS.neutral;
+      const rad = sec.isCapital ? 96 : (sec.isFortress ? 82 : 68);
+      const tg = g.createRadialGradient(sec.x, sec.y, 10, sec.x, sec.y, rad);
+      tg.addColorStop(0, pal.glow.replace('0.45', '0.18').replace('0.35', '0.12'));
+      tg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = tg;
+      g.beginPath();
+      g.arc(sec.x, sec.y, rad, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    for (const st of this.stars) {
+      g.globalAlpha = st.a * (0.65 + 0.35 * Math.sin(pulseTime * 2.2 + st.x * 0.05));
+      g.fillStyle = st.r > 1.2 ? '#fff0c8' : '#d7ecff';
+      g.beginPath();
+      g.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+
+    // Region headers
+    g.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    g.fillStyle = 'rgba(82, 214, 255, 0.45)';
+    g.textAlign = 'left';
+    g.fillText('EDEN COALITION CORE', 26, 26);
+    g.fillStyle = 'rgba(245, 204, 108, 0.50)';
+    g.textAlign = 'center';
+    g.fillText('MAIN CORRIDOR (TITAN GATE)', 520, 26);
+    g.fillText('SOUTHERN FLANK CORRIDOR (FREE BELT SYNDICATE)', 530, 602);
+    g.fillStyle = 'rgba(255, 79, 134, 0.48)';
+    g.textAlign = 'right';
+    g.fillText('CHIMERA ARMADA EMPIRE', 974, 26);
+
+    const selFleet = state.fleets.find((f) => f.id === this.selectedFleetId && f.faction === 'eden');
+    const reachableNeighbors = selFleet && !selFleet.movedThisTurn
+      ? new Set(getNeighbors(selFleet.sectorId))
+      : new Set();
+
+    // Draw Warp Lanes with animated flowing light-packets!
+    for (const [aId, bId] of WARP_LANES) {
+      const a = state.sectors[aId];
+      const b = state.sectors[bId];
+      if (!a || !b) continue;
+
+      const isMain = MAIN_CORRIDOR_KEYS.has(laneKey(aId, bId)) || MAIN_CORRIDOR_KEYS.has(laneKey(bId, aId));
+      const isFlank = FLANK_CORRIDOR_KEYS.has(laneKey(aId, bId)) || FLANK_CORRIDOR_KEYS.has(laneKey(bId, aId));
+      const isReachable = selFleet && ((aId === selFleet.sectorId && reachableNeighbors.has(bId)) || (bId === selFleet.sectorId && reachableNeighbors.has(aId)));
+
+      g.save();
+      if (isReachable) {
+        g.strokeStyle = 'rgba(104, 245, 190, 0.88)';
+        g.lineWidth = 3.2;
+        g.setLineDash([8, 5]);
+        g.lineDashOffset = -pulseTime * 36;
+      } else if (isMain) {
+        g.strokeStyle = 'rgba(245, 204, 108, 0.56)';
+        g.lineWidth = 2.8;
+      } else if (isFlank) {
+        g.strokeStyle = 'rgba(240, 168, 56, 0.44)';
+        g.lineWidth = 2.0;
+        g.setLineDash([6, 4]);
+      } else {
+        g.strokeStyle = 'rgba(120, 170, 230, 0.30)';
+        g.lineWidth = 1.6;
+      }
+      g.beginPath();
+      g.moveTo(a.x, a.y);
+      g.lineTo(b.x, b.y);
+      g.stroke();
+      g.setLineDash([]);
+
+      // Flowing supply/invasion pulse dot traveling along corridor
+      const speed = isMain ? 0.34 : 0.22;
+      const u = (pulseTime * speed + ((aId.length * 13 + bId.length * 7) % 100) / 100) % 1;
+      const px = a.x + (b.x - a.x) * u;
+      const py = a.y + (b.y - a.y) * u;
+      g.fillStyle = isMain ? 'rgba(255, 232, 160, 0.85)' : (isFlank ? 'rgba(240, 168, 56, 0.72)' : 'rgba(82, 214, 255, 0.55)');
+      g.beginPath();
+      g.arc(px, py, isMain ? 2.4 : 1.7, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+
+    const pendingSectorIds = new Set(state.pendingBattles.map((b) => b.sectorId));
+
+    // Draw Sectors
+    for (const sec of Object.values(state.sectors)) {
+      const pal = FACTION_COLORS[sec.owner] || FACTION_COLORS.neutral;
+      const isSel = sec.id === this.selectedSectorId;
+      const isReach = reachableNeighbors.has(sec.id);
+      const isPending = pendingSectorIds.has(sec.id);
+      const r = sec.isCapital || sec.isFortress ? 20 : 15;
+
+      g.save();
+      // Pending battle pulse
+      if (isPending) {
+        const pr = r + 10 + Math.sin(pulseTime * 5) * 4;
+        g.strokeStyle = 'rgba(255, 108, 72, 0.92)';
+        g.lineWidth = 2.4;
+        g.beginPath();
+        g.arc(sec.x, sec.y, pr, 0, Math.PI * 2);
+        g.stroke();
+      }
+
+      // Reachable march ring
+      if (isReach) {
+        g.strokeStyle = 'rgba(76, 230, 158, 0.90)';
+        g.lineWidth = 2.4;
+        g.setLineDash([4, 3]);
+        g.beginPath();
+        g.arc(sec.x, sec.y, r + 9, 0, Math.PI * 2);
+        g.stroke();
+        g.setLineDash([]);
+      }
+
+      // Recon halo
+      if (sec.reconTurns > 0) {
+        g.strokeStyle = 'rgba(120, 245, 255, 0.6)';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.arc(sec.x, sec.y, r + 6, 0, Math.PI * 2);
+        g.stroke();
+      }
+
+      // Selection ring
+      if (isSel) {
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.arc(sec.x, sec.y, r + 5, 0, Math.PI * 2);
+        g.stroke();
+      }
+
+      // Rotating orbital ring around capitals & high-level shipyards
+      if (sec.isCapital || sec.shipyardLevel >= 2) {
+        g.save();
+        g.translate(sec.x, sec.y);
+        g.rotate(pulseTime * (sec.isCapital ? 0.45 : -0.35));
+        g.strokeStyle = pal.stroke;
+        g.globalAlpha = 0.35;
+        g.lineWidth = 1.4;
+        g.setLineDash([6, 6]);
+        g.beginPath();
+        g.arc(0, 0, r + 6.5, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+
+      // Fortress Iserlohn outer counter-rotating golden ring
+      if (sec.isFortress) {
+        g.save();
+        g.translate(sec.x, sec.y);
+        g.rotate(-pulseTime * 0.6);
+        g.strokeStyle = '#f5cc6c';
+        g.lineWidth = 2.6;
+        g.setLineDash([12, 5]);
+        g.beginPath();
+        g.arc(0, 0, r + 5.5, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+
+      // Core node
+      g.fillStyle = pal.fill;
+      g.strokeStyle = pal.stroke;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.arc(sec.x, sec.y, r, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+
+      // Capital crown or Fortress star inside node
+      g.fillStyle = '#fff5d0';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      if (sec.isCapital) {
+        g.font = '700 13px sans-serif';
+        g.fillText('♛', sec.x, sec.y + 0.5);
+      } else if (sec.isFortress) {
+        g.font = '700 12px sans-serif';
+        g.fillText('⬡', sec.x, sec.y + 0.5);
+      } else if (sec.shipyardLevel >= 2) {
+        g.font = '700 9px ui-monospace, monospace';
+        g.fillText(`S${sec.shipyardLevel}`, sec.x, sec.y + 0.5);
+      }
+
+      // Occupied Human World badge
+      if (sec.hasCapturedHumans && sec.owner === 'chimera') {
+        g.fillStyle = '#ff72a6';
+        g.strokeStyle = '#2b091a';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.arc(sec.x + r - 1, sec.y - r + 1, 6.5, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        g.fillStyle = '#fff';
+        g.font = '700 8px sans-serif';
+        g.fillText('!', sec.x + r - 1, sec.y - r + 1.5);
+      }
+
+      // Sector name label
+      g.textBaseline = 'alphabetic';
+      g.font = isSel ? '700 11.5px Inter, sans-serif' : '600 10.5px Inter, sans-serif';
+      const labelY = sec.y + r + 15;
+      g.fillStyle = 'rgba(4, 8, 18, 0.85)';
+      const w = g.measureText(sec.name).width + 8;
+      g.fillRect(sec.x - w / 2, labelY - 10, w, 13);
+      g.fillStyle = isSel ? '#ffffff' : '#d8e8ff';
+      g.fillText(sec.name, sec.x, labelY);
+      g.restore();
+    }
+
+    // Draw Fleet Tokens with Admiral Portraits & Ship Counts
+    const fleetPositions = this.computeFleetTokenPositions(state);
+    for (const { fleet, x, y } of fleetPositions) {
+      const pal = FACTION_COLORS[fleet.faction] || FACTION_COLORS.neutral;
+      const isSelectedFleet = fleet.id === this.selectedFleetId;
+      const adm = fleet.faction === 'eden'
+        ? state.officers[fleet.admiralId]
+        : (fleet.faction === 'chimera' ? state.chimeraAdmirals[fleet.admiralId] : state.syndicateAdmirals[fleet.admiralId]);
+
+      const sec = state.sectors[fleet.sectorId];
+      const showDetail = fleet.faction === 'eden' || (sec && sec.reconTurns > 0) || fleet.faction === 'syndicate' || fleet.faction === 'chimera';
+      const portraitKey = adm?.portrait || (fleet.faction === 'eden' ? 'proc_cic_male' : (fleet.faction === 'syndicate' ? 'moraine' : 'proc_kraven'));
+      const img = this.getPortraitImg(portraitKey);
+
+      g.save();
+      if (isSelectedFleet) {
+        g.strokeStyle = '#f5cc6c';
+        g.lineWidth = 2.6;
+        g.beginPath();
+        g.arc(x, y, 16, 0, Math.PI * 2);
+        g.stroke();
+      }
+
+      g.fillStyle = '#091224';
+      g.strokeStyle = pal.stroke;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(x, y, 13, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+
+      if (showDetail && img && img.complete && img.naturalWidth > 0) {
+        g.save();
+        g.beginPath();
+        g.arc(x, y, 11.5, 0, Math.PI * 2);
+        g.clip();
+        g.drawImage(img, x - 11.5, y - 11.5, 23, 23);
+        g.restore();
+      }
+
+      // Division / Ship count pill
+      const countText = String(fleet.divisions.length);
+      g.fillStyle = fleet.movedThisTurn && fleet.faction === 'eden' ? '#586e8a' : pal.stroke;
+      g.beginPath();
+      g.arc(x + 10, y + 9, 6.5, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#040814';
+      g.font = '800 8.5px ui-monospace, monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(countText, x + 10, y + 9.5);
+      g.restore();
+    }
+  }
+
+  renderFooterSummary(state) {
+    const el = this.ui.campMapFooter;
+    if (!el) return;
+    const sec = state.sectors[this.selectedSectorId];
+    const selFleet = state.fleets.find((f) => f.id === this.selectedFleetId && f.faction === 'eden');
+    const secFleets = state.fleets.filter((f) => f.sectorId === sec?.id);
+    const edenCount = Object.values(state.sectors).filter((s) => s.owner === 'eden').length;
+    const chiCount = Object.values(state.sectors).filter((s) => s.owner === 'chimera').length;
+    const synCount = Object.values(state.sectors).filter((s) => s.owner === 'syndicate').length;
+
+    el.innerHTML = `
+      <span>Sector: <strong>${escapeHtml(sec?.name || '')}</strong> (${escapeHtml((FACTION_COLORS[sec?.owner]?.label) || sec?.owner)}) · Fleets here: <strong>${secFleets.length}</strong></span>
+      <span>Control — Eden: <strong class="eden-text">${edenCount}</strong> · Chimera: <strong class="chimera-text">${chiCount}</strong> · Syndicate: <strong class="syn-text">${synCount}</strong></span>
+      <span>${selFleet ? `Selected: <strong>${escapeHtml(selFleet.callsign)}</strong> (${selFleet.movedThisTurn ? 'Moved' : 'Ready to March'})` : 'No Eden fleet selected'}</span>
+    `;
+  }
+
+  renderActiveTab(state) {
+    const tabs = this.ui.campDeckTabs.querySelectorAll('.camp-tab');
+    tabs.forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === this.activeTab));
+
+    const container = this.ui.campTabContent;
+    if (this.activeTab === 'ops') this.renderOpsTab(state, container);
+    else if (this.activeTab === 'officers') this.renderOfficersTab(state, container);
+    else if (this.activeTab === 'tech') this.renderTechTab(state, container);
+    else if (this.activeTab === 'diplo') this.renderDiploTab(state, container);
+    else this.renderLogTab(state, container);
+  }
+
+  renderOpsTab(state, container) {
+    const sec = state.sectors[this.selectedSectorId];
+    const edenFleets = state.fleets.filter((f) => f.faction === 'eden');
+    const secEdenFleets = edenFleets.filter((f) => f.sectorId === sec.id);
+    const secHostiles = state.fleets.filter((f) => f.sectorId === sec.id && f.faction !== 'eden');
+    const isEdenOwned = sec.owner === 'eden';
+    const neighbors = getNeighbors(sec.id);
+
+    // Prune stale UI selection state against current campaign state
+    const reserveIdSet = new Set((state.reserveDivisions || []).map((d) => d.id));
+    for (const id of Array.from(this.selectedReserveIds)) {
+      if (!reserveIdSet.has(id)) this.selectedReserveIds.delete(id);
+    }
+    const eligibleBuildFleets = edenFleets.filter((f) => f.divisions.length < 6);
+    if (this.buildTargetFleetId && !eligibleBuildFleets.some((f) => f.id === this.buildTargetFleetId)) {
+      this.buildTargetFleetId = '';
+    }
+    const availableAdmirals = Object.values(state.officers).filter((o) => !o.isResearcher);
+    const eligibleNewFleetAdmirals = availableAdmirals.filter((o) => {
+      const rInfo = getRankInfo(o.rankId || o.rank);
+      return (o.assignedFleetIds || []).length < rInfo.maxFleets;
+    });
+    if (this.newFleetAdmiralId && !eligibleNewFleetAdmirals.some((o) => o.id === this.newFleetAdmiralId)) {
+      this.newFleetAdmiralId = '';
+    }
+
+    const pendingHere = state.pendingBattles.find((b) => b.sectorId === sec.id) || state.pendingBattles[0] || null;
+
+    // Pending Battle Banner inside Ops tab
+    let pendingHtml = '';
+    if (state.pendingBattles.length > 0) {
+      pendingHtml = `
+        <div class="camp-card alert-card">
+          <div class="card-title">⚔ Pending Tactical Battles (${state.pendingBattles.length})</div>
+          ${state.pendingBattles.map((b) => `
+            <div class="pending-row">
+              <div>
+                <strong>${escapeHtml(b.sectorName)}</strong>
+                <small>vs ${b.enemyFaction === 'syndicate' ? 'Free Belt Syndicate' : 'Chimera Armada'}${b.isFortress ? ' · FORTRESS' : ''}</small>
+              </div>
+              <button class="primary-btn compact-btn" data-engage-battle="${escapeHtml(b.id)}">Engage</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // Selected Sector Info + Colony Infrastructure Upgrades
+    const renderPips = (lv, max) => `<span class="upg-pips">${Array.from({ length: max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span>`;
+    const infraHtml = isEdenOwned
+      ? `
+        <div class="upgrade-grid" id="sectorUpgradesGrid">
+          ${Object.values(COLONY_UPGRADES).map((spec) => {
+            const cur = spec.id === 'shipyard' ? sec.shipyardLevel : (sec.upgrades?.[spec.id] || 0);
+            const cost = getSectorUpgradeCost(state, sec.id, spec.id);
+            const can = cost && state.credits >= cost.credits && state.minerals >= cost.minerals;
+            return `
+              <div class="upg-tile">
+                <div class="upg-tile-top"><span>${spec.icon} ${escapeHtml(spec.name)}</span>${renderPips(cur, spec.maxLevel)}</div>
+                <div class="upg-desc">${escapeHtml(spec.desc)}</div>
+                <button class="mini-btn" data-upgrade-sector="${escapeHtml(spec.id)}" ${can ? '' : 'disabled'}>
+                  ${cost ? `Lv.${cost.nextLevel} (${cost.credits} Cr, ${cost.minerals} Min)` : 'MAX LEVEL'}
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `
+      : '';
+
+    const sectorHtml = `
+      <div class="camp-card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${escapeHtml(sec.name)}</div>
+            <div class="card-sub">${escapeHtml(sec.desc)}</div>
+          </div>
+          <span class="owner-pill owner-${escapeHtml(sec.owner)}">${escapeHtml(sec.owner.toUpperCase())}</span>
+        </div>
+        <div class="sector-stats-row">
+          <span>Shipyard Lv.<strong>${sec.shipyardLevel}</strong></span>
+          <span>Credits <strong>+${sec.creditsYield}</strong></span>
+          <span>Minerals <strong>+${sec.mineralsYield}</strong></span>
+          <span>Agri <strong>+${sec.agriYield}</strong></span>
+          <span>Fort <strong>${(sec.fortification || 1).toFixed(2)}×</strong></span>
+        </div>
+        ${sec.isFortress ? '<div class="tag-warn">⬡ Iserlohn Chokepoint Fortress (1.45× Defender Armor Aura)</div>' : ''}
+        ${sec.hasCapturedHumans && sec.owner === 'chimera' ? '<div class="tag-danger">! Occupied Human World — Fuels Chimera Defection Temptations</div>' : ''}
+        ${infraHtml}
+        ${secHostiles.length > 0 ? `
+          <div class="hostile-list">
+            <small>Detected Hostile Fleets (${sec.reconTurns > 0 ? 'RECON ACTIVE' : 'SENSOR ESTIMATE'}):</small>
+            ${secHostiles.map((hf) => {
+              const adm = hf.faction === 'chimera' ? state.chimeraAdmirals[hf.admiralId] : state.syndicateAdmirals[hf.admiralId];
+              return `<div class="mini-row">${escapeHtml(hf.callsign)} · ${escapeHtml(adm?.name || 'Unknown')} · ${sec.reconTurns > 0 ? `${hf.divisions.length} divs (Pwr ${computeFleetPower(hf)})` : `${hf.divisions.length} divs`}</div>`;
+            }).join('')}
+          </div>` : ''}
+      </div>
+    `;
+
+    // Fleet Doctrine Refits (Mk 0 -> Mk III permanent upgrades)
+    const fleetRefitsHtml = `
+      <div class="camp-card" id="fleetRefitsCard">
+        <div class="card-head">
+          <div class="card-title">Fleet Doctrine Refits (Mk I–III)</div>
+          <span class="rank-pill">GLOBAL</span>
+        </div>
+        <div class="upgrade-grid">
+          ${Object.values(FLEET_UPGRADES).map((spec) => {
+            const cur = state.fleetUpgrades?.[spec.id] || 0;
+            const cost = getFleetUpgradeCost(state, spec.id);
+            const can = cost && state.credits >= cost.credits && state.minerals >= cost.minerals;
+            return `
+              <div class="upg-tile">
+                <div class="upg-tile-top"><span>${spec.icon} ${escapeHtml(spec.name)}</span>${renderPips(cur, spec.maxLevel)}</div>
+                <div class="upg-desc">${escapeHtml(spec.desc)}</div>
+                <button class="mini-btn" data-upgrade-doctrine="${escapeHtml(spec.id)}" ${can ? '' : 'disabled'}>
+                  ${cost ? `Mk ${cost.nextLevel} (${cost.credits} Cr, ${cost.minerals} Min)` : 'MAX MK III'}
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+
+    // Fleet List & Management
+    const fleetCardsHtml = edenFleets.map((f) => {
+      const adm = state.officers[f.admiralId];
+      const fNeighbors = getNeighbors(f.sectorId);
+      const isSelected = f.id === this.selectedFleetId;
+      return `
+        <div class="camp-card fleet-card ${isSelected ? 'selected' : ''}" data-fleet-card="${escapeHtml(f.id)}">
+          <div class="card-head">
+            <div>
+              <div class="card-title">${escapeHtml(f.callsign)}</div>
+              <div class="card-sub">At <strong>${escapeHtml(state.sectors[f.sectorId]?.name)}</strong> · ${f.divisions.length}/6 Divs · Morale ${Math.round(f.morale)}% · Supply ${Math.round(f.supply)}%</div>
+            </div>
+            <div class="fleet-card-btns">
+              <button class="mini-btn" data-select-fleet="${escapeHtml(f.id)}">${isSelected ? 'Selected' : 'Select'}</button>
+              <button class="mini-btn danger-btn" data-disband-fleet="${escapeHtml(f.id)}" title="Return divisions to Reserve">Disband</button>
+            </div>
+          </div>
+
+          <div class="inline-form-row">
+            <label>Admiral:
+              <select data-assign-admiral="${escapeHtml(f.id)}">
+                <option value="">— Unassigned —</option>
+                ${availableAdmirals.map((o) => {
+                  const rInfo = getRankInfo(o.rankId || o.rank);
+                  const assignedCount = (o.assignedFleetIds || []).length;
+                  const atCap = assignedCount >= rInfo.maxFleets && f.admiralId !== o.id;
+                  return `<option value="${escapeHtml(o.id)}" ${f.admiralId === o.id ? 'selected' : ''} ${atCap ? 'disabled' : ''}>${escapeHtml(o.name)} (${rInfo.name} ${assignedCount}/${rInfo.maxFleets})</option>`;
+                }).join('')}
+              </select>
+            </label>
+          </div>
+
+          <div class="march-row">
+            <span>March:</span>
+            ${f.movedThisTurn
+              ? '<small class="muted-txt">Moved this turn</small>'
+              : fNeighbors.map((nid) => `<button class="mini-btn march-btn" data-move-fleet="${escapeHtml(f.id)}" data-dest-sector="${escapeHtml(nid)}">→ ${escapeHtml(state.sectors[nid]?.name)}</button>`).join('')}
+          </div>
+
+          <div class="fleet-divs-list">
+            ${f.divisions.map((d, idx) => {
+              const st = SHIP_TYPES[d.typeId];
+              const isCombatCarrier = st?.class === 'carrier' && (st.airWingPower || 0) > 0;
+              const canAce = st && (st.canEquipAce || st.class === 'carrier') && st.id !== 'hephaestus';
+              const aceOpts = Object.values(ACE_PROFILES).filter((ap) => state.officers[ap.id]);
+              return `
+                <div class="div-row">
+                  <div class="div-row-info">
+                    <strong>${escapeHtml(st?.name || d.typeId)}</strong>
+                    <small>HP ${Math.round(d.hp)}/${Math.round(d.maxHp)}</small>
+                  </div>
+                  <div class="div-row-controls">
+                    ${isCombatCarrier ? `
+                      <button class="mini-btn" data-toggle-pilot="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}" title="Toggle Human vs AI Carrier Air Wing">
+                        ${d.pilotMode === 'ai' ? 'AI Wing (50%)' : 'Human Pilots'}
+                      </button>` : ''}
+                    ${canAce ? `
+                      <select data-assign-ace="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}" title="Assign Fighter Ace">
+                        <option value="">No Ace</option>
+                        ${aceOpts.map((ap) => `<option value="${escapeHtml(ap.id)}" ${d.equippedAceId === ap.id ? 'selected' : ''}>Ace: ${escapeHtml(ap.name)}</option>`).join('')}
+                      </select>` : ''}
+                    ${f.divisions.length > 1 ? `<button class="mini-btn" data-to-reserve="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}" title="Move division to Reserve">→ Res</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Reserve Divisions & Commission New Fleet
+    const reserveHtml = `
+      <div class="camp-card" id="campReserveCard">
+        <div class="card-title">Reserve Divisions (${state.reserveDivisions.length}) &amp; Commission Fleet</div>
+        ${state.reserveDivisions.length === 0
+          ? '<div class="muted-txt">No divisions in reserve. Build ships below or disband/detach from a fleet.</div>'
+          : `
+            <div id="campReserveList" class="reserve-list">
+              ${state.reserveDivisions.map((d) => {
+                const st = SHIP_TYPES[d.typeId];
+                const checked = this.selectedReserveIds.has(d.id);
+                return `
+                  <div class="reserve-row">
+                    <label class="chk-lbl">
+                      <input type="checkbox" data-res-chk="${escapeHtml(d.id)}" ${checked ? 'checked' : ''}>
+                      <span>${escapeHtml(st?.name || d.typeId)}</span>
+                    </label>
+                    <div class="res-assign-wrap">
+                      ${edenFleets.filter((f) => f.divisions.length < 6).slice(0, 3).map((f) => `
+                        <button class="mini-btn" data-assign-res-to="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}">+ ${escapeHtml(f.callsign.split(' ')[0])}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div class="commission-box">
+              <select id="newFleetAdmiralSelect">
+                <option value="">Admiral (Optional)</option>
+                ${availableAdmirals.map((o) => {
+                  const rInfo = getRankInfo(o.rankId || o.rank);
+                  const assignedCount = (o.assignedFleetIds || []).length;
+                  const atCap = assignedCount >= rInfo.maxFleets;
+                  return `<option value="${escapeHtml(o.id)}" ${this.newFleetAdmiralId === o.id ? 'selected' : ''} ${atCap ? 'disabled' : ''}>${escapeHtml(o.name)} (${assignedCount}/${rInfo.maxFleets})</option>`;
+                }).join('')}
+              </select>
+              <select id="newFleetFormationSelect">
+                ${FORMATION_ORDER.map((fid) => `<option value="${fid}" ${this.newFleetFormation === fid ? 'selected' : ''}>${FORMATIONS[fid].name}</option>`).join('')}
+              </select>
+              <button id="btnCreateFleet" class="primary-btn compact-btn">Commission Fleet (${this.selectedReserveIds.size}/6)</button>
+            </div>
+          `}
+      </div>
+    `;
+
+    // Crew Recruitment & Pilot Training
+    const trainingHtml = `
+      <div class="camp-card" id="campTrainingCard">
+        <div class="card-title">Crew Recruitment &amp; Carrier Pilot Training</div>
+        <div class="card-sub">Crew Pool: <strong>${state.crewPool}</strong> · Carrier Pilot Training: <strong>${state.pilotTraining}%</strong></div>
+        <div class="btn-wrap-row">
+          <button id="btnRecruitCrew40" class="mini-btn">Recruit +40 Crew (60 Cr, 20 Food)</button>
+          <button id="btnTrainPilots1" class="mini-btn">Drill Pilots (45 Cr)</button>
+          <button id="btnTrainPilots2" class="mini-btn">Intensive Flight Sim (90 Cr)</button>
+        </div>
+      </div>
+    `;
+
+    // Shipbuilding in Selected Sector
+    const shipCardsHtml = BUILDABLE_SHIP_IDS.map((sid) => {
+      const st = SHIP_TYPES[sid];
+      const techOk = !st.reqTech || state.research.unlocked.includes(st.reqTech);
+      const yardOk = isEdenOwned && sec.shipyardLevel >= (st.reqShipyard || 1);
+      const resOk = state.credits >= st.cost.credits && state.minerals >= st.cost.minerals && state.crewPool >= st.cost.crew;
+      const canBuild = techOk && yardOk && resOk;
+      let lockReason = '';
+      if (!isEdenOwned) lockReason = 'Select Eden sector';
+      else if (!yardOk) lockReason = `Needs Shipyard Lv.${st.reqShipyard}`;
+      else if (!techOk) lockReason = `Needs ${TECH_MAP[st.reqTech]?.name || st.reqTech}`;
+      else if (!resOk) lockReason = 'Low Cr/Min/Crew';
+
+      const thumb = getShipPreviewDataUrl(st.artKey);
+      return `
+        <div class="ship-build-row ${canBuild ? '' : 'locked'}">
+          <img class="ship-thumb" src="${thumb}" alt="${escapeHtml(st.name)}">
+          <div class="ship-build-info">
+            <div class="sb-top"><strong>${escapeHtml(st.name)}</strong> <span class="class-tag">${escapeHtml(st.class.toUpperCase())}</span></div>
+            <div class="sb-cost">${st.cost.credits} Cr · ${st.cost.minerals} Min · ${st.cost.crew} Crew</div>
+            ${lockReason ? `<div class="sb-lock">${escapeHtml(lockReason)}</div>` : ''}
+          </div>
+          <button class="mini-btn" data-build-ship="${escapeHtml(sid)}" ${canBuild ? '' : 'disabled'}>Build</button>
+        </div>
+      `;
+    }).join('');
+
+    const previewShip = SHIP_TYPES[this.previewShipId] || SHIP_TYPES.azoras;
+    const shipyardHtml = `
+      <div class="camp-card" id="shipBuildList">
+        <div class="card-head">
+          <div class="card-title">Orbital Shipyard — ${escapeHtml(sec.name)} (Lv.${sec.shipyardLevel})</div>
+          <select id="buildTargetFleetSelect">
+            <option value="">Place in Reserve</option>
+            ${edenFleets.filter((f) => f.divisions.length < 6).map((f) => `<option value="${escapeHtml(f.id)}" ${this.buildTargetFleetId === f.id ? 'selected' : ''}>Add to ${escapeHtml(f.callsign)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="shipyard-preview-box">
+          <div id="shipyardTurntable" class="tt-turntable-mount"></div>
+          <div class="shipyard-preview-meta">
+            <strong id="shipyardPreviewName">${escapeHtml(previewShip.name)}</strong>
+            <small id="shipyardPreviewStats">${escapeHtml(previewShip.class.toUpperCase())} · HP ${previewShip.hp} · ATK ${previewShip.atk} · RNG ${previewShip.range}</small>
+            <small id="shipyardPreviewRole" style="color:#f5cc6c;margin-top:4px;">Hover any hull below to inspect in 3D</small>
+          </div>
+        </div>
+        <div class="ship-build-grid">${shipCardsHtml}</div>
+      </div>
+    `;
+
+    container.innerHTML = pendingHtml + sectorHtml + trainingHtml + fleetRefitsHtml + `<div id="campFleetList">${fleetCardsHtml}</div>` + reserveHtml + shipyardHtml;
+    this.wireOpsHandlers(state, sec);
+    const ttMount = container.querySelector('#shipyardTurntable');
+    if (ttMount) mountShipTurntable(ttMount, previewShip.id, previewShip.artKey);
+  }
+
+  wireOpsHandlers(state, sec) {
+    const root = this.ui.campTabContent;
+
+    root.querySelectorAll('[data-engage-battle]').forEach((btn) => {
+      btn.onclick = () => this.handlers.onEngageBattle(btn.dataset.engageBattle);
+    });
+    root.querySelectorAll('[data-select-fleet]').forEach((btn) => {
+      btn.onclick = () => {
+        this.selectedFleetId = btn.dataset.selectFleet;
+        const fl = state.fleets.find((f) => f.id === this.selectedFleetId);
+        if (fl) this.selectedSectorId = fl.sectorId;
+        this.render(state);
+      };
+    });
+    root.querySelectorAll('[data-disband-fleet]').forEach((btn) => {
+      btn.onclick = () => this.handlers.onDisbandFleet(btn.dataset.disbandFleet);
+    });
+    root.querySelectorAll('[data-assign-admiral]').forEach((sel) => {
+      sel.onchange = () => this.handlers.onAssignAdmiral(sel.dataset.assignAdmiral, sel.value || null);
+    });
+    root.querySelectorAll('[data-move-fleet]').forEach((btn) => {
+      btn.onclick = () => this.handlers.onMoveFleet(btn.dataset.moveFleet, btn.dataset.destSector);
+    });
+    root.querySelectorAll('[data-toggle-pilot]').forEach((btn) => {
+      btn.onclick = () => {
+        const fl = state.fleets.find((f) => f.id === btn.dataset.togglePilot);
+        const div = fl?.divisions.find((d) => d.id === btn.dataset.divId);
+        if (div) {
+          this.handlers.onSetDivisionPilotMode(fl.id, div.id, div.pilotMode === 'ai' ? 'human' : 'ai');
+        }
+      };
+    });
+    root.querySelectorAll('[data-assign-ace]').forEach((sel) => {
+      sel.onchange = () => this.handlers.onAssignAce(sel.dataset.assignAce, sel.dataset.divId, sel.value || null);
+    });
+    root.querySelectorAll('[data-to-reserve]').forEach((btn) => {
+      btn.onclick = () => this.handlers.onAssignDivision(btn.dataset.toReserve, btn.dataset.divId, 'reserve');
+    });
+    root.querySelectorAll('[data-res-chk]').forEach((chk) => {
+      chk.onchange = () => {
+        const id = chk.dataset.resChk;
+        if (chk.checked) this.selectedReserveIds.add(id);
+        else this.selectedReserveIds.delete(id);
+        const btn = root.querySelector('#btnCreateFleet');
+        if (btn) btn.textContent = `Commission Fleet (${this.selectedReserveIds.size}/6)`;
+      };
+    });
+    root.querySelectorAll('[data-assign-res-to]').forEach((btn) => {
+      btn.onclick = () => this.handlers.onAssignDivision('reserve', btn.dataset.divId, btn.dataset.assignResTo);
+    });
+
+    const reserveIdSet = new Set((state.reserveDivisions || []).map((d) => d.id));
+    for (const id of Array.from(this.selectedReserveIds)) {
+      if (!reserveIdSet.has(id)) this.selectedReserveIds.delete(id);
+    }
+
+    const admSel = root.querySelector('#newFleetAdmiralSelect');
+    if (admSel) {
+      this.newFleetAdmiralId = admSel.value || '';
+      admSel.onchange = () => { this.newFleetAdmiralId = admSel.value || ''; };
+    } else {
+      this.newFleetAdmiralId = '';
+    }
+    const formSel = root.querySelector('#newFleetFormationSelect');
+    if (formSel) {
+      this.newFleetFormation = formSel.value || 'spindle';
+      formSel.onchange = () => { this.newFleetFormation = formSel.value; };
+    }
+    const btnCreate = root.querySelector('#btnCreateFleet');
+    if (btnCreate) {
+      btnCreate.textContent = `Commission Fleet (${this.selectedReserveIds.size}/6)`;
+      btnCreate.onclick = () => {
+        const currentReserveSet = new Set((state.reserveDivisions || []).map((d) => d.id));
+        for (const id of Array.from(this.selectedReserveIds)) {
+          if (!currentReserveSet.has(id)) this.selectedReserveIds.delete(id);
+        }
+        const ids = Array.from(this.selectedReserveIds);
+        const admiralId = admSel?.value || null;
+        this.newFleetAdmiralId = admiralId || '';
+        this.handlers.onCreateFleet(sec.id, admiralId, ids, null, formSel?.value || this.newFleetFormation);
+      };
+    }
+
+    const b1 = root.querySelector('#btnRecruitCrew40');
+    if (b1) b1.onclick = () => this.handlers.onRecruitCrew(40);
+    const b2 = root.querySelector('#btnTrainPilots1');
+    if (b2) b2.onclick = () => this.handlers.onTrainPilots(1);
+    const b3 = root.querySelector('#btnTrainPilots2');
+    if (b3) b3.onclick = () => this.handlers.onTrainPilots(2);
+
+    const tgtSel = root.querySelector('#buildTargetFleetSelect');
+    if (tgtSel) {
+      this.buildTargetFleetId = tgtSel.value || '';
+      tgtSel.onchange = () => { this.buildTargetFleetId = tgtSel.value || ''; };
+    } else {
+      this.buildTargetFleetId = '';
+    }
+    root.querySelectorAll('[data-upgrade-sector]').forEach((btn) => {
+      btn.onclick = () => this.handlers.onUpgradeSector?.(sec.id, btn.dataset.upgradeSector);
+    });
+    root.querySelectorAll('[data-upgrade-doctrine]').forEach((btn) => {
+      btn.onclick = () => this.handlers.onUpgradeDoctrine?.(btn.dataset.upgradeDoctrine);
+    });
+    root.querySelectorAll('[data-build-ship]').forEach((btn) => {
+      const sid = btn.dataset.buildShip;
+      btn.onclick = () => {
+        const targetFleetId = tgtSel?.value || null;
+        this.buildTargetFleetId = targetFleetId || '';
+        this.handlers.onBuildShip(sec.id, sid, targetFleetId);
+      };
+      const row = btn.closest('.ship-build-row');
+      if (row) {
+        row.onmouseenter = () => {
+          const st = SHIP_TYPES[sid];
+          if (!st || this.previewShipId === sid) return;
+          this.previewShipId = sid;
+          const nm = root.querySelector('#shipyardPreviewName');
+          const stats = root.querySelector('#shipyardPreviewStats');
+          if (nm) nm.textContent = st.name;
+          if (stats) stats.textContent = `${st.class.toUpperCase()} · HP ${st.hp} · ATK ${st.atk} · RNG ${st.range}`;
+          const mount = root.querySelector('#shipyardTurntable');
+          if (mount) mountShipTurntable(mount, st.id, st.artKey);
+        };
+      }
+    });
+  }
+
+  renderOfficersTab(state, container) {
+    const officers = Object.values(state.officers);
+    const combatOfficers = officers.filter((o) => !o.isResearcher);
+    const researchers = officers.filter((o) => o.isResearcher);
+    const prisoners = Object.values(state.prisoners);
+
+    const officerHtml = combatOfficers.map((o) => {
+      const rInfo = getRankInfo(o.rankId || o.rank);
+      const nextR = getNextRank(o.rankId || o.rank);
+      const canPromo = nextR && (o.merit || 0) >= nextR.meritReq;
+      const loyalty = o.loyalty ?? 100;
+      const lowLoyalty = !o.coreLoyalist && loyalty < 60;
+      const assignedCount = (o.assignedFleetIds || []).length;
+      return `
+        <div class="camp-card officer-card ${lowLoyalty ? 'warn-border' : ''}" data-officer-id="${escapeHtml(o.id)}">
+          <div class="off-row">
+            <img class="off-portrait" src="${getPortraitUrl(o.portrait)}" alt="${escapeHtml(o.name)}">
+            <div class="off-info">
+              <div class="off-top">
+                <strong>${escapeHtml(o.name)}</strong>
+                <span class="rank-pill">${escapeHtml(rInfo.name)} · Fleets ${assignedCount}/${rInfo.maxFleets}</span>
+              </div>
+              <div class="card-sub">${escapeHtml(o.title)}</div>
+              <div class="off-stat-grid">
+                <div class="off-stat-bar"><span>CMD</span><div><i style="width:${o.stats.cmd}%;background:#52d6ff"></i></div><b>${o.stats.cmd}</b></div>
+                <div class="off-stat-bar"><span>TAC</span><div><i style="width:${o.stats.tac}%;background:#f5cc6c"></i></div><b>${o.stats.tac}</b></div>
+                <div class="off-stat-bar"><span>LOG</span><div><i style="width:${o.stats.log}%;background:#4ce69e"></i></div><b>${o.stats.log}</b></div>
+                <div class="off-stat-bar"><span>ACE</span><div><i style="width:${o.stats.ace}%;background:#c48bff"></i></div><b>${o.stats.ace}</b></div>
+              </div>
+              <div class="off-merit-line">Merit ${o.merit || 0}${nextR ? ` / ${nextR.meritReq}` : ' (MAX)'}</div>
+              ${!o.coreLoyalist ? `
+                <div class="loyalty-line ${lowLoyalty ? 'danger-txt' : ''}">
+                  Loyalty: <strong>${loyalty}</strong> · Ambition: ${o.ambition || 50}
+                  ${lowLoyalty ? ' ⚠ DEFECTION RISK' : ''}
+                </div>` : '<div class="loyalty-line core-txt">Core Coalition Loyalist</div>'}
+            </div>
+          </div>
+          <div class="btn-wrap-row">
+            ${nextR ? `<button class="mini-btn" data-promote-officer="${escapeHtml(o.id)}" ${canPromo ? '' : 'disabled'}>Promote → ${escapeHtml(nextR.name)}</button>` : '<span class="muted-txt">Max Rank</span>'}
+            ${!o.coreLoyalist ? `<button class="mini-btn" data-stipend-officer="${escapeHtml(o.id)}">Grant Stipend (75 Cr, +15 Loy)</button>` : ''}
+            ${o.id === 'sato' ? `
+              <button class="mini-btn ${state.satoLogisticsAssigned ? 'active-pill' : ''}" id="btnToggleSatoLogistics">
+                ${state.satoLogisticsAssigned ? '✓ Global Logistics (+50% Agri)' : 'Assign Global Logistics (+50%)'}
+              </button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const specialHtml = `
+      <div class="camp-card" id="campSpecialChars">
+        <div class="card-title">Researchers &amp; Hidden Legend Status</div>
+        <div class="special-grid">
+          ${researchers.map((r) => `
+            <div class="special-row">
+              <img class="off-portrait-sm" src="${getPortraitUrl(r.portrait)}" alt="${escapeHtml(r.name)}">
+              <div><strong>${escapeHtml(r.name)}</strong><small>${escapeHtml(r.specialty)}</small></div>
+            </div>
+          `).join('')}
+          ${!state.ruessUnlocked ? '<div class="muted-txt">Hidden Researcher (Prof. Hal Ruess): Hold Ceres Belt Mine &amp; Lancer Station (or unlock 2 techs) by Turn 4+.</div>' : ''}
+          <div class="muted-txt">Retired General: ${state.retiredGeneralUnlocked ? '✓ Unlocked &amp; Active in Roster!' : 'Hidden Unlock (Turn 5+, battle at Titan Gate or reach 300 Merit).'}</div>
+        </div>
+      </div>
+    `;
+
+    const prisonerHtml = `
+      <div class="camp-card" id="campPrisonerList">
+        <div class="card-title">Captured Evolved Mutant Admirals (${prisoners.length})</div>
+        ${prisoners.length === 0
+          ? '<div class="muted-txt">Defeat evolved Chimera mutant admirals (Nyx, Lyra, Kael, Seraph) in battle to capture and persuade them.</div>'
+          : prisoners.map((p) => {
+            const discount = Math.min(0.45, state.espionage.persuadeBonus || 0);
+            const cost = Math.round((p.persuadeCost || 160) * (1 - discount));
+            return `
+              <div class="talent-row" data-prisoner-id="${escapeHtml(p.id)}">
+                <img class="off-portrait-sm" src="${getPortraitUrl(p.portrait)}" alt="${escapeHtml(p.name)}">
+                <div class="t-info">
+                  <strong>${escapeHtml(p.name)}</strong>
+                  <small>${escapeHtml(p.specialty)}</small>
+                </div>
+                <button class="mini-btn" data-recruit-prisoner="${escapeHtml(p.id)}" ${state.credits >= cost ? '' : 'disabled'}>Persuade (${cost} Cr)</button>
+              </div>
+            `;
+          }).join('')}
+      </div>
+    `;
+
+    const talentHtml = `
+      <div class="camp-card" id="campTalentList">
+        <div class="card-title">ROTK Officer Recruitment Pool (${state.talentPool.length})</div>
+        ${state.talentPool.length === 0
+          ? '<div class="muted-txt">All available Coalition officers have been recruited.</div>'
+          : state.talentPool.map((t) => {
+            const cost = t.recruitCost || 130;
+            return `
+              <div class="talent-row" data-talent-id="${escapeHtml(t.id)}">
+                <img class="off-portrait-sm" src="${getPortraitUrl(t.portrait)}" alt="${escapeHtml(t.name)}">
+                <div class="t-info">
+                  <strong>${escapeHtml(t.name)} (${escapeHtml(t.rank)})</strong>
+                  <small>CMD ${t.stats.cmd} · TAC ${t.stats.tac} · ACE ${t.stats.ace} · Loy ${t.loyalty} · ${escapeHtml(t.specialty)}</small>
+                </div>
+                <button class="mini-btn" data-recruit-talent="${escapeHtml(t.id)}" ${state.credits >= cost ? '' : 'disabled'}>Recruit (${cost} Cr)</button>
+              </div>
+            `;
+          }).join('')}
+      </div>
+    `;
+
+    container.innerHTML = `<div id="campOfficerList">${officerHtml}</div>` + specialHtml + prisonerHtml + talentHtml;
+
+    container.querySelectorAll('[data-promote-officer]').forEach((b) => {
+      b.onclick = () => this.handlers.onPromoteOfficer(b.dataset.promoteOfficer);
+    });
+    container.querySelectorAll('[data-stipend-officer]').forEach((b) => {
+      b.onclick = () => this.handlers.onGrantStipend(b.dataset.stipendOfficer);
+    });
+    const satoBtn = container.querySelector('#btnToggleSatoLogistics');
+    if (satoBtn) satoBtn.onclick = () => this.handlers.onSetSatoLogistics(!state.satoLogisticsAssigned);
+    container.querySelectorAll('[data-recruit-prisoner]').forEach((b) => {
+      b.onclick = () => this.handlers.onRecruitPrisoner(b.dataset.recruitPrisoner);
+    });
+    container.querySelectorAll('[data-recruit-talent]').forEach((b) => {
+      b.onclick = () => this.handlers.onRecruitTalent(b.dataset.recruitTalent);
+    });
+  }
+
+  renderTechTab(state, container) {
+    const edenCount = Object.values(state.sectors).filter((s) => s.owner === 'eden').length;
+    const rpPerTurn = Math.round((28 + edenCount * 4 + (state.officers.tika ? 10 : 0)) * (state.ruessUnlocked ? 1.65 : 1.0));
+
+    const headerHtml = `
+      <div class="camp-card">
+        <div class="off-row">
+          <img class="off-portrait" src="${getPortraitUrl('tika')}" alt="Tika Brandt">
+          ${state.ruessUnlocked ? `<img class="off-portrait" src="${getPortraitUrl('ruess')}" alt="Prof. Hal Ruess">` : ''}
+          <div class="off-info">
+            <div class="card-title">Fleet R&amp;D Directorate · +${rpPerTurn} RP / Turn</div>
+            <div class="card-sub">
+              Led by <strong>Tika Brandt</strong>${state.ruessUnlocked ? ' &amp; <strong>Prof. Hal Ruess (1.65× Speed · Tier 3 Active)</strong>' : ' (Prof. Hal Ruess locked — Tier 3 locked)'}
+            </div>
+            <button id="btnOpenVisualTechTree" class="primary-btn compact-btn" style="margin-top:7px;">✦ Open Visual Branching Tech Tree (T)</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const techHtml = TECH_TREE.map((t) => {
+      const unlocked = state.research.unlocked.includes(t.id);
+      const active = state.research.activeTechId === t.id;
+      const reqsMet = t.req.every((r) => state.research.unlocked.includes(r));
+      const ruessOk = !t.requiresRuess || state.ruessUnlocked;
+      const canStart = !unlocked && !active && reqsMet && ruessOk;
+      const pct = active ? Math.min(100, Math.round((state.research.progress / t.cost) * 100)) : (unlocked ? 100 : 0);
+
+      return `
+        <div class="camp-card tech-card ${unlocked ? 'unlocked' : (active ? 'active-tech' : '')}" data-tech-id="${escapeHtml(t.id)}">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Tier ${t.tier} · ${escapeHtml(t.name)}</div>
+              <div class="card-sub">${escapeHtml(t.effectText)}</div>
+              <div class="tech-reqs">
+                Cost: ${t.cost} RP
+                ${t.req.length ? ` · Req: ${t.req.map((r) => TECH_MAP[r]?.name || r).join(', ')}` : ''}
+                ${t.requiresRuess ? ' · Requires Prof. Hal Ruess' : ''}
+              </div>
+            </div>
+            <div>
+              ${unlocked
+                ? '<span class="done-pill">✓ UNLOCKED</span>'
+                : active
+                  ? `<span class="active-pill">${state.research.progress}/${t.cost} RP</span>`
+                  : `<button class="mini-btn" data-start-tech="${escapeHtml(t.id)}" ${canStart ? '' : 'disabled'}>Research</button>`}
+            </div>
+          </div>
+          ${(active || unlocked) ? `<div class="tech-bar"><i style="width:${pct}%"></i></div>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = headerHtml + `<div id="campTechList">${techHtml}</div>`;
+    container.querySelector('#btnOpenVisualTechTree')?.addEventListener('click', () => {
+      this.handlers.onOpenTechTree?.();
+    });
+    container.querySelectorAll('[data-start-tech]').forEach((b) => {
+      b.onclick = () => this.handlers.onStartResearch(b.dataset.startTech);
+    });
+  }
+
+  renderDiploTab(state, container) {
+    const enemySectors = Object.values(state.sectors).filter((s) => s.owner !== 'eden');
+    const nonCoreOfficers = Object.values(state.officers).filter((o) => !o.coreLoyalist && !o.isResearcher);
+
+    container.innerHTML = `
+      <div id="campDiploPanel">
+        <div class="camp-card">
+          <div class="off-row">
+            <img class="off-portrait" src="${getPortraitUrl('moraine')}" alt="Archon Moraine">
+            <div class="off-info">
+              <div class="card-title">Free Belt Syndicate · Archon Moraine</div>
+              <div class="card-sub">Relations: <strong>${state.relations.syndicate}</strong> · Treaty: <strong>${escapeHtml(state.treaties.syndicate.toUpperCase())}</strong></div>
+            </div>
+          </div>
+          <div class="btn-wrap-row">
+            <button class="mini-btn" data-diplo="gift">Send Gift (90 Cr, +18 Rel)</button>
+            <button class="mini-btn" data-diplo="trade">Trade Pact (100 Cr, +40 Cr/t)</button>
+            <button class="mini-btn" data-diplo="non_aggression">Non-Aggression (80 Cr, Rel≥15)</button>
+            <button class="mini-btn" data-diplo="alliance">Military Alliance (200 Cr, Rel≥45)</button>
+          </div>
+        </div>
+
+        <div class="camp-card">
+          <div class="off-row">
+            <img class="off-portrait" src="${getPortraitUrl('proc_vespera')}" alt="Queen Vespera">
+            <div class="off-info">
+              <div class="card-title">Chimera Armada · Queen Vespera</div>
+              <div class="card-sub">Relations: <strong>${state.relations.chimera}</strong> · Occupied Human Worlds: <strong>${Object.values(state.sectors).filter((s) => s.owner === 'chimera' && s.hasCapturedHumans).length}</strong></div>
+              <div class="muted-txt">Vespera refuses all treaties. Liberate New Arcadia and capture Vespera Citadel.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="camp-card">
+          <div class="card-title">Coalition Intelligence &amp; Counter-Espionage</div>
+          <div class="card-sub">Counter-Intel: <strong>${state.espionage.counterIntelTurns} turns</strong> · Persuade Bonus: <strong>+${Math.round((state.espionage.persuadeBonus || 0) * 100)}%</strong></div>
+          <div class="inline-form-row">
+            <label>Target Sector:
+              <select id="espioSectorSelect">
+                ${enemySectors.map((s) => `<option value="${escapeHtml(s.id)}" ${this.espioTargetSectorId === s.id ? 'selected' : ''}>${escapeHtml(s.name)} (${s.owner})</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          <div class="btn-wrap-row">
+            <button class="mini-btn" data-espio="recon">Recon Sector (50 Cr)</button>
+            <button class="mini-btn" data-espio="sabotage">Sabotage Supply -35% (85 Cr)</button>
+            <button class="mini-btn" data-espio="counter_intel">Counter-Intel Shield (65 Cr)</button>
+          </div>
+          <div class="inline-form-row" style="margin-top:8px;">
+            <label>Persuade Target:
+              <select id="espioOfficerSelect">
+                <option value="">Prisoner Interrogation (+25% Capture/Discount)</option>
+                ${nonCoreOfficers.map((o) => `<option value="${escapeHtml(o.id)}" ${this.espioOfficerId === o.id ? 'selected' : ''}>Bolster ${escapeHtml(o.name)} (Loy ${o.loyalty})</option>`).join('')}
+              </select>
+            </label>
+            <button class="mini-btn" data-espio="persuade">Persuade (70 Cr)</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const secSel = container.querySelector('#espioSectorSelect');
+    if (secSel) secSel.onchange = () => { this.espioTargetSectorId = secSel.value; };
+    const offSel = container.querySelector('#espioOfficerSelect');
+    if (offSel) offSel.onchange = () => { this.espioOfficerId = offSel.value; };
+
+    container.querySelectorAll('[data-diplo]').forEach((b) => {
+      b.onclick = () => this.handlers.onDiplomacy('syndicate', b.dataset.diplo);
+    });
+    container.querySelectorAll('[data-espio]').forEach((b) => {
+      b.onclick = () => {
+        const act = b.dataset.espio;
+        const tgt = (act === 'recon' || act === 'sabotage')
+          ? (secSel?.value || this.espioTargetSectorId)
+          : (act === 'persuade' ? (offSel?.value || null) : null);
+        this.handlers.onEspionage(act, tgt);
+      };
+    });
+  }
+
+  renderLogTab(state, container) {
+    container.innerHTML = `
+      <div class="camp-card" id="campEventLog">
+        <div class="card-title">Galactic Chronicle (Turn ${state.turn})</div>
+        <div class="log-list">
+          ${state.eventLog.map((ev) => `
+            <div class="log-entry log-${escapeHtml(ev.kind)}">
+              <span class="log-turn">T${ev.turn}</span>
+              <span class="log-text">${escapeHtml(ev.text)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+}

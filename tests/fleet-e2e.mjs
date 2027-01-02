@@ -1,0 +1,565 @@
+// Earthlight: Galactic Chronicles — Headless Chrome CDP End-to-End Test
+// Tests http://127.0.0.1:8791/fleet.html: zero-ROM, images, Galactic Campaign, saves, collision->battle->writeback,
+// Beta Skirmish (Retired General & v0.1 tactical controls).
+// Run: node tests/fleet-e2e.mjs
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+// Clear sandbox proxy vars so localhost 127.0.0.1 CDP & HTTP connect directly
+for (const k of ['HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy', 'ALL_PROXY', 'all_proxy']) {
+  delete process.env[k];
+}
+
+const PORT = 8791;
+const BASE_URL = `http://127.0.0.1:${PORT}`;
+const TARGET_URL = `${BASE_URL}/fleet.html`;
+const CHROME_BIN = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function isServerAlive() {
+  try {
+    const res = await fetch(TARGET_URL);
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function waitForServer(timeoutMs = 8000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await isServerAlive()) return true;
+    await sleep(150);
+  }
+  throw new Error(`Timed out waiting for dev server at ${TARGET_URL}`);
+}
+
+class CDPClient {
+  constructor(wsUrl) {
+    this.ws = new WebSocket(wsUrl);
+    this.nextId = 1;
+    this.pending = new Map();
+    this.listeners = new Map();
+  }
+
+  async connect() {
+    await new Promise((resolve, reject) => {
+      this.ws.addEventListener('open', resolve, { once: true });
+      this.ws.addEventListener('error', reject, { once: true });
+    });
+    this.ws.addEventListener('message', (ev) => {
+      const msg = JSON.parse(String(ev.data));
+      if (msg.id) {
+        const p = this.pending.get(msg.id);
+        if (p) {
+          this.pending.delete(msg.id);
+          if (msg.error) p.reject(new Error(`CDP ${msg.error.message || JSON.stringify(msg.error)}`));
+          else p.resolve(msg.result);
+        }
+      } else if (msg.method) {
+        const list = this.listeners.get(msg.method);
+        if (list) for (const fn of list) fn(msg.params);
+      }
+    });
+  }
+
+  send(method, params = {}) {
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  on(method, fn) {
+    if (!this.listeners.has(method)) this.listeners.set(method, []);
+    this.listeners.get(method).push(fn);
+  }
+
+  async evalJs(expression) {
+    const res = await this.send('Runtime.evaluate', {
+      expression,
+      returnByValue: true,
+      awaitPromise: true,
+    });
+    if (res.exceptionDetails) {
+      throw new Error(`Page eval exception: ${res.exceptionDetails.exception?.description || res.exceptionDetails.text}`);
+    }
+    return res.result?.value;
+  }
+
+  async waitFor(fnExpr, timeoutMs = 10000, pollMs = 100) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const v = await this.evalJs(`Boolean(${fnExpr})`);
+      if (v) return true;
+      await sleep(pollMs);
+    }
+    throw new Error(`Timed out waiting for condition: ${fnExpr}`);
+  }
+
+  async close() {
+    try { this.ws.close(); } catch {}
+  }
+}
+
+async function launchChrome(userDataDir) {
+  const proc = spawn(
+    CHROME_BIN,
+    [
+      '--headless=new',
+      '--no-sandbox',
+      '--disable-gpu',
+      '--disable-background-timer-throttling',
+      '--disable-renderer-backgrounding',
+      '--remote-debugging-port=0',
+      `--user-data-dir=${userDataDir}`,
+      '--window-size=1440,900',
+      'about:blank',
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+
+  const wsBrowserUrl = await new Promise((resolve, reject) => {
+    let stderr = '';
+    const timer = setTimeout(() => reject(new Error(`Chrome CDP startup timeout. stderr=${stderr}`)), 12000);
+    proc.stderr.on('data', (chunk) => {
+      stderr += chunk.toString('utf8');
+      const m = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+      if (m) {
+        clearTimeout(timer);
+        resolve(m[1]);
+      }
+    });
+    proc.once('exit', (code) => {
+      clearTimeout(timer);
+      reject(new Error(`Chrome exited prematurely (${code}). stderr=${stderr}`));
+    });
+  });
+
+  // Query page target from CDP JSON endpoint
+  const portMatch = wsBrowserUrl.match(/:(\d+)\//);
+  const cdpPort = portMatch[1];
+  const targets = await (await fetch(`http://127.0.0.1:${cdpPort}/json/list`)).json();
+  const pageTarget = targets.find((t) => t.type === 'page') || targets[0];
+  if (!pageTarget?.webSocketDebuggerUrl) {
+    throw new Error(`No page target found in ${JSON.stringify(targets)}`);
+  }
+
+  return { proc, wsUrl: pageTarget.webSocketDebuggerUrl };
+}
+
+let serverProc = null;
+let chromeProc = null;
+let client = null;
+const userDataDir = mkdtempSync(join(tmpdir(), 'fleet-e2e-'));
+
+try {
+  const alreadyUp = await isServerAlive();
+  if (!alreadyUp) {
+    serverProc = spawn('python3', ['serve.py', '--port', String(PORT)], {
+      cwd: new URL('..', import.meta.url).pathname,
+      stdio: 'ignore',
+    });
+    await waitForServer();
+  }
+
+  const chrome = await launchChrome(userDataDir);
+  chromeProc = chrome.proc;
+  client = new CDPClient(chrome.wsUrl);
+  await client.connect();
+
+  const consoleErrors = [];
+  const pageErrors = [];
+  const httpErrors = [];
+  const romRequests = [];
+
+  await client.send('Page.enable');
+  await client.send('Runtime.enable');
+  await client.send('Network.enable');
+
+  client.on('Runtime.consoleAPICalled', (p) => {
+    if (p.type === 'error') {
+      consoleErrors.push(p.args.map((a) => a.value ?? a.description ?? '').join(' '));
+    }
+  });
+  client.on('Runtime.exceptionThrown', (p) => {
+    pageErrors.push(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text || 'uncaught exception');
+  });
+  client.on('Network.requestWillBeSent', (p) => {
+    const u = p.request?.url || '';
+    if (/(?:rom\.js|__test_rom|\.sfc$|\.smc$)/i.test(u)) {
+      romRequests.push(u);
+    }
+  });
+  client.on('Network.responseReceived', (p) => {
+    const u = p.response?.url || '';
+    const status = p.response?.status || 0;
+    if (status >= 400 && !u.endsWith('/favicon.ico')) {
+      httpErrors.push(`${status} ${u}`);
+    }
+  });
+
+  // 1. Load fleet.html & verify clean startup
+  await client.send('Page.navigate', { url: TARGET_URL });
+  await client.waitFor('document.readyState === "complete" && !!document.querySelector("#btnNewCampaign")');
+  await sleep(300);
+
+  const launcherImgStats = await client.evalJs(`(() => {
+    const imgs = [...document.querySelectorAll('#launcher img')];
+    return imgs.map(i => ({ src: i.getAttribute('src'), complete: i.complete, w: i.naturalWidth }));
+  })()`);
+  assert.ok(launcherImgStats.length >= 1);
+  for (const im of launcherImgStats) {
+    assert.ok(im.complete && im.w > 0, `Launcher image failed to load: ${JSON.stringify(im)}`);
+  }
+  console.log('PASS: Launcher loaded cleanly with zero errors and advisor portrait ready');
+
+  // 2. Galactic Campaign E2E: start campaign, verify 17-sector canvas, images, economy/training/shipbuilding/R&D, turns
+  await client.evalJs(`(() => {
+    localStorage.removeItem('earthlight_fleet_campaign_v1');
+    document.querySelector('#tabCampaign').click();
+    document.querySelector('#genderRow [data-gender="female"]').click();
+    document.querySelector('#btnNewCampaign').click();
+  })()`);
+  await client.waitFor('!document.querySelector("#campaignScreen").classList.contains("hidden")');
+  await sleep(300);
+
+  const campInit = await client.evalJs(`(() => {
+    const imgs = [...document.querySelectorAll('#campaignScreen img')].map(i => ({
+      alt: i.alt, complete: i.complete, w: i.naturalWidth
+    }));
+    const cvs = document.querySelector('#campaignCanvas');
+    const ctx = cvs.getContext('2d');
+    const px = ctx.getImageData(100, 310, 1, 1).data;
+    return {
+      turn: document.querySelector('#campTurn').textContent,
+      credits: Number(document.querySelector('#campCredits').textContent),
+      pilots: document.querySelector('#campPilotTraining').textContent,
+      imgs,
+      edenPrimePixelSum: px[0] + px[1] + px[2] + px[3],
+    };
+  })()`);
+  assert.equal(campInit.turn, '1');
+  assert.equal(campInit.credits, 900);
+  assert.ok(campInit.edenPrimePixelSum > 0, 'Campaign map canvas should be painted');
+  assert.ok(campInit.imgs.length >= 8, 'Ship preview thumbnails should render');
+  for (const im of campInit.imgs) {
+    assert.ok(im.complete && im.w > 0, `Campaign image failed to load: ${JSON.stringify(im)}`);
+  }
+
+  // 2a. Regression: #campaignCanvas click hit-testing on a letterboxed viewport (top & bottom sectors)
+  const canvasBox = await client.evalJs(`(() => {
+    const cvs = document.querySelector('#campaignCanvas');
+    const r = cvs.getBoundingClientRect();
+    const cw = cvs.width || 1000, ch = cvs.height || 620;
+    const scale = Math.min(r.width / cw, r.height / ch);
+    const offsetX = (r.width - cw * scale) / 2;
+    const offsetY = (r.height - ch * scale) / 2;
+    return { left: r.left, top: r.top, width: r.width, height: r.height, scale, offsetX, offsetY };
+  })()`);
+  assert.ok(
+    canvasBox.offsetX > 10 || canvasBox.offsetY > 10,
+    `Expected letterboxed #campaignCanvas at 1440x900, got offsets (${canvasBox.offsetX.toFixed(1)}, ${canvasBox.offsetY.toFixed(1)})`,
+  );
+  const clickCampaignMapPoint = async (mapX, mapY) => {
+    const x = canvasBox.left + canvasBox.offsetX + mapX * canvasBox.scale;
+    const y = canvasBox.top + canvasBox.offsetY + mapY * canvasBox.scale;
+    await client.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+    await client.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+  };
+  await clickCampaignMapPoint(500, 520); // Freeport-7 (bottom-south, non-adjacent to Lancer Station)
+  await sleep(100);
+  assert.match(await client.evalJs(`document.querySelector('#campMapFooter').textContent`), /Sector:\s*Freeport-7/);
+
+  await clickCampaignMapPoint(220, 440); // Vesper Watch (bottom-west, selects Moth Flank Wing)
+  await sleep(100);
+  assert.match(await client.evalJs(`document.querySelector('#campMapFooter').textContent`), /Sector:\s*Vesper Watch/);
+
+  await clickCampaignMapPoint(160, 170); // Willowfall Orbital (top-west, non-adjacent to Vesper Watch)
+  await sleep(100);
+  const willowInfo = await client.evalJs(`({
+    footer: document.querySelector('#campMapFooter').textContent,
+    yard: document.querySelector('#shipBuildList .card-title').textContent,
+  })`);
+  assert.match(willowInfo.footer, /Sector:\s*Willowfall Orbital/);
+  assert.match(willowInfo.yard, /Willowfall Orbital/);
+
+  await clickCampaignMapPoint(290, 290); // Ceres Belt Mine (non-adjacent to Willowfall Orbital, Eden shipyard Lv.2)
+  await sleep(100);
+  assert.match(await client.evalJs(`document.querySelector('#campMapFooter').textContent`), /Sector:\s*Ceres Belt Mine/);
+
+  // 2b. Regression: #buildTargetFleetSelect / #newFleetAdmiralSelect / selectedReserveIds reset on 6/6 & New Campaign
+  const targetResetState = await client.evalJs(`(() => {
+    const sel = document.querySelector('#buildTargetFleetSelect');
+    const opt5 = [...sel.options].find((o) => o.textContent.includes('Eden 1st Flag Fleet'));
+    if (!opt5) throw new Error('Expected Eden 1st Flag Fleet (5/6) in #buildTargetFleetSelect');
+    sel.value = opt5.value;
+    sel.dispatchEvent(new Event('change'));
+    document.querySelector('[data-build-ship="naga"]').click(); // fills Eden 1st Flag Fleet to 6/6
+    const afterSel = document.querySelector('#buildTargetFleetSelect');
+    const stillListed = [...afterSel.options].some((o) => o.value === opt5.value);
+    return { val: afterSel.value, stillListed };
+  })()`);
+  assert.equal(targetResetState.stillListed, false, '6/6 fleet must be removed from #buildTargetFleetSelect');
+  assert.equal(targetResetState.val, '', '#buildTargetFleetSelect must reset to Place in Reserve after hitting 6/6');
+
+  // Dirty reserve selection, #newFleetAdmiralSelect & #buildTargetFleetSelect, then start a fresh New Campaign
+  await client.evalJs(`(() => {
+    document.querySelector('[data-build-ship="naga"]').click(); // adds 1 div to Reserve
+    const chk = document.querySelector('[data-res-chk]');
+    chk.checked = true;
+    chk.dispatchEvent(new Event('change'));
+    const admSel = document.querySelector('#newFleetAdmiralSelect');
+    admSel.value = 'sato';
+    admSel.dispatchEvent(new Event('change'));
+    const tgtSel = document.querySelector('#buildTargetFleetSelect');
+    const mOpt = [...tgtSel.options].find((o) => o.value);
+    if (mOpt) { tgtSel.value = mOpt.value; tgtSel.dispatchEvent(new Event('change')); }
+    if (!document.querySelector('#btnCreateFleet').textContent.includes('(1/6)')) {
+      throw new Error('Expected Commission Fleet (1/6) before reset');
+    }
+    document.querySelector('#btnCampMenu').click();
+    document.querySelector('#genderRow [data-gender="female"]').click();
+    document.querySelector('#btnNewCampaign').click();
+  })()`);
+  await client.waitFor('!document.querySelector("#campaignScreen").classList.contains("hidden")');
+  await sleep(150);
+
+  // Train pilots, build a Naga Destroyer (also verifying UI state reset cleanly on New Campaign), check Officers portraits, start R&D, step Turn -> 2
+  const postResetCheck = await client.evalJs(`(() => {
+    const tgtBefore = document.querySelector('#buildTargetFleetSelect').value;
+    document.querySelector('#btnTrainPilots1').click();
+    const buildBtn = document.querySelector('[data-build-ship="naga"]');
+    if (!buildBtn || buildBtn.disabled) throw new Error('Build Naga button unavailable');
+    buildBtn.click();
+    const btnCreateText = document.querySelector('#btnCreateFleet').textContent;
+    const admVal = document.querySelector('#newFleetAdmiralSelect').value;
+    document.querySelector('#tabBtnOfficers').click();
+    return { tgtBefore, btnCreateText, admVal };
+  })()`);
+  assert.equal(postResetCheck.tgtBefore, '', '#buildTargetFleetSelect must reset on New Campaign');
+  assert.equal(postResetCheck.admVal, '', '#newFleetAdmiralSelect must reset on New Campaign');
+  assert.match(postResetCheck.btnCreateText, /Commission Fleet \(0\/6\)/, 'selectedReserveIds must reset on New Campaign');
+  await sleep(250);
+
+  const officerImgs = await client.evalJs(`(() => {
+    return [...document.querySelectorAll('#campTabContent img')].map(i => ({
+      alt: i.alt, src: i.getAttribute('src')?.slice(0, 60), complete: i.complete, w: i.naturalWidth
+    }));
+  })()`);
+  assert.ok(officerImgs.length >= 5, 'Expected core officers + Tika + talent pool portraits');
+  for (const im of officerImgs) {
+    assert.ok(im.complete && im.w > 0, `Officer portrait failed to load: ${JSON.stringify(im)}`);
+  }
+
+  await client.evalJs(`(() => {
+    document.querySelector('#tabBtnTech').click();
+    document.querySelector('[data-start-tech="pilot_academy_mk1"]').click();
+    document.querySelector('#btnNextTurn').click();
+  })()`);
+  await sleep(200);
+
+  const afterTurn2 = await client.evalJs(`(() => ({
+    turn: document.querySelector('#campTurn').textContent,
+    pilots: document.querySelector('#campPilotTraining').textContent,
+    research: document.querySelector('#campResearchStatus').textContent,
+    storageExists: Boolean(localStorage.getItem('earthlight_fleet_campaign_v1')),
+  }))()`);
+  assert.equal(afterTurn2.turn, '2');
+  assert.notEqual(afterTurn2.pilots, '28%', 'Pilot training should increase');
+  assert.match(afterTurn2.research, /Carrier Flight School/, 'R&D should progress on Carrier Flight School');
+  assert.equal(afterTurn2.storageExists, true);
+  console.log('PASS: Campaign economy, shipbuilding, pilot training, officer portraits, R&D & Turn progression verified');
+
+  // 3. Export JSON Save, Reload Page -> Continue Campaign & JSON Paste Import/Rejection
+  const exportedJson = await client.evalJs(`(() => {
+    document.querySelector('#btnExportJson').click();
+    return document.querySelector('#jsonPasteInput').value;
+  })()`);
+  const parsedExport = JSON.parse(exportedJson);
+  assert.equal(parsedExport.version, 1);
+  assert.equal(parsedExport.game, 'earthlight-galactic-chronicles');
+  assert.equal(parsedExport.state.turn, 2);
+
+  await client.send('Page.reload', { ignoreCache: true });
+  await client.waitFor('document.readyState === "complete" && !!document.querySelector("#btnContinueCampaign")');
+  await sleep(250);
+
+  const continueCheck = await client.evalJs(`(() => ({
+    canContinue: !document.querySelector('#btnContinueCampaign').classList.contains('hidden'),
+    meta: document.querySelector('#continueSaveMeta').textContent,
+  }))()`);
+  assert.equal(continueCheck.canContinue, true, 'Continue button must appear after reload');
+  assert.match(continueCheck.meta, /Turn 2/);
+
+  // Test invalid JSON and Sato's Harvest rejection in #jsonPasteInput
+  const rejectCheck = await client.evalJs(`(() => {
+    const ta = document.querySelector('#jsonPasteInput');
+    const btn = document.querySelector('#btnLoadJsonPaste');
+    ta.value = '{not valid json';
+    btn.click();
+    const badErr = document.querySelector('#launcherSaveStatus').textContent;
+    ta.value = JSON.stringify({ v: 1, cal: { day: 1 }, fields: [] });
+    btn.click();
+    const farmErr = document.querySelector('#launcherSaveStatus').textContent;
+    return { badErr, farmErr, stillOnLauncher: !document.querySelector('#launcher').classList.contains('hidden') };
+  })()`);
+  assert.equal(rejectCheck.stillOnLauncher, true);
+  assert.ok(rejectCheck.badErr.length > 0 && /Sato's Harvest/i.test(rejectCheck.farmErr));
+
+  // Load exported JSON via paste box -> verify Turn 2 restored
+  await client.evalJs(`((raw) => {
+    document.querySelector('#jsonPasteInput').value = raw;
+    document.querySelector('#btnLoadJsonPaste').click();
+  })(${JSON.stringify(exportedJson)})`);
+  await client.waitFor('!document.querySelector("#campaignScreen").classList.contains("hidden")');
+  assert.equal(await client.evalJs(`document.querySelector('#campTurn').textContent`), '2');
+  console.log('PASS: localStorage persistence across reload, JSON save export/import & invalid/farm rejection verified');
+
+  // 4. Fleet Collision -> Tactical Battle -> Aftermath Write-Back
+  await client.evalJs(`(() => {
+    document.querySelector('#tabBtnOps').click();
+    const marchBtn = document.querySelector('[data-move-fleet][data-dest-sector="titan_gate_fortress"]');
+    if (!marchBtn) throw new Error('Expected Eden fleet at Lancer Station able to march to Titan Gate Fortress');
+    marchBtn.click();
+  })()`);
+  await client.waitFor('!document.querySelector("#btnEngageBattle").classList.contains("hidden")');
+  const pendingCnt = await client.evalJs(`document.querySelector('#pendingBattleCount').textContent`);
+  assert.equal(pendingCnt, '1');
+
+  await client.evalJs(`document.querySelector('#btnEngageBattle').click()`);
+  await client.waitFor('!document.querySelector("#topBar").classList.contains("hidden")');
+  const battleHeader = await client.evalJs(`document.querySelector('#hudScenarioName').textContent`);
+  assert.match(battleHeader, /TITAN GATE FORTRESS/);
+
+  // Engage at 2x speed and click enemy side on canvas so battle resolves quickly (~7s real-time)
+  await client.evalJs(`(() => {
+    document.querySelector('.spd-btn[data-spd="2"]').click();
+  })()`);
+  await client.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 1080, y: 450, button: 'left', clickCount: 1 });
+  await client.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 1080, y: 450, button: 'left', clickCount: 1 });
+
+  await client.waitFor('!document.querySelector("#resultModal").classList.contains("hidden")', 30000, 200);
+  const resBtnVisible = await client.evalJs(`!document.querySelector('#btnReturnCampaign').classList.contains('hidden')`);
+  assert.equal(resBtnVisible, true, 'Return to Campaign button must appear after campaign battle');
+
+  await client.evalJs(`document.querySelector('#btnReturnCampaign').click()`);
+  await client.waitFor('!document.querySelector("#campaignScreen").classList.contains("hidden")');
+  const postBattle = await client.evalJs(`(() => ({
+    pendingHidden: document.querySelector('#btnEngageBattle').classList.contains('hidden'),
+    banner: document.querySelector('#campBanner').textContent,
+  }))()`);
+  assert.equal(postBattle.pendingHidden, true, 'Pending battle queue should clear after write-back');
+  assert.ok(postBattle.banner.length > 0);
+  console.log('PASS: Strategic collision -> tactical battle -> aftermath write-back to campaign verified');
+
+  // 5. Beta Skirmish Mode (Retired General Scenario) & v0.1 Tactical Controls
+  await client.evalJs(`(() => {
+    document.querySelector('#btnCampMenu').click();
+    document.querySelector('#tabSkirmish').click();
+    document.querySelector('[data-scenario-id="retired_general_test"]').click();
+    document.querySelector('#btnLaunch').click();
+  })()`);
+  await client.waitFor('!document.querySelector("#topBar").classList.contains("hidden")');
+  await sleep(300);
+
+  const skirmishCheck = await client.evalJs(`(() => {
+    const rosterText = document.querySelector('#fleetRoster').textContent;
+    const imgs = [...document.querySelectorAll('#fleetRoster img, #selPortrait')].map(i => ({
+      src: i.getAttribute('src')?.slice(0, 60), complete: i.complete, w: i.naturalWidth
+    }));
+    return { rosterText, imgs };
+  })()`);
+  assert.match(skirmishCheck.rosterText, /Retired General/);
+  for (const im of skirmishCheck.imgs) {
+    assert.ok(im.complete && im.w > 0, `Tactical portrait failed to load: ${JSON.stringify(im)}`);
+  }
+
+  // Test formations 1..5, Pause/Space, Speed 0.5x/2x, Zoom +/-/Fit, Trackpad Wheel Pan/Pinch, E/R Detach/Recall, F Select All
+  await client.evalJs(`(() => {
+    document.querySelector('.spd-btn[data-spd="0.5"]').click();
+    document.querySelector('.spd-btn[data-spd="2"]').click();
+    document.querySelector('#btnZoomIn').click();
+    document.querySelector('#btnZoomOut').click();
+    document.querySelector('#btnZoomFit').click();
+  })()`);
+
+  // Trackpad wheel pan & pinch zoom
+  await client.evalJs(`(() => {
+    const c = document.querySelector('#battleCanvas');
+    c.dispatchEvent(new WheelEvent('wheel', { deltaX: 90, deltaY: 60, bubbles: true, cancelable: true }));
+    c.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, ctrlKey: true, bubbles: true, cancelable: true }));
+  })()`);
+
+  // Keyboard 1-5 formations
+  for (let i = 1; i <= 5; i++) {
+    await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key: String(i), code: `Digit${i}` });
+    await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key: String(i), code: `Digit${i}` });
+  }
+  const activeFormCount = await client.evalJs(`document.querySelectorAll('#formationGrid .form-btn.active').length`);
+  assert.equal(activeFormCount, 1);
+
+  // Detach (E) and Recall (R) on Old Marshal Vanguard (has hyperion_kai)
+  await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'e', code: 'KeyE' });
+  await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'e', code: 'KeyE' });
+  await sleep(100);
+  const detachedVisible = await client.evalJs(`!document.querySelector('#btnRecall').classList.contains('hidden')`);
+  assert.equal(detachedVisible, true, 'E should detach wing and reveal Rejoin (R)');
+
+  await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'r', code: 'KeyR' });
+  await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'r', code: 'KeyR' });
+  await sleep(100);
+  const recalledHidden = await client.evalJs(`document.querySelector('#btnRecall').classList.contains('hidden')`);
+  assert.equal(recalledHidden, true, 'R should recall wing back into parent fleet');
+
+  // Space pause & unpause
+  await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space' });
+  await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space' });
+  assert.equal(await client.evalJs(`document.querySelector('#btnPause').classList.contains('paused')`), true);
+  await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space' });
+  await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space' });
+  assert.equal(await client.evalJs(`document.querySelector('#btnPause').classList.contains('paused')`), false);
+
+  // Wait for Q skill CP ready, trigger Q, verify dramatic #cutin displays with valid portrait
+  await client.waitFor('!document.querySelector("#btnSkill").disabled', 15000, 150);
+  await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'q', code: 'KeyQ' });
+  await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'q', code: 'KeyQ' });
+  await client.waitFor('!document.querySelector("#cutin").classList.contains("hidden")', 3000, 50);
+
+  const cutinState = await client.evalJs(`(() => ({
+    skill: document.querySelector('#cutinSkill').textContent,
+    imgOk: document.querySelector('#cutinImg').complete && document.querySelector('#cutinImg').naturalWidth > 0,
+  }))()`);
+  assert.match(cutinState.skill, /IRON SOVEREIGN/i);
+  assert.equal(cutinState.imgOk, true);
+
+  // Select all fleets (F) and return to menu
+  await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'f', code: 'KeyF' });
+  await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'f', code: 'KeyF' });
+  assert.equal(await client.evalJs(`document.querySelectorAll('#fleetRoster .roster-card.selected').length`), 2);
+
+  await client.evalJs(`document.querySelector('#btnMenu').click()`);
+  await client.waitFor('!document.querySelector("#launcher").classList.contains("hidden")');
+  console.log('PASS: Beta Skirmish (Retired General) & v0.1 tactical controls (pan/zoom/formations/detach/recall/Q cut-in/pause/speed) verified');
+
+  assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors.join(' | ')}`);
+  assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join(' | ')}`);
+  assert.deepEqual(httpErrors, [], `Unexpected HTTP >=400 errors: ${httpErrors.join(' | ')}`);
+  assert.deepEqual(romRequests, [], `Forbidden ROM requests: ${romRequests.join(' | ')}`);
+
+  console.log('\nfleet-e2e: ALL CHECKS PASSED (0 console errors, 0 pageerrors, 0 HTTP errors, 0 ROM requests)');
+} finally {
+  if (client) await client.close();
+  if (chromeProc) {
+    try { chromeProc.kill('SIGKILL'); } catch {}
+  }
+  if (serverProc) {
+    try { serverProc.kill('SIGTERM'); } catch {}
+  }
+  rmSync(userDataDir, { recursive: true, force: true });
+}

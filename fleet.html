@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Earthlight: Galactic Chronicles — Galactic Campaign &amp; 3D Fleet Combat</title>
+  <link rel="stylesheet" href="css/fleet.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./js/vendor/three/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="battleCanvas3d"></canvas>
+  <canvas id="battleCanvas"></canvas>
+
+  <!-- Title / Mode Launcher Overlay -->
+  <div id="launcher" class="overlay">
+    <div class="launcher-card">
+      <div class="eyebrow">SATO'S HARVEST SPIN-OFF · ROM-FREE DE NOVO ENGINE · 3-POWER GALACTIC EDITION</div>
+      <h1>EARTHLIGHT: GALACTIC CHRONICLES</h1>
+      <p class="subtitle">
+        After escaping Earth, Dr. Vane created <strong>Vespera</strong> from his specimens in deep space.
+        She murdered him, seized sister colony <strong>New Arcadia</strong>, enslaved human worlds, and now tempts Coalition officers with fiefdoms while the <strong>Free Belt Syndicate</strong> controls the southern flank.
+      </p>
+
+      <!-- Top-Level Mode Tabs -->
+      <div class="mode-tabs" id="launcherModeTabs" role="tablist">
+        <button id="tabCampaign" class="mode-tab active" data-mode="campaign" role="tab" aria-selected="true">
+          ✦ Galactic Campaign <small>3-Power ROTK Strategy</small>
+        </button>
+        <button id="tabSkirmish" class="mode-tab" data-mode="skirmish" role="tab" aria-selected="false">
+          ⚔ Beta Skirmish <small>Quick Tactical Scenarios</small>
+        </button>
+      </div>
+
+      <div class="setup-grid">
+        <div class="setup-section">
+          <h3>1. Commander-in-Chief (Yang-Class Tactician)</h3>
+          <div class="gender-row" id="genderRow">
+            <button class="choice-btn active" data-gender="male">
+              <span class="badge">GRAND MARSHAL</span>
+              <strong>Commander Ren</strong>
+              <small>Male · "The Magician of Eden"</small>
+            </button>
+            <button class="choice-btn" data-gender="female">
+              <span class="badge">GRAND MARSHAL</span>
+              <strong>Commander Lin</strong>
+              <small>Female · "The Magician of Eden"</small>
+            </button>
+          </div>
+          <div class="advisor-note">
+            <img src="art/farm/people/general_front.webp" alt="Retired General">
+            <div>
+              <strong>General (Retired Commander-in-Chief):</strong>
+              "Vespera holds Titan Gate Fortress and New Arcadia. Guard your officers' loyalty, train carrier pilots before sorting wings, and decide whether to buy off or crush the Free Belt Syndicate."
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode Panel A: Galactic Campaign -->
+        <div class="setup-section" id="panelCampaign">
+          <h3>2. Galactic Campaign Operations</h3>
+          <div class="campaign-launch-box">
+            <p class="camp-intro-text">
+              Command <strong>Eden Coalition</strong> across a 17-sector star map. Manage colony credits, minerals, and Sato's agriculture; build Carriers, Battleships, Cruisers, and Destroyers; research Apex tech with <strong>Tika Brandt</strong> &amp; <strong>Prof. Hal Ruess</strong>; and command live LoGH tactical battles.
+            </p>
+            <div class="campaign-launch-btns">
+              <button id="btnNewCampaign" class="primary-btn">NEW GALACTIC CAMPAIGN</button>
+              <button id="btnContinueCampaign" class="secondary-btn hidden">CONTINUE CAMPAIGN</button>
+            </div>
+            <div id="continueSaveMeta" class="save-meta hidden"></div>
+
+            <div class="json-load-box">
+              <div class="json-load-header">
+                <span>Load JSON Save File</span>
+                <label class="mini-btn file-label" for="saveFileInput">Choose .json File</label>
+                <input id="saveFileInput" type="file" accept=".json,application/json" class="hidden">
+              </div>
+              <div class="json-paste-row">
+                <textarea id="jsonPasteInput" rows="2" placeholder="Or paste exported Earthlight campaign JSON here..."></textarea>
+                <button id="btnLoadJsonPaste" class="mini-btn">Load JSON</button>
+              </div>
+              <div id="launcherSaveStatus" class="save-status"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode Panel B: Beta Skirmish (Preserves v0.1 DOM IDs) -->
+        <div class="setup-section hidden" id="panelSkirmish">
+          <h3>2. Select Beta Battle Scenario</h3>
+          <div class="scenario-list" id="scenarioList"></div>
+        </div>
+      </div>
+
+      <div class="controls-strip">
+        <span><kbd>L-Click</kbd>: Select / Move / Attack</span>
+        <span><kbd>Drag</kbd> / <kbd>Z</kbd><kbd>X</kbd>: Rotate 3D</span>
+        <span>2-Finger Scroll / <kbd>WASD</kbd>: Pan</span>
+        <span>Pinch / <kbd>+</kbd><kbd>-</kbd>: Zoom</span>
+        <span><kbd>C</kbd>: Camera Pitch</span>
+        <span><kbd>1</kbd>–<kbd>5</kbd>: Formation</span>
+        <span><kbd>Q</kbd>: Skill</span>
+        <span><kbd>Space</kbd>: Pause</span>
+      </div>
+
+      <div class="launch-actions hidden" id="skirmishLaunchActions">
+        <button id="btnLaunch" class="primary-btn">LAUNCH BETA BATTLE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Strategic Galactic Campaign Screen -->
+  <div id="campaignScreen" class="campaign-screen hidden">
+    <header id="campTopBar" class="camp-topbar">
+      <div class="camp-brand">
+        <button id="btnCampMenu" class="mini-btn" title="Back to Title Launcher">☰ Title</button>
+        <div class="camp-turn-pill">
+          <span>TURN</span>
+          <strong id="campTurn">1</strong>
+        </div>
+      </div>
+
+      <div class="camp-resources">
+        <div class="res-pill" title="Coalition Credits"><span class="res-lbl">CREDITS</span><strong id="campCredits">900</strong></div>
+        <div class="res-pill" title="Hull Alloy Minerals"><span class="res-lbl">MINERALS</span><strong id="campMinerals">560</strong></div>
+        <div class="res-pill" title="Food Stock & Net Agriculture vs Fleet Upkeep"><span class="res-lbl">FOOD / UPKEEP</span><strong id="campFood">620</strong><small id="campFoodBalance"></small></div>
+        <div class="res-pill" title="Fleet Supply Readiness"><span class="res-lbl">SUPPLY</span><strong id="campSupply">100%</strong></div>
+        <div class="res-pill" title="Available Crew Pool"><span class="res-lbl">CREW</span><strong id="campCrew">360</strong></div>
+        <div class="res-pill" title="Carrier Pilot Training Level (0-100%)"><span class="res-lbl">PILOTS</span><strong id="campPilotTraining">28%</strong></div>
+        <div class="res-pill res-tech" id="campResearchPill" title="Active R&D Progress — Click to Open Visual Tech Tree (T)">
+          <span class="res-lbl">R&amp;D</span>
+          <strong id="campResearchStatus">Idle</strong>
+          <button id="btnOpenTechTreeTop" class="tech-tree-pill-btn" title="Open Visual Tech Tree (T)">✦ Tree</button>
+        </div>
+      </div>
+
+      <div id="floatDeltaLayer" class="float-delta-layer"></div>
+
+      <div class="camp-actions">
+        <button id="btnEngageBattle" class="battle-alert-btn hidden">⚔ ENGAGE BATTLE (<span id="pendingBattleCount">0</span>)</button>
+        <button id="btnNextTurn" class="primary-btn compact-btn">NEXT TURN ▸</button>
+        <button id="btnSaveBrowser" class="mini-btn" title="Save to Browser localStorage">Save</button>
+        <button id="btnExportJson" class="mini-btn" title="Export Campaign JSON">Export JSON</button>
+        <label class="mini-btn file-label" for="campImportFile" title="Import Campaign JSON">Import</label>
+        <input id="campImportFile" type="file" accept=".json,application/json" class="hidden">
+      </div>
+    </header>
+
+    <div id="campBanner" class="camp-banner hidden"></div>
+
+    <div class="camp-workspace">
+      <!-- Left: 17-Sector Star Map -->
+      <section class="camp-map-pane">
+        <div class="map-toolbar">
+          <div class="map-legend">
+            <span class="leg-item"><i class="dot dot-eden"></i> Eden Coalition</span>
+            <span class="leg-item"><i class="dot dot-chimera"></i> Chimera Armada</span>
+            <span class="leg-item"><i class="dot dot-syndicate"></i> Free Belt Syndicate</span>
+            <span class="leg-item"><i class="dot dot-fortress"></i> Titan Gate Fortress</span>
+            <span class="leg-item"><i class="dot dot-human"></i> Occupied Human World</span>
+          </div>
+          <div id="campSelectedHint" class="map-hint">Click a sector to inspect · Select a fleet then click an adjacent lane to march</div>
+        </div>
+        <div class="map-canvas-wrap">
+          <canvas id="campaignCanvas" width="1000" height="620"></canvas>
+        </div>
+        <div id="campMapFooter" class="map-footer"></div>
+      </section>
+
+      <!-- Right: ROTK Command Deck -->
+      <aside class="camp-deck">
+        <nav class="camp-tabs" id="campDeckTabs">
+          <button id="tabBtnOps" class="camp-tab active" data-tab="ops">Sector &amp; Fleets</button>
+          <button id="tabBtnOfficers" class="camp-tab" data-tab="officers">Officers &amp; Ranks</button>
+          <button id="tabBtnTech" class="camp-tab" data-tab="tech">R&amp;D Tech</button>
+          <button id="tabBtnDiplo" class="camp-tab" data-tab="diplo">Diplomacy &amp; Intel</button>
+          <button id="tabBtnLog" class="camp-tab" data-tab="log">Chronicle</button>
+        </nav>
+
+        <div id="campTabContent" class="camp-tab-content"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Top Tactical Battle Bar (Preserved v0.1 DOM IDs) -->
+  <header id="topBar" class="hud hidden">
+    <div class="hud-left">
+      <button id="btnMenu" class="mini-btn" title="Back to Scenarios / Campaign">☰ Menu</button>
+      <div class="scenario-badge">
+        <span id="hudScenarioName">CORRIDOR CHOKEPOINT</span>
+        <span id="hudClock">00:00</span>
+      </div>
+    </div>
+
+    <div class="balance-wrap">
+      <div class="balance-labels">
+        <span class="eden-text">EDEN COALITION <strong id="hudEdenShips">0</strong></span>
+        <span class="chimera-text"><strong id="hudEnemyShips">0</strong> <span id="hudEnemyFactionLabel">VESPERA ARMADA</span></span>
+      </div>
+      <div class="balance-bar">
+        <div id="hudEdenBar" class="balance-eden" style="width:50%"></div>
+        <div id="hudEnemyBar" class="balance-enemy" style="width:50%"></div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="speed-group">
+        <button id="btnRotLeft" class="spd-btn cam-btn" title="Rotate Camera Left 45° (Z / [)">↺</button>
+        <button id="btnCamView" class="spd-btn cam-btn" title="Cycle 3D Camera Angle (C)">🎥 3D Tactical</button>
+        <button id="btnRotRight" class="spd-btn cam-btn" title="Rotate Camera Right 45° (X / ])">↻</button>
+      </div>
+      <div class="speed-group">
+        <button id="btnZoomOut" class="spd-btn" title="Zoom Out (-)">−</button>
+        <button id="btnZoomFit" class="spd-btn" title="Reset Camera (0)">Fit</button>
+        <button id="btnZoomIn" class="spd-btn" title="Zoom In (+)">+</button>
+      </div>
+      <div class="speed-group">
+        <button id="btnPause" class="spd-btn" title="Pause (Space)">⏸</button>
+        <button class="spd-btn" data-spd="0.5">0.5×</button>
+        <button class="spd-btn active" data-spd="1">1×</button>
+        <button class="spd-btn" data-spd="2">2×</button>
+        <button class="spd-btn" data-spd="4">4×</button>
+      </div>
+      <button id="btnSound" class="mini-btn" title="Toggle Audio">🔊</button>
+    </div>
+  </header>
+
+  <!-- Left Fleet Roster Strip -->
+  <aside id="fleetRoster" class="hud hidden"></aside>
+
+  <!-- LoGH Dramatic Admiral Skill Cut-in Banner -->
+  <div id="cutin" class="cutin hidden">
+    <img id="cutinImg" src="" alt="">
+    <div class="cutin-text">
+      <div id="cutinRank" class="cutin-rank"></div>
+      <div id="cutinSkill" class="cutin-skill"></div>
+      <div id="cutinQuote" class="cutin-quote"></div>
+    </div>
+  </div>
+
+  <!-- Radio Comms Toast (Bottom-Left above panel) -->
+  <div id="commsBox" class="comms hidden">
+    <img id="commsImg" src="" alt="">
+    <div>
+      <div id="commsSpeaker" class="comms-speaker"></div>
+      <div id="commsLine" class="comms-line"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Command Deck (Preserved v0.1 DOM IDs) -->
+  <footer id="cmdDeck" class="hud hidden">
+    <div class="cmd-admiral" id="cmdAdmiral">
+      <img id="selPortrait" src="" alt="">
+      <div class="cmd-admiral-info">
+        <div class="cmd-name-row">
+          <strong id="selName">Select a Fleet</strong>
+          <span id="selRank" class="rank-pill"></span>
+        </div>
+        <div id="selTitle" class="cmd-sub"></div>
+        <div class="stat-bars">
+          <div class="bar-row"><span>HULL</span><div class="bar"><i id="barHull" class="fill-hull"></i></div><b id="valHull">0</b></div>
+          <div class="bar-row"><span>MORALE</span><div class="bar"><i id="barMorale" class="fill-morale"></i></div><b id="valMorale">0</b></div>
+          <div class="bar-row"><span>SUPPLY</span><div class="bar"><i id="barSupply" class="fill-supply"></i></div><b id="valSupply">0</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cmd-divisions" id="cmdDivisions"></div>
+
+    <div class="cmd-orders">
+      <div class="order-label">FORMATION <small>(1–5)</small></div>
+      <div class="formation-grid" id="formationGrid"></div>
+      <div class="action-row">
+        <button id="btnSkill" class="skill-btn" disabled>
+          <span class="key">Q</span>
+          <span id="btnSkillLabel">Command Skill</span>
+          <span id="btnSkillCp" class="cp-tag">0/100 CP</span>
+        </button>
+        <button id="btnDetach" class="act-btn" title="Detach Destroyer/Strike Wing (E)">
+          <span class="key">E</span> Detach Wing
+        </button>
+        <button id="btnRecall" class="act-btn hidden" title="Rejoin Parent Fleet (R)">
+          <span class="key">R</span> Rejoin
+        </button>
+      </div>
+    </div>
+
+    <div class="minimap-wrap">
+      <canvas id="minimap" width="216" height="132"></canvas>
+      <div class="minimap-caption" id="minimapCaption">TACTICAL RADAR</div>
+    </div>
+  </footer>
+
+  <!-- Victory / Defeat Overlay -->
+  <div id="resultModal" class="overlay hidden">
+    <div class="result-card">
+      <div id="resTag" class="eyebrow">SECTOR SECURED</div>
+      <h2 id="resTitle">VICTORY</h2>
+      <p id="resDesc"></p>
+      <div id="resStats" class="res-stats"></div>
+      <div class="launch-actions">
+        <button id="btnReturnCampaign" class="primary-btn hidden">RETURN TO CAMPAIGN</button>
+        <button id="btnReplay" class="primary-btn">REPLAY BATTLE</button>
+        <button id="btnBackScenarios" class="secondary-btn">CHOOSE SCENARIO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Visual Branching Tech Tree Modal -->
+  <div id="techTreeModal" class="overlay tech-tree-overlay hidden"></div>
+
+  <!-- RTK8-style Sweeping Turn Transition Banner -->
+  <div id="turnBanner" class="turn-banner hidden">
+    <div class="turn-banner-inner">
+      <div class="tb-eyebrow">STRATEGIC PHASE</div>
+      <div id="turnBannerTitle" class="tb-title">TURN 2</div>
+      <div id="turnBannerSub" class="tb-sub">Eden Coalition Economy &amp; Fleets Updated</div>
+    </div>
+  </div>
+
+  <!-- Ceremonial Portrait Event Card Modal -->
+  <div id="eventModal" class="event-toast hidden">
+    <img id="eventImg" src="" alt="">
+    <div class="event-toast-body">
+      <div id="eventTag" class="event-tag">CHRONICLE EVENT</div>
+      <strong id="eventTitle"></strong>
+      <p id="eventDesc"></p>
+    </div>
+    <button id="btnCloseEvent" class="mini-btn">OK</button>
+  </div>
+
+  <script type="module" src="js/fleet/main.js"></script>
+</body>
+</html>
