@@ -523,5 +523,60 @@ test('sim.sorties launch from carriers/flagships, strike targets, scale with win
   assert.ok(aaRegulus > aaHannibal * 1.8, `Regulus Kai AA (${aaRegulus.toFixed(1)}) must massively beat Hannibal Kai (${aaHannibal.toFixed(1)})`);
 });
 
+// 8. Phase 2: 16 New Combat Tech Bonuses & Generic Pilot (+5%) vs Unique Ace (+22%)
+test('Phase 2 combat techs & generic pilot vs unique ace capability gap', () => {
+  const mkSim = (unlockedTechs = [], equippedAceId = null) => new FleetBattleSim({
+    arena: { w: 2000, h: 1200 },
+    unlockedTechs,
+    pilotTraining: 60,
+    edenFleets: [
+      {
+        admiral: 'player', x: 700, y: 600, yaw: 0, formation: 'line',
+        divs: [{ typeId: 'selene_kai', equippedAceId, embarkedWings: ['pallas_kai', 'athena_kai'] }, 'azoras_kai', 'regulus_kai'],
+      },
+    ],
+    enemyFleets: [
+      {
+        admiral: 'kraven', x: 960, y: 600, yaw: Math.PI, formation: 'line',
+        divs: ['acid_leviathan'],
+      },
+    ],
+  });
+
+  const sBase = mkSim([]);
+  const sTech = mkSim([
+    'armor_metallurgy', 'broadside_fire_control', 'super_dreadnought_doctrine',
+    'point_defense_matrix', 'phase_barrier_harmonics', 'earthlight_resonance_core',
+    'catapult_launch_decks', 'ace_combat_telemetry', 'tactical_holo_network',
+  ]);
+  const eB = sBase.fleets[0], cB = sBase.fleets[1];
+  const eT = sTech.fleets[0], cT = sTech.fleets[1];
+
+  assert.ok(eT.divisions[1].maxHp > eB.divisions[1].maxHp * 1.13, 'armor_metallurgy +14% HP');
+  assert.ok(eT.divisions[1].maxShield > eB.divisions[1].maxShield * 1.25, 'super_dreadnought + earthlight shields');
+
+  const dBase = sBase.computeDamage(eB, eB.divisions[1], cB, cB.divisions[0], FORMATIONS.line).amount;
+  const dTech = sTech.computeDamage(eT, eT.divisions[1], cT, cT.divisions[0], FORMATIONS.line).amount;
+  assert.ok(dTech > dBase * 1.32, `expected super_dreadnought + earthlight boost (${dTech.toFixed(1)} vs ${dBase.toFixed(1)})`);
+
+  // Phase barrier reduces incoming beam damage
+  const inBase = sBase.computeDamage(cB, cB.divisions[0], eB, eB.divisions[1], FORMATIONS.line).amount;
+  const inTech = sTech.computeDamage(cT, cT.divisions[0], eT, eT.divisions[1], FORMATIONS.line).amount;
+  assert.ok(inTech < inBase * 0.9, 'phase_barrier_harmonics cuts incoming beam damage');
+
+  // CP gain rate boosted by tactical_holo_network + earthlight_resonance_core
+  const cp0B = eB.cp, cp0T = eT.cp;
+  sBase.step(0.05); sTech.step(0.05);
+  assert.ok((eT.cp - cp0T) > (eB.cp - cp0B) * 1.35, 'CP rate boosted');
+
+  // Generic pilot (+5%) strictly weaker than Unique Ace Sora (+22%)
+  const sGen = mkSim([], 'gen_pilot_999');
+  const sSora = mkSim([], 'sora');
+  assert.ok(
+    sSora.fleets[0].divisions[0].airWingStrikePower > sGen.fleets[0].divisions[0].airWingStrikePower * 1.14,
+    'Unique Ace Sora must significantly outperform Generic Pilot',
+  );
+});
+
 console.log(`\nfleet-combat: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

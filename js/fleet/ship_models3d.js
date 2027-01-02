@@ -2099,15 +2099,18 @@ function createTurntableSlot() {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1.6, 0.5, 400);
 
-    scene.add(new THREE.HemisphereLight(0x9ad8ff, 0x1a102b, 1.35));
-    const key = new THREE.DirectionalLight(0xfff4e0, 2.4);
-    key.position.set(34, 48, 28);
+    scene.add(new THREE.HemisphereLight(0xa2dcff, 0x1a102b, 1.38));
+    const key = new THREE.DirectionalLight(0xfff5e4, 2.55);
+    key.position.set(36, 50, 30);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0x4cb8ff, 1.55);
-    rim.position.set(-30, 14, -30);
+    const fill = new THREE.DirectionalLight(0xcbe8ff, 0.78);
+    fill.position.set(-24, 24, 28);
+    scene.add(fill);
+    const rim = new THREE.DirectionalLight(0x52c4ff, 1.75);
+    rim.position.set(-32, 16, -32);
     scene.add(rim);
-    const accentRim = new THREE.DirectionalLight(0xff72b4, 0.65);
-    accentRim.position.set(0, -14, -32);
+    const accentRim = new THREE.DirectionalLight(0xff84bc, 0.72);
+    accentRim.position.set(0, -14, -34);
     scene.add(accentRim);
 
     // Dual concentric holographic pedestal rings
@@ -2134,7 +2137,7 @@ function createTurntableSlot() {
       yaw: 0.58, pitch: 0.34, zoom: 1.0,
       targetYaw: 0.58, targetPitch: 0.34, targetZoom: 1.0,
       autoRotate: true, interactive: true, allowZoom: true,
-      minZoom: 0.55, maxZoom: 2.4,
+      minZoom: 0.42, maxZoom: 2.8,
       dragging: false, dragResumeAt: 0,
     };
     turntableSlots.push(slot);
@@ -2189,6 +2192,8 @@ function resizeSlot(slot) {
   if (!slot.mount) return;
   const w = Math.max(160, Math.round(slot.mount.clientWidth || 240));
   const h = Math.max(100, Math.round(slot.mount.clientHeight || 150));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (slot.renderer.getPixelRatio() !== dpr) slot.renderer.setPixelRatio(dpr);
   slot.renderer.setSize(w, h, false);
   slot.camera.aspect = w / h;
   slot.camera.updateProjectionMatrix();
@@ -2211,17 +2216,29 @@ function setSlotShip(slot, typeId) {
 
 /**
  * Interactive 360° Orbit & Zoom 3D PBR Ship Turntable.
- * opts: { interactive = true, zoom = true, autoRotate = true, initialYaw = 0.58, initialPitch = 0.34, minZoom = 0.55, maxZoom = 2.4 }
+ * opts: { interactive = true, zoom = true, autoRotate = true, initialYaw = 0.58, initialPitch = 0.34, initialZoom = 1.0, minZoom = 0.42, maxZoom = 2.8 }
+ * Zoom semantics: higher zoom = closer camera (dist = 48 / zoom), so zoomBy(1.25) zooms IN and zoomBy(0.8) zooms OUT.
  */
 export function mountShipTurntable(container, typeId, artKeyFallback = null, opts = {}) {
   if (!container) return null;
+  const minZoom = opts.minZoom ?? 0.42;
+  const maxZoom = opts.maxZoom ?? 2.8;
+  const clampZ = (z) => Math.max(minZoom, Math.min(maxZoom, Number.isFinite(z) ? z : 1.0));
   const slot = acquireSlotFor(container);
   if (!slot) {
     const imgUrl = artKeyFallback ? getShipPreviewDataUrl(artKeyFallback) : '';
     container.innerHTML = imgUrl
       ? `<img class="tt-fallback-img" src="${imgUrl}" alt="${typeId}">`
       : '';
-    return { stop() {}, setShip() {}, resetView() {} };
+    let fbZoom = clampZ(opts.initialZoom ?? 1.0);
+    return {
+      stop() {},
+      setShip() {},
+      setZoom(z) { fbZoom = clampZ(z); return fbZoom; },
+      getZoom() { return fbZoom; },
+      zoomBy(factor) { fbZoom = clampZ(fbZoom * factor); return fbZoom; },
+      resetView() { fbZoom = clampZ(opts.initialZoom ?? 1.0); },
+    };
   }
 
   cleanupSlot(slot);
@@ -2232,11 +2249,11 @@ export function mountShipTurntable(container, typeId, artKeyFallback = null, opt
   slot.interactive = opts.interactive !== false;
   slot.allowZoom = opts.zoom !== false;
   slot.autoRotate = opts.autoRotate !== false;
-  slot.minZoom = opts.minZoom ?? 0.55;
-  slot.maxZoom = opts.maxZoom ?? 2.4;
+  slot.minZoom = minZoom;
+  slot.maxZoom = maxZoom;
   slot.yaw = slot.targetYaw = opts.initialYaw ?? 0.58;
   slot.pitch = slot.targetPitch = opts.initialPitch ?? 0.34;
-  slot.zoom = slot.targetZoom = 1.0;
+  slot.zoom = slot.targetZoom = clampZ(opts.initialZoom ?? 1.0);
   slot.dragging = false;
   slot.dragResumeAt = 0;
 
@@ -2254,19 +2271,46 @@ export function mountShipTurntable(container, typeId, artKeyFallback = null, opt
     slot.resizeObserver.observe(container);
   }
 
-  // Interactive mouse/trackpad orbit drag + wheel/pinch zoom
+  // Interactive mouse/trackpad orbit drag + wheel/pinch zoom (with smooth damping)
   if (slot.interactive) {
     let lastX = 0;
     let lastY = 0;
+    const activePointers = new Map();
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1.0;
+
+    const getPinchDist = () => {
+      const pts = [...activePointers.values()];
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    };
+
     const onPointerDown = (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      slot.dragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      slot.canvas.style.cursor = 'grabbing';
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2 && slot.allowZoom) {
+        pinchStartDist = getPinchDist();
+        pinchStartZoom = slot.targetZoom;
+        slot.dragging = false;
+      } else {
+        slot.dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        slot.canvas.style.cursor = 'grabbing';
+      }
       try { slot.canvas.setPointerCapture(e.pointerId); } catch {}
     };
     const onPointerMove = (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2 && slot.allowZoom && pinchStartDist > 8) {
+        const cur = getPinchDist();
+        if (cur > 8) {
+          slot.targetZoom = Math.max(slot.minZoom, Math.min(slot.maxZoom, pinchStartZoom * (cur / pinchStartDist)));
+          slot.dragResumeAt = performance.now() + 2200;
+        }
+        return;
+      }
       if (!slot.dragging) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
@@ -2277,24 +2321,28 @@ export function mountShipTurntable(container, typeId, artKeyFallback = null, opt
       slot.dragResumeAt = performance.now() + 2600;
     };
     const onPointerUp = (e) => {
-      if (!slot.dragging) return;
-      slot.dragging = false;
-      slot.canvas.style.cursor = 'grab';
-      slot.dragResumeAt = performance.now() + 2600;
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) pinchStartDist = 0;
+      if (activePointers.size === 0) {
+        slot.dragging = false;
+        slot.canvas.style.cursor = 'grab';
+        slot.dragResumeAt = performance.now() + 2600;
+      }
       try { slot.canvas.releasePointerCapture(e.pointerId); } catch {}
     };
     const onWheel = (e) => {
       if (!slot.allowZoom) return;
       e.preventDefault();
       e.stopPropagation();
-      const factor = Math.exp(e.deltaY * 0.0014);
+      // Scroll up / pinch-out (negative deltaY) zooms IN (increases targetZoom)
+      const factor = Math.exp(-e.deltaY * 0.0013);
       slot.targetZoom = Math.max(slot.minZoom, Math.min(slot.maxZoom, slot.targetZoom * factor));
       slot.dragResumeAt = performance.now() + 2000;
     };
     const onDblClick = () => {
       slot.targetYaw = opts.initialYaw ?? 0.58;
       slot.targetPitch = opts.initialPitch ?? 0.34;
-      slot.targetZoom = 1.0;
+      slot.targetZoom = clampZ(opts.initialZoom ?? 1.0);
     };
 
     slot.canvas.addEventListener('pointerdown', onPointerDown);
@@ -2328,12 +2376,13 @@ export function mountShipTurntable(container, typeId, artKeyFallback = null, opt
     if (slot.autoRotate && !slot.dragging && now >= slot.dragResumeAt) {
       slot.targetYaw += dt * 0.42;
     }
-    const ease = Math.min(1, dt * 10);
-    slot.yaw += (slot.targetYaw - slot.yaw) * ease;
-    slot.pitch += (slot.targetPitch - slot.pitch) * ease;
-    slot.zoom += (slot.targetZoom - slot.zoom) * ease;
+    const orbitEase = Math.min(1, dt * 10);
+    const zoomEase = Math.min(1, dt * 8.5);
+    slot.yaw += (slot.targetYaw - slot.yaw) * orbitEase;
+    slot.pitch += (slot.targetPitch - slot.pitch) * orbitEase;
+    slot.zoom += (slot.targetZoom - slot.zoom) * zoomEase;
 
-    const dist = 48.0 * slot.zoom;
+    const dist = 48.0 / Math.max(0.25, slot.zoom);
     const cp = Math.cos(slot.pitch);
     slot.camera.position.set(
       Math.sin(slot.yaw) * cp * dist,
@@ -2350,13 +2399,22 @@ export function mountShipTurntable(container, typeId, artKeyFallback = null, opt
   };
   slot.rafId = requestAnimationFrame(tick);
 
+  const setZoom = (z) => {
+    slot.targetZoom = Math.max(slot.minZoom, Math.min(slot.maxZoom, Number.isFinite(z) ? z : 1.0));
+    slot.dragResumeAt = performance.now() + 2000;
+    return slot.targetZoom;
+  };
+
   return {
     stop() { cleanupSlot(slot); },
     setShip(newId) { setSlotShip(slot, newId); },
+    setZoom,
+    getZoom() { return slot.targetZoom; },
+    zoomBy(factor) { return setZoom(slot.targetZoom * (Number.isFinite(factor) && factor > 0 ? factor : 1.0)); },
     resetView() {
       slot.targetYaw = opts.initialYaw ?? 0.58;
       slot.targetPitch = opts.initialPitch ?? 0.34;
-      slot.targetZoom = 1.0;
+      slot.targetZoom = clampZ(opts.initialZoom ?? 1.0);
     },
   };
 }

@@ -4,10 +4,12 @@ import {
   ACE_PROFILES,
   CHIMERA_ADMIRALS,
   COLONY_UPGRADES,
+  DEDICATED_ACES,
   DEFAULT_EMBARKED_WINGS,
   EARTH_PROJECTS,
   FLAGSHIP_BY_ADMIRAL,
   FLEET_UPGRADES,
+  GENERIC_ACE_PROFILE,
   LOCAL_SIM_MODULES,
   RESEARCHERS,
   SECTORS,
@@ -22,6 +24,7 @@ import {
   getNextRank,
   getRankInfo,
   makeCoreEdenAdmirals,
+  resolveAceProfile,
 } from './roster.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -207,6 +210,8 @@ export function createCampaignState({ playerGender = 'male', difficulty = 'norma
     fleets: [],
     reserveDivisions: [],
     reserveWings: ['mars_kai', 'lobster_kai', 'titan_kai', 'crane_kai'],
+    recruitedAces: [],
+    genericPilots: [],
 
     fleetUpgrades: {
       hull_plating: 0,
@@ -674,6 +679,12 @@ export function unloadCarrierWing(state, fleetId, divId, wingIdx) {
   };
 }
 
+function getEffectiveMaxFleets(state, off) {
+  const rankInfo = getRankInfo(off?.rankId || off?.rank);
+  const staffBonus = (!off?.isGeneric && off?.faction === 'eden' && state.research?.unlocked?.includes('grand_marshal_staff')) ? 1 : 0;
+  return rankInfo.maxFleets + staffBonus;
+}
+
 export function createFleet(state, sectorId, admiralId, divisionSpecs = [], { callsign = null, formation = 'spindle' } = {}) {
   const sector = state.sectors[sectorId];
   if (!sector || sector.owner !== 'eden') {
@@ -687,9 +698,9 @@ export function createFleet(state, sectorId, admiralId, divisionSpecs = [], { ca
     const off = state.officers[admiralId];
     if (!off || off.isResearcher) return { ok: false, error: 'Officer cannot command a combat fleet.' };
     syncAssignedFleetIds(state);
-    const rankInfo = getRankInfo(off.rankId || off.rank);
-    if (off.assignedFleetIds.length >= rankInfo.maxFleets) {
-      return { ok: false, error: `${off.name} (${rankInfo.name}) is at max command limit (${rankInfo.maxFleets} fleet(s)).` };
+    const maxFleets = getEffectiveMaxFleets(state, off);
+    if (off.assignedFleetIds.length >= maxFleets) {
+      return { ok: false, error: `${off.name} (${getRankInfo(off.rankId || off.rank).name}) is at max command limit (${maxFleets} fleet(s)).` };
     }
   }
 
@@ -831,9 +842,10 @@ export function assignAdmiral(state, fleetId, officerId) {
 
   syncAssignedFleetIds(state);
   const rankInfo = getRankInfo(off.rankId || off.rank);
+  const maxFleets = getEffectiveMaxFleets(state, off);
   const currentCount = off.assignedFleetIds.filter((id) => id !== fleet.id).length;
-  if (currentCount >= rankInfo.maxFleets) {
-    return { ok: false, error: `${off.name} (${rankInfo.name}) cannot command more than ${rankInfo.maxFleets} fleet(s).` };
+  if (currentCount >= maxFleets) {
+    return { ok: false, error: `${off.name} (${rankInfo.name}) cannot command more than ${maxFleets} fleet(s).` };
   }
 
   // Mutual exclusivity: assigning as Admiral clears any carrier/wing Ace assignment
@@ -843,7 +855,7 @@ export function assignAdmiral(state, fleetId, officerId) {
   return { ok: true, fleet };
 }
 
-export function assignAce(state, fleetId, divIndexOrId, officerId) {
+export function assignAce(state, fleetId, divIndexOrId, aceOrPilotId) {
   let div = null;
   if (fleetId === 'reserve') {
     div = typeof divIndexOrId === 'number'
@@ -858,15 +870,10 @@ export function assignAce(state, fleetId, divIndexOrId, officerId) {
   }
   if (!div) return { ok: false, error: 'Division not found.' };
 
-  if (!officerId) {
+  if (!aceOrPilotId) {
     div.equippedAceId = null;
     return { ok: true, division: div };
   }
-
-  const off = state.officers[officerId];
-  if (!off || off.isResearcher) return { ok: false, error: 'Officer not available.' };
-  const aceProfile = ACE_PROFILES[officerId] || (off.aceProfileId && ACE_PROFILES[off.aceProfileId]);
-  if (!aceProfile) return { ok: false, error: `${off.name} is not a certified Fighter Ace.` };
 
   const st = SHIP_TYPES[div.typeId];
   if (!st || (!st.canEquipAce && st.class !== 'carrier' && st.class !== 'flagship')) {
@@ -876,14 +883,123 @@ export function assignAce(state, fleetId, divIndexOrId, officerId) {
     return { ok: false, error: 'Hephaestus supply carriers have no combat air wing for a Fighter Ace.' };
   }
 
-  // Mutual exclusivity: assigning as Ace clears any fleet Admiral assignment & previous Ace slot
-  for (const f of state.fleets) {
-    if (f.faction === 'eden' && f.admiralId === officerId) f.admiralId = null;
+  // Case 1: Hired Generic Wing Pilot (gen_pilot_<n>)
+  if (String(aceOrPilotId).startsWith('gen_pilot_')) {
+    if (!Array.isArray(state.genericPilots)) state.genericPilots = [];
+    const pilot = state.genericPilots.find((p) => p.id === aceOrPilotId);
+    if (!pilot) return { ok: false, error: 'Generic pilot not found in roster.' };
+    clearAceAssignment(state, aceOrPilotId);
+    div.equippedAceId = pilot.id;
+    return { ok: true, division: div, pilot };
   }
-  clearAceAssignment(state, officerId);
+
+  // Case 2: Dedicated Finite Unique Fighter Ace (must be recruited!)
+  if (DEDICATED_ACES[aceOrPilotId]) {
+    if (!Array.isArray(state.recruitedAces)) state.recruitedAces = [];
+    if (!state.recruitedAces.includes(aceOrPilotId)) {
+      return { ok: false, error: `${DEDICATED_ACES[aceOrPilotId].name} has not been recruited yet.` };
+    }
+    clearAceAssignment(state, aceOrPilotId);
+    div.equippedAceId = aceOrPilotId;
+    return { ok: true, division: div, ace: DEDICATED_ACES[aceOrPilotId] };
+  }
+
+  // Case 3: Dual-Use Admiral / Fighter Ace (mutually exclusive with Admiral fleet command)
+  const off = state.officers[aceOrPilotId];
+  if (!off || off.isResearcher) return { ok: false, error: 'Officer not available.' };
+  const aceProfile = ACE_PROFILES[aceOrPilotId] || (off.aceProfileId && ACE_PROFILES[off.aceProfileId]);
+  if (!aceProfile) return { ok: false, error: `${off.name} is not a certified Fighter Ace.` };
+
+  for (const f of state.fleets) {
+    if (f.faction === 'eden' && f.admiralId === aceOrPilotId) f.admiralId = null;
+  }
+  clearAceAssignment(state, aceOrPilotId);
   div.equippedAceId = aceProfile.id;
   syncAssignedFleetIds(state);
-  return { ok: true, division: div };
+  return { ok: true, division: div, ace: aceProfile };
+}
+
+export function recruitAce(state, aceId) {
+  const ace = DEDICATED_ACES[aceId];
+  if (!ace) return { ok: false, error: `Unknown unique Fighter Ace: ${aceId}.` };
+  if (!Array.isArray(state.recruitedAces)) state.recruitedAces = [];
+  if (state.recruitedAces.includes(aceId)) {
+    return { ok: false, error: `${ace.name} is already recruited (unique Fighter Ace, max 1).` };
+  }
+  const cost = ace.recruitCost || 140;
+  if (state.credits < cost) {
+    return { ok: false, error: `Insufficient credits to recruit ${ace.name} (needs ${cost} Cr).` };
+  }
+  state.credits -= cost;
+  state.recruitedAces.push(aceId);
+  pushEvent(state, 'recruit', `Unique Fighter Ace ${ace.name} joined the Eden Coalition air wing!`);
+  return { ok: true, ace, cost };
+}
+
+export function hireGenericAdmiral(state) {
+  const cost = 80;
+  if (state.credits < cost) return { ok: false, error: `Insufficient credits to commission generic officer (needs ${cost} Cr).` };
+  state.credits -= cost;
+  const id = makeUid(state, 'gen_adm');
+  const num = id.replace('gen_adm_', '');
+  const r = () => nextStateRng(state);
+  const officer = {
+    id,
+    name: `Capt. Reserve-${num}`,
+    rankId: 'captain',
+    rank: 'Captain',
+    maxFleets: 1,
+    isGeneric: true,
+    coreLoyalist: false,
+    loyalty: 75,
+    ambition: 35,
+    merit: 0,
+    title: 'Standard Coalition Line Captain',
+    portrait: 'art/fleet/portraits/generic_admiral.webp',
+    faction: 'eden',
+    signatureCraft: 'tiamat_kai',
+    stats: {
+      cmd: 54 + Math.floor(r() * 7), // 54..60
+      tac: 50 + Math.floor(r() * 9), // 50..58
+      log: 52 + Math.floor(r() * 7), // 52..58
+      ace: 46 + Math.floor(r() * 9), // 46..54
+    },
+    specialty: 'Standard academy graduate (noticeably weaker than Unique Admirals).',
+    strengths: ['Always Available (80 Cr)', 'Low Ambition (35)'],
+    quote: 'Holding formation — fire on my order.',
+    bio: 'A freshly commissioned Coalition reserve captain trained on standard academy manuals. Dependable for secondary patrol duties, though far less gifted than Eden’s named Admirals.',
+    skill: {
+      id: 'standard_volley',
+      name: 'Standard Volley',
+      cost: 100,
+      duration: 6,
+      quote: 'Hold steady — fire on my order.',
+    },
+    assignedFleetIds: [],
+  };
+  state.officers[id] = officer;
+  pushEvent(state, 'recruit', `Commissioned generic officer ${officer.name} (${cost} Cr).`);
+  return { ok: true, officer, cost };
+}
+
+export function hireGenericPilot(state) {
+  const cost = 50;
+  if (state.credits < cost) return { ok: false, error: `Insufficient credits to hire generic wing pilot (needs ${cost} Cr).` };
+  state.credits -= cost;
+  if (!Array.isArray(state.genericPilots)) state.genericPilots = [];
+  const id = makeUid(state, 'gen_pilot');
+  const num = id.replace('gen_pilot_', '');
+  const pilot = {
+    id,
+    name: `Flight Lt. Wing-${num}`,
+    aceProfileId: 'generic_pilot',
+    isGeneric: true,
+    aceBonus: GENERIC_ACE_PROFILE.aceBonus,
+    portrait: 'art/fleet/portraits/generic_pilot.webp',
+  };
+  state.genericPilots.push(pilot);
+  pushEvent(state, 'recruit', `Assigned generic wing pilot ${pilot.name} (${cost} Cr, +5% wing).`);
+  return { ok: true, pilot, cost };
 }
 
 export function setSatoLogistics(state, active) {
@@ -972,7 +1088,8 @@ export function recruitPrisoner(state, admiralId) {
   const prisoner = state.prisoners[admiralId];
   if (!prisoner) return { ok: false, error: 'Prisoner not found in detention.' };
   const baseCost = prisoner.persuadeCost || 160;
-  const discount = Math.min(0.45, state.espionage.persuadeBonus || 0);
+  const xenoDiscount = state.research?.unlocked?.includes('xeno_empathy_protocol') ? 0.25 : 0;
+  const discount = Math.min(0.65, (state.espionage.persuadeBonus || 0) + xenoDiscount);
   const cost = Math.round(baseCost * (1 - discount));
   if (state.credits < cost) return { ok: false, error: `Requires ${cost} credits to persuade ${prisoner.name}.` };
 
@@ -1005,36 +1122,44 @@ export function diplomacyAction(state, factionId, action) {
   if (factionId !== 'syndicate') {
     return { ok: false, error: 'Queen Vespera refuses diplomatic treaties.' };
   }
+  const hasDipCorps = state.research?.unlocked?.includes('diplomatic_corps');
+  const costMul = hasDipCorps ? 0.80 : 1.0;
+  const relMul = hasDipCorps ? 1.25 : 1.0;
+
   if (action === 'gift') {
-    if (state.credits < 90) return { ok: false, error: 'Requires 90 credits.' };
-    state.credits -= 90;
-    state.relations.syndicate = clamp(state.relations.syndicate + 18, -100, 100);
+    const cost = Math.round(90 * costMul);
+    if (state.credits < cost) return { ok: false, error: `Requires ${cost} credits.` };
+    state.credits -= cost;
+    state.relations.syndicate = clamp(state.relations.syndicate + Math.round(18 * relMul), -100, 100);
     return { ok: true, relations: state.relations.syndicate };
   }
   if (action === 'trade') {
-    if (state.credits < 100) return { ok: false, error: 'Requires 100 credits.' };
+    const cost = Math.round(100 * costMul);
+    if (state.credits < cost) return { ok: false, error: `Requires ${cost} credits.` };
     if (state.relations.syndicate < 0) return { ok: false, error: 'Syndicate relations too hostile for trade.' };
-    state.credits -= 100;
+    state.credits -= cost;
     if (state.treaties.syndicate === 'none') state.treaties.syndicate = 'trade';
-    state.relations.syndicate = clamp(state.relations.syndicate + 10, -100, 100);
+    state.relations.syndicate = clamp(state.relations.syndicate + Math.round(10 * relMul), -100, 100);
     pushEvent(state, 'diplomacy', 'Trade pact signed with the Free Belt Syndicate (+40 credits/turn).');
     return { ok: true, treaty: state.treaties.syndicate };
   }
   if (action === 'non_aggression') {
-    if (state.credits < 80) return { ok: false, error: 'Requires 80 credits.' };
+    const cost = Math.round(80 * costMul);
+    if (state.credits < cost) return { ok: false, error: `Requires ${cost} credits.` };
     if (state.relations.syndicate < 15) return { ok: false, error: 'Requires +15 Syndicate relations.' };
-    state.credits -= 80;
+    state.credits -= cost;
     if (state.treaties.syndicate !== 'alliance') state.treaties.syndicate = 'nap';
-    state.relations.syndicate = clamp(state.relations.syndicate + 12, -100, 100);
+    state.relations.syndicate = clamp(state.relations.syndicate + Math.round(12 * relMul), -100, 100);
     pushEvent(state, 'diplomacy', 'Non-aggression pact ratified with Archon Moraine.');
     return { ok: true, treaty: state.treaties.syndicate };
   }
   if (action === 'alliance') {
-    if (state.credits < 200) return { ok: false, error: 'Requires 200 credits.' };
+    const cost = Math.round(200 * costMul);
+    if (state.credits < cost) return { ok: false, error: `Requires ${cost} credits.` };
     if (state.relations.syndicate < 45) return { ok: false, error: 'Requires +45 Syndicate relations.' };
-    state.credits -= 200;
+    state.credits -= cost;
     state.treaties.syndicate = 'alliance';
-    state.relations.syndicate = clamp(state.relations.syndicate + 15, -100, 100);
+    state.relations.syndicate = clamp(state.relations.syndicate + Math.round(15 * relMul), -100, 100);
     pushEvent(state, 'diplomacy', 'Full military alliance forged with the Free Belt Syndicate!');
     return { ok: true, treaty: 'alliance' };
   }
@@ -1279,6 +1404,7 @@ export function evaluateDefections(state, rng = null) {
     .filter((s) => s.owner === 'chimera' && s.hasCapturedHumans)
     .length;
   const counterIntel = (state.espionage?.counterIntelTurns || 0) > 0;
+  const cipherMul = state.research?.unlocked?.includes('counter_espionage_cipher') ? 0.50 : 1.0;
   const defected = [];
 
   for (const off of Object.values(state.officers)) {
@@ -1287,10 +1413,10 @@ export function evaluateDefections(state, rng = null) {
     if (loyalty >= 60) continue;
 
     const prob = clamp(
-      (60 - loyalty) * 0.008
+      ((60 - loyalty) * 0.008
       + ((off.ambition || 50) / 100) * 0.08
       + occupiedHumanCount * 0.015
-      - (counterIntel ? 0.25 : 0),
+      - (counterIntel ? 0.25 : 0)) * cipherMul,
       0,
       0.35,
     );
@@ -1531,6 +1657,9 @@ export function stepTurn(state, options = {}) {
   const tradeBonus = (state.treaties.syndicate === 'trade' || state.treaties.syndicate === 'alliance') ? 0.12 : 0;
   const tradeFlat = (state.treaties.syndicate === 'trade' || state.treaties.syndicate === 'alliance') ? 40 : 0;
   const techAgriBonus = state.research.unlocked.includes('hydroponic_convoys') ? 0.25 : 0;
+  const techMineralBonus = state.research.unlocked.includes('deep_belt_extraction') ? 0.25 : 0;
+  const techCreditBonus = state.research.unlocked.includes('galactic_supply_web') ? 0.15 : 0;
+  const upkeepMul = state.research.unlocked.includes('galactic_supply_web') ? 0.75 : 1.0;
 
   const sato = state.officers.sato;
   const satoStationed = state.satoLogisticsAssigned
@@ -1542,14 +1671,14 @@ export function stepTurn(state, options = {}) {
   const baseMinerals = edenSectors.reduce((s, sec) => s + sec.mineralsYield, 0);
   const baseAgri = edenSectors.reduce((s, sec) => s + sec.agriYield, 0);
 
-  const creditsGain = Math.round(baseCredits * (1 + tradeBonus)) + tradeFlat;
-  const mineralsGain = Math.round(baseMinerals);
+  const creditsGain = Math.round(baseCredits * (1 + tradeBonus + techCreditBonus)) + tradeFlat;
+  const mineralsGain = Math.round(baseMinerals * (1 + techMineralBonus));
   const foodProduced = Math.round(baseAgri * (1 + satoAgriBonus + techAgriBonus));
 
   const edenFleets = state.fleets.filter((f) => f.faction === 'eden');
   const totalDivs = edenFleets.reduce((s, f) => s + f.divisions.length, 0);
-  const foodUpkeep = Math.round(totalDivs * 14 + edenFleets.length * 10);
-  const creditsUpkeep = Math.round(totalDivs * 10);
+  const foodUpkeep = Math.round((totalDivs * 14 + edenFleets.length * 10) * upkeepMul);
+  const creditsUpkeep = Math.round((totalDivs * 10) * upkeepMul);
 
   state.credits = Math.max(0, state.credits + creditsGain - creditsUpkeep);
   state.minerals += mineralsGain;
@@ -1592,6 +1721,20 @@ export function stepTurn(state, options = {}) {
         if (tech.supplyBonus) {
           state.supplyStock = clamp(state.supplyStock + tech.supplyBonus, 0, 100);
         }
+        if (tech.immediateEarthProgress && state.earthRebuild) {
+          state.earthRebuild.progress = clamp((state.earthRebuild.progress || 0) + tech.immediateEarthProgress, 0, 100);
+          state.earthRebuild.stage = getEarthStageInfo(state.earthRebuild.progress).stage;
+        }
+        if (tech.uniqueMaxFleetsBonus) {
+          for (const off of Object.values(state.officers)) {
+            if (!off.isGeneric && !off.isResearcher && off.faction === 'eden') {
+              off.maxFleets = getEffectiveMaxFleets(state, off);
+            }
+          }
+        }
+        if (tech.moraleBonus) {
+          for (const f of edenFleets) f.morale = clamp(f.morale + tech.moraleBonus, 0, 100);
+        }
         pushEvent(state, 'research', `R&D Complete: ${tech.name} — ${tech.effectText}`);
       }
     }
@@ -1625,10 +1768,18 @@ export function stepTurn(state, options = {}) {
     }
   }
 
-  // 4. Loyalty Drift & Defections
+  // 4. Loyalty Drift, Counter-Espionage Cipher Pulse & Defections
   const occupiedHumanCount = Object.values(state.sectors)
     .filter((s) => s.owner === 'chimera' && s.hasCapturedHumans)
     .length;
+  const hasCipher = state.research.unlocked.includes('counter_espionage_cipher');
+  if (hasCipher) {
+    for (const off of Object.values(state.officers)) {
+      if (!off.coreLoyalist && !off.isResearcher) {
+        off.loyalty = clamp((off.loyalty ?? 70) + 2, 0, 100);
+      }
+    }
+  }
   if (occupiedHumanCount > 0 && state.supplyStock < 85) {
     for (const off of Object.values(state.officers)) {
       if (!off.coreLoyalist && !off.isResearcher) {
@@ -1897,7 +2048,8 @@ export function applyTacticalResult(state, battleId, result = {}) {
       if (!adm || !adm.capturableMutant) continue;
       if (state.prisoners[admId] || state.officers[admId] || state.capturedOrRecruitedMutants.includes(admId)) continue;
 
-      const captureChance = clamp(0.40 + (state.espionage.persuadeBonus || 0) + flankRatio * 0.20, 0, 0.85);
+      const xenoBonus = state.research?.unlocked?.includes('xeno_empathy_protocol') ? 0.20 : 0;
+      const captureChance = clamp(0.40 + (state.espionage.persuadeBonus || 0) + xenoBonus + flankRatio * 0.20, 0, 0.90);
       if (result.forceCapture === true || roll() < captureChance) {
         state.prisoners[admId] = { ...adm, capturedTurn: state.turn };
         state.capturedOrRecruitedMutants.push(admId);
@@ -2051,6 +2203,12 @@ export function importSaveJson(text) {
   if (!Array.isArray(s.reserveWings)) {
     s.reserveWings = [];
   }
+  if (!Array.isArray(s.recruitedAces)) {
+    s.recruitedAces = [];
+  }
+  if (!Array.isArray(s.genericPilots)) {
+    s.genericPilots = [];
+  }
   // Backfill embarkedWings for older saves on any hangar-capable division
   for (const f of s.fleets) {
     if (!Array.isArray(f.divisions)) continue;
@@ -2144,7 +2302,7 @@ export function rebuildEarthProject(state, projectId) {
   if (state.sectors.planet_earth?.owner !== 'eden') {
     return { ok: false, error: 'Planet Earth must be held by Eden Coalition to rebuild.' };
   }
-  const disc = getBuildDiscountMul(state);
+  const disc = getBuildDiscountMul(state) * (state.research?.unlocked?.includes('terraforming_biospheres') ? 0.80 : 1.0);
   const cr = Math.round(proj.cost.credits * disc);
   const mn = Math.round(proj.cost.minerals * disc);
   const fd = proj.cost.food || 0;

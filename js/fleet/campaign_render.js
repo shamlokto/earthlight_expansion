@@ -2,11 +2,14 @@
 import {
   ACE_PROFILES,
   COLONY_UPGRADES,
+  DEDICATED_ACES,
   EARTH_PROJECTS,
   FLEET_UPGRADES,
   FORMATIONS,
   FORMATION_ORDER,
+  GENERIC_ACE_PROFILE,
   RANKS,
+  ROSTER_CAPS,
   SECTORS,
   SHIP_CLASS_META,
   SHIP_CLASS_ORDER,
@@ -181,6 +184,9 @@ export class CampaignView {
     this.shipyardClassFilter = 'all';
     this.wingSelectionByDiv = new Map();
     this.bannerMsg = null;
+    this.mapCam = { x: 500, y: 310, zoom: 1.0 };
+    this.mapDrag = null;
+    this.suppressMapClick = false;
     this.progressFlags = {
       upgradedSector: false,
       loadedOrDrilled: false,
@@ -224,8 +230,64 @@ export class CampaignView {
   }
 
   bindMapEvents() {
-    this.canvas.addEventListener('click', (ev) => {
+    this.canvas.addEventListener('wheel', (ev) => {
+      ev.preventDefault();
       if (!this.lastState) return;
+      const before = this.clientToMap(ev.clientX, ev.clientY);
+      const factor = ev.deltaY < 0 ? 1.14 : 0.88;
+      this.mapCam.zoom = Math.max(0.85, Math.min(2.6, this.mapCam.zoom * factor));
+      const after = this.clientToMap(ev.clientX, ev.clientY);
+      this.mapCam.x += before.x - after.x;
+      this.mapCam.y += before.y - after.y;
+      this.clampMapCam();
+      this.updateMapZoomLabel();
+      this.renderStarMap(this.lastState);
+    }, { passive: false });
+
+    this.canvas.addEventListener('mousedown', (ev) => {
+      if (ev.button !== 0) return;
+      this.mapDrag = {
+        sx: ev.clientX,
+        sy: ev.clientY,
+        lastX: ev.clientX,
+        lastY: ev.clientY,
+        moved: false,
+      };
+      this.suppressMapClick = false;
+    });
+
+    window.addEventListener('mousemove', (ev) => {
+      if (!this.mapDrag) return;
+      const dx = ev.clientX - this.mapDrag.lastX;
+      const dy = ev.clientY - this.mapDrag.lastY;
+      if (Math.hypot(ev.clientX - this.mapDrag.sx, ev.clientY - this.mapDrag.sy) > 6) {
+        this.mapDrag.moved = true;
+        this.suppressMapClick = true;
+        this.canvas.style.cursor = 'grabbing';
+      }
+      if (this.mapDrag.moved) {
+        const rect = this.canvas.getBoundingClientRect();
+        const scale = Math.min(Math.max(1, rect.width) / 1000, Math.max(1, rect.height) / 620);
+        this.mapCam.x -= dx / (scale * this.mapCam.zoom);
+        this.mapCam.y -= dy / (scale * this.mapCam.zoom);
+        this.clampMapCam();
+        if (this.lastState) this.renderStarMap(this.lastState);
+      }
+      this.mapDrag.lastX = ev.clientX;
+      this.mapDrag.lastY = ev.clientY;
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!this.mapDrag) return;
+      this.mapDrag = null;
+      this.canvas.style.cursor = 'pointer';
+      if (this.suppressMapClick) {
+        setTimeout(() => { this.suppressMapClick = false; }, 60);
+      }
+    });
+
+    this.canvas.addEventListener('click', (ev) => {
+      if (!this.lastState || this.suppressMapClick) return;
       const pt = this.clientToMap(ev.clientX, ev.clientY);
       const state = this.lastState;
 
@@ -291,6 +353,8 @@ export class CampaignView {
     this.espioOfficerId = '';
     this.shipyardClassFilter = 'all';
     this.wingSelectionByDiv.clear();
+    this.mapCam = { x: 500, y: 310, zoom: 1.0 };
+    this.updateMapZoomLabel();
     this.progressFlags = {
       upgradedSector: false,
       loadedOrDrilled: false,
@@ -305,18 +369,67 @@ export class CampaignView {
     }
   }
 
+  clampMapCam() {
+    const z = this.mapCam.zoom;
+    const minX = 120;
+    const maxX = 880;
+    const minY = 90;
+    const maxY = 530;
+    if (z <= 1.01) {
+      this.mapCam.x = Math.max(380, Math.min(620, this.mapCam.x));
+      this.mapCam.y = Math.max(240, Math.min(380, this.mapCam.y));
+    } else {
+      this.mapCam.x = Math.max(minX, Math.min(maxX, this.mapCam.x));
+      this.mapCam.y = Math.max(minY, Math.min(maxY, this.mapCam.y));
+    }
+  }
+
+  updateMapZoomLabel() {
+    const lbl = this.ui.mapZoomLabel;
+    if (lbl) lbl.textContent = `${this.mapCam.zoom.toFixed(1)}×`;
+  }
+
+  zoomMapBy(factor) {
+    this.mapCam.zoom = Math.max(0.85, Math.min(2.6, this.mapCam.zoom * factor));
+    this.clampMapCam();
+    this.updateMapZoomLabel();
+    if (this.lastState) this.renderStarMap(this.lastState);
+  }
+
+  fitMap() {
+    this.mapCam = { x: 500, y: 310, zoom: 1.0 };
+    this.updateMapZoomLabel();
+    if (this.lastState) this.renderStarMap(this.lastState);
+  }
+
+  focusMapSelection() {
+    if (!this.lastState) return;
+    const fleet = this.lastState.fleets.find((f) => f.id === this.selectedFleetId);
+    const sec = this.lastState.sectors[fleet?.sectorId || this.selectedSectorId];
+    if (!sec) return;
+    this.mapCam.x = sec.x;
+    this.mapCam.y = sec.y;
+    this.mapCam.zoom = Math.max(1.65, this.mapCam.zoom);
+    this.clampMapCam();
+    this.updateMapZoomLabel();
+    this.renderStarMap(this.lastState);
+  }
+
   clientToMap(clientX, clientY) {
     const rect = this.canvas.getBoundingClientRect();
-    const cw = this.canvas.width || 1000;
-    const ch = this.canvas.height || 620;
+    const cw = 1000;
+    const ch = 620;
     const w = Math.max(1, rect.width);
     const h = Math.max(1, rect.height);
     const scale = Math.min(w / cw, h / ch);
     const offsetX = (w - cw * scale) / 2;
     const offsetY = (h - ch * scale) / 2;
+    const lx = (clientX - rect.left - offsetX) / scale;
+    const ly = (clientY - rect.top - offsetY) / scale;
+    const z = this.mapCam.zoom || 1;
     return {
-      x: (clientX - rect.left - offsetX) / scale,
-      y: (clientY - rect.top - offsetY) / scale,
+      x: (lx - cw / 2) / z + this.mapCam.x,
+      y: (ly - ch / 2) / z + this.mapCam.y,
     };
   }
 
@@ -499,13 +612,20 @@ export class CampaignView {
 
     g.clearRect(0, 0, W, H);
 
-    // Space background + faction nebula regions
+    // Space background (screen-space fill before camera transform)
     const bg = g.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, '#040814');
     bg.addColorStop(0.5, '#070d1f');
     bg.addColorStop(1, '#120718');
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
+
+    // Apply Star Map camera pan/zoom transform
+    const mapZ = this.mapCam.zoom || 1;
+    g.save();
+    g.translate(W / 2, H / 2);
+    g.scale(mapZ, mapZ);
+    g.translate(-this.mapCam.x, -this.mapCam.y);
 
     const westGlow = g.createRadialGradient(180, 290, 20, 180, 290, 270);
     westGlow.addColorStop(0, 'rgba(42, 130, 215, 0.20)');
@@ -758,6 +878,27 @@ export class CampaignView {
       g.fillRect(sec.x - w / 2, labelY - 10, w, 13);
       g.fillStyle = isSel ? '#ffffff' : '#d8e8ff';
       g.fillText(sec.name, sec.x, labelY);
+
+      // Detailed Strategic Sector Intel Pill when zoomed in (>= 1.4×)
+      if (mapZ >= 1.4) {
+        const divCount = state.fleets
+          .filter((fl) => fl.sectorId === sec.id)
+          .reduce((sum, fl) => sum + (fl.divisions?.length || 0), 0);
+        const intelParts = [`SY${sec.shipyardLevel}`, `+${sec.creditsYield}Cr`, `+${sec.mineralsYield}M`, `+${sec.agriYield}F`];
+        if (divCount > 0) intelParts.push(`⚔${divCount}`);
+        if (sec.isEarth) intelParts.push(`🌍${state.earthRebuild?.progress || 0}%`);
+        const intelText = intelParts.join(' · ');
+        g.font = '600 7.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const iw = g.measureText(intelText).width + 8;
+        const iy = labelY + 11;
+        g.fillStyle = 'rgba(7, 15, 32, 0.92)';
+        g.strokeStyle = pal.stroke;
+        g.lineWidth = 0.8;
+        g.fillRect(sec.x - iw / 2, iy - 7.5, iw, 10.5);
+        g.strokeRect(sec.x - iw / 2, iy - 7.5, iw, 10.5);
+        g.fillStyle = '#e5f2ff';
+        g.fillText(intelText, sec.x, iy + 0.5);
+      }
       g.restore();
     }
 
@@ -814,6 +955,9 @@ export class CampaignView {
       g.fillText(countText, x + 10, y + 9.5);
       g.restore();
     }
+
+    // Pop Star Map camera transform
+    g.restore();
   }
 
   renderFooterSummary(state) {
@@ -1048,7 +1192,11 @@ export class CampaignView {
               const st = SHIP_TYPES[d.typeId];
               const isCombatCarrier = (st?.class === 'carrier' || st?.class === 'flagship' || (st?.hangarSlots || 0) > 0) && (st?.airWingPower || 0) > 0;
               const canAce = st && (st.canEquipAce || st.class === 'carrier') && st.id !== 'hephaestus';
-              const aceOpts = Object.values(ACE_PROFILES).filter((ap) => state.officers[ap.id]);
+              const recruitedAcesSet = new Set(state.recruitedAces || []);
+              const aceOpts = Object.values(ACE_PROFILES).filter(
+                (ap) => !ap.isGeneric && (state.officers[ap.id] || recruitedAcesSet.has(ap.id)),
+              );
+              const genericPilots = Array.isArray(state.genericPilots) ? state.genericPilots : [];
               const hangarSlots = st?.hangarSlots || 0;
               const embarked = Array.isArray(d.embarkedWings) ? d.embarkedWings : [];
               const reserveWingCounts = countReserveWings(state.reserveWings || []);
@@ -1120,9 +1268,10 @@ export class CampaignView {
                           ${d.pilotMode === 'ai' ? 'AI Wing (50%)' : 'Human Pilots'}
                         </button>` : ''}
                       ${canAce ? `
-                        <select data-assign-ace="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}" title="Assign Fighter Ace">
-                          <option value="">No Ace</option>
-                          ${aceOpts.map((ap) => `<option value="${escapeHtml(ap.id)}" ${d.equippedAceId === ap.id ? 'selected' : ''}>Ace: ${escapeHtml(ap.name)}</option>`).join('')}
+                        <select data-assign-ace="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}" title="Assign Unique Fighter Ace or Generic Pilot">
+                          <option value="">No Ace / Pilot</option>
+                          ${aceOpts.map((ap) => `<option value="${escapeHtml(ap.id)}" ${d.equippedAceId === ap.id ? 'selected' : ''}>★ Ace: ${escapeHtml(ap.name)} (+${Math.round((ap.aceBonus || 0.16) * 100)}%)</option>`).join('')}
+                          ${genericPilots.map((gp) => `<option value="${escapeHtml(gp.id)}" ${d.equippedAceId === gp.id ? 'selected' : ''}>Gen: ${escapeHtml(gp.name)} (+${Math.round((GENERIC_ACE_PROFILE?.aceBonus || 0.05) * 100)}%)</option>`).join('')}
                         </select>` : ''}
                       ${f.divisions.length > 1 ? `<button class="mini-btn" data-to-reserve="${escapeHtml(f.id)}" data-div-id="${escapeHtml(d.id)}" title="Move division to Reserve">→ Res</button>` : ''}
                     </div>
@@ -1549,34 +1698,54 @@ export class CampaignView {
 
   renderOfficersTab(state, container) {
     const officers = Object.values(state.officers);
-    const combatOfficers = officers.filter((o) => !o.isResearcher);
+    const combatOfficers = officers.filter((o) => !o.isResearcher && !o.isAceOnly);
     const researchers = officers.filter((o) => o.isResearcher);
     const prisoners = Object.values(state.prisoners);
+    const genericPilots = Array.isArray(state.genericPilots) ? state.genericPilots : [];
+    const genericAdmiralsCount = combatOfficers.filter((o) => o.isGeneric).length;
+    const uniqueAdmiralsRemaining = (state.talentPool || []).length;
+
+    const dedicatedAcesList = Object.values(DEDICATED_ACES || {});
+    const recruitedAceIds = new Set(state.recruitedAces || []);
+    const remainingAces = dedicatedAcesList.filter((a) => !recruitedAceIds.has(a.id));
+
+    const summaryStripHtml = `
+      <div class="camp-card finite-roster-strip" id="finiteRosterSummary">
+        <div class="fr-stats">
+          <span>★ Unique Admirals Left: <strong>${uniqueAdmiralsRemaining}/${ROSTER_CAPS?.recruitableAdmirals || 14}</strong></span>
+          <span>✈ Unique Aces Left: <strong>${remainingAces.length}/${dedicatedAcesList.length || 8}</strong></span>
+          <span>Generic Hired: <strong>${genericAdmiralsCount}</strong> Adm · <strong>${genericPilots.length}</strong> Pilots</span>
+        </div>
+        <button id="btnOpenRosterCodexInline" class="mini-btn codex-top-btn">🎖 Full Profiles</button>
+      </div>
+    `;
 
     const officerHtml = combatOfficers.map((o) => {
       const rInfo = getRankInfo(o.rankId || o.rank);
       const nextR = getNextRank(o.rankId || o.rank);
-      const canPromo = nextR && (o.merit || 0) >= nextR.meritReq;
+      const canPromo = !o.isGeneric && nextR && (o.merit || 0) >= nextR.meritReq;
       const loyalty = o.loyalty ?? 100;
       const lowLoyalty = !o.coreLoyalist && loyalty < 60;
       const assignedCount = (o.assignedFleetIds || []).length;
+      const isGen = Boolean(o.isGeneric);
       return `
-        <div class="camp-card officer-card ${lowLoyalty ? 'warn-border' : ''}" data-officer-id="${escapeHtml(o.id)}">
+        <div class="camp-card officer-card ${lowLoyalty ? 'warn-border' : ''} ${isGen ? 'is-generic-card' : ''}" data-officer-id="${escapeHtml(o.id)}">
           <div class="off-row">
-            <img class="off-portrait" src="${getPortraitUrl(o.portrait)}" alt="${escapeHtml(o.name)}">
+            <img class="off-portrait ${isGen ? '' : 'is-clickable'}" src="${getPortraitUrl(o.portrait)}" alt="${escapeHtml(o.name)}" ${isGen ? '' : `data-inspect-officer="${escapeHtml(o.id)}" title="Open Full-Page Profile"`} onerror="this.onerror=null;this.src='${getPortraitUrl('generic_admiral')}'">
             <div class="off-info">
               <div class="off-top">
                 <strong>${escapeHtml(o.name)}</strong>
+                <span class="${isGen ? 'generic-pill' : 'unique-gold-pill'}">${isGen ? 'GENERIC' : '★ UNIQUE'}</span>
                 <span class="rank-pill">${escapeHtml(rInfo.name)} · Fleets ${assignedCount}/${rInfo.maxFleets}</span>
               </div>
-              <div class="card-sub">${escapeHtml(o.title)}</div>
+              <div class="card-sub">${escapeHtml(o.title || (isGen ? 'Standard Commissioned Officer' : ''))}</div>
               <div class="off-stat-grid">
                 <div class="off-stat-bar"><span>CMD</span><div><i style="width:${o.stats.cmd}%;background:#52d6ff"></i></div><b>${o.stats.cmd}</b></div>
                 <div class="off-stat-bar"><span>TAC</span><div><i style="width:${o.stats.tac}%;background:#f5cc6c"></i></div><b>${o.stats.tac}</b></div>
                 <div class="off-stat-bar"><span>LOG</span><div><i style="width:${o.stats.log}%;background:#4ce69e"></i></div><b>${o.stats.log}</b></div>
                 <div class="off-stat-bar"><span>ACE</span><div><i style="width:${o.stats.ace}%;background:#c48bff"></i></div><b>${o.stats.ace}</b></div>
               </div>
-              <div class="off-merit-line">Merit ${o.merit || 0}${nextR ? ` / ${nextR.meritReq}` : ' (MAX)'} · <span class="bond-pill">♥ Bond ${state.bonds?.[o.id] ?? 20}</span></div>
+              <div class="off-merit-line">Merit ${o.merit || 0}${nextR && !isGen ? ` / ${nextR.meritReq}` : ''} · <span class="bond-pill">♥ Bond ${state.bonds?.[o.id] ?? 20}</span></div>
               ${!o.coreLoyalist ? `
                 <div class="loyalty-line ${lowLoyalty ? 'danger-txt' : ''}">
                   Loyalty: <strong>${loyalty}</strong> · Ambition: ${o.ambition || 50}
@@ -1585,7 +1754,8 @@ export class CampaignView {
             </div>
           </div>
           <div class="btn-wrap-row">
-            ${nextR ? `<button class="mini-btn" data-promote-officer="${escapeHtml(o.id)}" ${canPromo ? '' : 'disabled'}>Promote → ${escapeHtml(nextR.name)}</button>` : '<span class="muted-txt">Max Rank</span>'}
+            ${!isGen ? `<button class="mini-btn dossier-open-btn" data-inspect-officer="${escapeHtml(o.id)}">📖 Profile</button>` : ''}
+            ${nextR && !isGen ? `<button class="mini-btn" data-promote-officer="${escapeHtml(o.id)}" ${canPromo ? '' : 'disabled'}>Promote → ${escapeHtml(nextR.name)}</button>` : (isGen ? '<span class="muted-txt">Max Rank (Generic)</span>' : '<span class="muted-txt">Max Rank</span>')}
             ${!o.coreLoyalist ? `<button class="mini-btn" data-stipend-officer="${escapeHtml(o.id)}">Grant Stipend (75 Cr, +15 Loy)</button>` : ''}
             ${o.id === 'sato' ? `
               <button class="mini-btn ${state.satoLogisticsAssigned ? 'active-pill' : ''}" id="btnToggleSatoLogistics">
@@ -1596,14 +1766,52 @@ export class CampaignView {
       `;
     }).join('');
 
+    const acesRecruitHtml = `
+      <div class="camp-card" id="campAceRecruitList">
+        <div class="card-title">Unique Fighter Jet Aces (Finite: ${remainingAces.length} Left)</div>
+        <div class="card-sub">Each named Ace gives <strong>+16% to +25%</strong> Carrier Wing power (max 1 ship each). Strictly superior to +5% Generic Pilots.</div>
+        ${dedicatedAcesList.map((a) => {
+          const recruited = recruitedAceIds.has(a.id);
+          const cost = a.recruitCost || 120;
+          const pct = Math.round((a.aceBonus || 0.16) * 100);
+          return `
+            <div class="talent-row" data-ace-id="${escapeHtml(a.id)}">
+              <img class="off-portrait-sm is-clickable" src="${getPortraitUrl(a.portrait || a.id)}" alt="${escapeHtml(a.name)}" data-inspect-officer="${escapeHtml(a.id)}" onerror="this.onerror=null;this.src='${getPortraitUrl('generic_pilot')}'">
+              <div class="t-info">
+                <strong>${escapeHtml(a.name)} <span class="unique-gold-pill">+${pct}% WING</span></strong>
+                <small>${escapeHtml(a.specialty || a.role || 'Unique Strike Ace')}</small>
+              </div>
+              <button class="mini-btn dossier-mini-btn" data-inspect-officer="${escapeHtml(a.id)}" title="Open Full-Page Profile">📖</button>
+              ${recruited
+                ? '<span class="done-pill">✓ Active</span>'
+                : `<button class="mini-btn" data-recruit-ace="${escapeHtml(a.id)}" ${state.credits >= cost ? '' : 'disabled'}>Recruit (${cost} Cr)</button>`}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    const genericHireHtml = `
+      <div class="camp-card generic-hire-card" id="campGenericHireCard">
+        <div class="card-title">Commission Generic Personnel (Unlimited · Weaker)</div>
+        <div class="card-sub">Standard-issue replacements when finite Unique heroes are busy or lost. Low stats (<strong>~50–60</strong>), 1-fleet cap, basic skill, and Generic Pilots give only <strong>+${Math.round((GENERIC_ACE_PROFILE?.aceBonus || 0.05) * 100)}%</strong> air-wing bonus.</div>
+        <div class="btn-wrap-row">
+          <button id="btnHireGenericAdmiral" class="mini-btn" ${state.credits >= 80 ? '' : 'disabled'}>Hire Generic Admiral (80 Cr)</button>
+          <button id="btnHireGenericPilot" class="mini-btn" ${state.credits >= 50 ? '' : 'disabled'}>Hire Generic Wing Pilot (50 Cr)</button>
+        </div>
+        ${genericPilots.length > 0 ? `<div class="muted-txt" style="margin-top:6px;">Active Generic Pilots (${genericPilots.length}): ${genericPilots.slice(-5).map((p) => escapeHtml(p.name)).join(', ')}</div>` : ''}
+      </div>
+    `;
+
     const specialHtml = `
       <div class="camp-card" id="campSpecialChars">
         <div class="card-title">Researchers &amp; Hidden Legend Status</div>
         <div class="special-grid">
           ${researchers.map((r) => `
             <div class="special-row">
-              <img class="off-portrait-sm" src="${getPortraitUrl(r.portrait)}" alt="${escapeHtml(r.name)}">
-              <div><strong>${escapeHtml(r.name)}</strong><small>${escapeHtml(r.specialty)}</small></div>
+              <img class="off-portrait-sm is-clickable" src="${getPortraitUrl(r.portrait)}" alt="${escapeHtml(r.name)}" data-inspect-officer="${escapeHtml(r.id)}">
+              <div style="flex:1;"><strong>${escapeHtml(r.name)}</strong><small>${escapeHtml(r.specialty)}</small></div>
+              <button class="mini-btn dossier-mini-btn" data-inspect-officer="${escapeHtml(r.id)}" title="Open Profile">📖</button>
             </div>
           `).join('')}
           ${!state.ruessUnlocked ? '<div class="muted-txt">Hidden Researcher (Prof. Hal Ruess): Hold Ceres Belt Mine &amp; Lancer Station (or unlock 2 techs) by Turn 4+.</div>' : ''}
@@ -1622,11 +1830,12 @@ export class CampaignView {
             const cost = Math.round((p.persuadeCost || 160) * (1 - discount));
             return `
               <div class="talent-row" data-prisoner-id="${escapeHtml(p.id)}">
-                <img class="off-portrait-sm" src="${getPortraitUrl(p.portrait)}" alt="${escapeHtml(p.name)}">
+                <img class="off-portrait-sm is-clickable" src="${getPortraitUrl(p.portrait)}" alt="${escapeHtml(p.name)}" data-inspect-officer="${escapeHtml(p.id)}">
                 <div class="t-info">
                   <strong>${escapeHtml(p.name)}</strong>
                   <small>${escapeHtml(p.specialty)}</small>
                 </div>
+                <button class="mini-btn dossier-mini-btn" data-inspect-officer="${escapeHtml(p.id)}" title="Open Profile">📖</button>
                 <button class="mini-btn" data-recruit-prisoner="${escapeHtml(p.id)}" ${state.credits >= cost ? '' : 'disabled'}>Persuade (${cost} Cr)</button>
               </div>
             `;
@@ -1636,18 +1845,19 @@ export class CampaignView {
 
     const talentHtml = `
       <div class="camp-card" id="campTalentList">
-        <div class="card-title">ROTK Officer Recruitment Pool (${state.talentPool.length})</div>
+        <div class="card-title">Finite Coalition Admirals Pool (${state.talentPool.length} Remaining)</div>
         ${state.talentPool.length === 0
-          ? '<div class="muted-txt">All available Coalition officers have been recruited.</div>'
+          ? '<div class="muted-txt">All unique Coalition admirals have been recruited!</div>'
           : state.talentPool.map((t) => {
             const cost = t.recruitCost || 130;
             return `
               <div class="talent-row" data-talent-id="${escapeHtml(t.id)}">
-                <img class="off-portrait-sm" src="${getPortraitUrl(t.portrait)}" alt="${escapeHtml(t.name)}">
+                <img class="off-portrait-sm is-clickable" src="${getPortraitUrl(t.portrait)}" alt="${escapeHtml(t.name)}" data-inspect-officer="${escapeHtml(t.id)}">
                 <div class="t-info">
                   <strong>${escapeHtml(t.name)} (${escapeHtml(t.rank)})</strong>
                   <small>CMD ${t.stats.cmd} · TAC ${t.stats.tac} · ACE ${t.stats.ace} · Loy ${t.loyalty} · ${escapeHtml(t.specialty)}</small>
                 </div>
+                <button class="mini-btn dossier-mini-btn" data-inspect-officer="${escapeHtml(t.id)}" title="Open Profile">📖</button>
                 <button class="mini-btn" data-recruit-talent="${escapeHtml(t.id)}" ${state.credits >= cost ? '' : 'disabled'}>Recruit (${cost} Cr)</button>
               </div>
             `;
@@ -1655,8 +1865,26 @@ export class CampaignView {
       </div>
     `;
 
-    container.innerHTML = `<div id="campOfficerList">${officerHtml}</div>` + specialHtml + prisonerHtml + talentHtml;
+    container.innerHTML = summaryStripHtml + `<div id="campOfficerList">${officerHtml}</div>` + acesRecruitHtml + genericHireHtml + specialHtml + prisonerHtml + talentHtml;
 
+    container.querySelector('#btnOpenRosterCodexInline')?.addEventListener('click', () => {
+      this.handlers.onOpenCodex?.('officers');
+    });
+    container.querySelectorAll('[data-inspect-officer]').forEach((el) => {
+      el.onclick = (ev) => {
+        ev.stopPropagation();
+        this.handlers.onOpenCodex?.('officers', el.dataset.inspectOfficer);
+      };
+    });
+    container.querySelectorAll('[data-recruit-ace]').forEach((b) => {
+      b.onclick = () => this.handlers.onRecruitAce?.(b.dataset.recruitAce);
+    });
+    container.querySelector('#btnHireGenericAdmiral')?.addEventListener('click', () => {
+      this.handlers.onHireGenericAdmiral?.();
+    });
+    container.querySelector('#btnHireGenericPilot')?.addEventListener('click', () => {
+      this.handlers.onHireGenericPilot?.();
+    });
     container.querySelectorAll('[data-promote-officer]').forEach((b) => {
       b.onclick = () => this.handlers.onPromoteOfficer(b.dataset.promoteOfficer);
     });

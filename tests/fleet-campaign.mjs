@@ -5,8 +5,12 @@ import { readFileSync } from 'node:fs';
 import {
   ACE_PROFILES,
   CHIMERA_ADMIRALS,
+  DEDICATED_ACES,
+  DEDICATED_ACE_LIST,
   FLAGSHIP_BY_ADMIRAL,
+  GENERIC_ACE_PROFILE,
   RANKS,
+  ROSTER_CAPS,
   SECTORS,
   SECTOR_MAP,
   SHIP_CLASS_META,
@@ -14,9 +18,13 @@ import {
   SHIP_TYPES,
   SYNDICATE_ADMIRALS,
   TALENT_POOL,
+  TECH_BRANCH_META,
   TECH_TREE,
+  UNIQUE_ACE_IDS,
+  UNIQUE_ADMIRAL_IDS,
   WARP_LANES,
   areSectorsAdjacent,
+  getAllUniquePersonnel,
   getNeighbors,
   getRankInfo,
 } from '../js/fleet/roster.js';
@@ -39,11 +47,14 @@ import {
   exploreSectorNode,
   exportSaveJson,
   harvestSectorFarm,
+  hireGenericAdmiral,
+  hireGenericPilot,
   importSaveJson,
   loadCarrierWing,
   moveFleet,
   promoteOfficer,
   rebuildEarthProject,
+  recruitAce,
   recruitCrew,
   recruitPrisoner,
   recruitTalent,
@@ -406,8 +417,8 @@ test('R&D tech tree led by Tika, hidden Ruess unlock at turn>=4 & Tier-3 Apex so
   const bKai = buildShip(s2, 'eden_prime', 'hyperion_kai');
   assert.equal(bKai.ok, true, 'hyperion_kai buildable after Sovereign Celestial Kai research');
 
-  // Also verify resonance_lances unlock path
-  assert.ok(TECH_TREE.some((t) => t.id === 'resonance_lances' && t.tier === 3 && t.requiresRuess));
+  // Also verify resonance_lances unlock path (Tier-5 Apex in Phase 2 28-node tree)
+  assert.ok(TECH_TREE.some((t) => t.id === 'resonance_lances' && t.tier === 5 && t.requiresRuess));
   s2.research.unlocked.push('kai_hull_refit', 'dreadnought_keels', 'particle_capacitors');
   assert.equal(startResearch(s2, 'resonance_lances').ok, true);
 });
@@ -694,15 +705,22 @@ test('upgradeSector, upgradeFleetDoctrine, orbital_shipyard_prefab discount & sa
   state.credits = 5000;
   state.minerals = 5000;
 
-  // Verify expanded 12-node branching Tech Tree metadata
-  assert.equal(TECH_TREE.length, 12);
+  // Verify expanded 28-node 5-branch Tech Tree metadata & non-overlapping grid
+  assert.equal(TECH_TREE.length, 28);
+  assert.deepEqual(Object.keys(TECH_BRANCH_META).sort(), ['capital', 'carrier', 'command', 'energy', 'logistics']);
+  const seenCoords = new Set();
   for (const t of TECH_TREE) {
-    assert.ok(['capital', 'carrier', 'logistics', 'apex'].includes(t.branch), `branch missing on ${t.id}`);
+    assert.ok(TECH_BRANCH_META[t.branch], `branch missing on ${t.id}`);
     assert.ok(typeof t.col === 'number' && typeof t.row === 'number', `coords missing on ${t.id}`);
+    const key = `${t.col},${t.row}`;
+    assert.equal(seenCoords.has(key), false, `overlapping tech grid coord ${key} on ${t.id}`);
+    seenCoords.add(key);
   }
   assert.ok(TECH_TREE.some((t) => t.id === 'flank_thrusters'));
   assert.ok(TECH_TREE.some((t) => t.id === 'aegis_grid_array'));
   assert.ok(TECH_TREE.some((t) => t.id === 'orbital_shipyard_prefab'));
+  assert.ok(TECH_TREE.some((t) => t.id === 'earthlight_resonance_core'));
+  assert.ok(TECH_TREE.some((t) => t.id === 'grand_marshal_staff'));
 
   // Colony Infrastructure Upgrades on Lancer Station (starts Shipyard Lv.2)
   const lancer = state.sectors.lancer_station;
@@ -786,15 +804,112 @@ test('planet_earth rebuild, storyline choices, mini-farm harvest, exploration id
   assert.equal(completeStoryChapter(state, 'ch1_ashes', 'granaries', { food: 150, satoBond: 10 }).ok, true);
   assert.equal(completeStoryChapter(state, 'ch1_ashes', 'granaries', {}).ok, false);
 
-  for (const id of ['marrow', 'kestrel', 'corran', 'oduya', 'mori', 'yui', 'calloway', 'fenn', 'vesna', 'venn']) {
+  for (const id of ['marrow', 'kestrel', 'corran', 'oduya', 'mori', 'yui', 'calloway', 'fenn', 'venn']) {
     assert.ok(state.talentPool.some((t) => t.id === id), `expected returning character ${id} in TALENT_POOL`);
   }
+  assert.ok(DEDICATED_ACES.vesna, 'vesna must be in DEDICATED_ACES');
 
   const loaded = importSaveJson(exportSaveJson(state));
   assert.equal(loaded.ok, true);
   assert.equal(loaded.state.earthRebuild.progress, 100);
   assert.ok(loaded.state.story.completedChapters.includes('ch1_ashes'));
   assert.equal(loaded.state.exploration.scannedNodes['planet_earth:tower_salvage'], 1);
+});
+
+// 14. Phase 2: Finite Unique Admirals & 12 Aces vs Weaker Generic Hiring + New Tech Tree Effects
+test('Phase 2: deduplicated unique roster, 12 aces, weaker generic hires, recruitAce & new campaign tech bonuses', () => {
+  // No duplicate IDs in TALENT_POOL
+  const tpIds = TALENT_POOL.map((t) => t.id);
+  assert.equal(new Set(tpIds).size, tpIds.length, 'TALENT_POOL must have zero duplicate IDs');
+  assert.equal(ROSTER_CAPS.recruitableAdmirals, TALENT_POOL.length);
+  assert.equal(ROSTER_CAPS.uniqueAcesTotal, 12);
+  assert.equal(UNIQUE_ACE_IDS.length, 12);
+  assert.equal(DEDICATED_ACE_LIST.length, 8);
+  assert.equal(UNIQUE_ADMIRAL_IDS.length, new Set(UNIQUE_ADMIRAL_IDS).size);
+
+  // Every unique personnel dossier has bio, quote, strengths, valid signatureCraft
+  const allUnique = getAllUniquePersonnel('male');
+  assert.ok(allUnique.length >= 35);
+  for (const p of allUnique) {
+    assert.equal(p.isGeneric, false, `${p.id} must have isGeneric: false`);
+    assert.ok(p.bio && p.quote && Array.isArray(p.strengths) && p.strengths.length >= 2, `incomplete dossier on ${p.id}`);
+    assert.ok(SHIP_TYPES[p.signatureCraft], `invalid signatureCraft ${p.signatureCraft} on ${p.id}`);
+    assert.ok(p.portrait && p.faction, `missing portrait/faction on ${p.id}`);
+  }
+
+  // Unique Aces strictly stronger (+16..25%) than Generic Pilot (+5%)
+  assert.equal(GENERIC_ACE_PROFILE.aceBonus, 0.05);
+  for (const aid of UNIQUE_ACE_IDS) {
+    assert.ok(ACE_PROFILES[aid].aceBonus >= 0.16, `${aid} aceBonus must be >= 0.16`);
+  }
+
+  // Recruitment & Generic Hiring
+  const st = createCampaignState({ seed: 555 });
+  st.credits = 5000; st.minerals = 5000; st.food = 1000;
+  // Cannot assign unrecruited dedicated ace
+  const pf = st.fleets.find((f) => f.admiralId === 'player');
+  const selene = pf.divisions.find((d) => d.typeId === 'selene_kai');
+  assert.equal(assignAce(st, pf.id, selene.id, 'sora').ok, false);
+  // Recruit Sora once, second fails
+  assert.equal(recruitAce(st, 'sora').ok, true);
+  assert.equal(recruitAce(st, 'sora').ok, false, 'unique ace max 1');
+  assert.equal(assignAce(st, pf.id, selene.id, 'sora').ok, true);
+  assert.equal(selene.equippedAceId, 'sora');
+
+  // Hire Generic Admiral (weaker than Unique Admirals!)
+  const ga = hireGenericAdmiral(st);
+  assert.equal(ga.ok, true);
+  assert.equal(ga.officer.isGeneric, true);
+  assert.ok(ga.officer.stats.cmd <= 60 && ga.officer.stats.tac <= 58 && ga.officer.stats.ace <= 54);
+  const minUniqueCmd = Math.min(...TALENT_POOL.map((t) => t.stats.cmd));
+  assert.ok(ga.officer.stats.cmd < minUniqueCmd, 'Generic Admiral CMD must be strictly below all Unique Admirals');
+
+  // Hire Generic Pilot & equip onto carrier
+  const gp = hireGenericPilot(st);
+  assert.equal(gp.ok, true);
+  assert.equal(gp.pilot.aceBonus, 0.05);
+  assert.equal(assignAce(st, pf.id, selene.id, gp.pilot.id).ok, true);
+  assert.equal(selene.equippedAceId, gp.pilot.id);
+
+  // Legacy save backfill for recruitedAces & genericPilots
+  const raw = JSON.parse(exportSaveJson(st));
+  delete raw.state.recruitedAces;
+  delete raw.state.genericPilots;
+  const loaded = importSaveJson(JSON.stringify(raw));
+  assert.equal(loaded.ok, true);
+  assert.ok(Array.isArray(loaded.state.recruitedAces));
+  assert.ok(Array.isArray(loaded.state.genericPilots));
+
+  // Campaign Tech Effects: deep_belt_extraction, galactic_supply_web, diplomatic_corps, grand_marshal_staff
+  const baseSt = createCampaignState({ seed: 77 });
+  const techSt = createCampaignState({ seed: 77 });
+  techSt.research.unlocked.push('deep_belt_extraction', 'galactic_supply_web', 'diplomatic_corps', 'grand_marshal_staff', 'counter_espionage_cipher', 'xeno_empathy_protocol', 'terraforming_biospheres');
+  const bEco = stepTurn(baseSt, { rng: () => 0.99 }).economy;
+  const tEco = stepTurn(techSt, { rng: () => 0.99 }).economy;
+  assert.ok(tEco.mineralsGain > bEco.mineralsGain * 1.2, 'deep_belt_extraction +25% minerals');
+  assert.ok(tEco.foodUpkeep < bEco.foodUpkeep * 0.8, 'galactic_supply_web -25% food upkeep');
+  assert.ok(tEco.creditsGain > bEco.creditsGain * 1.1, 'galactic_supply_web +15% credits');
+
+  // Diplomatic corps discounts & boosts relations
+  baseSt.credits = 500; techSt.credits = 500;
+  const relB0 = baseSt.relations.syndicate;
+  const relT0 = techSt.relations.syndicate;
+  assert.equal(diplomacyAction(baseSt, 'syndicate', 'gift').ok, true);
+  assert.equal(diplomacyAction(techSt, 'syndicate', 'gift').ok, true);
+  assert.ok((techSt.relations.syndicate - relT0) > (baseSt.relations.syndicate - relB0), 'diplomatic_corps boosts relation gain');
+  assert.ok(techSt.credits > baseSt.credits, 'diplomatic_corps discounts gift cost');
+
+  // grand_marshal_staff gives +1 maxFleets to Unique Eden Admirals (NOT Generic!)
+  const ga2 = hireGenericAdmiral(techSt).officer;
+  techSt.credits = 5000; techSt.minerals = 5000; techSt.crewPool = 500;
+  assert.equal(recruitTalent(techSt, 'corran').ok, true);
+  buildShip(techSt, 'eden_prime', 'naga');
+  buildShip(techSt, 'eden_prime', 'naga');
+  buildShip(techSt, 'eden_prime', 'naga');
+  assert.equal(createFleet(techSt, 'eden_prime', 'corran', ['naga']).ok, true);
+  assert.equal(createFleet(techSt, 'eden_prime', 'corran', ['naga']).ok, true, 'Unique Captain gets maxFleets=2 with grand_marshal_staff');
+  assert.equal(createFleet(techSt, 'eden_prime', ga2.id, ['naga']).ok, true);
+  assert.equal(createFleet(techSt, 'eden_prime', ga2.id, ['naga']).ok, false, 'Generic Captain stays capped at 1');
 });
 
 console.log(`\nfleet-campaign: ${passed} passed, ${failed} failed`);

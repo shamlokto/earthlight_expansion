@@ -132,21 +132,21 @@ check('Rank boundary enforcement (maxFleets, maxFleets+1, promotion, disband, de
   assert(disbandFleet(st, spare.fleet.id).ok);
   assert.equal(st.officers.corran.assignedFleetIds.length, 1);
 
-  // Defection clears fleet command & Ace assignment cleanly
-  assert(recruitTalent(st, 'maris').ok);
+  // Defection clears fleet command & Ace assignment cleanly (using dual-use kestrel)
+  assert(recruitTalent(st, 'kestrel').ok);
   const b = buildShip(st, 'eden_prime', 'pallas');
   assert(b.ok);
-  assert(assignAce(st, 'reserve', b.division.id, 'maris').ok);
-  const fm = createFleet(st, 'eden_prime', 'maris', ['naga']);
+  assert(assignAce(st, 'reserve', b.division.id, 'kestrel').ok);
+  const fm = createFleet(st, 'eden_prime', 'kestrel', ['naga']);
   assert(fm.ok);
   assert.equal(b.division.equippedAceId, null);
 
-  st.officers.maris.loyalty = 10;
+  st.officers.kestrel.loyalty = 10;
   const defs = evaluateDefections(st, () => 0.001);
-  assert(defs.includes('maris'));
+  assert(defs.includes('kestrel'));
   assert.equal(fm.fleet.admiralId, null);
-  assert(!st.officers.maris);
-  assert.equal(st.chimeraAdmirals.maris?.defectedFrom, 'eden');
+  assert(!st.officers.kestrel);
+  assert.equal(st.chimeraAdmirals.kestrel?.defectedFrom, 'eden');
 });
 
 // 4. Multi-turn stress (26 turns) + mutant anti-cloning + Ruess/Retired General unlocks + victory/defeat

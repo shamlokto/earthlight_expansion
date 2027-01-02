@@ -42,11 +42,14 @@ import {
   exportSaveJson,
   grantStipend,
   harvestSectorFarm,
+  hireGenericAdmiral,
+  hireGenericPilot,
   importSaveJson,
   loadCarrierWing,
   moveFleet,
   promoteOfficer,
   rebuildEarthProject,
+  recruitAce,
   recruitCrew,
   recruitPrisoner,
   recruitTalent,
@@ -189,6 +192,9 @@ $('btnLauncherCodex')?.addEventListener('click', () => {
 });
 $('btnCampCodex')?.addEventListener('click', () => {
   codexView.open(campaignState, 'ships');
+});
+$('btnCampRosterCodex')?.addEventListener('click', () => {
+  codexView.open(campaignState, 'officers');
 });
 $('btnBattleCodex')?.addEventListener('click', () => {
   codexView.open(campaignState, 'combat');
@@ -377,6 +383,7 @@ const campaignView = new CampaignView(
     btnEngageBattle: $('btnEngageBattle'),
     campBanner: $('campBanner'),
     onboardingGuide: $('onboardingGuide'),
+    mapZoomLabel: $('mapZoomLabel'),
     campMapFooter: $('campMapFooter'),
     campDeckTabs: $('campDeckTabs'),
     campTabContent: $('campTabContent'),
@@ -384,6 +391,41 @@ const campaignView = new CampaignView(
   {
     onOpenCodex(tab = 'ships', focusShipId = null) {
       codexView.open(campaignState, tab, focusShipId);
+    },
+    onRecruitAce(aceId) {
+      if (!campaignState) return;
+      const res = recruitAce(campaignState, aceId);
+      if (!res.ok) {
+        campaignView.setBanner(res.error, 'warn');
+        return;
+      }
+      const nm = res.ace?.name || res.officer?.name || aceId;
+      campaignView.setBanner(`✈ Unique Fighter Ace ${nm} joined your Carrier Air-Wing Corps!`, 'good');
+      playSfx('skill');
+      saveCampaignToStorage(campaignState);
+      campaignView.render(campaignState);
+    },
+    onHireGenericAdmiral() {
+      if (!campaignState) return;
+      const res = hireGenericAdmiral(campaignState);
+      if (!res.ok) {
+        campaignView.setBanner(res.error, 'warn');
+        return;
+      }
+      campaignView.setBanner(`Commissioned generic officer ${res.officer?.name || 'Captain'} (1-fleet cap, standard stats).`, 'info');
+      saveCampaignToStorage(campaignState);
+      campaignView.render(campaignState);
+    },
+    onHireGenericPilot() {
+      if (!campaignState) return;
+      const res = hireGenericPilot(campaignState);
+      if (!res.ok) {
+        campaignView.setBanner(res.error, 'warn');
+        return;
+      }
+      campaignView.setBanner(`Hired generic wing pilot ${res.pilot?.name || 'Pilot'} (+5% air-wing bonus).`, 'info');
+      saveCampaignToStorage(campaignState);
+      campaignView.render(campaignState);
     },
     onMoveFleet(fleetId, destSectorId) {
       if (!campaignState) return;
@@ -682,6 +724,11 @@ $('campDeckTabs').querySelectorAll('.camp-tab').forEach((btn) => {
     if (campaignState) campaignView.render(campaignState);
   };
 });
+
+$('btnMapZoomOut')?.addEventListener('click', () => campaignView.zoomMapBy(0.82));
+$('btnMapZoomIn')?.addEventListener('click', () => campaignView.zoomMapBy(1.22));
+$('btnMapFit')?.addEventListener('click', () => campaignView.fitMap());
+$('btnMapFocus')?.addEventListener('click', () => campaignView.focusMapSelection());
 
 // === Mode Switching ===
 function showLauncher() {

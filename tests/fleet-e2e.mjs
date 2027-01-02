@@ -479,6 +479,68 @@ try {
   await client.waitFor('document.querySelector("#codexModal").classList.contains("hidden")');
   console.log('PASS: Onboarding checklist, Shipyard Flagships tab, Carrier Hangar unload/reload & Field Guide Encyclopedia verified');
 
+  // Phase 2 E2E Assertions: Star Map Zoom, 28-node Tech Tree Zoom, Generic Admiral Hire, Dedicated Large Ship & Admiral/Ace Pages
+  const zoomBefore = await client.evalJs(`document.querySelector('#mapZoomLabel')?.textContent?.trim()`);
+  await client.evalJs(`document.querySelector('#btnMapZoomIn').click(); document.querySelector('#btnMapZoomIn').click();`);
+  await sleep(150);
+  const zoomAfter = await client.evalJs(`document.querySelector('#mapZoomLabel')?.textContent?.trim()`);
+  assert.notEqual(zoomAfter, zoomBefore, 'Star map zoom label should change on zoom in');
+  await client.evalJs(`document.querySelector('#btnMapFit').click()`);
+  await sleep(100);
+
+  // Generic Admiral & Pilot hiring
+  await client.evalJs(`document.querySelector('#tabBtnOfficers').click()`);
+  await sleep(150);
+  const hireRes = await client.evalJs(`(() => {
+    const before = document.querySelectorAll('#campTabContent [data-inspect-officer]').length;
+    document.querySelector('#btnHireGenericAdmiral')?.click();
+    document.querySelector('#btnHireGenericPilot')?.click();
+    return { before, hasHireAdm: Boolean(document.querySelector('#btnHireGenericAdmiral')), hasHirePilot: Boolean(document.querySelector('#btnHireGenericPilot')), text: document.querySelector('#campTabContent').textContent };
+  })()`);
+  assert.equal(hireRes.hasHireAdm && hireRes.hasHirePilot, true, 'Expected generic hire buttons');
+  assert.match(hireRes.text, /Captain|Generic/i, 'Expected hired generic personnel rendered');
+
+  // 28-node 5-branch Tech Tree zoom
+  await client.evalJs(`document.querySelector('#btnOpenTechTreeTop')?.click()`);
+  await client.waitFor('document.querySelector("#ttViewport")');
+  await sleep(250);
+  const ttInfo = await client.evalJs(`(() => {
+    const nodes = document.querySelectorAll('#ttGraphStage [data-tech-id], #ttGraphStage .tt-node').length;
+    const z0 = document.querySelector('#ttZoomLabel')?.textContent?.trim();
+    document.querySelector('#btnTtZoomIn')?.click();
+    const z1 = document.querySelector('#ttZoomLabel')?.textContent?.trim();
+    return { nodes, z0, z1 };
+  })()`);
+  assert.equal(ttInfo.nodes, 28, `Expected 28 tech tree nodes, got ${ttInfo.nodes}`);
+  assert.notEqual(ttInfo.z1, ttInfo.z0, 'Tech tree zoom should update zoom label');
+  await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
+  await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' });
+  await sleep(150);
+
+  // Dedicated Large Ship View + Dedicated Admiral/Ace Page
+  await client.evalJs(`document.querySelector('#btnCampRosterCodex').click()`);
+  await client.waitFor('!document.querySelector("#codexModal").classList.contains("hidden")');
+  await sleep(150);
+  await client.evalJs(`document.querySelector('[data-cx-off-filter="ace"]')?.click()`);
+  await sleep(120);
+  await client.evalJs(`document.querySelector('[data-cx-officer="sora"]')?.click()`);
+  await sleep(200);
+  const soraOk = await client.evalJs(`(() => { const im = document.querySelector('#codexOfficerHeroImg'); return im && im.complete && im.naturalWidth > 0 && im.src.includes('sora.webp'); })()`);
+  assert.equal(soraOk, true, 'Expected Sora Takahashi portrait in Dedicated Ace Page');
+  await client.evalJs(`document.querySelector('[data-cx-tab="ships"]')?.click()`);
+  await sleep(150);
+  await client.evalJs(`document.querySelector('[data-cx-view-mode="art"]')?.click()`);
+  await sleep(150);
+  const largeArtOk = await client.evalJs(`document.querySelector('[data-cx-view-mode="art"]')?.classList.contains('active')`);
+  assert.equal(largeArtOk, true, 'Expected Large Artwork mode active');
+  await client.evalJs(`document.querySelector('[data-cx-view-mode="3d"]')?.click()`);
+  await sleep(150);
+  await client.evalJs(`document.querySelector('#btnShip3dZoomIn')?.click()`);
+  await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
+  await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' });
+  await client.waitFor('document.querySelector("#codexModal").classList.contains("hidden")');
+  console.log('PASS: Phase 2 Star Map zoom, Generic Admiral/Pilot hire, 28-node Tech Tree zoom & Dedicated Ship/Admiral/Ace Pages verified');
+
   // 4. Fleet Collision -> Tactical Battle -> Aftermath Write-Back
   await client.evalJs(`(() => {
     document.querySelector('#tabBtnOps').click();

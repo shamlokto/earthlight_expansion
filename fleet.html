@@ -151,6 +151,7 @@
       <div id="floatDeltaLayer" class="float-delta-layer"></div>
 
       <div class="camp-actions">
+        <button id="btnCampRosterCodex" class="mini-btn codex-top-btn" title="Open Unique Admirals &amp; Fighter Aces Profiles">🎖 Admirals &amp; Aces</button>
         <button id="btnCampCodex" class="mini-btn codex-top-btn" title="Open Field Guide &amp; Ship Encyclopedia (H)">📘 Guide &amp; Ships</button>
         <button id="btnOpenStory" class="mini-btn story-top-btn" title="Open Interactive Storyline Chapters">📖 Story <span id="storyUnreadBadge" class="story-badge">1</span></button>
         <button id="btnEngageBattle" class="battle-alert-btn hidden">⚔ ENGAGE BATTLE (<span id="pendingBattleCount">0</span>)</button>
@@ -178,7 +179,14 @@
             <span class="leg-item"><i class="dot dot-fortress"></i> Titan Gate Fortress</span>
             <span class="leg-item"><i class="dot dot-human"></i> Occupied Human World</span>
           </div>
-          <div id="campSelectedHint" class="map-hint">Click a sector to inspect · Select a fleet then click an adjacent lane to march</div>
+          <div class="map-zoom-controls" id="mapZoomControls">
+            <button id="btnMapZoomOut" class="mini-btn map-z-btn" title="Zoom Out Star Map (−)">−</button>
+            <span id="mapZoomLabel" class="map-z-lbl">1.0×</span>
+            <button id="btnMapZoomIn" class="mini-btn map-z-btn" title="Zoom In Star Map (+)">+</button>
+            <button id="btnMapFit" class="mini-btn map-z-btn" title="Reset Star Map View (Fit)">Fit</button>
+            <button id="btnMapFocus" class="mini-btn map-z-btn" title="Focus Selected Sector/Fleet">Focus</button>
+          </div>
+          <div id="campSelectedHint" class="map-hint">Click sector to inspect · Drag to pan · Scroll to zoom · Double-click to explore</div>
         </div>
         <div class="map-canvas-wrap">
           <canvas id="campaignCanvas" width="1000" height="620"></canvas>

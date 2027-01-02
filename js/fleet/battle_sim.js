@@ -8,18 +8,19 @@ import {
   computeCarrierCapability,
   getRankInfo,
   makeAdmirals,
+  resolveAceProfile,
 } from './roster.js';
 
-export function computeDivisionAirWingStrength(div, admiral = null) {
+export function computeDivisionAirWingStrength(div, admiral = null, aceMul = 1.0) {
   const st = div?.spec || SHIP_TYPES[div?.typeId];
   if (!st || (st.hangarSlots || 0) <= 0) return 0;
   const wings = Array.isArray(div.embarkedWings) ? div.embarkedWings : [];
   if (wings.length === 0) return 0;
-  const ace = div.equippedAceId ? ACE_PROFILES[div.equippedAceId] : null;
+  const ace = resolveAceProfile(div.equippedAceId);
   const cap = computeCarrierCapability({
     pilotMode: div.pilotMode || 'human',
     trainingLevel: div.trainingLevel ?? 42,
-    aceBonus: ace ? ace.aceBonus : 0,
+    aceBonus: ace ? ace.aceBonus * aceMul : 0,
   });
   const admAce = admiral?.stats?.ace || 80;
   const wingLeadership = 1 + Math.max(0, admAce - 80) * 0.0125;
@@ -205,19 +206,24 @@ export class FleetBattleSim {
       const wy = fleet.y + slot.x * sin + slot.y * cos;
       const cmdScale = (adm.stats?.cmd || 85) / 85;
       const isEden = faction === 'eden';
-      const hullUpMul = isEden ? (1 + 0.12 * (this.fleetUpgrades.hull_plating || 0)) : 1.0;
+      const hullUpMul = isEden
+        ? (1 + 0.12 * (this.fleetUpgrades.hull_plating || 0)) * (this.unlockedTechs.has('armor_metallurgy') ? 1.14 : 1.0)
+        : 1.0;
       const shieldUpMul = isEden
-        ? (1 + 0.18 * (this.fleetUpgrades.shield_caps || 0)) * (this.unlockedTechs.has('aegis_grid_array') ? 1.25 : 1.0)
+        ? (1 + 0.18 * (this.fleetUpgrades.shield_caps || 0))
+          * (this.unlockedTechs.has('aegis_grid_array') ? 1.25 : 1.0)
+          * (this.unlockedTechs.has('super_dreadnought_doctrine') && (st.class === 'battleship' || st.class === 'flagship') ? 1.10 : 1.0)
+          * (this.unlockedTechs.has('earthlight_resonance_core') ? 1.15 : 1.0)
         : 1.0;
       const hasCampaignHp = isObj && typeof divSpec.maxHp === 'number' && divSpec.maxHp > 0;
       const maxHp = hasCampaignHp
-        ? Math.round(divSpec.maxHp * TACTICAL_HP_SCALE)
+        ? Math.round(divSpec.maxHp * TACTICAL_HP_SCALE * (isEden && this.unlockedTechs.has('armor_metallurgy') ? 1.14 : 1.0))
         : Math.round(st.hp * cmdScale * TACTICAL_HP_SCALE * hullUpMul);
       const hp = isObj && divSpec.hp !== undefined
         ? clamp(Math.round(divSpec.hp * (hasCampaignHp ? TACTICAL_HP_SCALE : 1)), 1, maxHp)
         : maxHp;
       const equippedAceId = (isObj && divSpec.equippedAceId) || null;
-      const aceProfile = equippedAceId ? ACE_PROFILES[equippedAceId] : null;
+      const aceProfile = resolveAceProfile(equippedAceId);
       const baseShield = Math.round((st.shield || 0) * TACTICAL_HP_SCALE * shieldUpMul);
       const maxShield = aceProfile && aceProfile.evasionBonus
         ? Math.round(baseShield * (1 + aceProfile.evasionBonus))
@@ -254,7 +260,7 @@ export class FleetBattleSim {
         embarkedWings,
         airWingStrikePower: 0,
       };
-      divObj.airWingStrikePower = computeDivisionAirWingStrength(divObj, adm);
+      divObj.airWingStrikePower = computeDivisionAirWingStrength(divObj, adm, isEden && this.unlockedTechs.has('ace_combat_telemetry') ? 1.30 : 1.0);
       fleet.divisions.push(divObj);
     });
 
@@ -482,8 +488,11 @@ export class FleetBattleSim {
         if (f.skillTimer === 0) f.skillId = null;
       }
 
-      // Passive CP gain scaled by Admiral Tactics/Command
-      f.cp = Math.min(100, f.cp + dt * (1.25 + ((f.admiral.stats?.tac || 75) - 75) * 0.04));
+      // Passive CP gain scaled by Admiral Tactics/Command & Holo Network / Earthlight Core
+      const cpTechMul = f.faction === 'eden'
+        ? (1 + (this.unlockedTechs.has('tactical_holo_network') ? 0.20 : 0) + (this.unlockedTechs.has('earthlight_resonance_core') ? 0.20 : 0))
+        : 1.0;
+      f.cp = Math.min(100, f.cp + dt * (1.25 + ((f.admiral.stats?.tac || 75) - 75) * 0.04) * cpTechMul);
 
       // Supply burn & Sato/Hephaestus field logistics
       const form = FORMATIONS[f.formation];
@@ -536,8 +545,9 @@ export class FleetBattleSim {
         const thrusterMul = f.faction === 'eden'
           ? (1 + 0.10 * (this.fleetUpgrades.ion_thrusters || 0)) * (this.unlockedTechs.has('flank_thrusters') ? 1.14 : 1.0)
           : 1.0;
+        const turnTechMul = f.faction === 'eden' && this.unlockedTechs.has('tactical_holo_network') ? 1.12 : 1.0;
         const speed = avgSpeed * spdMul * moraleMul * thrusterMul;
-        const turnRate = 1.15 * form.turnMul * ((f.admiral.stats?.tac || 80) / 85) * thrusterMul;
+        const turnRate = 1.15 * form.turnMul * ((f.admiral.stats?.tac || 80) / 85) * thrusterMul * turnTechMul;
 
         let goal = f.moveTarget;
         if (f.attackTargetId) {
@@ -604,7 +614,9 @@ export class FleetBattleSim {
         if (d.aegisHit > 0) d.aegisHit = Math.max(0, d.aegisHit - dt * 2.8);
         if (d.shieldDelay > 0) d.shieldDelay = Math.max(0, d.shieldDelay - dt);
         else if (d.maxShield > 0 && d.shield < d.maxShield) {
-          const regenMul = (f.faction === 'eden' && this.unlockedTechs.has('aegis_grid_array')) ? 1.25 : 1.0;
+          const regenMul = f.faction === 'eden'
+            ? (this.unlockedTechs.has('aegis_grid_array') ? 1.25 : 1.0) * (this.unlockedTechs.has('phase_barrier_harmonics') ? 1.30 : 1.0)
+            : 1.0;
           d.shield = Math.min(d.maxShield, d.shield + (d.spec.aegis ? 12 : 4.5) * regenMul * dt);
         }
       }
@@ -683,8 +695,9 @@ export class FleetBattleSim {
         if (div.slashCd > 0) div.slashCd -= dt;
         if (div.cd > 0) continue;
 
-        const ace = div.equippedAceId ? ACE_PROFILES[div.equippedAceId] : null;
-        const effectiveRange = div.spec.range * (1 + (ace?.rangeBonus || 0));
+        const ace = resolveAceProfile(div.equippedAceId);
+        const capRangeMul = (f.faction === 'eden' && this.unlockedTechs.has('broadside_fire_control') && (div.spec.class === 'battleship' || div.spec.class === 'cruiser')) ? 1.10 : 1.0;
+        const effectiveRange = div.spec.range * capRangeMul * (1 + (ace?.rangeBonus || 0));
 
         let bestDiv = null, bestD = Infinity;
         for (const ed of enemyDivs) {
@@ -693,7 +706,8 @@ export class FleetBattleSim {
         }
         if (!bestDiv || bestD > effectiveRange) continue;
 
-        const rofMul = ace?.speedBonus ? 1 / (1 + ace.speedBonus * 0.5) : 1.0;
+        const capRofMul = (f.faction === 'eden' && this.unlockedTechs.has('broadside_fire_control') && (div.spec.class === 'battleship' || div.spec.class === 'cruiser')) ? (1 / 1.12) : 1.0;
+        const rofMul = (ace?.speedBonus ? 1 / (1 + ace.speedBonus * 0.5) : 1.0) * capRofMul;
         div.cd = div.spec.rof * rofMul * (0.85 + Math.random() * 0.3);
         const dmg = this.computeDamage(f, div, targetFleet, bestDiv, form);
 
@@ -772,7 +786,8 @@ export class FleetBattleSim {
     const rankInfo = getRankInfo(attFleet.admiral.rankId || attFleet.admiral.rank);
     let dmg = attDiv.spec.atk * attForm.fireMul * rankInfo.cmdBonus * ((attFleet.admiral.stats?.cmd || 85) / 85);
 
-    const ace = attDiv.equippedAceId ? ACE_PROFILES[attDiv.equippedAceId] : null;
+    const ace = resolveAceProfile(attDiv.equippedAceId);
+    const aceMul = (attFleet.faction === 'eden' && this.unlockedTechs.has('ace_combat_telemetry')) ? 1.30 : 1.0;
 
     // Carrier Air Wing Scaling (strictly ONLY combat carriers with airWingPower > 0)
     // Battleships with auxiliary hangars (azoras, azoras_kai, nineveh) & flagships fire their main batteries
@@ -781,7 +796,7 @@ export class FleetBattleSim {
       const cap = computeCarrierCapability({
         pilotMode: attDiv.pilotMode || 'human',
         trainingLevel: attDiv.trainingLevel ?? this.defaultPilotTraining,
-        aceBonus: ace ? ace.aceBonus : 0,
+        aceBonus: ace ? ace.aceBonus * aceMul : 0,
       });
       // Admiral Carrier Wing Leadership Bonus (+1.25% per Ace stat above 80 across ALL carriers in fleet)
       const admAce = attFleet.admiral.stats?.ace || 80;
@@ -789,13 +804,13 @@ export class FleetBattleSim {
       dmg *= cap * wingLeadership * attDiv.spec.airWingPower;
     } else if (ace) {
       // Ace equipped directly on a flagship or detachable strike wing
-      dmg *= (1 + ace.aceBonus);
+      dmg *= (1 + ace.aceBonus * aceMul);
     }
 
     // Ace secondary perks (armor penetration, crit)
     if (ace) {
-      if (ace.armorPen) dmg *= (1 + ace.armorPen);
-      if (ace.critBonus) dmg *= (1 + ace.critBonus * 0.5);
+      if (ace.armorPen) dmg *= (1 + ace.armorPen * aceMul);
+      if (ace.critBonus) dmg *= (1 + ace.critBonus * 0.5 * aceMul);
     }
 
     // Admiral Specialties
@@ -823,6 +838,12 @@ export class FleetBattleSim {
       if (this.unlockedTechs.has('resonance_lances') && (defFleet.faction === 'chimera' || defDiv.spec.isFortressEntity)) {
         dmg *= 1.25;
       }
+      if (this.unlockedTechs.has('super_dreadnought_doctrine') && (attDiv.spec.class === 'battleship' || attDiv.spec.class === 'flagship')) {
+        dmg *= 1.18;
+      }
+      if (this.unlockedTechs.has('earthlight_resonance_core')) {
+        dmg *= 1.15;
+      }
     }
 
     // Active Command Skills
@@ -836,8 +857,17 @@ export class FleetBattleSim {
     }
 
     // Defender Defensive Modifiers: Retired General passive (-20% incoming) & Fortress Aura
+    // Defender Defensive Modifiers: Retired General passive (-20% incoming), Armor Metallurgy flank reduction, Phase Barrier beam resist & Fortress Aura
+    if (defFleet.faction === 'eden') {
+      if (arc !== 'front' && this.unlockedTechs.has('armor_metallurgy')) {
+        arcMul = 1.0 + (arcMul - 1.0) * 0.85;
+      }
+      if (this.unlockedTechs.has('phase_barrier_harmonics') && ['beam', 'heavy_beam', 'bio_beam', 'bio_lance'].includes(attDiv.spec.weapon)) {
+        dmg *= 0.88;
+      }
+    }
     if (defFleet.admiral.id === 'retired_general') dmg *= 0.80;
-    const defAce = defDiv.equippedAceId ? ACE_PROFILES[defDiv.equippedAceId] : null;
+    const defAce = resolveAceProfile(defDiv.equippedAceId);
     if (defAce?.evasionBonus) dmg *= (1 - defAce.evasionBonus * 0.5);
     if (this.isFortressAuraActive(defFleet.faction) && !defDiv.spec.isFortressEntity) {
       dmg /= this.fortification;
@@ -934,11 +964,13 @@ export class FleetBattleSim {
         const wSpec = SHIP_TYPES[wingTypeId];
         if (!wSpec) continue;
 
-        const ace = div.equippedAceId ? ACE_PROFILES[div.equippedAceId] : null;
+        const isEden = f.faction === 'eden';
+        const aceMul = isEden && this.unlockedTechs.has('ace_combat_telemetry') ? 1.30 : 1.0;
+        const ace = resolveAceProfile(div.equippedAceId);
         const cap = computeCarrierCapability({
           pilotMode: div.pilotMode || 'human',
           trainingLevel: div.trainingLevel ?? this.defaultPilotTraining,
-          aceBonus: ace ? ace.aceBonus : 0,
+          aceBonus: ace ? ace.aceBonus * aceMul : 0,
         });
         const admAce = f.admiral.stats?.ace || 80;
         const wingLeadership = 1 + Math.max(0, admAce - 80) * 0.0125;
@@ -947,9 +979,11 @@ export class FleetBattleSim {
         if (!targetDiv) continue;
 
         const launchYaw = div.yaw + (Math.random() - 0.5) * 0.9;
-        const speed = 155 + (wSpec.speed || 90) * 0.95;
+        const spdTechMul = isEden && this.unlockedTechs.has('catapult_launch_decks') ? 1.18 : 1.0;
+        const dmgTechMul = isEden && this.unlockedTechs.has('ace_combat_telemetry') ? 1.10 : 1.0;
+        const speed = (155 + (wSpec.speed || 90) * 0.95) * spdTechMul;
         const maxHp = Math.round(wSpec.hp * 0.42 * TACTICAL_HP_SCALE);
-        const dmg = wSpec.atk * 0.55 * wingPower * cap * wingLeadership * (div.spec.airWingPower || 1.0) * TACTICAL_DAMAGE_SCALE;
+        const dmg = wSpec.atk * 0.55 * wingPower * cap * wingLeadership * (div.spec.airWingPower || 1.0) * dmgTechMul * TACTICAL_DAMAGE_SCALE;
 
         this.sorties.push({
           id: 'st_' + (nextId++),
@@ -978,20 +1012,22 @@ export class FleetBattleSim {
           speed,
           aaBonus: wSpec.antiAirBonus || 1.0,
         });
-        div.sortieCd = 1.65;
+        const launchCdMul = isEden && this.unlockedTechs.has('catapult_launch_decks') ? 0.75 : 1.0;
+        div.sortieCd = 1.65 * launchCdMul;
       }
     }
 
-    // 2. AA flak defense from ships against hostile sorties (scaled by target antiAirBonus!)
+    // 2. AA flak defense from ships against hostile sorties (scaled by target antiAirBonus & point_defense_matrix!)
     for (const f of this.fleets) {
       if (!this.fleetAlive(f)) continue;
+      const hasPdMatrix = f.faction === 'eden' && this.unlockedTechs.has('point_defense_matrix');
       for (const div of f.divisions) {
         if (!div.alive) continue;
         div.aaCd = Math.max(0, (div.aaCd || 0) - dt);
         if (div.aaCd > 0) continue;
 
-        const aaBonus = div.spec.antiAirBonus || 1.0;
-        const aaRange = aaBonus > 1.2 ? 300 : 210;
+        const aaBonus = (div.spec.antiAirBonus || 1.0) * (hasPdMatrix ? 1.35 : 1.0);
+        const aaRange = (aaBonus > 1.2 ? 300 : 210) * (hasPdMatrix ? 1.25 : 1.0);
         let tgtSortie = null;
         let bestD = aaRange;
         for (const s of this.sorties) {

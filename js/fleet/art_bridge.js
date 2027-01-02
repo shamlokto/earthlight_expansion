@@ -703,6 +703,11 @@ const PORTRAIT_FILES = {
   seraph_mutant: 'art/fleet/portraits/seraph.webp',
   proc_drex: 'art/fleet/portraits/drex.webp',
   drex: 'art/fleet/portraits/drex.webp',
+  arkin: 'art/fleet/portraits/arkin.webp',
+  sora: 'art/fleet/portraits/sora.webp',
+  vance: 'art/fleet/portraits/vance.webp',
+  generic_admiral: 'art/fleet/portraits/generic_admiral.webp',
+  generic_pilot: 'art/fleet/portraits/generic_pilot.webp',
 };
 
 const CUTIN_FILES = {
